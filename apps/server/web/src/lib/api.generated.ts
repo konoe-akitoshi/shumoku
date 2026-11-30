@@ -1739,6 +1739,10 @@ export interface components {
                         state?: "confirmed" | "intrinsic-only" | "discovered-only" | "conflicting";
                         observedAt?: number;
                     };
+                    recordedPorts?: [
+                        string | null,
+                        string | null
+                    ];
                 };
             };
         };

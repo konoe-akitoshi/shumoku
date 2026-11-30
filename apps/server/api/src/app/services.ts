@@ -304,7 +304,14 @@ export interface ResolvedNodeView {
 /** The record served beside a graph: nodes and links by their served ids. */
 export interface ResolvedRecordView {
   nodes: Record<string, ResolvedNodeView>
-  links: Record<string, { provenance?: Provenance }>
+  links: Record<
+    string,
+    {
+      provenance?: Provenance
+      /** The record's ports of a `conflicting` line, end for end with its `from` and `to`. */
+      recordedPorts?: [string | null, string | null]
+    }
+  >
 }
 
 export interface ParsedTopologyView {
