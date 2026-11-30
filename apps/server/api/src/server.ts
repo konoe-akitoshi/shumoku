@@ -630,6 +630,8 @@ export class Server {
       devices: createDeviceApplicationService({
         topologies: topologyService,
         observations: observationsService,
+        dataSources: dataSourceService,
+        topologySources: topologySourcesService,
       }),
       credentials: createCredentialApplicationService({
         topologies: topologyService,
