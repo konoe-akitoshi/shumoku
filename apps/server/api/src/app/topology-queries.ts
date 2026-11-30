@@ -97,9 +97,20 @@ function recordView(parsed: ParsedTopology): ResolvedRecordView {
   for (const [i, link] of parsed.graph.links.entries()) {
     const key = link.id || `link-${i}`
     const observed = parsed.record.observation.links?.[key]
-    links[key] = { ...(observed?.provenance && { provenance: observed.provenance }) }
+    const recordedPorts = recordedPortsOf(observed?.metadata?.['recordedPorts'])
+    links[key] = {
+      ...(observed?.provenance && { provenance: observed.provenance }),
+      ...(recordedPorts && { recordedPorts }),
+    }
   }
   return { nodes, links }
+}
+
+/** The record's two ports of a line, as the merge keeps them (`metadata.recordedPorts`). */
+function recordedPortsOf(value: unknown): [string | null, string | null] | undefined {
+  if (!Array.isArray(value) || value.length !== 2) return undefined
+  const port = (p: unknown) => (typeof p === 'string' ? p : null)
+  return [port(value[0]), port(value[1])]
 }
 
 function compositionOf(topology: Topology, autoScopeSourceIds: string[]): TopologyCompositionView {

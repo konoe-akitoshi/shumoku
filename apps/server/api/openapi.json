@@ -569,6 +569,23 @@
                   "required": [
                     "source"
                   ]
+                },
+                "recordedPorts": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  ]
                 }
               }
             }
