@@ -62,21 +62,10 @@
 
 import type { Database } from 'bun:sqlite'
 import { randomBytes } from 'node:crypto'
-import type {
-  DeviceKeys,
-  DrawingScene,
-  EntityId,
-  inputModel,
-  Link,
-  LinkEndpoint,
-  NetworkGraph,
-  ObservationLayer,
-  PortKeys,
-} from '@shumoku/core'
+import type { DeviceKeys, EntityId, inputModel, ObservationLayer, PortKeys } from '@shumoku/core'
 import { addressKey, asEntityId, segmentAddressesOf } from '@shumoku/core'
 import { timestamp } from '../db/index.js'
 import { buildNetwork } from './contribution-store.js'
-import type { ResolvedEntities, ResolvedRecord } from './resolved-record.js'
 
 // ---------------------------------------------------------------------------
 // ULID generator (synchronous - safe to call inside bun:sqlite transactions)
@@ -1102,257 +1091,29 @@ export function retireStaleEntities(
 }
 
 // ---------------------------------------------------------------------------
-// Public API - the entity ids of a resolved graph's elements (read-only registry access)
-// ---------------------------------------------------------------------------
-
-function lookupLinkEntityId(
-  topologyId: string,
-  portAEntityId: EntityId,
-  portBEntityId: EntityId,
-  db: Database,
-): EntityId | undefined {
-  const [pA, pB] = [portAEntityId, portBEntityId].sort()
-  const keys: IdentityKey[] = [{ key: 'endpoints', value: `${pA}|${pB}` }]
-  const candidates = flatLookupCandidates(topologyId, 'link', '', keys, db)
-  return candidates[0]?.entityId
-}
-
-/**
- * The registry's entity ids for a resolved graph's nodes, ports and links. A node and a port are
- * the entity the merge clustered them by (`record.observation`, carried out of `resolveNetwork`):
- * the registry decided it when each source's element was registered, and it is not looked up again
- * here. Looking it up again by the merged node's keys decided twice and could disagree (another
- * candidate first, or no key at all for a node known by nothing but its source's id). A link is
- * the entity registered for its two ends (each its port entity, or its node entity where the end
- * names no port). Keyed by the graph's element ids; an element with no entity is absent.
- */
-export function stampEntityIds(
-  topologyId: string,
-  graph: NetworkGraph,
-  record: Pick<ResolvedRecord, 'observation'>,
-  db: Database,
-): ResolvedEntities {
-  const entities: ResolvedEntities = { nodes: {}, ports: {}, links: {} }
-  const resolve = (id: string) => resolveAlias(asEntityId(id), db)
-
-  for (const node of graph.nodes) {
-    const observed = record.observation.nodes?.[node.id]
-    if (!observed?.entityId) continue
-    entities.nodes[node.id] = resolve(observed.entityId)
-    for (const port of node.ports ?? []) {
-      const portEntityId = observed.ports?.[port.id]?.entityId
-      if (portEntityId) entities.ports[`${node.id}:${port.id}`] = resolve(portEntityId)
-    }
-  }
-
-  for (const [i, link] of graph.links.entries()) {
-    // as registered: an end is its port when it names one, else its node
-    const endOf = (end: { node: string; port?: string }) =>
-      end.port ? entities.ports[`${end.node}:${end.port}`] : entities.nodes[end.node]
-    const fromEnd = endOf(link.from)
-    const toEnd = endOf(link.to)
-    if (!fromEnd || !toEnd) continue
-    const linkEntityId = lookupLinkEntityId(topologyId, fromEnd, toEnd, db)
-    if (linkEntityId) entities.links[link.id || `link-${i}`] = linkEntityId
-  }
-
-  return entities
-}
-
-// ---------------------------------------------------------------------------
-// Public API - flip resolved element ids to their entity ids (Phase 3)
-// ---------------------------------------------------------------------------
-
+// Public API - the link entities a bake names merged links by (read-only registry access)
 // ---------------------------------------------------------------------------
 
 /**
- * Canonical, order-independent endpoint signature for a link.  Used to
- * correlate a laid-out edge back to the (entityId-stamped) graph link WITHOUT
- * depending on the layout engine's positional `__link_${i}` keying -- that index
- * differs between the simple and composite engines, so an endpoint match is the
- * only engine-independent correlation.  Control-char separators (U+0000 /
- * U+0001) keep a node id or port name that contains ':' from colliding.
+ * The registry's link entities by the two ends they join: each end's port entity, or its node
+ * entity where the end names no port, the two joined by `|` in order (the key a link is
+ * registered by). Where two entities hold one pair of ends, the oldest. Alias-resolved, so a
+ * merged entity reads as its survivor. A bake names each merged link by this
+ * (`elementEntities`); nothing is looked up again afterwards.
  */
-const SIG_FIELD_SEP = String.fromCharCode(0)
-const SIG_PAIR_SEP = String.fromCharCode(1)
-function endpointSignature(from: LinkEndpoint, to: LinkEndpoint): string {
-  const a = `${from.node}${SIG_FIELD_SEP}${from.port ?? ''}`
-  const b = `${to.node}${SIG_FIELD_SEP}${to.port ?? ''}`
-  return a <= b ? `${a}${SIG_PAIR_SEP}${b}` : `${b}${SIG_PAIR_SEP}${a}`
-}
-
-interface FlipMaps {
-  /** old node id → new node id (entity id); only entries that actually change */
-  nodeIdMap: Map<string, string>
-  /** endpoint signature → new link id (entity id), for links that carry one */
-  linkEntityByEndpoints: Map<string, string>
-}
-
-/** Build the flip maps from a graph and the entity ids the registry gave its elements. */
-function buildFlipMaps(graph: NetworkGraph, entities: ResolvedEntities): FlipMaps {
-  const nodeIdMap = new Map<string, string>()
-  // Uniqueness guard: the registry can (correctly) unify two RESOLVED nodes as
-  // one entity when resolve's fold didn't bridge them (e.g. a zabbix host node
-  // and its LLDP-peer stub, chained through a NetBox observation). Flipping
-  // BOTH to the same id collapses every id-keyed collection downstream — the
-  // renderer draws one box and the other node silently vanishes (its ports,
-  // keyed separately, keep rendering — the observed "node missing, ports
-  // remain" defect). Until resolve folds registry-unified nodes into one
-  // (registry-driven fold), only the FIRST node in graph order takes the
-  // entity id; later claimants keep their original element id, stay visible,
-  // and the disagreement is logged as the fold work-list.
-  const claimed = new Map<string, string>()
-  for (const n of graph.nodes) {
-    const entityId = entities.nodes[n.id]
-    if (!entityId || entityId === n.id) {
-      if (entityId) claimed.set(entityId, n.id)
-      continue
-    }
-    const holder = claimed.get(entityId)
-    if (holder !== undefined) {
-      console.warn(
-        `[Registry] entity ${entityId} claimed by multiple resolved nodes ` +
-          `(${holder}, ${n.id}) — resolve fold lags the registry; keeping ${n.id} un-flipped`,
-      )
-      continue
-    }
-    claimed.set(entityId, n.id)
-    nodeIdMap.set(n.id, entityId)
-  }
-  const linkEntityByEndpoints = new Map<string, string>()
-  // Same uniqueness guard for links: two resolved links (e.g. the same cable
-  // observed by two sources with endpoints that didn't fold) can carry one
-  // link entity. First claimant flips; later ones keep their element id.
-  const claimedLinks = new Set<string>()
-  for (const [i, l] of graph.links.entries()) {
-    const entityId = entities.links[l.id || `link-${i}`]
-    if (!entityId) continue
-    if (claimedLinks.has(entityId)) {
-      console.warn(
-        `[Registry] link entity ${entityId} claimed by multiple resolved links — keeping later claimant un-flipped`,
-      )
-      continue
-    }
-    claimedLinks.add(entityId)
-    linkEntityByEndpoints.set(endpointSignature(l.from, l.to), entityId)
-  }
-  return { nodeIdMap, linkEntityByEndpoints }
-}
-
-const mapNodeId = (maps: FlipMaps, id: string): string => maps.nodeIdMap.get(id) ?? id
-
-/** Flip a link's `id` (to its entity id) and its endpoint node references. */
-function flipEmbeddedLink(link: Link, newId: string | undefined, maps: FlipMaps): Link {
-  const fromNode = mapNodeId(maps, link.from.node)
-  const toNode = mapNodeId(maps, link.to.node)
-  const idChanges = newId !== undefined && link.id !== newId
-  if (!idChanges && fromNode === link.from.node && toNode === link.to.node) return link
-  const next: Link = { ...link }
-  if (newId !== undefined) next.id = newId
-  if (fromNode !== link.from.node) next.from = { ...link.from, node: fromNode }
-  if (toNode !== link.to.node) next.to = { ...link.to, node: toNode }
-  return next
-}
-
-/**
- * Flip a graph's `node.id` / `link.id` to their entity ids and rewrite every
- * `link.from.node` / `link.to.node` accordingly.  `port.id`, subgraph ids and
- * `node.parent` (a subgraph id) are deliberately left untouched.  Elements
- * without an entity id keep their existing id.  Pure — never mutates input.
- */
-function flipGraph(graph: NetworkGraph, maps: FlipMaps): NetworkGraph {
-  // Flip STRICTLY through the maps — buildFlipMaps enforces the uniqueness
-  // guard (one node/link per entity id), so consulting the entities directly
-  // here would reintroduce the duplicate-id collapse the guard exists for.
-  const nodes = graph.nodes.map((n) => {
-    const newId = maps.nodeIdMap.get(n.id)
-    return newId !== undefined ? { ...n, id: newId } : n
-  })
-  const links = graph.links.map((l) => {
-    const newId = maps.linkEntityByEndpoints.get(endpointSignature(l.from, l.to))
-    return flipEmbeddedLink(l, newId, maps)
-  })
-  return { ...graph, nodes, links }
-}
-
-/**
- * Rewrite a drawn port's id when its node was flipped. A scene port's id starts with its node's id
- * (`node/port`, or `node#line` for a port a line made), so only that prefix moves.
- */
-function flipScenePortId(id: string, nodeId: string, newNodeId: string): string {
-  return nodeId === newNodeId || !id.startsWith(nodeId)
-    ? id
-    : `${newNodeId}${id.slice(nodeId.length)}`
-}
-
-/** Flip a drawn scene: node ids, the links' ids and endpoints, ports and hull members. */
-function flipScene(scene: DrawingScene, maps: FlipMaps): DrawingScene {
-  return {
-    ...scene,
-    nodes: scene.nodes.map((n) => {
-      const id = mapNodeId(maps, n.node.id)
-      return id === n.node.id ? n : { ...n, node: { ...n.node, id } }
-    }),
-    wires: scene.wires.map((w) => {
-      const newId = maps.linkEntityByEndpoints.get(endpointSignature(w.link.from, w.link.to))
-      return { ...w, link: flipEmbeddedLink(w.link, newId, maps) }
-    }),
-    ...(scene.ports && {
-      ports: scene.ports.map((p) => {
-        const nodeId = mapNodeId(maps, p.nodeId)
-        return nodeId === p.nodeId
-          ? p
-          : { ...p, id: flipScenePortId(p.id, p.nodeId, nodeId), nodeId }
-      }),
-    }),
-    ...(scene.hulls && {
-      hulls: scene.hulls.map((h) => ({ ...h, members: h.members.map((m) => mapNodeId(maps, m)) })),
-    }),
-    ...(scene.issues && {
-      issues: scene.issues.map((i) => {
-        if (!('link' in i)) return i
-        const newId = maps.linkEntityByEndpoints.get(endpointSignature(i.link.from, i.link.to))
-        return { ...i, link: flipEmbeddedLink(i.link, newId, maps) }
-      }),
-    }),
-  }
-}
-
-/**
- * The Phase 3 flip: rewrite `node.id` / `link.id` on the resolved graph — AND the drawn scene
- * that shares those ids — to the stable entity ids `stampEntityIds` found. After this,
- * `node.id === entities.nodes[node.id]` and `link.id === entities.links[link.id]` for every element
- * the registry knows, so all downstream references (metrics mapping, weathermap data-ids, the
- * client viewer's graph↔scene join) key on a stable id. `port.id` is preserved; a scene port's id
- * keeps its name and only the node prefix moves. Graph and scene are flipped with ONE shared id
- * map so the baked artifact never disagrees with itself, and the maps are returned so the record
- * kept beside them is re-keyed the same way (`rekeyRecord`). Pure — never mutates.
- */
-export function flipToEntityIds(
-  graph: NetworkGraph,
-  scene: DrawingScene,
-  entities: ResolvedEntities,
-): {
-  graph: NetworkGraph
-  scene: DrawingScene
-  nodeIds: ReadonlyMap<string, string>
-  linkIds: ReadonlyMap<string, string>
-} {
-  const maps = buildFlipMaps(graph, entities)
-  const linkIds = new Map<string, string>()
-  for (const [i, l] of graph.links.entries()) {
-    const newId = maps.linkEntityByEndpoints.get(endpointSignature(l.from, l.to))
-    const key = l.id || `link-${i}`
-    if (newId !== undefined && newId !== key) linkIds.set(key, newId)
-  }
-  if (maps.nodeIdMap.size === 0 && maps.linkEntityByEndpoints.size === 0) {
-    // Nothing stamped → nothing to flip (avoids needless copies of a big scene).
-    return { graph, scene, nodeIds: maps.nodeIdMap, linkIds }
-  }
-  return {
-    graph: flipGraph(graph, maps),
-    scene: flipScene(scene, maps),
-    nodeIds: maps.nodeIdMap,
-    linkIds,
-  }
+export function readLinkEntities(topologyId: string, db: Database): Record<string, string> {
+  const rows = db
+    .query<{ value: string; entity_id: string }, [string]>(
+      `SELECT entity_identity_key.value AS value, entity_identity_key.entity_id AS entity_id
+         FROM entity_identity_key
+         JOIN entity_registry r ON r.id = entity_identity_key.entity_id
+        WHERE entity_identity_key.topology_id = ? AND entity_identity_key.kind = 'link'
+          AND entity_identity_key.key = 'endpoints' AND ${LIVE_KEY}
+        ORDER BY r.first_seen_at DESC, r.id DESC`,
+    )
+    .all(topologyId)
+  const out: Record<string, string> = {}
+  // oldest last, so it is the one kept
+  for (const row of rows) out[row.value] = resolveAlias(asEntityId(row.entity_id), db)
+  return out
 }

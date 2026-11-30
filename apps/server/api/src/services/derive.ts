@@ -10,6 +10,7 @@
 import {
   type NetworkModel,
   type ObservationLayer,
+  renameElements,
   resolveNetwork,
   type ScopeFilter,
   type SourceNetwork,
@@ -18,7 +19,7 @@ import {
 } from '@shumoku/core'
 import { drawNetworkScene } from '@shumoku/renderer/static'
 import { filterDisconnected } from './display-filter.js'
-import { type DeviceAttributes, deviceAttributesOf } from './resolved-record.js'
+import { type DeviceAttributes, deviceAttributesOf, elementEntities } from './resolved-record.js'
 import type { DeriveResult } from './topology.js'
 
 export interface DeriveRequest {
@@ -26,6 +27,8 @@ export interface DeriveRequest {
   project: SourceNetwork
   /** The registry's entities for the project's nodes and ports, as a snapshot's `entities`. */
   projectEntities?: SourceSnapshot['entities']
+  /** The registry's link entities by the two ends they join (`readLinkEntities`). */
+  linkEntities?: Readonly<Record<string, string>>
   snapshots: SourceSnapshot[]
   scope?: ScopeFilter
   hideDisconnected: boolean
@@ -47,8 +50,18 @@ export function derive(
     scope: req.scope,
     ...(req.projectEntities && { projectEntities: req.projectEntities }),
   })
-  const observation = resolved.observation
-  const model = nameUnnamed(resolved.model, observation)
+  // Every element is named by its registry entity before anything is drawn, so the graph, the
+  // scene and the record carry those ids from the start and stay the same from one bake to the
+  // next (a merged node otherwise has a `discovered:N` id that moves with the order of sources).
+  const linkEntities = req.linkEntities ?? {}
+  const entitiesBefore = elementEntities(resolved.model.config, resolved.observation, linkEntities)
+  const named = renameElements(resolved.model, resolved.observation, {
+    nodes: new Map(Object.entries(entitiesBefore.nodes)),
+    links: new Map(Object.entries(entitiesBefore.links)),
+  })
+  const observation = named.observation
+  const model = nameUnnamed(named.model, observation)
+  const entities = elementEntities(model.config, observation, linkEntities)
   const resolvedGraph = toNetworkGraph(model)
   const graph = req.hideDisconnected ? filterDisconnected(resolvedGraph) : resolvedGraph
   // The nodes the display filter dropped are dropped from the model that is drawn as well, and
@@ -67,7 +80,19 @@ export function derive(
 
   onStage('layout')
   const scene = drawNetworkScene(drawn)
-  return { graph, scene, observation: record, attributes }
+  return {
+    graph,
+    scene,
+    observation: record,
+    attributes,
+    entities: {
+      nodes: keep(entities.nodes, kept),
+      ports: Object.fromEntries(
+        Object.entries(entities.ports).filter(([key]) => kept.has(key.slice(0, key.indexOf(':')))),
+      ),
+      links: keep(entities.links, new Set(graph.links.flatMap((l) => (l.id ? [l.id] : [])))),
+    },
+  }
 }
 
 /**
