@@ -616,7 +616,7 @@ describe('entity registry', () => {
         .query<{ entity_id: string; value: string }, [string, string]>(
           `SELECT eik.entity_id, eik.value FROM entity_identity_key eik
            JOIN entity_registry er ON er.id = eik.entity_id
-           WHERE er.topology_id = ? AND eik.key = 'mgmtIp' AND eik.value = ?`,
+           WHERE er.topology_id = ? AND eik.key = 'address' AND eik.value = ?`,
         )
         .all(topologyId, '10.1.1.1')
       expect(ipOwners.length).toBe(1)
@@ -708,7 +708,7 @@ describe('entity registry', () => {
       // B's mgmtIp replaced to 10.2.2.1 from this source (singleton replacement)
       const bMgmtIp = db
         .query<{ value: string }, [string, string]>(
-          'SELECT value FROM entity_identity_key WHERE entity_id = ? AND key = "mgmtIp" AND source_id = ?',
+          'SELECT value FROM entity_identity_key WHERE entity_id = ? AND key = "address" AND source_id = ?',
         )
         .get(entityBId ?? '', src)?.value
       expect(bMgmtIp).toBe('10.2.2.1')
@@ -718,7 +718,7 @@ describe('entity registry', () => {
         .query<{ entity_id: string }, [string, string]>(
           `SELECT eik.entity_id FROM entity_identity_key eik
            JOIN entity_registry er ON er.id = eik.entity_id
-           WHERE er.topology_id = ? AND eik.key = 'mgmtIp' AND eik.value = ?`,
+           WHERE er.topology_id = ? AND eik.key = 'address' AND eik.value = ?`,
         )
         .all(topologyId, '10.2.2.1')
       expect(ipOwners.length).toBe(1)
@@ -731,7 +731,7 @@ describe('entity registry', () => {
   // -------------------------------------------------------------------------
 
   describe('strong veto (vendor key conflict)', () => {
-    test('candidate with different vendor:* key is vetoed even if mgmtIp matches', () => {
+    test('candidate with different vendorId:* key is vetoed even if address matches', () => {
       const topologyId = makeTopology(db)
       const src1 = insertDataSource('netbox-veto')
       const src2 = insertDataSource('zabbix-veto')
@@ -952,7 +952,7 @@ describe('entity registry', () => {
       }
       expect(byEntity.size).toBe(1)
       const winnerKeys = [...byEntity.values()][0]?.sort()
-      expect(winnerKeys).toEqual(['mgmtIp', 'sysName'])
+      expect(winnerKeys).toEqual(['address', 'sysName'])
     })
   })
 
@@ -1227,7 +1227,7 @@ describe('entity registry', () => {
       const byAddress = db
         .query<{ entity_id: string }, [string, string]>(
           `SELECT entity_id FROM entity_identity_key
-            WHERE topology_id = ? AND kind = 'node' AND key = 'mgmtIp' AND source_id = ?`,
+            WHERE topology_id = ? AND kind = 'node' AND key = 'address' AND source_id = ?`,
         )
         .get(topologyId, inventory)?.entity_id
       expect(byAddress).toBeDefined()
@@ -1270,7 +1270,7 @@ describe('entity registry', () => {
       db.query(
         `INSERT INTO device_access (entity_id, topology_id, credential_id, enabled, last_status, updated_at)
          VALUES (?, ?, 'cred-empty-row', 1, 'ok', 0)`,
-      ).run(entityOf(inventory, 'mgmtIp'), topologyId)
+      ).run(entityOf(inventory, 'address'), topologyId)
       registerNode(topologyId, reader, READ, 3_000, true)
       const [survivor] = liveNodes(topologyId)
       const access = db
@@ -1366,7 +1366,7 @@ describe('entity registry', () => {
       const getIp = (eid: string, sid: string) =>
         db
           .query<{ value: string }, [string, string]>(
-            'SELECT value FROM entity_identity_key WHERE entity_id = ? AND key = "mgmtIp" AND source_id = ?',
+            'SELECT value FROM entity_identity_key WHERE entity_id = ? AND key = "address" AND source_id = ?',
           )
           .get(eid, sid)?.value
 
@@ -1423,7 +1423,7 @@ describe('entity registry', () => {
       // swallow srcB's row here.
       const rows = db
         .query<{ source_id: string }, [string, string]>(
-          'SELECT source_id FROM entity_identity_key WHERE entity_id = ? AND key = "mgmtIp" AND value = ? ORDER BY source_id',
+          'SELECT source_id FROM entity_identity_key WHERE entity_id = ? AND key = "address" AND value = ? ORDER BY source_id',
         )
         .all(entityId ?? '', '10.7.7.1')
       expect(rows.map((r) => r.source_id).sort()).toEqual([srcA, srcB].sort())
@@ -1450,7 +1450,7 @@ describe('entity registry', () => {
 
       // Simulate a pre-migration-029 row: unknown provenance.
       db.query(
-        'UPDATE entity_identity_key SET source_id = ? WHERE entity_id = ? AND key = "mgmtIp"',
+        'UPDATE entity_identity_key SET source_id = ? WHERE entity_id = ? AND key = "address"',
       ).run('', entityId ?? '')
 
       // Source reports a NEW IP → the legacy row must be replaced, not accreted.
@@ -1469,7 +1469,7 @@ describe('entity registry', () => {
 
       const ips = db
         .query<{ value: string; source_id: string }, [string]>(
-          'SELECT value, source_id FROM entity_identity_key WHERE entity_id = ? AND key = "mgmtIp"',
+          'SELECT value, source_id FROM entity_identity_key WHERE entity_id = ? AND key = "address"',
         )
         .all(entityId ?? '')
       expect(ips.length).toBe(1)

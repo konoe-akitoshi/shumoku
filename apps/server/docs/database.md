@@ -178,7 +178,7 @@ is keyed by `(topology_id, source_id)`.
 |-------|---------|
 | `contribution_source` | One row per contribution. `attachment_id` SET = a source contribution (FK to its `topology_data_sources` attach row → detach cascades it); `attachment_id` NULL = the **project overlay** (operator curation, `source_id='intrinsic'`). Holds `last_status` / `last_ok_at` (replace strategy) + `graph_payload_json` (graph-level fields: version/name/settings/pins). |
 | `contribution_element` | node / port / subgraph / termination rows. `presence` is `'present'` (scoop) \| `'hide'` \| NULL (anchor); `payload_json` is the lossless catch-all. |
-| `contribution_identity` | normalized match keys (mgmtIp/chassisId/sysName/vendorId) resolve clusters on. |
+| `contribution_identity` | the keys an element is recognized by, named by their configuration field (a node's `address`/`chassisId`/`sysName`/`mac`, a port's `name`/`mac`), plus a port's `ifIndex` and a source's `vendorId:<ns>`. |
 | `contribution_link` | links with four endpoint FKs (from/to node + optional port). |
 | `contribution_link_via` | ordered termination transits for a link's `via`. |
 | `contribution_attachment` | `access` / `policy` / `metrics-binding` attachments, with `negate` (0=assert, 1=suppress) and `target_source_id` (binding dependency). |

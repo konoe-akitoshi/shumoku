@@ -403,10 +403,10 @@ describe('contribution codec — what a port is recognized by', () => {
       .all(lastRoundTripId) as { key_type: string; key_value: string }[]
     expect(keyRows).toEqual([
       { key_type: 'ifIndex', key_value: '3' },
-      { key_type: 'ifName', key_value: 'Gi0/2' },
-      { key_type: 'ifName', key_value: 'ge-0/0/1' },
-      { key_type: 'ifName', key_value: 'p3' },
       { key_type: 'mac', key_value: '00:11:22:33:44:55' },
+      { key_type: 'name', key_value: 'Gi0/2' },
+      { key_type: 'name', key_value: 'ge-0/0/1' },
+      { key_type: 'name', key_value: 'p3' },
     ])
   })
 
