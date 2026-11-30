@@ -172,6 +172,9 @@ export function register(registry: PluginRegistryInterface): void {
       type: 'netbox',
       displayName: 'NetBox',
       capabilities: ['topology', 'hosts'],
+      // NetBox is where cables are written down, planned ones included: a record, not what the
+      // devices say
+      claims: 'record',
       configSchema,
       optionsSchema,
     },
