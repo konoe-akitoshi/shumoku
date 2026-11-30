@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import type { SourceNetwork } from '../models/network-model.js'
 import { resolveNetwork } from './resolve-network.js'
 
@@ -226,4 +226,131 @@ test("a node the project still writes at a device's old address does not take th
     observation.nodes?.[model.config.nodes.find((n) => n.address === address)?.id ?? '']?.entityId
   expect(entityOf('10.0.0.2')).toBe('E1')
   expect(entityOf('10.0.0.1')).toBeUndefined()
+})
+
+describe('a record and an observation of how two devices are cabled', () => {
+  // the inventory planned the APs on Ethernet2.. and named the AP's port Ethernet1; the switch's
+  // LLDP says they were patched into Ethernet11.. and the AP calls its port eth0
+  const devices = (ports: Record<string, string[]>) =>
+    Object.entries(ports).map(([id, names]) => ({
+      id,
+      chassisId: `c:${id}`,
+      ports: names.map((name) => ({ name })),
+    }))
+  const snap = (
+    sourceId: string,
+    claims: 'record' | 'observation' | undefined,
+    ports: Record<string, string[]>,
+    links: Array<[string, string, string, string]>,
+  ) => ({
+    sourceId,
+    capturedAt: 1,
+    status: 'ok' as const,
+    ...(claims && { claims }),
+    source: {
+      network: {
+        nodes: devices(ports),
+        links: links.map(([a, pa, b, pb], i) => ({
+          id: `${sourceId}-${i}`,
+          endpoints: [
+            { node: a, port: pa },
+            { node: b, port: pb },
+          ] as [{ node: string; port: string }, { node: string; port: string }],
+        })),
+      },
+    },
+  })
+  const ends = (r: ReturnType<typeof resolveNetwork>) =>
+    r.model.config.links.map((l) =>
+      l.endpoints
+        .map((e) => ('node' in e ? `${e.node}:${e.port}` : '?'))
+        .sort()
+        .join(' — '),
+    )
+  const record = snap(
+    'netbox',
+    'record',
+    { sw: ['Ethernet2', 'Ethernet3'], ap1: ['Ethernet1'], ap2: ['Ethernet1'] },
+    [
+      ['sw', 'Ethernet2', 'ap1', 'Ethernet1'],
+      ['sw', 'Ethernet3', 'ap2', 'Ethernet1'],
+    ],
+  )
+  const lldp = snap(
+    'snmp',
+    undefined,
+    { sw: ['Ethernet11', 'Ethernet12'], ap1: ['eth0'], ap2: ['eth0'] },
+    [
+      ['sw', 'Ethernet11', 'ap1', 'eth0'],
+      ['sw', 'Ethernet12', 'ap2', 'eth0'],
+    ],
+  )
+
+  test('draws one line per cable, as observed, and keeps the record beside it', () => {
+    const resolved = resolveNetwork({ network: { nodes: [], links: [] } }, [record, lldp])
+    const id = (chassis: string) =>
+      resolved.model.config.nodes.find((n) => n.chassisId === chassis)?.id ?? ''
+    const [sw, ap1, ap2] = [id('c:sw'), id('c:ap1'), id('c:ap2')]
+    const line = (a: string, b: string) => [a, b].sort().join(' — ')
+    expect(ends(resolved).sort()).toEqual(
+      [line(`${ap1}:eth0`, `${sw}:Ethernet11`), line(`${ap2}:eth0`, `${sw}:Ethernet12`)].sort(),
+    )
+    for (const link of resolved.model.config.links) {
+      const observed = resolved.observation.links?.[link.id ?? '']
+      expect(observed?.provenance?.state).toBe('conflicting')
+    }
+    const toAp1 = resolved.model.config.links.find((l) =>
+      l.endpoints.some((e) => 'node' in e && e.node === ap1),
+    )
+    // the record's ports, end for end with the ports the line is drawn on
+    const recordedPorts = resolved.observation.links?.[toAp1?.id ?? '']?.metadata?.['recordedPorts']
+    const drawnPorts = toAp1?.endpoints.map((e) => ('node' in e ? e.port : undefined))
+    const pairs = drawnPorts?.map((p, i) => [p, (recordedPorts as string[])[i]]).sort()
+    expect(pairs).toEqual([
+      ['Ethernet11', 'Ethernet2'],
+      ['eth0', 'Ethernet1'],
+    ])
+  })
+
+  test('guesses nothing when the observation sees fewer lines than the record has', () => {
+    const one = snap('snmp', undefined, { sw: ['Ethernet11'], ap1: ['eth0'], ap2: [] }, [
+      ['sw', 'Ethernet11', 'ap1', 'eth0'],
+    ])
+    // two recorded lines to two APs: each pair of devices is its own, and the second AP's
+    // observation is missing, so only ap1's line is set against its record
+    const resolved = resolveNetwork({ network: { nodes: [], links: [] } }, [record, one])
+    expect(resolved.model.config.links).toHaveLength(2)
+    const states = resolved.model.config.links.map(
+      (l) => resolved.observation.links?.[l.id ?? '']?.provenance?.state,
+    )
+    expect(states.sort()).toEqual(['conflicting', 'discovered-only'])
+  })
+
+  test('two lines between the same two devices, only one of them seen: nothing is paired', () => {
+    const lag = snap('netbox', 'record', { a: ['p1', 'p2'], b: ['p1', 'p2'] }, [
+      ['a', 'p1', 'b', 'p1'],
+      ['a', 'p2', 'b', 'p2'],
+    ])
+    const seen = snap('snmp', undefined, { a: ['ge-0/0/7'], b: ['ge-0/0/7'] }, [
+      ['a', 'ge-0/0/7', 'b', 'ge-0/0/7'],
+    ])
+    const resolved = resolveNetwork({ network: { nodes: [], links: [] } }, [lag, seen])
+    expect(resolved.model.config.links).toHaveLength(3)
+    expect(
+      resolved.model.config.links.some(
+        (l) => resolved.observation.links?.[l.id ?? '']?.provenance?.state === 'conflicting',
+      ),
+    ).toBe(false)
+  })
+
+  test('two observations that disagree are not set against each other', () => {
+    const other = snap('controller', 'observation', { sw: ['Ethernet2'], ap1: ['Ethernet1'] }, [
+      ['sw', 'Ethernet2', 'ap1', 'Ethernet1'],
+    ])
+    const one = snap('snmp', undefined, { sw: ['Ethernet11'], ap1: ['eth0'] }, [
+      ['sw', 'Ethernet11', 'ap1', 'eth0'],
+    ])
+    const resolved = resolveNetwork({ network: { nodes: [], links: [] } }, [other, one])
+    expect(resolved.model.config.links).toHaveLength(2)
+  })
 })

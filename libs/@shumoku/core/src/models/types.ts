@@ -45,7 +45,10 @@ export interface Provenance {
    * - `intrinsic-only`: only the project's own contribution asserts it
    * - `discovered-only`: only external feed(s) assert it
    * - `confirmed`: both
-   * - `conflicting`: external feeds disagree (no intrinsic value to settle it)
+   * - `conflicting`: external feeds disagree (no intrinsic value to settle it), or, on a link,
+   *   the record and an observation put the same cable on different ports: it is drawn as
+   *   observed, and the record's ports are kept in its observation (`metadata.recordedPorts`,
+   *   end for end with the link's endpoints)
    */
   state?: 'confirmed' | 'intrinsic-only' | 'discovered-only' | 'conflicting'
   /** Unix ms — when the source observed this value. */

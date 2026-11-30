@@ -49,6 +49,7 @@ import {
   toNetworkGraph,
 } from '@shumoku/core'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
+import { pluginRegistry } from '../plugins/registry.js'
 import type {
   LinkContribution,
   LinkMetricsMapping,
@@ -236,6 +237,8 @@ interface StoredLinkMapping {
 // an artifact holding a graph instead cannot be read.
 // 47: the model kept is the whole merged one, a node the display hides included, and a node the
 // project writes at a device's old address no longer takes the device's entity.
+// 48: a line a record and an observation put on different ports between the same two devices is
+// drawn once, as observed, instead of twice.
 /**
  * Bumped whenever registration would give stored contributions entities they lack, so the startup
  * backfill registers them again (adopt-or-mint is idempotent). 2: a line whose end names no port is
@@ -244,7 +247,7 @@ interface StoredLinkMapping {
  */
 const REGISTRY_BACKFILL_VERSION = '2'
 
-const RESOLVER_VERSION = 47
+const RESOLVER_VERSION = 48
 
 /** Persisted resolved-graph artifact row (Phase 3 materialization). */
 interface ResolvedGraphRow {
@@ -1720,6 +1723,11 @@ export class TopologyService {
       last_status: string | null
       last_ok_at: number | null
     }[]
+    const typeOf = new Map(
+      (
+        this.db.query('SELECT id, type FROM data_sources').all() as { id: string; type: string }[]
+      ).map((d) => [d.id, d.type]),
+    )
     const snapshots: SourceSnapshot[] = []
     for (const r of rows) {
       if (!priorityBySource.has(r.source_id)) continue
@@ -1735,12 +1743,15 @@ export class TopologyService {
       // merge tombstone is transparent to the resolver.
       const entities = readEntityElements(topologyId, r.source_id, this.db)
 
+      // What the source says — a record, or what its devices say now — is its plugin's to declare.
+      const claims = pluginRegistry.getInfo(typeOf.get(r.source_id) ?? '')?.claims
       snapshots.push({
         sourceId: r.source_id,
         capturedAt: r.last_ok_at ?? 0,
         status: (r.last_status as SourceSnapshot['status']) ?? 'ok',
         source,
         priority: priorityBySource.get(r.source_id) ?? 0,
+        ...(claims && { claims }),
         entities,
       })
     }
