@@ -81,7 +81,7 @@
     },
     "apps/server": {
       "name": "@shumoku/server",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "dependencies": {
         "@shumoku/server-api": "workspace:*",
         "@shumoku/server-web": "workspace:*",
