@@ -8,6 +8,7 @@ import {
 } from '../services/deep-read-service.js'
 import { deriveDeviceState, listDeviceAccess, setDeviceAccess } from '../services/device-access.js'
 import type { ObservationsService } from '../services/observations.js'
+import { deviceAttributesOf } from '../services/resolved-record.js'
 import type { TopologyService } from '../services/topology.js'
 import type { DeviceApplicationService, DeviceResult, DeviceView } from './services.js'
 
@@ -27,9 +28,10 @@ export function createDeviceApplicationService(dependencies: {
       const access = listDeviceAccess(topologyId)
       const clock = topologyClock(topologyId)
       const devices: DeviceView[] = []
+      const attributes = parsed ? deviceAttributesOf(parsed.model) : {}
       for (const node of parsed?.graph.nodes ?? []) {
         const row = access.get(node.id)
-        const attrs = parsed?.record.attributes[node.id]
+        const attrs = attributes[node.id]
         const spec = node.spec
         const label = Array.isArray(node.label) ? node.label.join(' ') : node.label
         devices.push({

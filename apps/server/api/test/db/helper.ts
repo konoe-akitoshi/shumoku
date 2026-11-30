@@ -20,7 +20,11 @@ import {
   type ObservedPort,
 } from '../../src/db/legacy/observed-graph.ts'
 import { readLinkEntities } from '../../src/services/entity-registry.ts'
-import { elementEntities, type ResolvedEntities } from '../../src/services/resolved-record.ts'
+import {
+  deviceAttributesOf,
+  elementEntities,
+  type ResolvedEntities,
+} from '../../src/services/resolved-record.ts'
 import type { ParsedTopology } from '../../src/services/topology.ts'
 
 export type { NetworkGraph as ObservedGraph }
@@ -168,11 +172,12 @@ export function ingestGraphFixture(
 /** A served graph with its record joined back on, in the old shape: identity, provenance, entityId. */
 export function parsedGraph(parsed: ParsedTopology | null | undefined): NetworkGraph {
   if (!parsed) return { version: '1', nodes: [], links: [] }
+  const attributes = deviceAttributesOf(parsed.model)
   return withEntities(
     {
       ...parsed.graph,
       nodes: parsed.graph.nodes.map((n) => {
-        const a = parsed.record.attributes[n.id]
+        const a = attributes[n.id]
         const observed = parsed.record.observation.nodes?.[n.id]
         const identity: Identity = {
           ...(a?.address && { mgmtIp: a.address }),

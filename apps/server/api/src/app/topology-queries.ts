@@ -3,6 +3,7 @@ import { renderSceneSvg } from '@shumoku/renderer/static'
 import { renderSceneHtml, setIIFE } from '@shumoku/renderer-html'
 import { INTERACTIVE_IIFE } from '@shumoku/renderer-html/iife-string'
 import { renderSvgToPng } from '@shumoku/renderer-png'
+import { deviceAttributesOf } from '../services/resolved-record.js'
 import type { ParsedTopology, TopologyService } from '../services/topology.js'
 import type { Topology } from '../types.js'
 import type {
@@ -82,10 +83,11 @@ export function buildRenderOutput(parsed: ParsedTopology): TopologyRenderView {
  */
 function recordView(parsed: ParsedTopology): ResolvedRecordView {
   const nodes: ResolvedRecordView['nodes'] = {}
+  const attributes = deviceAttributesOf(parsed.model)
   for (const node of parsed.graph.nodes) {
     const observed = parsed.record.observation.nodes?.[node.id]
     nodes[node.id] = {
-      attributes: parsed.record.attributes[node.id] ?? {},
+      attributes: attributes[node.id] ?? {},
       ...(observed?.provenance && { provenance: observed.provenance }),
       ...(observed?.vendorIds && { vendorIds: observed.vendorIds }),
       ...(observed?.metadata && { metadata: observed.metadata }),
@@ -123,12 +125,13 @@ function contextOf(parsed: ParsedTopology): TopologyContextView {
       aliases: port.aliases,
     }
   }
+  const attributesById = deviceAttributesOf(parsed.model)
   return {
     id: parsed.id,
     name: parsed.name,
     nodes: parsed.graph.nodes.map((node) => {
       // The keys a hosts source can be matched on, as the host contract spells them.
-      const attributes = parsed.record.attributes[node.id]
+      const attributes = attributesById[node.id]
       const vendorIds = parsed.record.observation.nodes?.[node.id]?.vendorIds
       const identity = {
         ...(attributes?.address && { mgmtIp: attributes.address }),

@@ -1,7 +1,12 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { DrawingScene, NetworkModel, SourceNetwork } from '@shumoku/core'
+import {
+  type DrawingScene,
+  type NetworkModel,
+  type SourceNetwork,
+  toNetworkGraph,
+} from '@shumoku/core'
 import { drawNetworkScene, layoutNetwork } from '@shumoku/renderer/static'
 import { describe, expect, it } from 'vitest'
 import { derive } from './derive.js'
@@ -47,6 +52,23 @@ describe('derive', () => {
     const baked = derive({ project: contribution, snapshots: [], hideDisconnected: false })
     expect(pictureOf(baked.scene)).toEqual(pictureOf(editor.scene))
     expect(pictureOf(baked.scene)).toEqual(pictureOf(drawNetworkScene(hinted)))
+  })
+
+  it('keeps one model: the graph, the scene and the record name the nodes the display shows', () => {
+    const lonely: SourceNetwork = {
+      network: { ...project.config, nodes: [...project.config.nodes, { id: 'spare' }] },
+      observation: { nodes: { spare: { metadata: { note: 'unplugged' } } } },
+    }
+    const baked = derive({ project: lonely, snapshots: [], hideDisconnected: true })
+    const ids = (list: { id: string }[]) => list.map((n) => n.id).sort()
+    const shown = ['core', 'sw1', 'sw2', 'sw3']
+    expect(ids(baked.model.config.nodes)).toEqual(shown)
+    expect(ids(toNetworkGraph(baked.model).nodes)).toEqual(shown)
+    expect(baked.scene.nodes.map((n) => n.node.id).sort()).toEqual(shown)
+    expect(Object.keys(baked.observation.nodes ?? {})).not.toContain('spare')
+
+    const all = derive({ project: lonely, snapshots: [], hideDisconnected: false })
+    expect(ids(all.model.config.nodes)).toEqual([...shown, 'spare'].sort())
   })
 
   it('reports the stages in order', () => {
