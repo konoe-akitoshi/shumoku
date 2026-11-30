@@ -50,10 +50,19 @@ describe('migration chain (001-014)', () => {
     expect(cols).toContain('mapping_json')
   })
 
-  test('topology_resolved_graph has the artifact columns', () => {
+  test('topology_resolved_graph keeps the model, its record and its scene (041)', () => {
     const cols = columns('topology_resolved_graph')
-    for (const c of ['graph_json', 'layout_json', 'built_revision', 'resolver_version']) {
+    for (const c of [
+      'model_json',
+      'record_json',
+      'scene_json',
+      'built_revision',
+      'resolver_version',
+    ]) {
       expect(cols).toContain(c)
+    }
+    for (const c of ['graph_json', 'layout_json', 'icon_dimensions_json']) {
+      expect(cols).not.toContain(c)
     }
   })
 

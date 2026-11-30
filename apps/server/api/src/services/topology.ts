@@ -8,8 +8,9 @@
  * `contribution_*` store (decomposed into queryable element/link/attachment rows;
  * see db-native-persistence.md). `topology_observations` is now just the
  * append-only audit/history log. The metrics mapping is `metrics-binding`
- * attachments on the resolved graph (no `mapping_json`); the resolved graph +
- * layout are materialized in `topology_resolved_graph`.
+ * attachments on the resolved graph (no `mapping_json`); a bake's merged model,
+ * its record and its scene are materialized in `topology_resolved_graph`, and
+ * the graph is drawn from the model when read.
  *
  * Two kinds of contribution, distinguished by `attachment_id`:
  *   - **source contributions** (`attachment_id` set) — every attached source's
@@ -33,13 +34,20 @@ import type {
   Link,
   MembershipCriterion,
   NetworkGraph,
+  NetworkModel,
   Node,
   ObservationLayer,
   ScopeFilter,
   SourceNetwork,
   SourceSnapshot,
 } from '@shumoku/core'
-import { asEntityId, deriveMapping, mapWithConcurrency, sampleNetworkModel } from '@shumoku/core'
+import {
+  asEntityId,
+  deriveMapping,
+  mapWithConcurrency,
+  sampleNetworkModel,
+  toNetworkGraph,
+} from '@shumoku/core'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
 import type {
   LinkContribution,
@@ -57,7 +65,7 @@ import type { DataSourceService } from './datasource.js'
 import { isDeriving, kickDerivation } from './derivation.js'
 import { adoptOrMintForGraph, readLinkEntities, resolveEntityAlias } from './entity-registry.js'
 import { planLinkAutoMap, unionInterfacesAcrossSources } from './link-automap.js'
-import type { DeviceAttributes, ResolvedEntities, ResolvedRecord } from './resolved-record.js'
+import type { ResolvedEntities, ResolvedRecord } from './resolved-record.js'
 import { computeScopeSources } from './scope-sources.js'
 import { TopologySourcesService } from './topology-sources.js'
 
@@ -223,6 +231,8 @@ interface StoredLinkMapping {
 // so a node known by nothing but its source's id keeps its entity.
 // 45: every element is named by its entity before it is drawn, not renamed afterwards; the drawing's
 // ties break on those ids, so a drawing can move slightly, and it no longer moves between bakes.
+// 46: a bake keeps the merged model and its record (the graph is drawn from the model when read);
+// an artifact holding a graph instead cannot be read.
 /**
  * Bumped whenever registration would give stored contributions entities they lack, so the startup
  * backfill registers them again (adopt-or-mint is idempotent). 2: a line whose end names no port is
@@ -231,15 +241,14 @@ interface StoredLinkMapping {
  */
 const REGISTRY_BACKFILL_VERSION = '2'
 
-const RESOLVER_VERSION = 45
+const RESOLVER_VERSION = 46
 
 /** Persisted resolved-graph artifact row (Phase 3 materialization). */
 interface ResolvedGraphRow {
   topology_id: string
-  graph_json: string
-  layout_json: string | null
-  record_json: string | null
-  icon_dimensions_json: string | null
+  model_json: string
+  record_json: string
+  scene_json: string
   built_revision: number
   resolver_version: number
   computed_at: number
@@ -444,15 +453,20 @@ interface TopologyParseError {
 export interface ParsedTopology {
   id: string
   name: string
-  graph: NetworkGraph
-  /** What the drawing engine made of the graph: where every box and line stands. */
-  scene: DrawingScene
   /**
-   * What the merge said of each element and what identifies it, keyed by the ids the graph is
-   * served with: provenance, attachments, a source's own ids, device attributes, entity ids.
-   * The graph itself carries none of it.
+   * The merged network, named by the registry's entities: what the sources and the project agree
+   * on, the attributes a device is recognized by among it. With the record, what a bake keeps.
+   */
+  model: NetworkModel
+  /**
+   * What the merge said of each element, keyed by the model's element ids: provenance,
+   * attachments, a source's own ids, entity ids. The model and the graph carry none of it.
    */
   record: ResolvedRecord
+  /** The model drawn as a graph for the web UI and the renderers (`toNetworkGraph`). */
+  graph: NetworkGraph
+  /** What the drawing engine made of the model: where every box and line stands. */
+  scene: DrawingScene
   metrics: MetricsData
   metricsSourceId?: string
   mapping?: MetricsMapping
@@ -463,12 +477,11 @@ export interface ParsedTopology {
 
 /** What the derive worker sends back (apps/server/api/src/services/derive-worker.ts). */
 export interface DeriveResult {
-  graph: NetworkGraph
+  /** The merged model, every element named by its registry entity, less what the display hides. */
+  model: NetworkModel
   scene: DrawingScene
-  /** The merge's record, keyed by the graph's element ids. */
+  /** The merge's record, keyed by the model's element ids. */
   observation: ObservationLayer
-  /** Each node's device attributes from the merged configuration, by node id. */
-  attributes: Record<string, DeviceAttributes>
   /** The registry entity of each element; every element is already named by it. */
   entities: ResolvedEntities
 }
@@ -1498,24 +1511,13 @@ export class TopologyService {
     const topology = this.get(id)
     if (!topology) return
     // The bake named every element by its registry entity before drawing (`derive`), so the
-    // graph, the scene and the record already carry those ids; nothing is renamed here.
-    const record: ResolvedRecord = {
-      observation: result.observation,
-      attributes: result.attributes,
-      entities: result.entities,
-    }
-    const parsed: ParsedTopology = {
-      id: topology.id,
-      name: topology.name,
-      graph: result.graph,
-      scene: result.scene,
-      record,
-      metrics: this.createEmptyMetrics(result.graph),
-      metricsSourceId: this.metricsSourceIdFor(topology.id),
-      // buildMapping projects entity-keyed rows back through the record's ids — which ARE the
-      // entity ids — so the mapping keys line up with the element ids the client sees and sends.
-      mapping: this.buildMapping(topology.id, result.graph, record),
-    }
+    // model, the scene and the record already carry those ids; nothing is renamed here.
+    const parsed = this.parsedOf(
+      topology,
+      result.model,
+      { observation: result.observation, entities: result.entities },
+      result.scene,
+    )
     // Persist even if the revision moved mid-bake: built_revision marks it
     // stale, and stale-but-newer beats the previous artifact for stale-serving.
     this.writeResolvedArtifact(topology, parsed, builtRevision)
@@ -2366,31 +2368,50 @@ export class TopologyService {
       const row = this.db
         .query('SELECT * FROM topology_resolved_graph WHERE topology_id = ?')
         .get(topology.id) as ResolvedGraphRow | undefined
-      if (!row?.layout_json || !row.record_json) return null
+      if (!row) return null
       if (row.resolver_version !== RESOLVER_VERSION) return null
       if (!opts?.allowStale && row.built_revision !== this.compositionRevisionOf(topology.id))
         return null
-
-      const graph = JSON.parse(row.graph_json) as NetworkGraph
-      const { scene } = JSON.parse(row.layout_json) as { scene: DrawingScene }
-      const record = JSON.parse(row.record_json) as ResolvedRecord
-      return {
-        id: topology.id,
-        name: topology.name,
-        graph,
-        scene,
-        record,
-        metrics: this.createEmptyMetrics(graph),
-        metricsSourceId: this.metricsSourceIdFor(topology.id),
-        mapping: this.buildMapping(topology.id, graph, record),
-      }
+      return this.parsedOf(
+        topology,
+        JSON.parse(row.model_json) as NetworkModel,
+        JSON.parse(row.record_json) as ResolvedRecord,
+        JSON.parse(row.scene_json) as DrawingScene,
+      )
     } catch {
       return null
     }
   }
 
   /**
-   * Persist the resolved graph + scene as a derived artifact,
+   * A baked model and record as served: the graph drawn from the model, and what is read from the
+   * database beside them (the metrics source, the mapping). A fresh bake and an artifact read go
+   * through here alike, so the two agree.
+   */
+  private parsedOf(
+    topology: Topology,
+    model: NetworkModel,
+    record: ResolvedRecord,
+    scene: DrawingScene,
+  ): ParsedTopology {
+    const graph = toNetworkGraph(model)
+    return {
+      id: topology.id,
+      name: topology.name,
+      model,
+      record,
+      graph,
+      scene,
+      metrics: this.createEmptyMetrics(graph),
+      metricsSourceId: this.metricsSourceIdFor(topology.id),
+      // buildMapping projects entity-keyed rows back through the record's ids — which ARE the
+      // entity ids — so the mapping keys line up with the element ids the client sees and sends.
+      mapping: this.buildMapping(topology.id, graph, record),
+    }
+  }
+
+  /**
+   * Persist the baked model, its record and its scene as a derived artifact,
    * stamped with the revision it was built FROM (captured before the resolve, so
    * a mid-resolve input change leaves this immediately stale). Best-effort.
    */
@@ -2403,16 +2424,15 @@ export class TopologyService {
       this.db
         .query(
           `INSERT OR REPLACE INTO topology_resolved_graph
-             (topology_id, graph_json, layout_json, record_json, icon_dimensions_json,
+             (topology_id, model_json, record_json, scene_json,
               built_revision, resolver_version, computed_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           topology.id,
-          JSON.stringify(parsed.graph),
-          JSON.stringify({ scene: parsed.scene }),
+          JSON.stringify(parsed.model),
           JSON.stringify(parsed.record),
-          null,
+          JSON.stringify(parsed.scene),
           builtRevision,
           RESOLVER_VERSION,
           timestamp(),

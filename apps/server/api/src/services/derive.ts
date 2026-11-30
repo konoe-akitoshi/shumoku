@@ -19,7 +19,7 @@ import {
 } from '@shumoku/core'
 import { drawNetworkScene } from '@shumoku/renderer/static'
 import { filterDisconnected } from './display-filter.js'
-import { type DeviceAttributes, deviceAttributesOf, elementEntities } from './resolved-record.js'
+import { elementEntities } from './resolved-record.js'
 import type { DeriveResult } from './topology.js'
 
 export interface DeriveRequest {
@@ -35,11 +35,12 @@ export interface DeriveRequest {
 }
 
 /**
- * Resolves and draws. The drawing reads the model, not the graph: the order a person put siblings
- * in (`drawing.order`) rides through `resolveNetwork` and is read by the engine itself, so the
- * Server's picture of a model is the Editor's. The graph the web UI reads carries nothing of the
- * observation record; the record (provenance, attachments, a source's own ids) and each node's
- * device attributes are returned beside it, keyed by element id, for the Server's bookkeeping.
+ * Resolves and draws. What a bake keeps is the merged model and its record: the model is named by
+ * the registry's entities, the record holds what the merge said of each element and those
+ * entities. The drawing reads the model, not a graph: the order a person put siblings in
+ * (`drawing.order`) rides through `resolveNetwork` and is read by the engine itself, so the
+ * Server's picture of a model is the Editor's. The graph the web UI reads is drawn from the same
+ * model afterwards (`toNetworkGraph`), so it, the scene and the record name the same elements.
  */
 export function derive(
   req: DeriveRequest,
@@ -50,53 +51,38 @@ export function derive(
     scope: req.scope,
     ...(req.projectEntities && { projectEntities: req.projectEntities }),
   })
-  // Every element is named by its registry entity before anything is drawn, so the graph, the
+  // Every element is named by its registry entity before anything is drawn, so the model, the
   // scene and the record carry those ids from the start and stay the same from one bake to the
   // next (a merged node otherwise has a `discovered:N` id that moves with the order of sources).
   const linkEntities = req.linkEntities ?? {}
-  const entitiesBefore = elementEntities(resolved.model.config, resolved.observation, linkEntities)
+  const entities = elementEntities(resolved.model.config, resolved.observation, linkEntities)
   const named = renameElements(resolved.model, resolved.observation, {
-    nodes: new Map(Object.entries(entitiesBefore.nodes)),
-    links: new Map(Object.entries(entitiesBefore.links)),
+    nodes: new Map(Object.entries(entities.nodes)),
+    links: new Map(Object.entries(entities.links)),
   })
-  const observation = named.observation
-  const model = nameUnnamed(named.model, observation)
-  const entities = elementEntities(model.config, observation, linkEntities)
-  const resolvedGraph = toNetworkGraph(model)
-  const graph = req.hideDisconnected ? filterDisconnected(resolvedGraph) : resolvedGraph
-  // The nodes the display filter dropped are dropped from the model that is drawn as well, and
-  // from the record kept beside the graph.
-  const kept = new Set(graph.nodes.map((n) => n.id))
-  const drawn: NetworkModel = req.hideDisconnected
+  const merged = nameUnnamed(named.model, named.observation)
+  // The nodes the display hides are left out of the model kept, and of its record.
+  const kept = req.hideDisconnected
+    ? new Set(filterDisconnected(toNetworkGraph(merged)).nodes.map((n) => n.id))
+    : undefined
+  const model: NetworkModel = kept
     ? {
-        ...model,
-        config: { ...model.config, nodes: model.config.nodes.filter((n) => kept.has(n.id)) },
+        ...merged,
+        config: { ...merged.config, nodes: merged.config.nodes.filter((n) => kept.has(n.id)) },
       }
-    : model
-  const attributes = keep(deviceAttributesOf(drawn), kept)
-  const record: ObservationLayer = req.hideDisconnected
-    ? { ...observation, ...(observation.nodes && { nodes: keep(observation.nodes, kept) }) }
-    : observation
+    : merged
+  const observation: ObservationLayer =
+    kept && named.observation.nodes
+      ? { ...named.observation, nodes: keep(named.observation.nodes, kept) }
+      : named.observation
 
   onStage('layout')
-  const scene = drawNetworkScene(drawn)
+  const scene = drawNetworkScene(model)
   return {
-    graph,
+    model,
     scene,
-    observation: record,
-    attributes,
-    entities: {
-      nodes: keep(entities.nodes, kept),
-      ports: Object.fromEntries(
-        graph.nodes.flatMap((n) =>
-          (n.ports ?? []).flatMap((p) => {
-            const entityId = entities.ports[`${n.id}:${p.id}`]
-            return entityId ? [[`${n.id}:${p.id}`, entityId] as const] : []
-          }),
-        ),
-      ),
-      links: keep(entities.links, new Set(graph.links.flatMap((l) => (l.id ? [l.id] : [])))),
-    },
+    observation,
+    entities: elementEntities(model.config, observation, linkEntities),
   }
 }
 
@@ -122,5 +108,3 @@ export function nameUnnamed(model: NetworkModel, observation: ObservationLayer):
 function keep<T>(record: Readonly<Record<string, T>>, ids: ReadonlySet<string>): Record<string, T> {
   return Object.fromEntries(Object.entries(record).filter(([id]) => ids.has(id)))
 }
-
-export type { DeviceAttributes }

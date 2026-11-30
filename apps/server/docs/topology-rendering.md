@@ -9,8 +9,8 @@ highlight / tooltip / camera)が乗る構造 — を **アーキテクチャ・
 ノード・グループ・配線・ポートの位置はすべて Scene が持っており、
 renderer は座標を一切計算しない。Scene は `NetworkModel` から
 `drawNetwork`(`@shumoku/core`)が作り、サーバーは resolve 時に
-`drawNetworkScene` で焼いておく(`topology_resolved_graph.layout_json`
-= `{"scene": DrawingScene}`)。描画エンジン側の仕組みは
+`drawNetworkScene` で焼いておく(`topology_resolved_graph.scene_json`。
+焼くときの正本は合成したモデルで、グラフはそこから作る)。描画エンジン側の仕組みは
 `docs/ARCHITECTURE.md` の Drawing 節を参照。
 
 オーバーレイは大きく **2 種類** に分かれる:

@@ -11,6 +11,7 @@ import type {
   MetricsData,
   MetricsMapping,
   NetworkGraph,
+  NetworkModel,
   PluginConfigSchema,
   PluginManifest,
   Provenance,
@@ -513,7 +514,7 @@ export interface TopologySyncApplicationService {
 
 export interface DiscoveryPolicyApplicationService {
   getTopology(id: string): Topology | null
-  getParsed(id: string): Promise<{ graph: NetworkGraph; record: ResolvedRecord } | null>
+  getParsed(id: string): Promise<{ model: NetworkModel; record: ResolvedRecord } | null>
   clearCache(id: string): void
   readOverlay(id: string): SourceNetwork | null
   writeOverlay(id: string, overlay: SourceNetwork): Promise<void>

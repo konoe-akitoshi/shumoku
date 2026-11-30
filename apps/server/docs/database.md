@@ -20,9 +20,9 @@ Shumoku Server uses SQLite (via `bun:sqlite`) for persistent storage. The databa
   │  contribution_* (DB-NATIVE — the canonical    │  │  topology_resolved_graph │
   │  composition store; resolve() reads THIS)     │  │──────────────────────────│
   │──────────────────────────────────────────────│  │ topology_id (PK, FK)     │
-  │ contribution_source (topology_id, source_id)  │  │ graph_json               │
-  │   attachment_id SET  = a source contribution  │  │ layout_json              │
-  │   attachment_id NULL = the PROJECT OVERLAY    │  │ icon_dimensions_json     │
+  │ contribution_source (topology_id, source_id)  │  │ model_json               │
+  │   attachment_id SET  = a source contribution  │  │ record_json              │
+  │   attachment_id NULL = the PROJECT OVERLAY    │  │ scene_json               │
   │   (operator curation; source_id='intrinsic')  │  │ built_revision           │
   │ contribution_element / _identity / _link /    │  │ resolver_version         │
   │   _link_via / _attachment  (decomposed graph) │  │ computed_at              │
@@ -150,16 +150,19 @@ Manual source's editor save records here too (the human is the "scanner").
 ### topology_resolved_graph
 
 Materialized resolver output (1 per topology) so reads/polls skip
-re-resolve + re-layout. Served only when `built_revision` equals the topology's
-current `composition_revision` and `resolver_version` matches the code constant;
-otherwise recomputed.
+re-resolve + re-layout. A bake keeps the merged model and its record; the graph the
+web UI reads is drawn from the model when read (`toNetworkGraph`), never stored.
+Served only when `built_revision` equals the topology's current
+`composition_revision` and `resolver_version` matches the code constant; otherwise
+recomputed. A cache: migration `041` dropped the old graph-holding rows rather than
+converting them.
 
 | Column | Type | Description |
 |--------|------|-------------|
 | `topology_id` | TEXT (PK, FK) | Reference to topologies.id |
-| `graph_json` | TEXT | Resolved NetworkGraph |
-| `layout_json` | TEXT | The baked drawing: JSON `{"scene": DrawingScene}`, the Scene `drawNetworkScene` produced |
-| `icon_dimensions_json` | TEXT | Always NULL (the drawing needs no separate icon dimensions) |
+| `model_json` | TEXT | The merged `NetworkModel`, every element named by its registry entity |
+| `record_json` | TEXT | The merge's record beside it: `{ observation, entities }`, keyed by the model's ids |
+| `scene_json` | TEXT | The baked drawing: the `DrawingScene` `drawNetworkScene` produced from the model |
 | `built_revision` | INTEGER | `composition_revision` this was built from |
 | `resolver_version` | INTEGER | Resolve/layout algorithm version |
 | `computed_at` | INTEGER | Build timestamp (ms) |

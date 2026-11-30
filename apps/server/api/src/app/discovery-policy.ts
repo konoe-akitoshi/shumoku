@@ -8,7 +8,7 @@ export function createDiscoveryPolicyApplicationService(
     getTopology: (id) => topologies.get(id),
     getParsed: async (id) => {
       const parsed = await topologies.getParsed(id)
-      return parsed ? { graph: parsed.graph, record: parsed.record } : null
+      return parsed ? { model: parsed.model, record: parsed.record } : null
     },
     clearCache: (id) => topologies.clearCacheEntry(id),
     readOverlay: (id) => topologies.readProjectOverlay(id),

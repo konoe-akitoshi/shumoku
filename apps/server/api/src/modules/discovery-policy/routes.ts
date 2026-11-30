@@ -28,6 +28,7 @@ import {
   ErrorSchema,
   protectedRouteSecurity,
 } from '../../openapi/common.js'
+import { deviceAttributesOf } from '../../services/resolved-record.js'
 
 // Attachment keys the human may suppress (mirror of core's `attachmentKey`).
 // `metrics-binding:<sourceId>` keys are dynamic (per metrics source), so they're
@@ -251,9 +252,9 @@ export function createDiscoveryPolicyApi(
       })
 
     const resolved = await service.getParsed(topologyId)
-    const discoveredNode = resolved?.graph.nodes.find((node) => node.id === nodeId)
-    // What the merged node is recognized by: the record's attributes, never the graph.
-    const discovered = resolved?.record.attributes[nodeId]
+    const discoveredNode = resolved?.model.config.nodes.find((node) => node.id === nodeId)
+    // What the merged node is recognized by: the merged model's attributes, never the graph.
+    const discovered = resolved ? deviceAttributesOf(resolved.model)[nodeId] : undefined
     const anchored = discovered && Object.keys(discovered).length > 0 ? discovered : undefined
 
     let idx = nodes.findIndex((n) => n.id === nodeId)

@@ -374,12 +374,9 @@ describe('credential test', () => {
   test('the test sends only the sample, reports answers, and stores nothing', async () => {
     const t = await topologyWithNodes('ct-run', 12)
     const c = cred([t.id], 'ct-cred', 'ct-stored')
-    const nodes = t.nodes.map((id) => ({ id }))
-    const attributes = Object.fromEntries(
-      t.nodes.map((id, i) => [id, { address: `10.7.0.${i + 1}` }]),
-    )
+    const nodes = t.nodes.map((id, i) => ({ id, address: `10.7.0.${i + 1}` }))
     const fakeTopologies = {
-      getParsed: async () => ({ graph: { nodes }, record: { attributes } }),
+      getParsed: async () => ({ model: { config: { nodes } } }),
     } as unknown as TopologyService
     const seen: string[] = []
     const probe: Probe = async (address, community) => {
@@ -417,8 +414,7 @@ describe('credential test', () => {
     const t = await topologyWithNodes('ct-edge', 1)
     const noAddress = {
       getParsed: async () => ({
-        graph: { nodes: [{ id: t.nodes[0] }] },
-        record: { attributes: {} },
+        model: { config: { nodes: [{ id: t.nodes[0] }] } },
       }),
     } as unknown as TopologyService
     const service = createCredentialApplicationService({

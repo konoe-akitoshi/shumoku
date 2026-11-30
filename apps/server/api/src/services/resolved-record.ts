@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The record the Server keeps beside a baked graph. The drawn graph carries no identity,
- * provenance or attachments; what the merge said of each element (`ObservationLayer`), the
- * attributes each device is recognized by (its configuration's `address`, `chassisId`, `sysName`,
- * `mac`) and the entity ids the registry gave them live here, keyed by the ids the graph is served
- * with. Server features read this record, never the graph, for identity.
+ * The record the Server keeps beside a baked model. The model is the configuration the sources
+ * and the project agree on, and it holds the attributes each device is recognized by (`address`,
+ * `chassisId`, `sysName`, `mac`); what the merge said of each element (`ObservationLayer`) and the
+ * entity ids the registry gave them live here, keyed by the model's element ids. The graph and the
+ * scene are drawn from the model and carry none of it; Server features read the model and this
+ * record, never the graph, for identity.
  */
 
 import type {
@@ -33,8 +34,6 @@ export interface ResolvedEntities {
 export interface ResolvedRecord {
   /** The merge's record: provenance, attachments, a source's own ids, per element. */
   observation: ObservationLayer
-  /** Each node's device attributes from the merged configuration, by node id. */
-  attributes: Record<string, DeviceAttributes>
   entities: ResolvedEntities
 }
 
