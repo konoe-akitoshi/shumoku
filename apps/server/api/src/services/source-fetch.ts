@@ -31,6 +31,8 @@ export interface FetchedSource {
   status: 'ok' | 'partial' | 'failed' | 'empty'
   statusMessage?: string
   warnings?: string[]
+  /** When to record it at, when the source knows better than the moment the fetch began. */
+  capturedAt?: number
 }
 
 export async function fetchFromSource(
@@ -53,6 +55,7 @@ export async function fetchFromSource(
     return {
       source: read.source,
       status: read.status,
+      capturedAt: read.capturedAt,
       ...(read.statusMessage && { statusMessage: read.statusMessage }),
     }
   }

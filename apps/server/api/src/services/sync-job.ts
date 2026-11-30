@@ -151,7 +151,7 @@ async function runSyncJob(
         const plugin = await deps.dataSourceService.getPlugin(source.dataSourceId)
         if (!plugin) throw new Error('Data source not found / plugin failed to load')
 
-        const capturedAt = Date.now()
+        const startedAt = Date.now()
         // Seed from what the topology already knows, so a device another source identified gets
         // read even though nobody listed it as a target. An empty list leaves a scanner on its
         // own config.
@@ -160,6 +160,7 @@ async function runSyncJob(
         })
         const observed = fetched.source
         const { status, statusMessage } = fetched
+        const capturedAt = fetched.capturedAt ?? startedAt
 
         // Cancelled while the fetch was in flight → discard, record nothing.
         if (job.cancelRequested) {

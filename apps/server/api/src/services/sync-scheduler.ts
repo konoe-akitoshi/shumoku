@@ -86,7 +86,7 @@ export async function syncSource(
   const plugin = await deps.dataSourceService.getPlugin(sourceId)
   if (!plugin) throw new Error(`Plugin for data source ${sourceId} failed to load`)
 
-  const capturedAt = Date.now()
+  let capturedAt = Date.now()
   let source: SourceNetwork | null = null
   let status: 'ok' | 'partial' | 'failed' | 'empty' = 'ok'
   let statusMessage: string | undefined
@@ -96,6 +96,7 @@ export async function syncSource(
     source = fetched.source
     status = fetched.status
     statusMessage = fetched.statusMessage
+    capturedAt = fetched.capturedAt ?? capturedAt
   } catch (err) {
     status = 'failed'
     statusMessage = err instanceof Error ? err.message : String(err)

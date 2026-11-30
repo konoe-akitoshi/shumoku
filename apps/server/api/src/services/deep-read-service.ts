@@ -159,6 +159,12 @@ export async function planDeepRead(
 /** What one device-read source read, folded into what it held: the contribution to record. */
 export interface DeviceRead {
   source: SourceNetwork
+  /**
+   * When the reading was folded into what the source held: the moment to record it at. Taken
+   * after the read, not before it, so a read that started earlier but folded later is not taken
+   * for an older one and turned away.
+   */
+  capturedAt: number
   status: 'ok' | 'partial' | 'failed' | 'empty'
   statusMessage?: string
   outcomes: ReadOutcome[]
@@ -180,11 +186,16 @@ export async function readDevicesInto(
   observations: ObservationsService,
   only?: ReadonlySet<string>,
 ): Promise<DeviceRead> {
-  const prior = observations.getContribution(topologyId, sourceId)
   const readable = resolveReadTargets(topologyId, deviceNodes(parsed), only)
   if (readable.length === 0) {
+    const prior = observations.getContribution(topologyId, sourceId)
     const kept = prior ? keepReadable(prior, readableOf(topologyId, sourceId)) : emptySource()
-    return { source: kept, status: kept.network.nodes.length > 0 ? 'ok' : 'empty', outcomes: [] }
+    return {
+      source: kept,
+      capturedAt: Date.now(),
+      status: kept.network.nodes.length > 0 ? 'ok' : 'empty',
+      outcomes: [],
+    }
   }
   const snapshot = await plugin.readDevices(
     readable.map((t) => ({
@@ -213,12 +224,16 @@ export async function readDevicesInto(
       return entityId ? [[n.id, entityId] as const] : []
     }),
   )
+  // What the source holds is read only now that the devices have answered, so a read that ran
+  // alongside this one (the Devices screen's Read during a sync) is folded in, not overwritten.
+  const prior = observations.getContribution(topologyId, sourceId)
   const merged = keepReadable(
     mergeReadIntoSnapshot(prior, fresh, linksRead),
     readableOf(topologyId, sourceId, readFor),
   )
   return {
     source: merged,
+    capturedAt: Date.now(),
     status: snapshot.status === 'failed' ? 'partial' : snapshot.status,
     ...(snapshot.statusMessage && { statusMessage: snapshot.statusMessage }),
     outcomes,
@@ -298,7 +313,7 @@ export async function runDeepRead(
     observation = await observations.record({
       topologyId,
       sourceId,
-      capturedAt: Date.now(),
+      capturedAt: read.capturedAt,
       status: read.status,
       ...(read.statusMessage && { statusMessage: read.statusMessage }),
       source: read.source,

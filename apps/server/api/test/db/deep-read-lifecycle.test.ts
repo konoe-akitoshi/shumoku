@@ -328,4 +328,48 @@ describe('deep-read readings follow device access', () => {
     )
     expect(dataSources.list().filter((ds) => ds.type === SNMP_TYPE)).toHaveLength(1)
   })
+
+  test('a read that ran alongside another folds in what the other recorded, and is recorded after it', async () => {
+    const t = await topology('overlap')
+    const { plugin } = fakeReader({
+      status: 'ok',
+      capturedAt: 1,
+      source: {
+        network: { nodes: [{ id: A, address: '10.0.0.1', mac: 'aa:00:00:00:00:01' }], links: [] },
+        observation: { nodes: { [A]: { metadata: { readVia: 'snmp' } } } },
+      },
+      targets: [{ address: '10.0.0.1', status: 'partial' }],
+    })
+    // while A is being read, a read of B alone lands (the Devices screen during a sync)
+    const read = plugin.readDevices.bind(plugin)
+    plugin.readDevices = async (targets) => {
+      const prior = observations.getContribution(t.id, SNMP_SOURCE) ?? reading
+      await observations.record({
+        topologyId: t.id,
+        sourceId: SNMP_SOURCE,
+        capturedAt: Date.now(),
+        status: 'ok',
+        source: {
+          ...prior,
+          network: {
+            ...prior.network,
+            nodes: prior.network.nodes.map((n) => (n.id === B ? { ...n, sysName: 'sw-b' } : n)),
+          },
+        },
+      })
+      return read(targets.filter((x) => x.address === '10.0.0.1'))
+    }
+    const started = Date.now()
+    const result = await readDevicesInto(t.id, SNMP_SOURCE, plugin, parsedOf(t), observations)
+    expect(result.source.network.nodes.find((n) => n.id === B)?.sysName).toBe('sw-b')
+    expect(result.capturedAt).toBeGreaterThanOrEqual(started)
+    const recorded = await observations.record({
+      topologyId: t.id,
+      sourceId: SNMP_SOURCE,
+      capturedAt: result.capturedAt,
+      status: result.status,
+      source: result.source,
+    })
+    expect(recorded.contributionChanged).toBe(true)
+  })
 })

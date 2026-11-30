@@ -114,7 +114,7 @@ export function createTopologySourceApplicationService(dependencies: {
       }
       const plugin = await dataSources.getPlugin(sourceId)
       if (!plugin) return failure(404, 'Data source not found')
-      const capturedAt = Date.now()
+      let capturedAt = Date.now()
       let observed: SourceNetwork | null = null
       let status: 'ok' | 'partial' | 'failed' | 'empty'
       let statusMessage: string | undefined
@@ -137,6 +137,7 @@ export function createTopologySourceApplicationService(dependencies: {
         status = fetched.status
         statusMessage = fetched.statusMessage
         warnings = fetched.warnings
+        capturedAt = fetched.capturedAt ?? capturedAt
       } catch (error) {
         status = 'failed'
         statusMessage = error instanceof Error ? error.message : String(error)
