@@ -52,6 +52,30 @@ describe('renameElements', () => {
     expect(renamed.model.config.nodes.map((n) => n.id)).toEqual(['core', 'vm', 'b', 'E-b'])
   })
 
+  it('never leaves two elements with one id, judged on the ids they end with', () => {
+    // A→B rests on B moving to E, which E holds: both are dropped, not just the second
+    const chain = renameElements(model, observation, {
+      nodes: new Map([
+        ['core', 'b'],
+        ['b', 'E-b'],
+      ]),
+      links: new Map(),
+    })
+    const ids = chain.model.config.nodes.map((n) => n.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(ids).toEqual(['core', 'vm', 'b', 'E-b'])
+
+    // two nodes wanting one id: the first in the list takes it
+    const both = renameElements(model, observation, {
+      nodes: new Map([
+        ['core', 'X'],
+        ['vm', 'X'],
+      ]),
+      links: new Map(),
+    })
+    expect(both.model.config.nodes.map((n) => n.id)).toEqual(['X', 'vm', 'b', 'E-b'])
+  })
+
   it('leaves the model as it is when nothing is renamed', () => {
     const renamed = renameElements(model, observation, { nodes: new Map(), links: new Map() })
     expect(renamed.model).toBe(model)

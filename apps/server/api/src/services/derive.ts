@@ -88,7 +88,12 @@ export function derive(
     entities: {
       nodes: keep(entities.nodes, kept),
       ports: Object.fromEntries(
-        Object.entries(entities.ports).filter(([key]) => kept.has(key.slice(0, key.indexOf(':')))),
+        graph.nodes.flatMap((n) =>
+          (n.ports ?? []).flatMap((p) => {
+            const entityId = entities.ports[`${n.id}:${p.id}`]
+            return entityId ? [[`${n.id}:${p.id}`, entityId] as const] : []
+          }),
+        ),
       ),
       links: keep(entities.links, new Set(graph.links.flatMap((l) => (l.id ? [l.id] : [])))),
     },

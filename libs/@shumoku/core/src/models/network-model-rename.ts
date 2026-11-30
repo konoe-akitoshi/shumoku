@@ -79,20 +79,38 @@ export function renameElements(
   }
 }
 
-/** The renames that change an id to one no other element has. */
+/**
+ * The renames that leave every element with an id no other element has, judged on the ids they
+ * end with: a rename whose target another element ends with is dropped (the later one in the
+ * list, or the one that renames when only one of the two does), until none collide. Judging each
+ * rename on its own was not enough: `A→B` taken on the strength of `B→E`, then `B→E` refused,
+ * left two nodes named `B`.
+ */
 function taken(
   current: readonly string[],
   wanted: ReadonlyMap<string, string>,
 ): Map<string, string> {
-  const kept = new Set(current.filter((id) => (wanted.get(id) ?? id) === id))
-  const out = new Map<string, string>()
+  const accepted = new Map<string, string>()
   for (const id of current) {
     const next = wanted.get(id)
-    if (next === undefined || next === id || kept.has(next)) continue
-    kept.add(next)
-    out.set(id, next)
+    if (next !== undefined && next !== id) accepted.set(id, next)
   }
-  return out
+  for (let collided = true; collided; ) {
+    collided = false
+    const holder = new Map<string, string>()
+    for (const id of current) {
+      const final = accepted.get(id) ?? id
+      const other = holder.get(final)
+      if (other === undefined) {
+        holder.set(final, id)
+        continue
+      }
+      // drop a rename that makes the collision: this one's if it renames, else the other's
+      if (accepted.delete(id) || accepted.delete(other)) collided = true
+      break
+    }
+  }
+  return accepted
 }
 
 function end(e: input.Endpoint, node: (id: string) => string): input.Endpoint {
