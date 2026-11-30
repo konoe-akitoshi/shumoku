@@ -149,12 +149,16 @@ LLDP ネイバーにフォールバックした場合、**NCE の管理下にな
 | Targets | IPv4 アドレス、ホスト名、または CIDR ブロック（例: `10.0.0.0/24`）。CIDR は展開して到達確認します |
 | Include client devices | ランダム化された MAC を持つ端末（スマートフォン・PC）も残す。既定はオフで、インフラ機器だけにします |
 
+## SNMP
+
+トポロジーの機器そのものを SNMP で読みます（ポート・機種・LLDP でつながる隣の機器）。ほかのソースと違い、接続の設定はありません。どの機器をどの認証情報で読むかは、トポロジーの **デバイス** 画面で決めます（トポロジーのページの「デバイスを直接読む（SNMP）」）。トポロジーで最初に **読み取る** を押すと自動で付き、Sources から外すと読み取り結果も消えます。定期実行では読まず、人が読み取り・Sync・Rebuild をしたときだけ機器に問い合わせます。
+
 ## プラグイン
 
 プラグインシステムで追加のデータソースを導入できます。サイドバーの **Plugins** からインストール済みプラグインを管理できます。
 
 プラグインの追加方法:
-- ビルトインプラグイン（Manual、Zabbix、Prometheus、Grafana、NetBox、Aruba Instant On、Arista CV-CUE、Huawei iMaster NCE-Campus、Network Scan）
+- ビルトインプラグイン（Manual、SNMP、Zabbix、Prometheus、Grafana、NetBox、Aruba Instant On、Arista CV-CUE、Huawei iMaster NCE-Campus、Network Scan）
 - `https://` の URL（git リポジトリ、ZIP、tar.gz）
 - ローカルファイルパス
 - ZIP ファイルアップロード

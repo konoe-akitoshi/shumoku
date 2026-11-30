@@ -1,5 +1,6 @@
 import { ACCESS_METHODS } from '../services/access-methods.js'
 import { listCredentialsForTopology, topologyClock } from '../services/credentials.js'
+import type { DataSourceService } from '../services/datasource.js'
 import {
   clearReadings,
   planDeepRead,
@@ -10,6 +11,7 @@ import { deriveDeviceState, listDeviceAccess, setDeviceAccess } from '../service
 import type { ObservationsService } from '../services/observations.js'
 import { deviceAttributesOf } from '../services/resolved-record.js'
 import type { TopologyService } from '../services/topology.js'
+import type { TopologySourcesService } from '../services/topology-sources.js'
 import type { DeviceApplicationService, DeviceResult, DeviceView } from './services.js'
 
 function failure(status: 400 | 404 | 409 | 500, error: string): DeviceResult<never> {
@@ -19,8 +21,10 @@ function failure(status: 400 | 404 | 409 | 500, error: string): DeviceResult<nev
 export function createDeviceApplicationService(dependencies: {
   topologies: TopologyService
   observations: ObservationsService
+  dataSources: DataSourceService
+  topologySources: TopologySourcesService
 }): DeviceApplicationService {
-  const { topologies, observations } = dependencies
+  const { topologies, observations, dataSources, topologySources } = dependencies
   return {
     async list(topologyId) {
       if (!topologies.get(topologyId)) return failure(404, 'Topology not found')
@@ -98,9 +102,14 @@ export function createDeviceApplicationService(dependencies: {
             },
           }
         }
-        const run = await runDeepRead(topologyId, entityIds, topologies, observations)
+        const run = await runDeepRead(topologyId, entityIds, {
+          topologies,
+          observations,
+          dataSources,
+          topologySources,
+        })
         if (!run) return failure(404, 'Topology not found')
-        if (run.observation?.contributionChanged) {
+        if (run.changed) {
           topologies.clearCacheEntry(topologyId)
           topologies.precompute(topologyId)
         }

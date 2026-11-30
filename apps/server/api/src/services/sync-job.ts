@@ -1,4 +1,3 @@
-import { fetchSourceTopology } from './source-topology.js'
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
@@ -24,9 +23,6 @@ import { fetchSourceTopology } from './source-topology.js'
  * instantiated ad hoc, job identity must not be.
  */
 
-import type { SourceNetwork } from '@shumoku/core'
-import { parseSyncOptions } from '../plugins/sync-options.js'
-import { hasAutoscanCapability, hasTopologyCapability } from '../plugins/types.js'
 import type { TopologyDataSource } from '../types.js'
 import type { DataSourceService } from './datasource.js'
 import { cancelDerivation, derivationStatus } from './derivation.js'
@@ -35,7 +31,7 @@ import { planSyncSteps, type SyncJobStep } from './sync-plan.js'
 
 export { resolvePullableSourceIds } from './sync-plan.js'
 
-import { resolveCredentialsForAutoscan, resolveSeedsForAutoscan } from './sync-scheduler.js'
+import { fetchFromSource, resolveSeedsForAutoscan } from './source-fetch.js'
 import type { TopologyService } from './topology.js'
 import type { TopologySourcesService } from './topology-sources.js'
 
@@ -155,30 +151,16 @@ async function runSyncJob(
         const plugin = await deps.dataSourceService.getPlugin(source.dataSourceId)
         if (!plugin) throw new Error('Data source not found / plugin failed to load')
 
-        const capturedAt = Date.now()
-        let observed: SourceNetwork | null = null
-        let status: 'ok' | 'partial' | 'failed' | 'empty' = 'ok'
-        let statusMessage: string | undefined
-
-        if (hasAutoscanCapability(plugin)) {
-          const credentials = await resolveCredentialsForAutoscan(topologyId, deps.topologyService)
-          // Seed from what the topology already knows, so a device another
-          // source identified gets read even though nobody listed it as a
-          // target. An empty list leaves the plugin on its own config.
-          const seeds = resolveSeedsForAutoscan(topologyId)
-          const snapshot = await plugin.scan({ seeds, credentials })
-          observed = snapshot.source
-          status = snapshot.status
-          statusMessage = snapshot.statusMessage
-        } else if (hasTopologyCapability(plugin)) {
-          const opts = parseSyncOptions(plugin.type, source.optionsJson)
-          observed = await fetchSourceTopology(plugin, source.dataSourceId, opts)
-          status = observed.network.nodes.length > 0 ? 'ok' : 'empty'
-        } else {
-          throw new Error(
-            `Plugin ${plugin.type} cannot supply topology (no autoscan or topology capability)`,
-          )
-        }
+        const startedAt = Date.now()
+        // Seed from what the topology already knows, so a device another source identified gets
+        // read even though nobody listed it as a target. An empty list leaves a scanner on its
+        // own config.
+        const fetched = await fetchFromSource(topologyId, source, plugin, deps, {
+          seeds: resolveSeedsForAutoscan(topologyId),
+        })
+        const observed = fetched.source
+        const { status, statusMessage } = fetched
+        const capturedAt = fetched.capturedAt ?? startedAt
 
         // Cancelled while the fetch was in flight → discard, record nothing.
         if (job.cancelRequested) {

@@ -19,12 +19,17 @@ export {
   type ConnectionResult,
   type DataSourceCapability,
   type DataSourcePlugin,
+  type DeviceReadCapable,
+  type DeviceReadOutcome,
+  type DeviceReadSnapshot,
+  type DeviceReadTarget,
   type DiscoveredMetric,
   type Host,
   type HostItem,
   type HostsCapable,
   hasAlertsCapability,
   hasAutoscanCapability,
+  hasDeviceReadCapability,
   hasHostsCapability,
   hasMetricsCapability,
   hasNativeApi,
@@ -51,16 +56,28 @@ export {
 // Re-export registry (server-specific singleton)
 export { pluginRegistry } from './registry.js'
 
-import { type DataSourcePlugin, hasAutoscanCapability, hasTopologyCapability } from '@shumoku/core'
+import {
+  type DataSourcePlugin,
+  hasAutoscanCapability,
+  hasDeviceReadCapability,
+  hasTopologyCapability,
+} from '@shumoku/core'
+
+/** The capabilities by which a source contributes topology a sync can pull. */
+export const TOPOLOGY_CAPABILITIES: readonly string[] = ['topology', 'autoscan', 'device-read']
 
 /**
- * Whether a sync can PULL topology data from this plugin (autoscan or
- * topology capability). The complement is a push-only source (Manual —
- * empty capability list), whose data arrives via editor saves instead.
+ * Whether a sync can PULL topology data from this plugin (topology, autoscan or device-read
+ * capability). The complement is a push-only source (Manual — empty capability list), whose
+ * data arrives via editor saves instead.
  * Callers holding a possibly-unloaded plugin should treat `null` as
  * pullable so the load error surfaces on a failed fetch step rather than
  * being silently downgraded to a stored source.
  */
 export function canPullTopology(plugin: DataSourcePlugin): boolean {
-  return hasAutoscanCapability(plugin) || hasTopologyCapability(plugin)
+  return (
+    hasAutoscanCapability(plugin) ||
+    hasTopologyCapability(plugin) ||
+    hasDeviceReadCapability(plugin)
+  )
 }

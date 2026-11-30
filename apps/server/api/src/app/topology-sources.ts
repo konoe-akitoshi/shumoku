@@ -1,14 +1,8 @@
 import type { SourceNetwork } from '@shumoku/core'
-import { DEEP_READ_TYPE } from '../plugins/deep-read-source.js'
-import { parseSyncOptions } from '../plugins/sync-options.js'
-import { hasAutoscanCapability, hasTopologyCapability } from '../plugins/types.js'
+import { canPullTopology } from '../plugins/types.js'
 import type { DataSourceService } from '../services/datasource.js'
 import type { ObservationsService } from '../services/observations.js'
-import { fetchSourceTopology } from '../services/source-topology.js'
-import {
-  resolveCredentialsForAutoscan,
-  resolveSeedsForAutoscan,
-} from '../services/sync-scheduler.js'
+import { fetchFromSource, resolveSeedsForAutoscan } from '../services/source-fetch.js'
 import type { TopologyService } from '../services/topology.js'
 import type { TopologySourcesService } from '../services/topology-sources.js'
 import type { TopologySourceApplicationService, TopologySourceMutationResult } from './services.js'
@@ -34,12 +28,7 @@ export function createTopologySourceApplicationService(dependencies: {
   return {
     list(topologyId) {
       if (!topologies.get(topologyId)) return failure(404, 'Topology not found')
-      return {
-        ok: true,
-        value: sources
-          .listByTopology(topologyId)
-          .filter((source) => source.dataSourceId !== DEEP_READ_TYPE),
-      }
+      return { ok: true, value: sources.listByTopology(topologyId) }
     },
     async add(topologyId, input) {
       if (!topologies.get(topologyId)) return failure(404, 'Topology not found')
@@ -125,35 +114,30 @@ export function createTopologySourceApplicationService(dependencies: {
       }
       const plugin = await dataSources.getPlugin(sourceId)
       if (!plugin) return failure(404, 'Data source not found')
-      const capturedAt = Date.now()
+      let capturedAt = Date.now()
       let observed: SourceNetwork | null = null
       let status: 'ok' | 'partial' | 'failed' | 'empty'
       let statusMessage: string | undefined
       let warnings: string[] | undefined
+      if (!canPullTopology(plugin)) {
+        return failure(
+          400,
+          `Plugin ${plugin.type} cannot supply topology (no device-read, autoscan or topology capability)`,
+        )
+      }
       try {
-        if (hasAutoscanCapability(plugin)) {
-          const credentials = await resolveCredentialsForAutoscan(topologyId, topologies)
-          const snapshot = await plugin.scan({
-            seeds: resolveSeedsForAutoscan(topologyId),
-            credentials,
-          })
-          observed = snapshot.source
-          status = snapshot.status
-          statusMessage = snapshot.statusMessage
-          warnings = snapshot.warnings
-        } else if (hasTopologyCapability(plugin)) {
-          observed = await fetchSourceTopology(
-            plugin,
-            sourceId,
-            parseSyncOptions(plugin.type, attached.optionsJson),
-          )
-          status = observed.network.nodes.length > 0 ? 'ok' : 'empty'
-        } else {
-          return failure(
-            400,
-            `Plugin ${plugin.type} cannot supply topology (no autoscan or topology capability)`,
-          )
-        }
+        const fetched = await fetchFromSource(
+          topologyId,
+          attached,
+          plugin,
+          { topologyService: topologies, observationsService: observations },
+          { seeds: resolveSeedsForAutoscan(topologyId) },
+        )
+        observed = fetched.source
+        status = fetched.status
+        statusMessage = fetched.statusMessage
+        warnings = fetched.warnings
+        capturedAt = fetched.capturedAt ?? capturedAt
       } catch (error) {
         status = 'failed'
         statusMessage = error instanceof Error ? error.message : String(error)

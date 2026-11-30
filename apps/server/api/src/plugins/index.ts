@@ -48,9 +48,11 @@ import { register as registerZabbix } from 'shumoku-plugin-zabbix'
 import { registerManualPlugin } from './manual-plugin.js'
 // Register bundled plugins
 import { pluginRegistry } from './registry.js'
+import { registerSnmpPlugin } from './snmp-plugin.js'
 
 export function registerBundledPlugins(): void {
   registerManualPlugin(pluginRegistry)
+  registerSnmpPlugin(pluginRegistry)
   registerNetBox(pluginRegistry)
   registerZabbix(pluginRegistry)
   registerPrometheus(pluginRegistry)
