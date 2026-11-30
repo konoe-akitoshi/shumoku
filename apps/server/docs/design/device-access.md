@@ -111,7 +111,9 @@ clock = max( 結んだ credential の secret_changed_at の最大, topology_cred
   重複するが、許容する（トポロジー横断の機器同一視はしない）。
 - 試行は誤った community を機器に送る。機器側に authenticationFailure の trap やログが残り、
   IDS に sweep と見られ得る（一般知識で、実機では未確認）。だから確認を取る。
-- 読み取りは SNMP ソース（型 `snmp`、能力 `device-read`）として普通のソースになった
+- 読み取りは SNMP ソース（型 `snmp`、能力 `device-read`）として普通のソースになった。
+  `device-read` は Server 内の契約（`plugins/device-read.ts`）で、対象は SNMP 用の形
+  （アドレスと community）。2 つ目の読み取り手段ができるときに一般化して core へ移す
   （migration 043）。組み込みだったときの data source の id `deep-read` はそのまま使っている
   （contribution の source_id を移さないため）。
 - 定期実行で読む（スケジューラーは `device-read` のソースを回さない。同期の頻度を 1 か所に

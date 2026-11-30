@@ -27,7 +27,7 @@ export interface ResolvedEntities {
   nodes: Record<string, EntityId>
   /** `${nodeId}:${portName}` → entity id. */
   ports: Record<string, EntityId>
-  /** Link key (`link.id || link-${i}`) → entity id. */
+  /** Link id → entity id (every merged link has an id). */
   links: Record<string, EntityId>
 }
 

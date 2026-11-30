@@ -19,14 +19,16 @@
 import {
   asEntityId,
   type DataSourcePlugin,
-  type DeviceReadCapable,
-  hasDeviceReadCapability,
   type inputModel,
   type SourceNetwork,
 } from '@shumoku/core'
 import { getDatabase, timestamp } from '../db/index.js'
 import { trialDevices } from '../discovery/credential-trial.js'
-import { pluginRegistry } from '../plugins/registry.js'
+import {
+  type DeviceReadCapable,
+  hasDeviceReadCapability,
+  readsDevices,
+} from '../plugins/device-read.js'
 import { SNMP_TYPE } from '../plugins/snmp-plugin.js'
 import { credentialsForTrial } from './credentials.js'
 import type { DataSourceService } from './datasource.js'
@@ -48,11 +50,6 @@ import type { TopologySourcesService } from './topology-sources.js'
  * built-in device read stood. People can move it like any source.
  */
 const FIRST_READ_PRIORITY = 100
-
-/** Whether sources of this data-source type read devices (`device-read`). */
-function readsDevices(type: string): boolean {
-  return pluginRegistry.getInfo(type)?.capabilities.includes('device-read') ?? false
-}
 
 /** The sources attached to the topology that read its devices. */
 export function deviceReadSourceIds(topologyId: string): string[] {
@@ -167,6 +164,7 @@ export interface DeviceRead {
   capturedAt: number
   status: 'ok' | 'partial' | 'failed' | 'empty'
   statusMessage?: string
+  warnings?: string[]
   outcomes: ReadOutcome[]
 }
 
@@ -198,10 +196,7 @@ export async function readDevicesInto(
     }
   }
   const snapshot = await plugin.readDevices(
-    readable.map((t) => ({
-      address: t.address,
-      credential: { method: 'snmp', params: { community: t.community } },
-    })),
+    readable.map((t) => ({ address: t.address, community: t.community })),
   )
   const entityByAddress = new Map(readable.map((t) => [t.address, t.entityId]))
   const outcomes: ReadOutcome[] = snapshot.targets.flatMap((o) => {
@@ -231,11 +226,21 @@ export async function readDevicesInto(
     mergeReadIntoSnapshot(prior, fresh, linksRead),
     readableOf(topologyId, sourceId, readFor),
   )
+  // When no device answered there is nothing to fold in: the read failed, and what the source
+  // held stays as it is (a failed record replaces nothing).
+  const answered = snapshot.targets.filter((o) => o.status !== 'failed').length
+  const asked = snapshot.targets.length
   return {
     source: merged,
     capturedAt: Date.now(),
-    status: snapshot.status === 'failed' ? 'partial' : snapshot.status,
-    ...(snapshot.statusMessage && { statusMessage: snapshot.statusMessage }),
+    status: answered === 0 ? 'failed' : snapshot.status === 'failed' ? 'partial' : snapshot.status,
+    ...(answered < asked && {
+      statusMessage:
+        answered === 0
+          ? `None of the ${asked} devices answered`
+          : `${answered} of ${asked} devices answered`,
+    }),
+    ...(snapshot.warnings && { warnings: snapshot.warnings }),
     outcomes,
   }
 }
@@ -375,13 +380,22 @@ export function clearReadings(topologyId: string, observations: ObservationsServ
   for (const sourceId of deviceReadSourceIds(topologyId)) {
     deleted += observations.deleteForSource(topologyId, sourceId)
   }
+  forgetReadStatus(topologyId)
+  return deleted
+}
+
+/**
+ * The devices go back to waiting for their first read: how their last read went is forgotten.
+ * For when the readings themselves are taken out (cleared, or their source detached), so the
+ * Devices screen does not go on saying a device is read while nothing of it is drawn.
+ */
+export function forgetReadStatus(topologyId: string): void {
   getDatabase()
     .query(
       `UPDATE device_access SET last_read_at = NULL, last_status = NULL, last_error = NULL,
               updated_at = ? WHERE topology_id = ?`,
     )
     .run(timestamp(), topologyId)
-  return deleted
 }
 
 /**

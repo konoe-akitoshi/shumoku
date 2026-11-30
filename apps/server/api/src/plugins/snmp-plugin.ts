@@ -16,12 +16,15 @@ import type {
   ConnectionResult,
   DataSourceCapability,
   DataSourcePlugin,
-  DeviceReadCapable,
-  DeviceReadSnapshot,
-  DeviceReadTarget,
   PluginRegistryInterface,
 } from '@shumoku/core'
 import { deepReadDevices } from '../discovery/deep-read.js'
+import {
+  DEVICE_READ,
+  type DeviceReadCapable,
+  type DeviceReadSnapshot,
+  type DeviceReadTarget,
+} from './device-read.js'
 
 /** The data-source type of the SNMP source. */
 export const SNMP_TYPE = 'snmp'
@@ -32,7 +35,7 @@ const READ_TIMEOUT_MS = 1500
 export class SnmpPlugin implements DataSourcePlugin, DeviceReadCapable {
   readonly type = SNMP_TYPE
   readonly displayName = 'SNMP'
-  readonly capabilities: readonly DataSourceCapability[] = ['device-read']
+  readonly capabilities: readonly DataSourceCapability[] = [DEVICE_READ]
   /** The data source's id: the read names its nodes and links under it. */
   private sourceId: string = SNMP_TYPE
 
@@ -48,27 +51,16 @@ export class SnmpPlugin implements DataSourcePlugin, DeviceReadCapable {
 
   async readDevices(targets: readonly DeviceReadTarget[]): Promise<DeviceReadSnapshot> {
     const capturedAt = Date.now()
-    const readable = targets.flatMap((t) => {
-      const community =
-        t.credential.method === 'snmp' ? t.credential.params['community'] : undefined
-      return community ? [{ address: t.address, community, timeoutMs: READ_TIMEOUT_MS }] : []
-    })
-    const skipped = targets
-      .filter((t) => !readable.some((r) => r.address === t.address))
-      .map((t) => ({
-        address: t.address,
-        status: 'failed' as const,
-        error: `No SNMP community for ${t.address}`,
-      }))
-    const result = await deepReadDevices(readable, this.sourceId)
-    const outcomes = [...result.outcomes, ...skipped]
+    const result = await deepReadDevices(
+      targets.map((t) => ({ ...t, timeoutMs: READ_TIMEOUT_MS })),
+      this.sourceId,
+    )
     return {
-      status:
-        result.partial || skipped.length > 0 ? 'partial' : result.readCount === 0 ? 'empty' : 'ok',
+      status: result.partial ? 'partial' : result.readCount === 0 ? 'empty' : 'ok',
       ...(result.warnings.length > 0 && { warnings: result.warnings }),
       capturedAt,
       source: result.source,
-      targets: outcomes,
+      targets: result.outcomes,
     }
   }
 }
@@ -76,7 +68,7 @@ export class SnmpPlugin implements DataSourcePlugin, DeviceReadCapable {
 export function registerSnmpPlugin(registry: PluginRegistryInterface): void {
   // No configSchema: the devices it reads and their credentials are the topology's settings.
   registry.registerDescriptor(
-    { type: SNMP_TYPE, displayName: 'SNMP', capabilities: ['device-read'] },
+    { type: SNMP_TYPE, displayName: 'SNMP', capabilities: [DEVICE_READ] },
     () => new SnmpPlugin(),
   )
 }

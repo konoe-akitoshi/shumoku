@@ -63,6 +63,7 @@ import type {
 import { buildNetwork, ingestNetwork } from './contribution-store.js'
 import type { DataSourceService } from './datasource.js'
 import { isDeriving, kickDerivation } from './derivation.js'
+import { shownModel } from './display-filter.js'
 import { adoptOrMintForGraph, readLinkEntities, resolveEntityAlias } from './entity-registry.js'
 import { planLinkAutoMap, unionInterfacesAcrossSources } from './link-automap.js'
 import type { ResolvedEntities, ResolvedRecord } from './resolved-record.js'
@@ -233,6 +234,8 @@ interface StoredLinkMapping {
 // ties break on those ids, so a drawing can move slightly, and it no longer moves between bakes.
 // 46: a bake keeps the merged model and its record (the graph is drawn from the model when read);
 // an artifact holding a graph instead cannot be read.
+// 47: the model kept is the whole merged one, a node the display hides included, and a node the
+// project writes at a device's old address no longer takes the device's entity.
 /**
  * Bumped whenever registration would give stored contributions entities they lack, so the startup
  * backfill registers them again (adopt-or-mint is idempotent). 2: a line whose end names no port is
@@ -241,7 +244,7 @@ interface StoredLinkMapping {
  */
 const REGISTRY_BACKFILL_VERSION = '2'
 
-const RESOLVER_VERSION = 46
+const RESOLVER_VERSION = 47
 
 /** Persisted resolved-graph artifact row (Phase 3 materialization). */
 interface ResolvedGraphRow {
@@ -454,8 +457,9 @@ export interface ParsedTopology {
   id: string
   name: string
   /**
-   * The merged network, named by the registry's entities: what the sources and the project agree
-   * on, the attributes a device is recognized by among it. With the record, what a bake keeps.
+   * The whole merged network, named by the registry's entities: what the sources and the project
+   * agree on, the attributes a device is recognized by among it, a node the display hides
+   * included. With the record, what a bake keeps.
    */
   model: NetworkModel
   /**
@@ -463,7 +467,7 @@ export interface ParsedTopology {
    * attachments, a source's own ids, entity ids. The model and the graph carry none of it.
    */
   record: ResolvedRecord
-  /** The model drawn as a graph for the web UI and the renderers (`toNetworkGraph`). */
+  /** The model as the display shows it (`shownModel`), drawn as a graph for the web UI. */
   graph: NetworkGraph
   /** What the drawing engine made of the model: where every box and line stands. */
   scene: DrawingScene
@@ -477,7 +481,7 @@ export interface ParsedTopology {
 
 /** What the derive worker sends back (apps/server/api/src/services/derive-worker.ts). */
 export interface DeriveResult {
-  /** The merged model, every element named by its registry entity, less what the display hides. */
+  /** The whole merged model, every element named by its registry entity. */
   model: NetworkModel
   scene: DrawingScene
   /** The merge's record, keyed by the model's element ids. */
@@ -1581,7 +1585,6 @@ export class TopologyService {
     linkEntities: Record<string, string>
     snapshots: SourceSnapshot[]
     scope?: ScopeFilter
-    hideDisconnected: boolean
   } | null {
     const topology = this.get(topologyId)
     if (!topology) return null
@@ -1633,11 +1636,9 @@ export class TopologyService {
       }
     }
     const snapshots = this.readObservedSnapshots(topology.id, priorityBySource, modeBySource)
-    // Topology-level scope criteria + the display filter run in the Worker:
-    // scope is enforced post-merge by resolve; hideDisconnected runs on the
-    // fully-merged graph — never per-source. It is flat: degree 0 hides the
-    // node, metrics-bound or not; the node reappears when any source observes
-    // a link to it again.
+    // Topology-level scope criteria run in the Worker, post-merge. Hiding disconnected nodes
+    // (`drawing.settings.hideDisconnected`, which rides on the merged model) is applied where a
+    // picture of the model is made (`shownModel`), never to the model kept or per source.
     const projectEntities = readEntityElements(topology.id, PROJECT_SOURCE, this.db)
     return {
       project,
@@ -1645,7 +1646,6 @@ export class TopologyService {
       linkEntities: readLinkEntities(topology.id, this.db),
       snapshots,
       scope: topology.scope,
-      hideDisconnected: project.drawing?.settings?.hideDisconnected === true,
     }
   }
 
@@ -2394,7 +2394,7 @@ export class TopologyService {
     record: ResolvedRecord,
     scene: DrawingScene,
   ): ParsedTopology {
-    const graph = toNetworkGraph(model)
+    const graph = toNetworkGraph(shownModel(model))
     return {
       id: topology.id,
       name: topology.name,

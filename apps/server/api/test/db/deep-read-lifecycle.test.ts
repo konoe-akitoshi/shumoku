@@ -9,8 +9,9 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { DeviceReadSnapshot, DeviceReadTarget, SourceNetwork } from '@shumoku/core'
+import type { SourceNetwork } from '@shumoku/core'
 import { getDatabase, timestamp } from '../../src/db/index.ts'
+import type { DeviceReadSnapshot, DeviceReadTarget } from '../../src/plugins/device-read.ts'
 import { pluginRegistry } from '../../src/plugins/registry.ts'
 import { registerSnmpPlugin, SNMP_TYPE, SnmpPlugin } from '../../src/plugins/snmp-plugin.ts'
 import { DataSourceService } from '../../src/services/datasource.ts'
@@ -18,6 +19,7 @@ import {
   clearReadings,
   deviceReadSourceIds,
   ensureDeviceReadSources,
+  forgetReadStatus,
   keepReadable,
   readableOf,
   readDevicesInto,
@@ -265,7 +267,7 @@ describe('deep-read readings follow device access', () => {
     })
     const read = await readDevicesInto(t.id, SNMP_SOURCE, plugin, parsedOf(t), observations)
     // both devices were asked for, each with the community its credential holds
-    expect(asked[0]?.map((x) => [x.address, x.credential.params['community']])).toEqual([
+    expect(asked[0]?.map((x) => [x.address, x.community])).toEqual([
       ['10.0.0.1', 'test-community'],
       ['10.0.0.2', 'test-community'],
     ])
@@ -371,5 +373,43 @@ describe('deep-read readings follow device access', () => {
       source: result.source,
     })
     expect(recorded.contributionChanged).toBe(true)
+  })
+
+  test('a read no device answered is a failed read: it says so and replaces nothing', async () => {
+    const t = await topology('nobody-home')
+    const { plugin } = fakeReader({
+      status: 'partial',
+      capturedAt: 1,
+      source: { network: { nodes: [], links: [] } },
+      warnings: ['SNMP read 10.0.0.1: timed out'],
+      targets: [
+        { address: '10.0.0.1', status: 'failed', error: 'timed out' },
+        { address: '10.0.0.2', status: 'failed', error: 'timed out' },
+      ],
+    })
+    const read = await readDevicesInto(t.id, SNMP_SOURCE, plugin, parsedOf(t), observations)
+    expect(read.status).toBe('failed')
+    expect(read.statusMessage).toBe('None of the 2 devices answered')
+    expect(read.warnings).toEqual(['SNMP read 10.0.0.1: timed out'])
+    await observations.record({
+      topologyId: t.id,
+      sourceId: SNMP_SOURCE,
+      capturedAt: read.capturedAt,
+      status: read.status,
+      source: read.source,
+    })
+    expect(t.nodes().sort()).toEqual([A, B, PEER].sort())
+  })
+
+  test('forgetting the read status sends the devices back to waiting for their first read', async () => {
+    const t = await topology('forgotten')
+    forgetReadStatus(t.id)
+    const rows = getDatabase()
+      .query<{ credential_id: string | null; last_status: string | null }, [string]>(
+        'SELECT credential_id, last_status FROM device_access WHERE topology_id = ?',
+      )
+      .all(t.id)
+    expect(rows.map((r) => r.last_status)).toEqual([null, null])
+    expect(rows.every((r) => r.credential_id === t.credential)).toBe(true)
   })
 })

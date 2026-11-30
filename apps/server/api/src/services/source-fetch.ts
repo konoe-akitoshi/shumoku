@@ -57,6 +57,7 @@ export async function fetchFromSource(
       status: read.status,
       capturedAt: read.capturedAt,
       ...(read.statusMessage && { statusMessage: read.statusMessage }),
+      ...(read.warnings && { warnings: read.warnings }),
     }
   }
   if (hasAutoscanCapability(plugin)) {

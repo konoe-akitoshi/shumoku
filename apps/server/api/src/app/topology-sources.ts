@@ -1,6 +1,8 @@
 import type { SourceNetwork } from '@shumoku/core'
+import { readsDevices } from '../plugins/device-read.js'
 import { canPullTopology } from '../plugins/types.js'
 import type { DataSourceService } from '../services/datasource.js'
+import { forgetReadStatus } from '../services/deep-read-service.js'
 import type { ObservationsService } from '../services/observations.js'
 import { fetchFromSource, resolveSeedsForAutoscan } from '../services/source-fetch.js'
 import type { TopologyService } from '../services/topology.js'
@@ -25,6 +27,11 @@ export function createTopologySourceApplicationService(dependencies: {
   observations: ObservationsService
 }): TopologySourceApplicationService {
   const { topologies, sources, dataSources, observations } = dependencies
+  /** A source that read the devices takes how their reads went with its readings. */
+  const forgetReadingsOf = (topologyId: string, dataSourceId: string) => {
+    const type = dataSources.get(dataSourceId)?.type
+    if (type && readsDevices(type)) forgetReadStatus(topologyId)
+  }
   return {
     list(topologyId) {
       if (!topologies.get(topologyId)) return failure(404, 'Topology not found')
@@ -78,6 +85,7 @@ export function createTopologySourceApplicationService(dependencies: {
       if (!sources.remove(attachmentId)) return failure(500, 'Failed to delete')
       if (existing.purpose === 'topology') {
         observations.deleteForSource(topologyId, existing.dataSourceId)
+        forgetReadingsOf(topologyId, existing.dataSourceId)
       }
       topologies.clearCacheEntry(topologyId)
       return { ok: true, value: { success: true } }
@@ -85,6 +93,7 @@ export function createTopologySourceApplicationService(dependencies: {
     clear(topologyId, sourceId) {
       if (!topologies.get(topologyId)) return failure(404, 'Topology not found')
       const deleted = observations.deleteForSource(topologyId, sourceId)
+      forgetReadingsOf(topologyId, sourceId)
       topologies.clearCacheEntry(topologyId)
       return { ok: true, value: { success: true, deleted } }
     },

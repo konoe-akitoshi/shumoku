@@ -1,3 +1,4 @@
+import { toNetworkGraph } from '@shumoku/core'
 import { ACCESS_METHODS } from '../services/access-methods.js'
 import { listCredentialsForTopology, topologyClock } from '../services/credentials.js'
 import type { DataSourceService } from '../services/datasource.js'
@@ -33,7 +34,8 @@ export function createDeviceApplicationService(dependencies: {
       const clock = topologyClock(topologyId)
       const devices: DeviceView[] = []
       const attributes = parsed ? deviceAttributesOf(parsed.model) : {}
-      for (const node of parsed?.graph.nodes ?? []) {
+      // every device of the merged model, a node the display hides included
+      for (const node of parsed ? toNetworkGraph(parsed.model).nodes : []) {
         const row = access.get(node.id)
         const attrs = attributes[node.id]
         const spec = node.spec
