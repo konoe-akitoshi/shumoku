@@ -10,6 +10,7 @@ import {
 import { drawNetworkScene, layoutNetwork } from '@shumoku/renderer/static'
 import { describe, expect, it } from 'vitest'
 import { derive } from './derive.js'
+import { shownModel } from './display-filter.js'
 
 const project: NetworkModel = {
   config: {
@@ -49,33 +50,62 @@ describe('derive', () => {
 
     // the Server's bake of the same model, through the merge
     const contribution: SourceNetwork = { network: hinted.config, drawing: hinted.drawing }
-    const baked = derive({ project: contribution, snapshots: [], hideDisconnected: false })
+    const baked = derive({ project: contribution, snapshots: [] })
     expect(pictureOf(baked.scene)).toEqual(pictureOf(editor.scene))
     expect(pictureOf(baked.scene)).toEqual(pictureOf(drawNetworkScene(hinted)))
   })
 
-  it('keeps one model: the graph, the scene and the record name the nodes the display shows', () => {
-    const lonely: SourceNetwork = {
+  it('keeps the whole model; the picture leaves out what the display hides', () => {
+    const lonely = (hide: boolean): SourceNetwork => ({
       network: { ...project.config, nodes: [...project.config.nodes, { id: 'spare' }] },
       observation: { nodes: { spare: { metadata: { note: 'unplugged' } } } },
-    }
-    const baked = derive({ project: lonely, snapshots: [], hideDisconnected: true })
+      drawing: { settings: { hideDisconnected: hide } },
+    })
     const ids = (list: { id: string }[]) => list.map((n) => n.id).sort()
-    const shown = ['core', 'sw1', 'sw2', 'sw3']
-    expect(ids(baked.model.config.nodes)).toEqual(shown)
-    expect(ids(toNetworkGraph(baked.model).nodes)).toEqual(shown)
-    expect(baked.scene.nodes.map((n) => n.node.id).sort()).toEqual(shown)
-    expect(Object.keys(baked.observation.nodes ?? {})).not.toContain('spare')
+    const linked = ['core', 'sw1', 'sw2', 'sw3']
+    const all = [...linked, 'spare'].sort()
 
-    const all = derive({ project: lonely, snapshots: [], hideDisconnected: false })
-    expect(ids(all.model.config.nodes)).toEqual([...shown, 'spare'].sort())
+    const hidden = derive({ project: lonely(true), snapshots: [] })
+    // the model and its record keep the spare, so the device list and a device read still see it
+    expect(ids(hidden.model.config.nodes)).toEqual(all)
+    expect(Object.keys(hidden.observation.nodes ?? {})).toContain('spare')
+    // the scene and the graph the web UI reads leave it out, alike
+    expect(hidden.scene.nodes.map((n) => n.node.id).sort()).toEqual(linked)
+    expect(ids(toNetworkGraph(shownModel(hidden.model)).nodes)).toEqual(linked)
+
+    const shown = derive({ project: lonely(false), snapshots: [] })
+    expect(shown.scene.nodes.map((n) => n.node.id).sort()).toEqual(all)
+    expect(shownModel(shown.model)).toBe(shown.model)
+  })
+
+  it('names a device by its entity when the project still writes a node at its old address', () => {
+    // `core` was registered as E1 at 10.0.0.1; the device moved to 10.0.0.2 and is still E1
+    const baked = derive({
+      project: { network: { nodes: [{ id: 'core', address: '10.0.0.1' }], links: [] } },
+      projectEntities: { nodes: { core: 'E1' }, ports: {} },
+      snapshots: [
+        {
+          sourceId: 'scan',
+          capturedAt: 1,
+          status: 'ok',
+          source: {
+            network: {
+              nodes: [{ id: 'dev', address: '10.0.0.2', chassisId: 'c1:00:00:00:00:01' }],
+              links: [],
+            },
+          },
+          entities: { nodes: { dev: 'E1' }, ports: {} },
+        },
+      ],
+    })
+    const byAddress = Object.fromEntries(baked.model.config.nodes.map((n) => [n.address, n.id]))
+    expect(byAddress).toEqual({ '10.0.0.1': 'core', '10.0.0.2': 'E1' })
+    expect(baked.entities.nodes).toEqual({ E1: 'E1' })
   })
 
   it('reports the stages in order', () => {
     const stages: string[] = []
-    derive({ project: { network: project.config }, snapshots: [], hideDisconnected: false }, (s) =>
-      stages.push(s),
-    )
+    derive({ project: { network: project.config }, snapshots: [] }, (s) => stages.push(s))
     expect(stages).toEqual(['resolve', 'layout'])
   })
 })

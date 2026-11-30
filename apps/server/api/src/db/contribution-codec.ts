@@ -11,7 +11,7 @@
  * back. What the entity registry and resolve look elements up by is promoted to rows: nodes,
  * ports, groups and terminations (`contribution_element`), the keys they are recognized by
  * (`contribution_identity`: a node's `address`, `chassisId`, `sysName`, `mac` from its
- * configuration and its source's `vendorId:<ns>`; a port's name as `ifName`, its `mac`, and the
+ * configuration and its source's `vendorId:<ns>`; a port's `name`, its `mac`, and the
  * source's `ifIndex`), attachments and suppressions (`contribution_attachment`), and links
  * between two nodes (`contribution_link` + `contribution_link_via`). Each row's `payload_json`
  * holds the rest of its element: its configuration, its observation, its drawing. Segments,

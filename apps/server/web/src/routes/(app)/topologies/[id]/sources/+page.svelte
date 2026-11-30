@@ -600,13 +600,14 @@
 
   /** Rebuild = re-fetch every re-fetchable source and draw again, even if nothing changed.
    *  Nothing is deleted first: a source whose fetch fails keeps what it had. Reuses the
-   *  sync job + progress modal. (Hand-edited Manual sources, device reads and the curation
-   *  overlay are not re-fetched — none has an upstream.) */
+   *  sync job + progress modal. (Hand-edited Manual sources and the curation overlay are not
+   *  re-fetched — neither has an upstream. The SNMP source reads its devices again.) */
   async function handleRebuild() {
     const ok = confirm(
       'Rebuild re-fetches every re-fetchable source and re-derives the diagram, even if ' +
         'nothing changed. A source that fails to fetch keeps its last data. Hand-edited ' +
-        'Manual data and device reads (SNMP) are kept as they are. Continue?',
+        'Manual data is kept as it is. If the SNMP source is attached, its devices are read ' +
+        'again over SNMP. Continue?',
     )
     if (!ok) return
     localError = ''

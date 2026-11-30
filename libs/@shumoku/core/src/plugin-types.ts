@@ -26,7 +26,6 @@ export type KnownDataSourceCapability =
   | 'hosts' // Can list hosts (for mapping UI)
   | 'alerts' // Can provide alerts from monitoring system
   | 'autoscan' // Can perform seed-crawl network discovery (SNMP/LLDP etc.)
-  | 'device-read' // Can read the devices the host hands it, each with its own credential
 
 /**
  * Capabilities a data source plugin can provide.
@@ -558,42 +557,6 @@ export interface AutoscanCapable {
   subscribeProgress?(input: AutoscanInput, onProgress: (p: AutoscanProgress) => void): () => void
 }
 
-/** One device a `device-read` source is asked to read, with the credential that reads it. */
-export interface DeviceReadTarget {
-  /** The address the device is read at. */
-  address: string
-  /** The credential the host holds for the device: its method (e.g. `snmp`) and parameters. */
-  credential: { method: string; params: Readonly<Record<string, string>> }
-}
-
-/** How one target's read went. */
-export interface DeviceReadOutcome {
-  address: string
-  /**
-   * `ok`: the device and its neighbours were read, so what it says of its links is whole.
-   * `partial`: the device answered but its neighbours could not be read.
-   * `failed`: nothing was read; this says nothing of whether the device is there.
-   */
-  status: 'ok' | 'partial' | 'failed'
-  error?: string
-}
-
-/** What a `device-read` source returns: a snapshot of the devices read, and each target's outcome. */
-export interface DeviceReadSnapshot extends Snapshot {
-  targets: DeviceReadOutcome[]
-}
-
-/**
- * Plugin reads devices the host hands it, rather than reaching out from its own configuration:
- * the host decides which devices to read (those in the merged topology it holds a credential
- * for) and keeps each device's credential; the plugin reads them and says how each read went.
- * Distinct from `AutoscanCapable`, which finds devices from seeds and its own scope: a device
- * read is asked for by device, and a failed read is not evidence that the device is gone.
- */
-export interface DeviceReadCapable {
-  readDevices(targets: readonly DeviceReadTarget[]): Promise<DeviceReadSnapshot>
-}
-
 /**
  * Plugin exposes a raw passthrough to the upstream native API. Intended for
  * **developer-time debugging** — the server routes that call this MUST gate
@@ -691,12 +654,6 @@ export function hasAutoscanCapability(
   return plugin.capabilities.includes('autoscan')
 }
 
-export function hasDeviceReadCapability(
-  plugin: DataSourcePlugin,
-): plugin is DataSourcePlugin & DeviceReadCapable {
-  return plugin.capabilities.includes('device-read')
-}
-
 /**
  * Duck-type check: does this plugin expose a native-API passthrough?
  * Intentionally not bound to a `DataSourceCapability` literal — this is a
@@ -734,7 +691,6 @@ export const CAPABILITY_METHOD: Record<KnownDataSourceCapability, string> = {
   metrics: 'pollMetrics',
   alerts: 'getAlerts',
   autoscan: 'scan',
-  'device-read': 'readDevices',
 }
 
 /**

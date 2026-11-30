@@ -47,7 +47,7 @@
 
 import { computeEffectivePolicy, RUNTIME_DEFAULT, type SourceNetwork } from '@shumoku/core'
 import { getDatabase } from '../db/index.js'
-import { pluginRegistry } from '../plugins/registry.js'
+import { readsDevices } from '../plugins/device-read.js'
 import { DataSourceService } from './datasource.js'
 import { ObservationsService } from './observations.js'
 import { fetchFromSource } from './source-fetch.js'
@@ -168,9 +168,7 @@ export class SyncScheduler {
   /** Whether the data source reads the topology's devices (`device-read`). */
   private readsDevices(dataSourceId: string): boolean {
     const type = this.dataSourceService.get(dataSourceId)?.type
-    return type
-      ? (pluginRegistry.getInfo(type)?.capabilities.includes('device-read') ?? false)
-      : false
+    return type ? readsDevices(type) : false
   }
 
   constructor() {

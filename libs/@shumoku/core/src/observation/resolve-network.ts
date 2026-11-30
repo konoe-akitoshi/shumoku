@@ -513,17 +513,31 @@ function clusterNodes(contributions: Contribution[]): NodeCluster[] {
     }
   }
 
+  // An entity a source's element carries is that element's: the cluster it is in is named by it
+  // already. The project's own entity for a node names a cluster only where no source carries
+  // it, or a node the project still writes at a device's old address would take the device's
+  // entity while the device, clustered apart from it now, went without.
+  const carried = new Set<string>()
+  for (const c of contributions) {
+    if (c.sourceId === INTRINSIC) continue
+    for (const id of Object.values(c.entities?.nodes ?? {})) carried.add(id)
+    for (const id of Object.values(c.entities?.ports ?? {})) carried.add(id)
+  }
   for (const c of contributions) {
     if (c.sourceId !== INTRINSIC) continue
+    const namingPortEntities =
+      c.entities &&
+      Object.fromEntries(Object.entries(c.entities.ports).filter(([, id]) => !carried.has(id)))
     for (const node of c.network.nodes) {
-      const namingEntityId = c.entities?.nodes[node.id]
+      const own = c.entities?.nodes[node.id]
+      const namingEntityId = own && !carried.has(own) ? own : undefined
       claim({
         sourceId: c.sourceId,
         priority: c.priority,
         capturedAt: c.capturedAt,
         ...viewOf(c, node),
         ...(namingEntityId && { namingEntityId }),
-        ...(c.entities && { namingPortEntities: c.entities.ports }),
+        ...(namingPortEntities && { namingPortEntities }),
       })
     }
   }

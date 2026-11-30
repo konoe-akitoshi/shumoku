@@ -19,17 +19,12 @@ export {
   type ConnectionResult,
   type DataSourceCapability,
   type DataSourcePlugin,
-  type DeviceReadCapable,
-  type DeviceReadOutcome,
-  type DeviceReadSnapshot,
-  type DeviceReadTarget,
   type DiscoveredMetric,
   type Host,
   type HostItem,
   type HostsCapable,
   hasAlertsCapability,
   hasAutoscanCapability,
-  hasDeviceReadCapability,
   hasHostsCapability,
   hasMetricsCapability,
   hasNativeApi,
@@ -56,15 +51,19 @@ export {
 // Re-export registry (server-specific singleton)
 export { pluginRegistry } from './registry.js'
 
-import {
-  type DataSourcePlugin,
-  hasAutoscanCapability,
+import { type DataSourcePlugin, hasAutoscanCapability, hasTopologyCapability } from '@shumoku/core'
+import { DEVICE_READ, hasDeviceReadCapability } from './device-read.js'
+
+export {
+  type DeviceReadCapable,
+  type DeviceReadOutcome,
+  type DeviceReadSnapshot,
+  type DeviceReadTarget,
   hasDeviceReadCapability,
-  hasTopologyCapability,
-} from '@shumoku/core'
+} from './device-read.js'
 
 /** The capabilities by which a source contributes topology a sync can pull. */
-export const TOPOLOGY_CAPABILITIES: readonly string[] = ['topology', 'autoscan', 'device-read']
+export const TOPOLOGY_CAPABILITIES: readonly string[] = ['topology', 'autoscan', DEVICE_READ]
 
 /**
  * Whether a sync can PULL topology data from this plugin (topology, autoscan or device-read

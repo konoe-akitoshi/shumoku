@@ -198,3 +198,32 @@ test("the project's entity names a node it alone knows, and never splits it from
   expect(observation.nodes?.['core']?.entityId).toBe('E2')
   expect(observation.nodes?.['lone']?.entityId).toBe('E-lone')
 })
+
+test("a node the project still writes at a device's old address does not take the device's entity", () => {
+  // `core` was registered as E1 while the device answered at 10.0.0.1; the device has moved to
+  // 10.0.0.2 and its source's node still is E1 (by its chassis), now clustered apart from `core`
+  const project = { network: { nodes: [{ id: 'core', address: '10.0.0.1' }], links: [] } }
+  const { model, observation } = resolveNetwork(
+    project,
+    [
+      {
+        sourceId: 'scan',
+        capturedAt: 1,
+        status: 'ok',
+        source: {
+          network: {
+            nodes: [{ id: 'dev', address: '10.0.0.2', chassisId: 'c1:00:00:00:00:01' }],
+            links: [],
+          },
+        },
+        entities: { nodes: { dev: 'E1' }, ports: {} },
+      },
+    ],
+    { projectEntities: { nodes: { core: 'E1' }, ports: {} } },
+  )
+  expect(model.config.nodes).toHaveLength(2)
+  const entityOf = (address: string) =>
+    observation.nodes?.[model.config.nodes.find((n) => n.address === address)?.id ?? '']?.entityId
+  expect(entityOf('10.0.0.2')).toBe('E1')
+  expect(entityOf('10.0.0.1')).toBeUndefined()
+})
