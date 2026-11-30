@@ -56,6 +56,7 @@ import migration038 from './migrations/038_alert_collection.sql'
 import migration039 from './migrations/039_data_source_polling.sql'
 import migration040 from './migrations/040_drop_source_contribution_columns.sql'
 import migration041 from './migrations/041_bake_keeps_model.sql'
+import migration042 from './migrations/042_identity_keys_by_field.sql'
 
 /** A migration: SQL to run, or code for a change SQL can't express, such as reshaping JSON. */
 type Migration = { name: string; sql: string } | { name: string; run: (db: Database) => void }
@@ -120,6 +121,7 @@ const MIGRATIONS: Migration[] = [
   { name: '039_data_source_polling.sql', sql: migration039 },
   { name: '040_drop_source_contribution_columns.sql', sql: migration040 },
   { name: '041_bake_keeps_model.sql', sql: migration041 },
+  { name: '042_identity_keys_by_field.sql', sql: migration042 },
 ]
 
 interface MigrationRecord {

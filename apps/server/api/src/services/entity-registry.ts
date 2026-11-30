@@ -7,8 +7,8 @@
  * Key classes and matching rules (§570 hardening):
  *
  * Node key classes (descending strength):
- *   STRONG:  chassisId, vendor:* (per-namespace source primary keys), manual:*
- *   MUTABLE: mgmtIp, sysName, mac  (singleton-replaced per source)
+ *   STRONG:  chassisId, vendorId:* (per-namespace source primary keys), manual:*
+ *   MUTABLE: address, sysName, mac  (singleton-replaced per source)
  *
  * `mac` on a NODE is the device's own hardware address (its chassis or
  * management address) — distinct from `mac` on a PORT, which is that one
@@ -16,11 +16,11 @@
  * about *which* of a device's addresses to report (one gives the LLDP chassis
  * MAC, another the management interface it answered ARP with), and a STRONG
  * mismatch vetoes the candidate outright, which would split a device that
- * mgmtIp alone would have matched. As MUTABLE it can pull two views of one
+ * address alone would have matched. As MUTABLE it can pull two views of one
  * device together without ever forcing them apart.
  *
  * Port key classes (descending strength):
- *   PRIMARY:     ifName (the port's name), manual:* (fallback — never gathered any more: every
+ *   PRIMARY:     name (the port's name), manual:* (fallback — never gathered any more: every
  *                port has a name)
  *   SECONDARY:   mac
  *   LAST_RESORT: ifIndex — rows older than the move of identity into the configuration; no
@@ -29,14 +29,14 @@
  * Staged lookup with STRONG-key veto:
  *   1. Query each class descending; stop at first class with candidates.
  *   2. VETO: candidate and observation both carry the same STRONG key namespace
- *      (chassisId, vendor:<ns>) with different values -> reject.
+ *      (chassisId, vendorId:<ns>) with different values -> reject.
  *   3. MUTABLE mutual-consistency: a sysName present on BOTH sides must agree
- *      (sysName is the device-identity arbiter; mgmtIp conflicts are NOT grounds
+ *      (sysName is the device-identity arbiter; address conflicts are NOT grounds
  *      for rejection — an IP swap is legitimate and handled by replacement).
  *   4. All vetoed -> continue; nothing left -> mint.
  *
  * Merge guard: auto-merge ONLY when the observation shows every candidate is its device: it
- * shares a merge-strong key with it (node: STRONG class; port: ifName/manual:* — never mac or
+ * shares a merge-strong key with it (node: STRONG class; port: name/manual:* — never mac or
  * ifIndex alone), OR agrees with it on >=2 independent keys (a node's address, sysName and MAC
  * are each one; a port's keys count by class), OR holds the address the device answered on when
  * it was read from itself (`NodeObservation.answeredAt`: the device's own claim, so one key is
@@ -44,15 +44,16 @@
  * candidate (highest class, tie -> oldest) WITHOUT merging and console.warn
  * a structured `[Registry] ambiguous match` line for deferred review.
  *
- * Singleton-key replacement: mgmtIp/sysName/mac per node are per-source singletons — on adopt
+ * Singleton-key replacement: address/sysName/mac per node are per-source singletons — on adopt
  * AND mint the source's stale rows (or legacy source_id = '' rows) are deleted before insert;
- * other sources' rows survive. ifName is PRIMARY but NOT singleton: replacing ifName would
+ * other sources' rows survive. a port's name is PRIMARY but NOT singleton: replacing it would
  * re-key the port.
  *
- * Where the keys come from: the attributes a device is recognized by are configuration
- * (`inputModel.Node.address` → the `mgmtIp` row, `chassisId`, `sysName`, `mac`; a port's name →
- * `ifName`, its `mac`), a source's own ids ride in its observation (`vendorIds` → `vendor:<ns>`).
- * The row names keep their pre-2026-11 spelling so stored registries read on.
+ * Where the keys come from: the attributes a device is recognized by are configuration, and each
+ * row is named by the field it comes from (a node's `address`, `chassisId`, `sysName`, `mac`; a
+ * port's `name` and `mac`). A source's own ids ride in its observation (`vendorIds` →
+ * `vendorId:<ns>`, as the contribution store names them). Migration 042 renamed the rows stored
+ * under the old names (`mgmtIp`, `ifName`, `vendor:<ns>`).
  *
  * parent_id sentinel: entity_identity_key.parent_id uses '' (empty string)
  * for node and link entities; port entities use the parent node entity id.
@@ -108,7 +109,7 @@ export function generateUlid(): EntityId {
 function normalizeKeyValue(key: string, value: string): string {
   const trimmed = value.trim()
   switch (key) {
-    case 'mgmtIp':
+    case 'address':
     case 'mac':
     case 'sysName':
       return trimmed.toLowerCase()
@@ -135,19 +136,19 @@ const PORT_KEY_CLASS = {
 type PortKeyClass = (typeof PORT_KEY_CLASS)[keyof typeof PORT_KEY_CLASS]
 
 function nodeKeyClass(key: string): NodeKeyClass {
-  if (key === 'mgmtIp' || key === 'sysName' || key === 'mac') return NODE_KEY_CLASS.MUTABLE
+  if (key === 'address' || key === 'sysName' || key === 'mac') return NODE_KEY_CLASS.MUTABLE
   return NODE_KEY_CLASS.STRONG
 }
 
 function portKeyClass(key: string): PortKeyClass {
-  if (key === 'ifName') return PORT_KEY_CLASS.PRIMARY
+  if (key === 'name') return PORT_KEY_CLASS.PRIMARY
   if (key === 'mac') return PORT_KEY_CLASS.SECONDARY
   return PORT_KEY_CLASS.LAST_RESORT
 }
 
 /** SINGLETON keys: per-source value is replaced (not accumulated) on adopt. */
-const SINGLETON_NODE_KEYS = new Set(['mgmtIp', 'sysName', 'mac'])
-// ifName is PRIMARY but NOT singleton - replacing ifName re-keys the port. No port key is a
+const SINGLETON_NODE_KEYS = new Set(['address', 'sysName', 'mac'])
+// a port's name is PRIMARY but NOT singleton - replacing it re-keys the port. No port key is a
 // singleton: a port's name and MAC are what it is recognized by.
 const SINGLETON_PORT_KEYS = new Set<string>()
 
@@ -189,7 +190,7 @@ function gatherNodeKeys(
     out.push({ key: 'chassisId', value: normalizeKeyValue('chassisId', keys.chassisId) })
   }
   for (const [ns, v] of Object.entries(keys.vendorIds ?? {})) {
-    out.push({ key: `vendor:${ns}`, value: normalizeKeyValue(`vendor:${ns}`, v) })
+    out.push({ key: `vendorId:${ns}`, value: normalizeKeyValue(`vendorId:${ns}`, v) })
   }
   const addresses = new Set(
     [keys.address, ...(keys.addresses ?? [])].flatMap((a) => (a ? [addressKey(a)] : [])),
@@ -197,8 +198,8 @@ function gatherNodeKeys(
   const answered = keys.answeredAt ? addressKey(keys.answeredAt) : undefined
   for (const address of addresses) {
     out.push({
-      key: 'mgmtIp',
-      value: normalizeKeyValue('mgmtIp', address),
+      key: 'address',
+      value: normalizeKeyValue('address', address),
       ...(address === answered && { answered: true as const }),
     })
   }
@@ -215,7 +216,7 @@ function gatherNodeKeys(
 }
 
 /**
- * Gather port identity keys in priority order: ifName (the port's name) > mac. Every port has a
+ * Gather port identity keys in priority order: name (the port's name) > mac. Every port has a
  * name, so the `manual:<sourceId>` fallback only guards a blank one.
  */
 function gatherPortKeys(
@@ -225,7 +226,7 @@ function gatherPortKeys(
 ): IdentityKey[] {
   const keys: IdentityKey[] = []
   if (port.name) {
-    keys.push({ key: 'ifName', value: normalizeKeyValue('ifName', port.name) })
+    keys.push({ key: 'name', value: normalizeKeyValue('name', port.name) })
   }
   // A MAC several of the device's ports report names the device, not a port.
   if (port.mac && (macUses?.get(normalizeKeyValue('mac', port.mac)) ?? 1) === 1) {
@@ -313,7 +314,7 @@ function loadEntityKeys(
 
 function strongKeyNamespace(key: string): string | undefined {
   if (key === 'chassisId') return 'chassisId'
-  if (key.startsWith('vendor:')) return key
+  if (key.startsWith('vendorId:')) return key
   return undefined
 }
 
@@ -340,7 +341,7 @@ function isVetoed(obsKeys: IdentityKey[], entityKeys: Map<string, string[]>): bo
  *
  * sysName is the device-identity arbiter: if both the observation and the
  * candidate carry a sysName and they conflict, the candidate is rejected.
- * mgmtIp differences are NOT grounds for rejection here — they are handled by
+ * address differences are NOT grounds for rejection here — they are handled by
  * singleton-key replacement after adoption (an IP swap is a legitimate event).
  */
 function failsMutualConsistency(
@@ -382,14 +383,14 @@ function countSharedKeyClasses(
 
 /**
  * Merge-guard "strong" test, kind-aware:
- *   node: STRONG class keys (chassisId, vendor:*, manual:*)
- *   port: ifName (PRIMARY) or manual:* — mac (SECONDARY) and ifIndex (LAST_RESORT)
+ *   node: STRONG class keys (chassisId, vendorId:*, manual:*)
+ *   port: name (PRIMARY) or manual:* — mac (SECONDARY) and ifIndex (LAST_RESORT)
  *         are deliberately NOT strong here, so a mac-only or ifIndex-only
  *         multi-match can never auto-merge (spec: ifIndex must never trigger a merge).
  */
 function isMergeStrongKey(key: string, kind: 'node' | 'port'): boolean {
   if (kind === 'node') return nodeKeyClass(key) === NODE_KEY_CLASS.STRONG
-  return key === 'ifName' || key.startsWith('manual:')
+  return key === 'name' || key.startsWith('manual:')
 }
 
 function sharesStrongKey(
@@ -582,11 +583,11 @@ function stagedLookupPort(
   obsKeys: IdentityKey[],
   db: Database,
 ): CandidateInfo[] {
-  const hasIfName = obsKeys.some((k) => k.key === 'ifName')
+  const hasName = obsKeys.some((k) => k.key === 'name')
   const hasMac = obsKeys.some((k) => k.key === 'mac')
-  const primaryObs = obsKeys.filter((k) => k.key === 'ifName')
+  const primaryObs = obsKeys.filter((k) => k.key === 'name')
   const secondaryObs = obsKeys.filter((k) => k.key === 'mac')
-  const lastResortObs = !hasIfName && !hasMac ? obsKeys.filter((k) => k.key === 'ifIndex') : []
+  const lastResortObs = !hasName && !hasMac ? obsKeys.filter((k) => k.key === 'ifIndex') : []
 
   if (primaryObs.length > 0) {
     const candidates = queryAndVetoCandidates(
@@ -674,7 +675,7 @@ function flatLookupCandidates(
  * Per-source singleton-key replacement. For each SINGLETON key the source
  * reports, the source's view is "this entity, this value, nothing else":
  *   1. stale values for the SAME entity from this source are deleted
- *      (mgmtIp changed on the device);
+ *      (address changed on the device);
  *   2. the SAME (key, value) held by a DIFFERENT entity from this source is
  *      released (an IP moved between devices — this is what kills the stale-IP
  *      magnet: the decommissioned entity loses the key the moment the source
@@ -685,7 +686,7 @@ function flatLookupCandidates(
  * touched, so dual-homed multi-source truth is preserved.
  *
  * Called on BOTH adopt and mint: in the IP-reuse case the observation mints a
- * new entity, and the new entity is now the source's owner of that mgmtIp.
+ * new entity, and the new entity is now the source's owner of that address.
  */
 function replaceSingletonKeys(
   topologyId: string,
@@ -786,7 +787,7 @@ function adoptOrMintEntity(
        VALUES (?, ?, ?, ?, 'active', ?, ?)`,
     ).run(entityId, topologyId, kind, entityParentId, now, now)
     // Mint claims singleton keys too: after an IP reuse the vetoed old entity
-    // must lose the source's mgmtIp row, or it stays a stale magnet.
+    // must lose the source's address row, or it stays a stale magnet.
     replaceSingletonKeys(topologyId, entityId, kind, parentId, keys, sourceId, singletonKeys, db)
     insertIdentityKeys(topologyId, entityId, kind, parentId, keys, sourceId, db)
     return entityId

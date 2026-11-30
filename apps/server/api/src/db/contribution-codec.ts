@@ -85,9 +85,9 @@ function nodeKeysFromRows(rows: IdRow[]): {
   }
 }
 
-/** A port's key rows: its name (the interface name), its `mac`, and the source's `ifIndex`. */
+/** A port's key rows: its `name` (the interface name), its `mac`, and the source's `ifIndex`. */
 function portKeyRows(name: string, port: inputModel.Port | undefined, ifIndex: number | undefined) {
-  const rows: IdRow[] = [{ key_type: 'ifName', key_value: name }]
+  const rows: IdRow[] = [{ key_type: 'name', key_value: name }]
   if (port?.mac) rows.push({ key_type: 'mac', key_value: port.mac })
   if (ifIndex !== undefined) rows.push({ key_type: 'ifIndex', key_value: String(ifIndex) })
   return rows
