@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Tests for the entity registry (adopt-or-mint + stampEntityIds).
+ * Tests for the entity registry (adopt-or-mint, and the entities a bake names elements by).
  *
  * Run with: cd apps/server/api && bun test test/db/entity-registry.test.ts
  */
@@ -458,7 +458,7 @@ describe('entity registry', () => {
       expect(links2).toEqual(links1)
     })
 
-    test('stampEntityIds stamps ports and links on the resolved shape', () => {
+    test('a bake names ports and links on the resolved shape', () => {
       const topologyId = makeTopology(db)
       const src = insertDataSource('netbox')
       attachSource(topologyId, src, 'topology')
@@ -516,7 +516,7 @@ describe('entity registry', () => {
     })
   })
 
-  describe('stampEntityIds', () => {
+  describe('the entities a bake names elements by', () => {
     test('adds entityId to nodes with known identity', () => {
       const topologyId = makeTopology(db)
       const src = insertDataSource('netbox')

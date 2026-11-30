@@ -19,8 +19,8 @@ import {
   type ObservedNode,
   type ObservedPort,
 } from '../../src/db/legacy/observed-graph.ts'
-import { stampEntityIds } from '../../src/services/entity-registry.ts'
-import type { ResolvedEntities, ResolvedRecord } from '../../src/services/resolved-record.ts'
+import { readLinkEntities } from '../../src/services/entity-registry.ts'
+import { elementEntities, type ResolvedEntities } from '../../src/services/resolved-record.ts'
 import type { ParsedTopology } from '../../src/services/topology.ts'
 
 export type { NetworkGraph as ObservedGraph }
@@ -265,10 +265,16 @@ export function stampGraph(topologyId: string, graph: NetworkGraph, db: Database
       ...(Object.keys(ports).length > 0 && { ports }),
     }
   }
-  const record: Pick<ResolvedRecord, 'observation'> = {
-    observation: { ...source.observation, nodes },
+  // a merged link always has an id; a graph of the old shape keys an id-less one by its place
+  const config = {
+    ...source.network,
+    links: source.network.links.map((l, i) => ({ ...l, id: l.id ?? `link-${i}` })),
   }
-  const entities = stampEntityIds(topologyId, drawn, record, db)
+  const entities = elementEntities(
+    config,
+    { ...source.observation, nodes },
+    readLinkEntities(topologyId, db),
+  )
   return withEntities(graphOf(source), entities)
 }
 

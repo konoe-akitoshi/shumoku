@@ -12,17 +12,17 @@
 import type {
   DeviceKeys,
   EntityId,
+  inputModel,
   NetworkModel,
   ObservationLayer,
-  SubgraphObservation,
 } from '@shumoku/core'
-import { segmentAddressesOf } from '@shumoku/core'
+import { asEntityId, segmentAddressesOf } from '@shumoku/core'
 
 /** What a merged node is recognized by: its configuration's attributes and segment addresses. */
 export type DeviceAttributes = Omit<DeviceKeys, 'vendorIds'>
 
 export interface ResolvedEntities {
-  /** Node element id → entity id. After the id flip the two agree for every flipped node. */
+  /** Node element id → entity id. A bake names every node by its entity, so the two agree. */
   nodes: Record<string, EntityId>
   /** `${nodeId}:${portName}` → entity id. */
   ports: Record<string, EntityId>
@@ -37,9 +37,6 @@ export interface ResolvedRecord {
   attributes: Record<string, DeviceAttributes>
   entities: ResolvedEntities
 }
-
-type NodeEntry = NonNullable<ObservationLayer['nodes']>[string]
-type LinkEntry = NonNullable<ObservationLayer['links']>[string]
 
 /** The device attributes of every node of a merged model, by node id. */
 export function deviceAttributesOf(model: NetworkModel): Record<string, DeviceAttributes> {
@@ -58,49 +55,35 @@ export function deviceAttributesOf(model: NetworkModel): Record<string, DeviceAt
   return out
 }
 
-function rekey<T>(
-  record: Readonly<Record<string, T>> | undefined,
-  map: ReadonlyMap<string, string>,
-): Record<string, T> | undefined {
-  if (!record) return undefined
-  return Object.fromEntries(Object.entries(record).map(([id, v]) => [map.get(id) ?? id, v]))
-}
-
 /**
- * The record keyed by the ids a graph is served with, after `flipToEntityIds` moved node and link
- * ids to their entity ids. `nodeIds` / `linkIds` map old id → new id for the elements that moved.
+ * The registry entity of each element of a merged network. A node and a port are the entity the
+ * merge clustered them by (`entityId` in the record, carried out of `resolveNetwork`). A link is
+ * the entity registered for its two ends: each its port's entity, or its node's where the end
+ * names no port (`linkEntities`, by the two entity ids joined by `|` in order). An element with
+ * no entity is absent.
  */
-export function rekeyRecord(
-  record: ResolvedRecord,
-  nodeIds: ReadonlyMap<string, string>,
-  linkIds: ReadonlyMap<string, string>,
-): ResolvedRecord {
-  if (nodeIds.size === 0 && linkIds.size === 0) return record
-  const nodes = rekey<NodeEntry>(record.observation.nodes, nodeIds)
-  const links = rekey<LinkEntry>(record.observation.links, linkIds)
-  const groups: Record<string, SubgraphObservation> | undefined = record.observation.groups
-    ? { ...record.observation.groups }
-    : undefined
-  const ports = Object.fromEntries(
-    Object.entries(record.entities.ports).map(([key, entityId]) => {
-      const sep = key.indexOf(':')
-      if (sep < 0) return [key, entityId]
-      const nodeId = key.slice(0, sep)
-      return [`${nodeIds.get(nodeId) ?? nodeId}${key.slice(sep)}`, entityId]
-    }),
-  )
-  return {
-    observation: {
-      ...record.observation,
-      ...(nodes && { nodes }),
-      ...(links && { links }),
-      ...(groups && { groups }),
-    },
-    attributes: rekey(record.attributes, nodeIds) ?? {},
-    entities: {
-      nodes: rekey(record.entities.nodes, nodeIds) ?? {},
-      ports,
-      links: rekey(record.entities.links, linkIds) ?? {},
-    },
+export function elementEntities(
+  config: inputModel.Network,
+  observation: ObservationLayer,
+  linkEntities: Readonly<Record<string, string>>,
+): ResolvedEntities {
+  const entities: ResolvedEntities = { nodes: {}, ports: {}, links: {} }
+  for (const node of config.nodes) {
+    const observed = observation.nodes?.[node.id]
+    if (observed?.entityId) entities.nodes[node.id] = observed.entityId
+    for (const [name, port] of Object.entries(observed?.ports ?? {})) {
+      if (port.entityId) entities.ports[`${node.id}:${name}`] = port.entityId
+    }
   }
+  const endOf = (end: inputModel.Endpoint): string | undefined => {
+    if (!('node' in end)) return undefined
+    return end.port ? entities.ports[`${end.node}:${end.port}`] : entities.nodes[end.node]
+  }
+  for (const link of config.links) {
+    const [a, b] = [endOf(link.endpoints[0]), endOf(link.endpoints[1])]
+    if (!link.id || !a || !b) continue
+    const linkEntity = linkEntities[[a, b].sort().join('|')]
+    if (linkEntity) entities.links[link.id] = asEntityId(linkEntity)
+  }
+  return entities
 }

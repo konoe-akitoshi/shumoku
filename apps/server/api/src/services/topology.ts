@@ -55,14 +55,9 @@ import type {
 import { buildNetwork, ingestNetwork } from './contribution-store.js'
 import type { DataSourceService } from './datasource.js'
 import { isDeriving, kickDerivation } from './derivation.js'
-import {
-  adoptOrMintForGraph,
-  flipToEntityIds,
-  resolveEntityAlias,
-  stampEntityIds,
-} from './entity-registry.js'
+import { adoptOrMintForGraph, readLinkEntities, resolveEntityAlias } from './entity-registry.js'
 import { planLinkAutoMap, unionInterfacesAcrossSources } from './link-automap.js'
-import { type DeviceAttributes, type ResolvedRecord, rekeyRecord } from './resolved-record.js'
+import type { DeviceAttributes, ResolvedEntities, ResolvedRecord } from './resolved-record.js'
 import { computeScopeSources } from './scope-sources.js'
 import { TopologySourcesService } from './topology-sources.js'
 
@@ -226,6 +221,8 @@ interface StoredLinkMapping {
 // 43: two lines between the same two boxes stand in one order at both ends, so they do not cross.
 // 44: a node's and a port's entity is the one the merge clustered them by, not looked up again,
 // so a node known by nothing but its source's id keeps its entity.
+// 45: every element is named by its entity before it is drawn, not renamed afterwards; the drawing's
+// ties break on those ids, so a drawing can move slightly, and it no longer moves between bakes.
 /**
  * Bumped whenever registration would give stored contributions entities they lack, so the startup
  * backfill registers them again (adopt-or-mint is idempotent). 2: a line whose end names no port is
@@ -234,7 +231,7 @@ interface StoredLinkMapping {
  */
 const REGISTRY_BACKFILL_VERSION = '2'
 
-const RESOLVER_VERSION = 44
+const RESOLVER_VERSION = 45
 
 /** Persisted resolved-graph artifact row (Phase 3 materialization). */
 interface ResolvedGraphRow {
@@ -472,6 +469,8 @@ export interface DeriveResult {
   observation: ObservationLayer
   /** Each node's device attributes from the merged configuration, by node id. */
   attributes: Record<string, DeviceAttributes>
+  /** The registry entity of each element; every element is already named by it. */
+  entities: ResolvedEntities
 }
 
 export class TopologyService {
@@ -1498,31 +1497,24 @@ export class TopologyService {
   completeDerivation(id: string, builtRevision: number, result: DeriveResult): void {
     const topology = this.get(id)
     if (!topology) return
-    // Phase 3: look up the entity ids of every element from the record (device attributes,
-    // sources' ids), then FLIP node.id/link.id (on the graph AND the scene that shares those
-    // ids) to the stable entity ids, and re-key the record the same way. Graph, scene and record
-    // move with one shared id map so the baked artifact never disagrees with itself; the client
-    // viewer joins graph↔scene by these ids, and metrics/weathermap key on them. Elements the
-    // registry doesn't know keep their id.
-    const stamped: ResolvedRecord = {
+    // The bake named every element by its registry entity before drawing (`derive`), so the
+    // graph, the scene and the record already carry those ids; nothing is renamed here.
+    const record: ResolvedRecord = {
       observation: result.observation,
       attributes: result.attributes,
-      entities: stampEntityIds(id, result.graph, result, this.db),
+      entities: result.entities,
     }
-    const flipped = flipToEntityIds(result.graph, result.scene, stamped.entities)
-    const record = rekeyRecord(stamped, flipped.nodeIds, flipped.linkIds)
     const parsed: ParsedTopology = {
       id: topology.id,
       name: topology.name,
-      graph: flipped.graph,
-      scene: flipped.scene,
+      graph: result.graph,
+      scene: result.scene,
       record,
-      metrics: this.createEmptyMetrics(flipped.graph),
+      metrics: this.createEmptyMetrics(result.graph),
       metricsSourceId: this.metricsSourceIdFor(topology.id),
-      // buildMapping projects entity-keyed rows back through the record's ids —
-      // which ARE the entity ids post-flip — so the mapping keys line up with the
-      // element ids the client sees and sends back.
-      mapping: this.buildMapping(topology.id, flipped.graph, record),
+      // buildMapping projects entity-keyed rows back through the record's ids — which ARE the
+      // entity ids — so the mapping keys line up with the element ids the client sees and sends.
+      mapping: this.buildMapping(topology.id, result.graph, record),
     }
     // Persist even if the revision moved mid-bake: built_revision marks it
     // stale, and stale-but-newer beats the previous artifact for stale-serving.
@@ -1584,6 +1576,7 @@ export class TopologyService {
   collectDeriveInputs(topologyId: string): {
     project: SourceNetwork
     projectEntities?: SourceSnapshot['entities']
+    linkEntities: Record<string, string>
     snapshots: SourceSnapshot[]
     scope?: ScopeFilter
     hideDisconnected: boolean
@@ -1647,6 +1640,7 @@ export class TopologyService {
     return {
       project,
       ...(projectEntities && { projectEntities }),
+      linkEntities: readLinkEntities(topology.id, this.db),
       snapshots,
       scope: topology.scope,
       hideDisconnected: project.drawing?.settings?.hideDisconnected === true,
