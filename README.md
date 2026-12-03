@@ -46,19 +46,23 @@ No Docker at hand? Draw a network from YAML in the [Playground](https://www.shum
 
 <table>
 <tr>
-<td colspan="2" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/alerts-dark.gif"><img src="assets/readme/alerts-light.gif" width="100%" alt="A Server 0.3.0 dashboard: alerts arrive in the list, and the map moves to the three devices they name, outlined in red"></picture>
-<p align="center"><strong>An alert fires, and the map goes there</strong> (recorded on Server 0.3.0)<br><sub>On a dashboard, the devices an alert names are outlined in the severity color and pulse while the alert is new.<br>With <em>Follow new alerts</em> on, the map moves to them and returns after 20 seconds.</sub></p>
-</td>
-</tr>
-<tr>
 <td width="50%" valign="top">
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/traffic-dark.png"><img src="assets/readme/traffic-light.png" width="100%" alt="Server 0.3.0: links colored by traffic load"></picture>
 <p align="center"><strong>Traffic on the links</strong><br><sub>Each link is colored by its load, from Zabbix, Prometheus and other sources.</sub></p>
 </td>
 <td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/alerts-dark.png"><img src="assets/readme/alerts-light.png" width="100%" alt="A Server 0.3.0 dashboard: three new alerts in the list, and the map moved to the three devices they name, outlined in red"></picture>
+<p align="center"><strong>Alerts on the map</strong><br><sub>On a dashboard, the devices an alert names are outlined in the severity color, and the map can follow new alerts to them.</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/widths-dark.png"><img src="assets/readme/widths-light.png" width="100%" alt="Links from 100M to 100G drawn at four widths, each end labeled with its interface name"></picture>
 <p align="center"><strong>Drawn the way you would draw it</strong><br><sub>Faster links are drawn wider, ports carry the device's own interface names, redundant pairs stand side by side.</sub></p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/same-diagram-dark.png"><img src="assets/readme/same-diagram-light.png" width="100%" alt="The same network with and without its internet node, drawn in the same shape"></picture>
+<p align="center"><strong>The same network, the same diagram</strong><br><sub>Upstream is on top, with or without an internet node. There are no coordinates to maintain.</sub></p>
 </td>
 </tr>
 </table>
@@ -107,10 +111,6 @@ The drawing engine is also a library, a CLI and an editor.
 The layout is not force-directed and not ELK. Ranks, left-to-right order and wire routes are decided from the
 network's relations first, and coordinates are solved once at the end, so the same network gives the same drawing.
 See [Architecture](docs/ARCHITECTURE.md).
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/same-diagram-dark.png"><img src="assets/readme/same-diagram-light.png" width="100%" alt="The same network with and without its internet node, drawn in the same shape"></picture>
-
-<p align="center"><sub>The same network with and without its internet node: upstream stays on top, and nothing else moves.</sub></p>
 
 | Product | What it does | Path |
 |---|---|---|
