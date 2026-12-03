@@ -1,17 +1,13 @@
 <div align="center">
 
-<img src="assets/logos/logo-symbol.svg" alt="" width="96" height="96">
+<img src="assets/logos/logo-symbol.svg" alt="" width="88" height="88">
 
 # Shumoku
 
-**Network diagrams that don't drift away from reality.**
+### Network diagrams that don't drift away from reality.
 
-Shumoku draws your network from the data you already have — NetBox, Zabbix, SNMP/LLDP or YAML —<br>
-and shows live traffic and alerts on the same map. Self-hosted, open source.
-
-[**Docs**](https://docs.shumoku.dev/en/server) &nbsp;·&nbsp; [**Playground**](https://www.shumoku.dev/playground) &nbsp;·&nbsp; [**Discord**](https://discord.gg/dyYbEsDZYr) &nbsp;·&nbsp; [**Blog**](https://www.shumoku.dev/blog) &nbsp;·&nbsp; [**Roadmap**](ROADMAP.md)
-
-<img src="assets/readme/hero.gif" alt="Shumoku Server: one map generated from the data, then traffic and alerts on the same map" width="100%">
+Shumoku draws your network from NetBox, Zabbix, SNMP/LLDP or YAML,
+and shows live traffic and alerts on the same map. Self-hosted and open source.
 
 [![npm version](https://img.shields.io/npm/v/shumoku.svg)](https://www.npmjs.com/package/shumoku)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](./LICENSE)
@@ -20,7 +16,11 @@ and shows live traffic and alerts on the same map. Self-hosted, open source.
 [![Discord](https://img.shields.io/discord/1476527182669938720?logo=discord&logoColor=white&label=Discord)](https://discord.gg/dyYbEsDZYr)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow?logo=buy-me-a-coffee&logoColor=white)](https://buymeacoffee.com/akitoshi)
 
+[**Docs**](https://docs.shumoku.dev/en/server) &nbsp;·&nbsp; [**Playground**](https://www.shumoku.dev/playground) &nbsp;·&nbsp; [**Roadmap**](ROADMAP.md) &nbsp;·&nbsp; [**Blog**](https://www.shumoku.dev/blog) &nbsp;·&nbsp; [**Discord**](https://discord.gg/dyYbEsDZYr)
+
 </div>
+
+<img src="assets/readme/hero.gif" alt="Shumoku Server: one map generated from the data, then traffic and alerts on the same map" width="100%">
 
 ## Try it
 
@@ -87,7 +87,7 @@ To add a source of your own, see [Plugin Authoring](docs/plugin-authoring.md).
 
 ## In the field
 
-<img src="assets/screenshots/dashboard.png" alt="Shumoku on the JANOG57 NOC live stream" width="100%">
+<p align="center"><img src="assets/screenshots/dashboard.png" alt="Shumoku on the JANOG57 NOC live stream" width="640"></p>
 
 Shumoku ran in the NOC of JANOG57, a meeting of the Japan Network Operators' Group, on the live stream above
 (an earlier version of the drawing), and at Inter BEE 2026. More on the [blog](https://www.shumoku.dev/blog).
