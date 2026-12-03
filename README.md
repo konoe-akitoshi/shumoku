@@ -216,7 +216,7 @@ npx @shumoku/cli render network.yaml -f html -o diagram.html
 npx @shumoku/cli render network.yaml -f png -o diagram.png --scale 3
 ```
 
-**[Playground](https://www.shumoku.dev/)** | **[YAML Reference](https://www.shumoku.dev/docs/npm/yaml-reference)**
+**[Playground](https://www.shumoku.dev/)** | **[YAML Reference](https://docs.shumoku.dev/en/library/yaml)**
 
 <details>
 <summary>Packages</summary>
@@ -258,7 +258,7 @@ Each top-level directory has its own index: [`apps/`](apps/README.md) · [`libs/
 ## Documentation
 
 - [Server Guide](https://www.shumoku.dev/ja/docs/server) — Setup, data sources, dashboards
-- [YAML Reference](https://www.shumoku.dev/docs/npm/yaml-reference) — Full YAML syntax
+- [YAML Reference](https://docs.shumoku.dev/en/library/yaml) — Full YAML syntax
 - [Vendor Icons](https://www.shumoku.dev/docs/npm/vendor-icons) — Available icons
 - [Playground](https://www.shumoku.dev/) — Try without installation
 - [Architecture](docs/ARCHITECTURE.md) — Monorepo overview, load pipeline, drawing engine
