@@ -51,8 +51,8 @@ No Docker at hand? Draw a network from YAML in the [Playground](https://www.shum
 <p align="center"><strong>Traffic on the links</strong><br><sub>Each link is colored by its load, from Zabbix, Prometheus and other sources.</sub></p>
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/alerts-dark.png"><img src="assets/readme/alerts-light.png" width="100%" alt="Server 0.3.0: devices outlined by their alert state"></picture>
-<p align="center"><strong>Alerts on the map</strong><br><sub>Alerts from Zabbix, Prometheus, Grafana and others, on the device that raised them.</sub></p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/alerts-dark.png"><img src="assets/readme/alerts-light.png" width="100%" alt="Server 0.3.0 dashboard: the alert list beside the map, which has moved to the switch an alert names"></picture>
+<p align="center"><strong>Alerts on the map</strong><br><sub>On a dashboard, the devices alerts name are outlined in the severity color, and new ones pulse. Point at an alert and the map moves to its device.</sub></p>
 </td>
 </tr>
 <tr>
