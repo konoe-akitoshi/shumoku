@@ -20,7 +20,7 @@ and shows live traffic and alerts on the same map. Self-hosted and open source.
 
 </div>
 
-<img src="assets/readme/hero.gif" alt="Shumoku Server: one map generated from the data, then traffic and alerts on the same map" width="100%">
+<img src="assets/readme/hero.gif" alt="The map draws itself from the data, traffic starts to flow, three alerts fire and the view moves to the devices they name" width="100%">
 
 ## Try it
 
@@ -48,7 +48,7 @@ No Docker at hand? Draw a network from YAML in the [Playground](https://www.shum
 <tr>
 <td colspan="2" valign="top">
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/alerts-dark.gif"><img src="assets/readme/alerts-light.gif" width="100%" alt="A Server 0.3.0 dashboard: alerts arrive in the list, and the map moves to the three devices they name, outlined in red"></picture>
-<p align="center"><strong>An alert fires, and the map goes there</strong><br><sub>On a dashboard, the devices an alert names are outlined in the severity color and pulse while the alert is new.<br>With <em>Follow new alerts</em> on, the map moves to them and returns after 20 seconds.</sub></p>
+<p align="center"><strong>An alert fires, and the map goes there</strong> (recorded on Server 0.3.0)<br><sub>On a dashboard, the devices an alert names are outlined in the severity color and pulse while the alert is new.<br>With <em>Follow new alerts</em> on, the map moves to them and returns after 20 seconds.</sub></p>
 </td>
 </tr>
 <tr>
