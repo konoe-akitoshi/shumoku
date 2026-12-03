@@ -16,7 +16,7 @@ and shows live traffic and alerts on the same map. Self-hosted and open source.
 [![Discord](https://img.shields.io/discord/1476527182669938720?logo=discord&logoColor=white&label=Discord)](https://discord.gg/dyYbEsDZYr)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow?logo=buy-me-a-coffee&logoColor=white)](https://buymeacoffee.com/akitoshi)
 
-[**Docs**](https://docs.shumoku.dev/en/server) &nbsp;·&nbsp; [**Playground**](https://www.shumoku.dev/playground) &nbsp;·&nbsp; [**Roadmap**](ROADMAP.md) &nbsp;·&nbsp; [**Blog**](https://www.shumoku.dev/blog) &nbsp;·&nbsp; [**Discord**](https://discord.gg/dyYbEsDZYr)
+[**Docs**](https://docs.shumoku.dev/server) &nbsp;·&nbsp; [**Playground**](https://www.shumoku.dev/playground) &nbsp;·&nbsp; [**Roadmap**](ROADMAP.md) &nbsp;·&nbsp; [**Blog**](https://www.shumoku.dev/blog) &nbsp;·&nbsp; [**Discord**](https://discord.gg/dyYbEsDZYr)
 
 </div>
 
@@ -80,7 +80,7 @@ Also in the Server: dashboards that combine maps and metric widgets, and read-on
 | **Grafana** | Alerts, by webhook or Alertmanager |
 | **Arista CV-CUE · Huawei NCE-Campus · New Relic** | Devices, links, metrics and alerts from each service |
 | **Aruba Instant On** | Devices, metrics and alerts |
-| **YAML** | A network written by hand, in the [YAML format](https://docs.shumoku.dev/en/library/yaml) |
+| **YAML** | A network written by hand, in the [YAML format](https://docs.shumoku.dev/library/yaml) |
 
 Several sources can describe one network. Shumoku matches the devices across them and draws one map.
 
@@ -208,8 +208,8 @@ Turborepo monorepo; each top-level directory has an index: [`apps/`](apps/README
 
 ## Documentation
 
-- [Server Guide](https://docs.shumoku.dev/en/server) — Setup, data sources, dashboards
-- [YAML Reference](https://docs.shumoku.dev/en/library/yaml) — Full YAML syntax
+- [Server Guide](https://docs.shumoku.dev/server) — Setup, data sources, dashboards
+- [YAML Reference](https://docs.shumoku.dev/library/yaml) — Full YAML syntax
 - [Roadmap](ROADMAP.md) — What is being worked on, and what comes later
 - [Architecture](docs/ARCHITECTURE.md) — Monorepo overview, load pipeline, drawing engine
 - [Plugin Authoring](docs/plugin-authoring.md) — Writing a `DataSourcePlugin`: capability mixins, data shapes, severity mapping
