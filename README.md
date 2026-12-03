@@ -40,26 +40,28 @@ Remove `-e DEMO_MODE=true` to start with an empty server, then add your own sour
 
 No Docker at hand? Draw a network from YAML in the [Playground](https://www.shumoku.dev/playground).
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/server-dark.png"><img src="assets/readme/server-light.png" width="100%" alt="Shumoku Server 0.3.0 showing the sample network with live traffic"></picture>
+
 ## What you get
 
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="assets/readme/traffic.png" width="100%" alt="Links colored by traffic load">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/traffic-dark.png"><img src="assets/readme/traffic-light.png" width="100%" alt="Server 0.3.0: links colored by traffic load"></picture>
 <p align="center"><strong>Traffic on the links</strong><br><sub>Each link is colored by its load, from Zabbix, Prometheus and other sources.</sub></p>
 </td>
 <td width="50%" valign="top">
-<img src="assets/readme/alerts.png" width="100%" alt="An access point outlined in red by an alert">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/alerts-dark.png"><img src="assets/readme/alerts-light.png" width="100%" alt="Server 0.3.0: devices outlined by their alert state"></picture>
 <p align="center"><strong>Alerts on the map</strong><br><sub>Alerts from Zabbix, Prometheus, Grafana and others, on the device that raised them.</sub></p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<img src="assets/readme/widths.png" width="100%" alt="100G links drawn wider than 10G links, each end labeled with its interface name">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/widths-dark.png"><img src="assets/readme/widths-light.png" width="100%" alt="Links from 100M to 100G drawn at four widths, each end labeled with its interface name"></picture>
 <p align="center"><strong>Drawn the way you would draw it</strong><br><sub>Faster links are drawn wider, ports carry the device's own interface names, redundant pairs stand side by side.</sub></p>
 </td>
 <td width="50%" valign="top">
-<img src="assets/readme/same-diagram.png" width="100%" alt="The same network with and without its internet node, drawn in the same shape">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/same-diagram-dark.png"><img src="assets/readme/same-diagram-light.png" width="100%" alt="The same network with and without its internet node, drawn in the same shape"></picture>
 <p align="center"><strong>The same network, the same diagram</strong><br><sub>Upstream is on top, with or without an internet node. There are no coordinates to maintain.</sub></p>
 </td>
 </tr>
