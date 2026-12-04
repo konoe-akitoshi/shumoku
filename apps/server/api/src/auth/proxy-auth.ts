@@ -14,7 +14,7 @@
  * authentication entirely to the proxy.
  */
 
-import { type AuthPrincipal, type AuthRole, isAuthRole } from './principal.js'
+import { type AuthPrincipal, type AuthRole, isAssignableRole } from './principal.js'
 
 type AuthEnvironment = Record<string, string | undefined>
 
@@ -40,7 +40,7 @@ function normalizeHeaderName(value: string | undefined, fallback: string): strin
 
 /** Roles a proxy may assign. `anonymous` is never a valid authenticated role. */
 function parseAssignableRole(value: string, source: string): AuthRole {
-  if (!isAuthRole(value) || value === 'anonymous') {
+  if (!isAssignableRole(value)) {
     throw new Error(`${source} must be one of: viewer, user, admin`)
   }
   return value
@@ -113,7 +113,7 @@ function resolveRole(config: ProxyAuthConfig, headers: Headers): AuthRole | null
   const candidates = (headers.get(config.roleHeader) ?? '').split(/[,\s]+/).filter(Boolean)
   const roles = candidates.map((candidate) => {
     if (config.roleMap.size > 0) return config.roleMap.get(candidate)
-    return isAuthRole(candidate) && candidate !== 'anonymous' ? candidate : undefined
+    return isAssignableRole(candidate) ? candidate : undefined
   })
   // Highest explicitly granted role wins, independently of upstream group order.
   for (const role of ['admin', 'user', 'viewer'] as const) {
