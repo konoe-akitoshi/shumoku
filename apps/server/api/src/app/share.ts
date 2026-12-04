@@ -1,7 +1,8 @@
-import { stringifyWithMaps } from '@shumoku/core'
+import type { Alert, AlertQueryOptions } from '@shumoku/core'
 import {
   publicAlert,
   publicDashboardLayout,
+  publicScene,
   publicTopology,
   publicTopologyContext,
   publicTopologyGraph,
@@ -9,8 +10,9 @@ import {
 import type { DashboardService } from '../services/dashboard.js'
 import type { DataSourceService } from '../services/datasource.js'
 import { getLatestMetrics, liveSubscriberCount, subscribeMetrics } from '../services/metrics-hub.js'
-import type { TopologyService } from '../services/topology.js'
+import type { ParsedTopology, TopologyService } from '../services/topology.js'
 import type { ShareApplicationService, ShareReadResult } from './services.js'
+import { applyMappingBandwidthToScene } from './topology-graph.js'
 import { buildRenderOutput } from './topology-queries.js'
 
 interface ReachableSet {
@@ -48,12 +50,27 @@ async function parsedOrError(topologies: TopologyService, id: string) {
   return { ok: false as const, result: failure(500, 'Failed to parse topology') }
 }
 
+/**
+ * A shared diagram as a viewer draws it: the graph and the scene the Server baked, through the
+ * public strip. A shared topology and a topology on a shared dashboard are served the same, so
+ * neither viewer lays the network out again in the browser.
+ */
+function publicView(parsed: ParsedTopology) {
+  return {
+    ...publicTopologyGraph(parsed),
+    scene: publicScene(applyMappingBandwidthToScene(parsed.scene, parsed.mapping)),
+    stale: parsed.stale ?? false,
+  }
+}
+
 export function createShareApplicationService(dependencies: {
   topologies: TopologyService
   dashboards: DashboardService
   dataSources: DataSourceService
+  /** The Server's alert collection: a shared dashboard reads what it found, never the plugin. */
+  alerts: { read(sourceId: string, options: AlertQueryOptions): Promise<Alert[]> }
 }): ShareApplicationService {
-  const { topologies, dashboards, dataSources } = dependencies
+  const { topologies, dashboards, dataSources, alerts } = dependencies
   const dashboardGrant = (token: string): ReachableSet | null => {
     const dashboard = dashboards.getByShareToken(token)
     return dashboard ? referencedIds(dashboard.layoutJson) : null
@@ -68,20 +85,10 @@ export function createShareApplicationService(dependencies: {
         if (resource === 'context') {
           return { ok: true, value: publicTopologyContext(resolved.parsed) }
         }
-        if (resource === 'graph') return { ok: true, value: publicTopologyGraph(resolved.parsed) }
         if (resource === 'render') {
           return { ok: true, value: await buildRenderOutput(resolved.parsed) }
         }
-        return {
-          ok: true,
-          value: JSON.parse(
-            stringifyWithMaps({
-              ...publicTopologyGraph(resolved.parsed),
-              resolved: resolved.parsed.resolved,
-              stale: resolved.parsed.stale ?? false,
-            }),
-          ),
-        }
+        return { ok: true, value: publicView(resolved.parsed) }
       } catch (error) {
         return failure(500, error instanceof Error ? error.message : String(error))
       }
@@ -110,13 +117,8 @@ export function createShareApplicationService(dependencies: {
         if (resource === 'metadata') {
           return { ok: true, value: publicTopology(topology, resolved.parsed.mapping) }
         }
-        return {
-          ok: true,
-          value:
-            resource === 'graph'
-              ? publicTopologyGraph(resolved.parsed)
-              : publicTopologyContext(resolved.parsed),
-        }
+        if (resource === 'view') return { ok: true, value: publicView(resolved.parsed) }
+        return { ok: true, value: publicTopologyContext(resolved.parsed) }
       } catch (error) {
         return failure(500, error instanceof Error ? error.message : String(error))
       }
@@ -124,13 +126,16 @@ export function createShareApplicationService(dependencies: {
     async dashboardAlerts(token, id, options) {
       const grant = dashboardGrant(token)
       if (!grant?.dataSourceIds.has(id)) return failure(404, 'Not found')
-      if (!dataSources.hasAlertsCapability(id)) {
+      if (!(await dataSources.hasAlertsCapability(id))) {
         return failure(400, 'Data source does not support alerts')
       }
       try {
-        return { ok: true, value: (await dataSources.getAlerts(id, options)).map(publicAlert) }
+        return { ok: true, value: (await alerts.read(id, options)).map(publicAlert) }
       } catch (error) {
-        return failure(500, error instanceof Error ? error.message : String(error))
+        // The upstream's own words (an address, a status) stay in the Server's log; a public
+        // viewer learns only that the alerts could not be read.
+        console.error('[share] alerts from data source failed:', error)
+        return failure(500, 'Alerts are unavailable')
       }
     },
     topologyStreamId: (token) => topologies.getByShareToken(token)?.id ?? null,

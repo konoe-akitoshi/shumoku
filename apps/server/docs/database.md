@@ -20,9 +20,9 @@ Shumoku Server uses SQLite (via `bun:sqlite`) for persistent storage. The databa
   │  contribution_* (DB-NATIVE — the canonical    │  │  topology_resolved_graph │
   │  composition store; resolve() reads THIS)     │  │──────────────────────────│
   │──────────────────────────────────────────────│  │ topology_id (PK, FK)     │
-  │ contribution_source (topology_id, source_id)  │  │ graph_json               │
-  │   attachment_id SET  = a source contribution  │  │ layout_json              │
-  │   attachment_id NULL = the PROJECT OVERLAY    │  │ icon_dimensions_json     │
+  │ contribution_source (topology_id, source_id)  │  │ model_json               │
+  │   attachment_id SET  = a source contribution  │  │ record_json              │
+  │   attachment_id NULL = the PROJECT OVERLAY    │  │ scene_json               │
   │   (operator curation; source_id='intrinsic')  │  │ built_revision           │
   │ contribution_element / _identity / _link /    │  │ resolver_version         │
   │   _link_via / _attachment  (decomposed graph) │  │ computed_at              │
@@ -106,7 +106,7 @@ External data source connections (Zabbix, NetBox, Prometheus, etc.)
 {
   "url": "https://netbox.example.com",
   "token": "api_token_here",
-  "groupBy": "site"
+  "insecure": false
 }
 ```
 
@@ -150,16 +150,19 @@ Manual source's editor save records here too (the human is the "scanner").
 ### topology_resolved_graph
 
 Materialized resolver output (1 per topology) so reads/polls skip
-re-resolve + re-layout. Served only when `built_revision` equals the topology's
-current `composition_revision` and `resolver_version` matches the code constant;
-otherwise recomputed.
+re-resolve + re-layout. A bake keeps the merged model and its record; the graph the
+web UI reads is drawn from the model when read (`toNetworkGraph`), never stored.
+Served only when `built_revision` equals the topology's current
+`composition_revision` and `resolver_version` matches the code constant; otherwise
+recomputed. A cache: migration `041` dropped the old graph-holding rows rather than
+converting them.
 
 | Column | Type | Description |
 |--------|------|-------------|
 | `topology_id` | TEXT (PK, FK) | Reference to topologies.id |
-| `graph_json` | TEXT | Resolved NetworkGraph |
-| `layout_json` | TEXT | `computeNetworkLayout()` output `{layout, resolved}` (Map-aware encoded) |
-| `icon_dimensions_json` | TEXT | Resolved icon dimensions (entries) |
+| `model_json` | TEXT | The merged `NetworkModel`, every element named by its registry entity |
+| `record_json` | TEXT | The merge's record beside it: `{ observation, entities }`, keyed by the model's ids |
+| `scene_json` | TEXT | The baked drawing: the `DrawingScene` `drawNetworkScene` produced from the model |
 | `built_revision` | INTEGER | `composition_revision` this was built from |
 | `resolver_version` | INTEGER | Resolve/layout algorithm version |
 | `computed_at` | INTEGER | Build timestamp (ms) |
@@ -168,14 +171,14 @@ otherwise recomputed.
 
 The canonical composition store (migration `016`). Each source's graph — and the
 project overlay — is decomposed into queryable rows here; `resolve()` reads these
-(via `buildContributions`/`buildGraph`) and `ingestGraph` writes them. A contribution
+(via `buildContributions`/`buildNetwork`) and `ingestNetwork` writes them, in the network model's shape (`SourceNetwork`). A contribution
 is keyed by `(topology_id, source_id)`.
 
 | Table | Purpose |
 |-------|---------|
 | `contribution_source` | One row per contribution. `attachment_id` SET = a source contribution (FK to its `topology_data_sources` attach row → detach cascades it); `attachment_id` NULL = the **project overlay** (operator curation, `source_id='intrinsic'`). Holds `last_status` / `last_ok_at` (replace strategy) + `graph_payload_json` (graph-level fields: version/name/settings/pins). |
 | `contribution_element` | node / port / subgraph / termination rows. `presence` is `'present'` (scoop) \| `'hide'` \| NULL (anchor); `payload_json` is the lossless catch-all. |
-| `contribution_identity` | normalized match keys (mgmtIp/chassisId/sysName/vendorId) resolve clusters on. |
+| `contribution_identity` | the keys an element is recognized by, named by their configuration field (a node's `address`/`chassisId`/`sysName`/`mac`, a port's `name`/`mac`), plus a port's `ifIndex` and a source's `vendorId:<ns>`. |
 | `contribution_link` | links with four endpoint FKs (from/to node + optional port). |
 | `contribution_link_via` | ordered termination transits for a link's `via`. |
 | `contribution_attachment` | `access` / `policy` / `metrics-binding` attachments, with `negate` (0=assert, 1=suppress) and `target_source_id` (binding dependency). |

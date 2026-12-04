@@ -12,10 +12,18 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { Attachment, NetworkGraph } from '@shumoku/core'
+import { type Attachment, type NetworkGraph, sourceToGraph } from '@shumoku/core'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { TopologyService } from '../../src/services/topology.ts'
-import { attachSource, getDatabase, insertDataSource, setupTempDb, type TempDb } from './helper.ts'
+import {
+  attachSource,
+  getDatabase,
+  graphToSource,
+  insertDataSource,
+  parsedGraph,
+  setupTempDb,
+  type TempDb,
+} from './helper.ts'
 
 let db_: TempDb
 let svc: TopologyService
@@ -40,25 +48,23 @@ async function fixture(name: string): Promise<{
       {
         id: 'a',
         label: 'A',
-        shape: 'rect',
         identity: { mgmtIp: '10.0.0.1' },
         ports: [{ id: 'pa', label: 'Gi0/1', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } }],
       },
       {
         id: 'b',
         label: 'B',
-        shape: 'rect',
         identity: { mgmtIp: '10.0.0.2' },
         ports: [{ id: 'pb', label: 'Gi0/2', connectors: ['rj45'], identity: { ifName: 'Gi0/2' } }],
       },
     ],
     links: [{ id: 'L1', from: { node: 'a', port: 'pa' }, to: { node: 'b', port: 'pb' } }],
   } as NetworkGraph
-  await svc.writeProjectOverlay(topo.id, graph)
+  await svc.writeProjectOverlay(topo.id, graphToSource(graph))
   const metricsId = insertDataSource('zabbix', `zbx_${name}`)
   attachSource(topo.id, metricsId, 'metrics')
   const parsed = await svc.getParsed(topo.id)
-  const nodeAId = parsed?.graph.nodes.find((n) => n.identity?.mgmtIp === '10.0.0.1')?.id ?? ''
+  const nodeAId = parsedGraph(parsed).nodes.find((n) => n.identity?.mgmtIp === '10.0.0.1')?.id ?? ''
   // Phase 3: the resolved link id IS the entity id now — the element-keyed wire
   // shape keys on it, so derive the key from the (flipped) resolved graph rather
   // than assuming the authored 'L1'.
@@ -121,7 +127,7 @@ describe('metrics_mapping rows (Phase 2)', () => {
   test('legacy pre-flip link row self-heals: stale monitoredNodeId → current id via interface', async () => {
     const { topoId, nodeAId, linkKey, metricsId } = await fixture('mm-legacy')
     const parsed = await svc.getParsed(topoId)
-    const entityId = parsed?.graph.links.find((l) => (l.id ?? '') === linkKey)?.entityId ?? ''
+    const entityId = parsedGraph(parsed).links.find((l) => (l.id ?? '') === linkKey)?.entityId ?? ''
     // Simulate a row written BEFORE Phase 3: payload carries a now-stale element
     // id and NO monitoredNodeEntityId; the interface names the monitored port
     // (node 'a' has port ifName Gi0/1).
@@ -145,16 +151,18 @@ describe('metrics_mapping rows (Phase 2)', () => {
     expect(emitted).toBe(nodeAId)
   })
 
-  test('skipped counts stay honest (element with no stable entity id)', async () => {
+  test('a node written with no attributes is its registered entity, so its mapping is kept', async () => {
     const topo = await svc.create({ name: 'mm-skip' })
-    // A node with NO identity gets no entityId, so its mapping can't be keyed.
+    // A node the project writes with nothing it is recognized by is still registered (by the
+    // project's own id for it). The merge carries that entity out, so the mapping is keyed by it;
+    // looking the node up again by its attributes found nothing and dropped the mapping.
     const graph: NetworkGraph = {
       version: '1',
       name: 'mm-skip',
-      nodes: [{ id: 'n1', label: 'n1', shape: 'rect' }],
+      nodes: [{ id: 'n1', label: 'n1' }],
       links: [],
     } as NetworkGraph
-    await svc.writeProjectOverlay(topo.id, graph)
+    await svc.writeProjectOverlay(topo.id, graphToSource(graph))
     attachSource(topo.id, insertDataSource('zabbix', 'zbx_skip'), 'metrics')
     const nodeId = (await svc.getParsed(topo.id))?.graph.nodes[0]?.id ?? 'n1'
 
@@ -162,8 +170,8 @@ describe('metrics_mapping rows (Phase 2)', () => {
       nodes: { [nodeId]: { hostId: '1' } },
       links: {},
     })
-    expect(skipped.nodes).toBe(1)
-    expect(rowCount(topo.id)).toBe(0)
+    expect(skipped.nodes).toBe(0)
+    expect(rowCount(topo.id)).toBe(1)
   })
 
   test('a row from a detached metrics source stops driving the mapping', async () => {
@@ -185,10 +193,10 @@ describe('metrics_mapping rows (Phase 2)', () => {
     const graph: NetworkGraph = {
       version: '1',
       name: 'mm-alias',
-      nodes: [{ id: 'a', label: 'A', shape: 'rect', identity: { chassisId: 'AA:BB:CC:00:00:01' } }],
+      nodes: [{ id: 'a', label: 'A', identity: { chassisId: 'AA:BB:CC:00:00:01' } }],
       links: [],
     } as NetworkGraph
-    await svc.writeProjectOverlay(topo.id, graph)
+    await svc.writeProjectOverlay(topo.id, graphToSource(graph))
     attachSource(topo.id, insertDataSource('zabbix', 'zbx_alias'), 'metrics')
     const nodeAId = (await svc.getParsed(topo.id))?.graph.nodes[0]?.id ?? 'a'
 
@@ -211,7 +219,7 @@ describe('metrics_mapping rows (Phase 2)', () => {
     // Re-stamp: the node now resolves (via alias) to the survivor id.
     svc.clearCacheEntry(topo.id)
     const restamped = await svc.getParsed(topo.id)
-    expect(restamped?.graph.nodes[0]?.entityId).toBe(survivorId)
+    expect(parsedGraph(restamped).nodes[0]?.entityId).toBe(survivorId)
     // Phase 3: node.id IS the entity id, so after the merge the node is keyed by
     // the SURVIVOR id. The mapping row still stores the pre-merge id, but
     // alias-following surfaces it under the node's current (survivor) id.
@@ -225,12 +233,15 @@ describe('metrics_mapping rows (Phase 2)', () => {
     expect(await svc.mappingOrphans(topoId)).toHaveLength(0)
 
     // Rewrite the overlay without node A → its entity is no longer in the graph.
-    await svc.writeProjectOverlay(topoId, {
-      version: '1',
-      name: 'mm-orphan',
-      nodes: [{ id: 'b', label: 'B', shape: 'rect', identity: { mgmtIp: '10.0.0.2' } }],
-      links: [],
-    } as NetworkGraph)
+    await svc.writeProjectOverlay(
+      topoId,
+      graphToSource({
+        version: '1',
+        name: 'mm-orphan',
+        nodes: [{ id: 'b', label: 'B', identity: { mgmtIp: '10.0.0.2' } }],
+        links: [],
+      } as NetworkGraph),
+    )
 
     // The row is still present but no longer drives the mapping...
     expect(rowCount(topoId)).toBe(1)
@@ -282,7 +293,6 @@ describe('metrics binding → rows backfill (Phase 2 one-shot)', () => {
         {
           id: 'a',
           label: 'A',
-          shape: 'rect',
           identity: { mgmtIp: '10.1.0.1' },
           attachments: [nodeBinding],
           ports: [
@@ -298,7 +308,6 @@ describe('metrics binding → rows backfill (Phase 2 one-shot)', () => {
         {
           id: 'b',
           label: 'B',
-          shape: 'rect',
           identity: { mgmtIp: '10.1.0.2' },
           ports: [
             { id: 'pb', label: 'Gi0/2', connectors: ['rj45'], identity: { ifName: 'Gi0/2' } },
@@ -307,8 +316,8 @@ describe('metrics binding → rows backfill (Phase 2 one-shot)', () => {
       ],
       links: [{ id: 'L1', from: { node: 'a', port: 'pa' }, to: { node: 'b', port: 'pb' } }],
     } as NetworkGraph
-    await svc.writeProjectOverlay(topo.id, graph)
-    const nodeAId = (await svc.getParsed(topo.id))?.graph.nodes.find(
+    await svc.writeProjectOverlay(topo.id, graphToSource(graph))
+    const nodeAId = parsedGraph(await svc.getParsed(topo.id)).nodes.find(
       (n) => n.identity?.mgmtIp === '10.1.0.1',
     )?.id
     expect(nodeAId).toBeTruthy()
@@ -332,7 +341,8 @@ describe('metrics binding → rows backfill (Phase 2 one-shot)', () => {
     expect(m?.links?.[linkKey]?.bandwidth).toBe(1000)
 
     // The binding attachments are stripped from the overlay (no longer read).
-    const overlay = svc.readProjectOverlay(topo.id)
+    const rawOverlay = svc.readProjectOverlay(topo.id)
+    const overlay = rawOverlay ? sourceToGraph(rawOverlay) : null
     const stillHasBinding = (overlay?.nodes ?? []).some(
       (n) =>
         (n.attachments ?? []).some((att) => att.kind === 'metrics-binding') ||
@@ -359,7 +369,7 @@ describe('no-change-path entity registration', () => {
     const graph: NetworkGraph = {
       version: '1',
       name: 't',
-      nodes: [{ id: 'n', label: 'n', shape: 'rect', identity: { sysName: 'core-1' } }],
+      nodes: [{ id: 'n', label: 'n', identity: { sysName: 'core-1' } }],
       links: [],
     } as NetworkGraph
 
@@ -368,7 +378,7 @@ describe('no-change-path entity registration', () => {
       sourceId: src,
       capturedAt: 1000,
       status: 'ok',
-      graph,
+      source: graphToSource(graph),
     })
     expect(first.contributionChanged).toBe(true)
     const countOf = (): number =>
@@ -392,7 +402,7 @@ describe('no-change-path entity registration', () => {
       sourceId: src,
       capturedAt: 2000,
       status: 'ok',
-      graph,
+      source: graphToSource(graph),
     })
     // The content is unchanged (gate hits) BUT the entity is re-registered.
     expect(second.contributionChanged).toBe(false)
@@ -474,7 +484,7 @@ describe('multi-source metrics mapping (Fix 1 — #547)', () => {
     const parsed = await svc.getParsed(topoId)
     expect(parsed).not.toBeNull()
     if (!parsed) return
-    const bySource = svc.buildMappingsBySource(topoId, parsed.graph)
+    const bySource = svc.buildMappingsBySource(topoId, parsed.graph, parsed.record)
     expect(bySource.get(metricsId)?.nodes[nodeAId]?.hostId).toBe('winner')
     expect(bySource.get(metricsId2)?.nodes[nodeAId]?.hostId).toBe('loser')
   })
@@ -545,7 +555,6 @@ describe('link writeMappingRows with unresolvable monitored node (Fix 3 — #547
         {
           id: 'a',
           label: 'A',
-          shape: 'rect',
           identity: { mgmtIp: '10.7.0.1' },
           ports: [
             { id: 'pa', label: 'Gi0/1', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } },
@@ -554,7 +563,6 @@ describe('link writeMappingRows with unresolvable monitored node (Fix 3 — #547
         {
           id: 'b',
           label: 'B',
-          shape: 'rect',
           identity: { mgmtIp: '10.7.0.2' },
           ports: [
             { id: 'pb', label: 'Gi0/2', connectors: ['rj45'], identity: { ifName: 'Gi0/2' } },
@@ -563,11 +571,12 @@ describe('link writeMappingRows with unresolvable monitored node (Fix 3 — #547
       ],
       links: [{ id: 'L1', from: { node: 'a', port: 'pa' }, to: { node: 'b', port: 'pb' } }],
     } as NetworkGraph
-    await svc.writeProjectOverlay(topo.id, graph)
+    await svc.writeProjectOverlay(topo.id, graphToSource(graph))
     attachSource(topo.id, insertDataSource('zabbix', 'zbx_fix3'), 'metrics')
     const parsed = await svc.getParsed(topo.id)
     const linkKey = parsed?.graph.links[0]?.id ?? 'link-0'
-    const nodeAId = parsed?.graph.nodes.find((n) => n.identity?.mgmtIp === '10.7.0.1')?.id ?? 'a'
+    const nodeAId =
+      parsedGraph(parsed).nodes.find((n) => n.identity?.mgmtIp === '10.7.0.1')?.id ?? 'a'
 
     // Pass a monitoredNodeId that does NOT exist in the resolved graph — nodeById.get()
     // returns undefined so entityId is undefined, which is exactly the scenario we guard.
@@ -609,14 +618,12 @@ describe('resolveMonitoredNodeId ambiguous fallback (Fix 4 — #547)', () => {
         {
           id: 'a',
           label: 'A',
-          shape: 'rect',
           identity: { mgmtIp: '10.8.0.1' },
           ports: [{ id: 'pa', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } }],
         },
         {
           id: 'b',
           label: 'B',
-          shape: 'rect',
           identity: { mgmtIp: '10.8.0.2' },
           ports: [
             // Same ifName on the OTHER end → ambiguous match.
@@ -626,12 +633,12 @@ describe('resolveMonitoredNodeId ambiguous fallback (Fix 4 — #547)', () => {
       ],
       links: [{ id: 'L1', from: { node: 'a', port: 'pa' }, to: { node: 'b', port: 'pb' } }],
     } as NetworkGraph
-    await svc.writeProjectOverlay(topo.id, graph)
+    await svc.writeProjectOverlay(topo.id, graphToSource(graph))
     const metricsId = insertDataSource('zabbix', 'zbx_fix4')
     attachSource(topo.id, metricsId, 'metrics')
     const parsed = await svc.getParsed(topo.id)
     const linkEntityId =
-      parsed?.graph.links.find((l) => l.from?.port === 'pa')?.entityId ??
+      parsedGraph(parsed).links.find((l) => l.from?.port === 'pa')?.entityId ??
       parsed?.graph.links[0]?.id ??
       ''
 
@@ -669,27 +676,26 @@ describe('resolveMonitoredNodeId ambiguous fallback (Fix 4 — #547)', () => {
         {
           id: 'a',
           label: 'A',
-          shape: 'rect',
           identity: { mgmtIp: '10.9.0.1' },
           ports: [{ id: 'pa', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } }],
         },
         {
           id: 'b',
           label: 'B',
-          shape: 'rect',
           identity: { mgmtIp: '10.9.0.2' },
           ports: [{ id: 'pb', connectors: ['rj45'], identity: { ifName: 'Gi0/2' } }],
         },
       ],
       links: [{ id: 'L1', from: { node: 'a', port: 'pa' }, to: { node: 'b', port: 'pb' } }],
     } as NetworkGraph
-    await svc.writeProjectOverlay(topo.id, graph)
+    await svc.writeProjectOverlay(topo.id, graphToSource(graph))
     const metricsId = insertDataSource('zabbix', 'zbx_fix4b')
     attachSource(topo.id, metricsId, 'metrics')
     const parsed = await svc.getParsed(topo.id)
     const linkKey = parsed?.graph.links[0]?.id ?? 'link-0'
-    const linkEntityId = parsed?.graph.links[0]?.entityId ?? linkKey
-    const nodeAId = parsed?.graph.nodes.find((n) => n.identity?.mgmtIp === '10.9.0.1')?.id ?? 'a'
+    const linkEntityId = parsedGraph(parsed).links[0]?.entityId ?? linkKey
+    const nodeAId =
+      parsedGraph(parsed).nodes.find((n) => n.identity?.mgmtIp === '10.9.0.1')?.id ?? 'a'
 
     // Legacy row: interface 'Gi0/1' matches ONLY node A's port → unambiguous.
     getDatabase()
@@ -767,7 +773,6 @@ describe('mapping silent-drop hardening', () => {
         {
           id: 'a',
           label: 'A',
-          shape: 'rect',
           identity: { mgmtIp: '10.0.9.1' },
           ports: [
             { id: 'pa', label: 'Gi0/1', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } },
@@ -776,7 +781,6 @@ describe('mapping silent-drop hardening', () => {
         {
           id: 'b',
           label: 'B',
-          shape: 'rect',
           identity: { mgmtIp: '10.0.9.2' },
           ports: [
             { id: 'pb', label: 'Gi0/2', connectors: ['rj45'], identity: { ifName: 'Gi0/2' } },
@@ -785,7 +789,7 @@ describe('mapping silent-drop hardening', () => {
       ],
       links: [{ id: 'L1', from: { node: 'a', port: 'pa' }, to: { node: 'b', port: 'pb' } }],
     } as NetworkGraph
-    await svc.writeProjectOverlay(topo.id, graph)
+    await svc.writeProjectOverlay(topo.id, graphToSource(graph))
     const parsed = await svc.getParsed(topo.id)
     const linkKey = parsed?.graph.links[0]?.id ?? 'link-0'
     const nodeAId = parsed?.graph.nodes[0]?.id ?? 'a'

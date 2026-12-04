@@ -4,7 +4,6 @@ import type {
   ConnectionResult,
   DataSourceCapability,
   DiscoveredMetric,
-  EdgeStyle,
   Host,
   HostItem,
   Identity,
@@ -12,15 +11,26 @@ import type {
   MetricsData,
   MetricsMapping,
   NetworkGraph,
+  NetworkModel,
   PluginConfigSchema,
   PluginManifest,
+  Provenance,
   ScopeFilter,
   Snapshot,
-  SplineMode,
+  SourceNetwork,
 } from '@shumoku/core'
 import type { AuthPrincipal } from '../auth/principal.js'
 import type { Alert, AlertQueryOptions } from '../plugins/types.js'
-import type { ObservationGraphInput } from '../services/observation-graph.js'
+import type { AccessMethod } from '../services/access-methods.js'
+import type { ApiTokenRole, ApiTokenView } from '../services/api-tokens.js'
+import type {
+  CredentialAdminView,
+  CredentialEffect,
+  CredentialView,
+} from '../services/credentials.js'
+import type { ReadPlan, TrialSummary } from '../services/deep-read-service.js'
+import type { DeviceAccessPatch, DeviceState, ReadStatus } from '../services/device-access.js'
+import type { ResolvedRecord } from '../services/resolved-record.js'
 import type { BuildInfo, SystemInfo } from '../services/system-info.js'
 import type {
   CompositionMode,
@@ -56,11 +66,21 @@ export interface AttachedTopologyView {
   name: string
 }
 
+/** How collecting one source's alerts goes (`services/alert-collector.ts`). */
+export interface AlertCollectionView {
+  state: 'ok' | 'failing' | 'never' | 'off'
+  lastSuccessAt: number | null
+  lastAttemptAt: number | null
+  lastError: string | null
+  failCount: number
+  openCount: number
+}
+
 export interface DataSourceOperationsService {
   listByCapability(capability: 'topology' | 'metrics' | 'alerts'): DataSource[]
   listPluginTypes(): DataSourcePluginView[]
   getConfigOptions(id: string, key: string): Promise<ConfigOption[] | null>
-  getConnectionInfo(id: string, serverOrigin: string): ConnectionInfoItem[]
+  getConnectionInfo(id: string, serverOrigin: string): Promise<ConnectionInfoItem[]>
   listAttachedTopologies(id: string): AttachedTopologyView[] | null
   testConnection(id: string): Promise<ConnectionResult>
   getHosts(id: string): Promise<Host[]>
@@ -72,6 +92,10 @@ export interface DataSourceOperationsService {
     tags: { slug: string; name: string }[]
   } | null>
   getAlerts(id: string, options: AlertQueryOptions): Promise<Alert[] | null>
+  /** How the Server's collection of a source's alerts goes; null when it does not collect it. */
+  getAlertCollection(id: string): AlertCollectionView | null
+  /** Collect a source's alerts now; null when it does not collect it. */
+  refreshAlerts(id: string): Promise<AlertCollectionView | null>
   callNative(
     id: string,
     method: string,
@@ -102,7 +126,8 @@ export interface TopologyObservationView {
   capturedAt: number
   status: 'ok' | 'partial' | 'failed' | 'empty'
   statusMessage?: string
-  graph: ObservationGraphInput | null
+  /** What the source sent, as sent. */
+  source: unknown
   nodeCount: number
   linkCount: number
   portCount: number
@@ -139,6 +164,8 @@ export interface SettingsApplicationService {
 export interface AuthApplicationService {
   isSetupComplete(): boolean
   getSessionPrincipal(token: string): AuthPrincipal | null
+  /** The principal an API token secret stands for, or null when unknown/revoked/expired. */
+  getApiTokenPrincipal(secret: string): AuthPrincipal | null
   setPassword(password: string): Promise<void>
   setInitialPassword(password: string): Promise<boolean>
   verifyPassword(password: string): Promise<boolean>
@@ -148,6 +175,23 @@ export interface AuthApplicationService {
   checkRateLimit(clientId: string): number
   recordFailedAttempt(clientId: string): void
   clearAttempts(clientId: string): void
+}
+
+/** API tokens: Bearer credentials for automation, issued and revoked by an administrator. */
+export interface ApiTokenApplicationService {
+  list(): ApiTokenView[]
+  /** Issue a token; `token` is the secret, returned only here. */
+  create(input: {
+    name: string
+    role: ApiTokenRole
+    createdBy: string
+    expiresAt?: number | null
+  }): {
+    token: string
+    apiToken: ApiTokenView
+  }
+  /** Revoke a token; false when no such token exists. */
+  revoke(id: string): boolean
 }
 
 export interface PluginInfoView {
@@ -197,8 +241,6 @@ export interface ObservationSummaryView {
 }
 
 export interface DisplaySettingsView {
-  edgeStyle: EdgeStyle
-  splineMode: SplineMode
   hideDisconnected: boolean
 }
 
@@ -209,7 +251,7 @@ export interface TopologyObservationApplicationService {
   record(
     topologyId: string,
     sourceId: string,
-    graph: ObservationGraphInput,
+    source: unknown,
     status: TopologyObservationView['status'],
   ): Promise<TopologyObservationView>
   resolved(topologyId: string): Promise<{ graph: NetworkGraph; snapshotCount: number } | null>
@@ -244,10 +286,6 @@ export interface TopologySourceApplicationService {
     topologyId: string,
     sources: TopologyDataSourceInput[],
   ): Promise<TopologySourceMutationResult<TopologyDataSource[]>>
-  probe(
-    topologyId: string,
-    seeds: string[],
-  ): Promise<TopologySourceMutationResult<{ observation: TopologyObservationView }>>
   sync(
     topologyId: string,
     sourceId: string,
@@ -259,9 +297,40 @@ export interface TopologySourceApplicationService {
         statusMessage?: string
         capturedAt: number
         warnings?: string[]
-        graph: NetworkGraph | null
+        source: SourceNetwork | null
       }
     }>
+  >
+}
+
+/**
+ * What the Server knows of a served node beyond the drawn graph, keyed by the node's served id:
+ * the attributes the device is recognized by (its configuration's), where it came from, the
+ * sources' own ids and metadata. Attachments (access settings) are never in a response.
+ */
+export interface ResolvedNodeView {
+  attributes: {
+    address?: string
+    addresses?: readonly string[]
+    chassisId?: string
+    sysName?: string
+    mac?: string
+  }
+  provenance?: Provenance
+  vendorIds?: Record<string, string>
+  metadata?: Record<string, unknown>
+}
+
+/** The record served beside a graph: nodes and links by their served ids. */
+export interface ResolvedRecordView {
+  nodes: Record<string, ResolvedNodeView>
+  links: Record<
+    string,
+    {
+      provenance?: Provenance
+      /** The record's ports of a `conflicting` line, end for end with its `from` and `to`. */
+      recordedPorts?: [string | null, string | null]
+    }
   >
 }
 
@@ -269,6 +338,7 @@ export interface ParsedTopologyView {
   id: string
   name: string
   graph: NetworkGraph
+  record: ResolvedRecordView
   layout: {
     nodes: Record<string, { x: number; y: number }>
     bounds: { x: number; y: number; width: number; height: number }
@@ -279,49 +349,20 @@ export interface ParsedTopologyView {
   stale: boolean
 }
 
-export interface TopologyGraphView {
+export interface TopologyRenderView {
   id: string
   name: string
-  graph: NetworkGraph
-  stale: boolean
+  svg: string
+  css: string
+  viewBox: { x: number; y: number; width: number; height: number }
+  nodeCount: number
+  edgeCount: number
 }
-
-export type TopologyRenderView =
-  | {
-      id: string
-      name: string
-      hierarchical: false
-      svg: string
-      css: string
-      viewBox: { x: number; y: number; width: number; height: number }
-      nodeCount: number
-      edgeCount: number
-    }
-  | {
-      id: string
-      name: string
-      hierarchical: true
-      sheets: Record<
-        string,
-        {
-          svg: string
-          css: string
-          viewBox: { x: number; y: number; width: number; height: number }
-          label: string
-          parentId: string | null
-        }
-      >
-      rootSheetId: string
-      nodeCount: number
-      edgeCount: number
-    }
 
 export type TopologyExportFormat = 'svg' | 'png' | 'html'
 
 export interface TopologyExportOptions {
   format: TopologyExportFormat
-  /** Hierarchical sheet id for SVG/PNG. Defaults to the root sheet. */
-  sheet?: string
   /** PNG output scale. */
   scale?: number
 }
@@ -353,6 +394,8 @@ export interface TopologyCompositionView {
   scopeSourceId?: string
   scope: ScopeFilter
   compositionMode: CompositionMode
+  /** The sources 'auto' takes as the boundary: those holding regions, highest priority first. */
+  autoScopeSourceIds: string[]
 }
 
 export type TopologyReadResult<T> =
@@ -371,7 +414,6 @@ export type TopologyImmediateResult<T> =
 
 export interface TopologyQueryApplicationService {
   parsed(id: string): Promise<TopologyReadResult<ParsedTopologyView>>
-  graph(id: string): Promise<TopologyReadResult<TopologyGraphView>>
   serializedView(id: string): Promise<TopologyReadResult<string>>
   render(id: string): Promise<TopologyReadResult<TopologyRenderView>>
   export(
@@ -460,7 +502,9 @@ export interface TopologyMappingApplicationService {
   autoMapLinks(
     id: string,
     input: { overwrite?: boolean; sourceId?: string },
-  ): Promise<TopologyMappingResult<{ matched: number; total: number; skipped: number }>>
+  ): Promise<
+    TopologyMappingResult<{ matched: number; total: number; skipped: number; unstored: number }>
+  >
 }
 
 export interface SyncJobStepView {
@@ -495,33 +539,112 @@ export interface TopologySyncApplicationService {
   unshare(id: string): TopologySyncResult<{ success: true }>
 }
 
-export interface DeepReadConfigView {
-  entityId: string
-  community?: string
-  mode?: 'auto' | 'observe' | 'disabled'
-  intervalMs?: number
-}
-
-export interface DeepReadConfigPatchView {
-  community?: string | null
-  mode?: 'auto' | 'observe' | 'disabled' | null
-  intervalMs?: number | null
-}
-
 export interface DiscoveryPolicyApplicationService {
   getTopology(id: string): Topology | null
-  getParsedGraph(id: string): Promise<NetworkGraph | null>
+  getParsed(id: string): Promise<{ model: NetworkModel; record: ResolvedRecord } | null>
   clearCache(id: string): void
-  readOverlay(id: string): NetworkGraph | null
-  writeOverlay(id: string, graph: NetworkGraph): Promise<void>
-  listConfigs(id: string): Map<string, DeepReadConfigView>
-  bulkSetConfig(id: string, patch: DeepReadConfigPatchView): void
-  upsertConfig(
-    topologyId: string,
-    entityId: string,
-    patch: DeepReadConfigPatchView,
-  ): DeepReadConfigView | null | 'not-a-node'
+  readOverlay(id: string): SourceNetwork | null
+  writeOverlay(id: string, overlay: SourceNetwork): Promise<void>
 }
+
+/** One device as the Devices list shows it: what it is, and how it is read. */
+export interface DeviceView {
+  /** The node's entity id. */
+  id: string
+  label: string
+  mgmtIp?: string
+  sysName?: string
+  chassisId?: string
+  vendor?: string
+  model?: string
+  /** The credential that reads it; absent = none yet. */
+  credentialId?: string
+  enabled: boolean
+  /** Where the device stands, derived — see `DeviceState`. */
+  state: DeviceState
+  lastReadAt?: number
+  lastStatus?: ReadStatus
+  lastError?: string
+  /** When every linked credential was tried on it and none answered. */
+  triedAt?: number
+  /** `probe` when Shumoku found the credential by trying; absent when a person chose it. */
+  assignedBy?: 'probe'
+}
+
+export interface DeviceReadOutcomeView {
+  entityId: string
+  status: ReadStatus
+  error?: string
+}
+
+export type DeviceResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; status: 400 | 404 | 409 | 500; error: string }
+
+export interface DeviceApplicationService {
+  /** Methods (field lists for the credential form), the topology's credentials and devices in one read. */
+  list(topologyId: string): Promise<
+    DeviceResult<{
+      methods: AccessMethod[]
+      credentials: CredentialView[]
+      devices: DeviceView[]
+    }>
+  >
+  /** Assign a credential and/or enable/disable many devices at once. */
+  assign(
+    topologyId: string,
+    entityIds: string[],
+    patch: DeviceAccessPatch,
+  ): Promise<DeviceResult<{ updated: number; skipped: string[] }>>
+  /**
+   * Take every reading out of the topology; credentials and which devices they read are kept,
+   * the devices wait for their next read. Returns how many stored snapshots went.
+   */
+  clearReadings(topologyId: string): DeviceResult<{ deleted: number }>
+  /**
+   * Read devices now. `entityIds` null = every device. Devices without a
+   * credential are first tried with each credential the topology links. `dryRun` sends nothing and only
+   * returns the plan, so the operator can agree to the trial first.
+   */
+  read(
+    topologyId: string,
+    entityIds: string[] | null,
+    options?: { dryRun?: boolean },
+  ): Promise<
+    DeviceResult<{
+      plan: ReadPlan
+      trial: TrialSummary
+      observation: TopologyObservationView | null
+      outcomes: DeviceReadOutcomeView[]
+    }>
+  >
+}
+
+/** Credentials are an admin surface: server-wide secrets, linked to the topologies that use them. */
+export interface CredentialApplicationService {
+  list(): CredentialResult<{ methods: AccessMethod[]; credentials: CredentialAdminView[] }>
+  create(input: {
+    name?: string
+    method: string
+    params?: Record<string, unknown>
+    topologyIds?: string[]
+  }): CredentialResult<{ linkedExisting: boolean; credential: CredentialAdminView }>
+  update(
+    id: string,
+    patch: { name?: string; params?: Record<string, unknown>; topologyIds?: string[] },
+  ): Promise<CredentialResult<{ credential: CredentialAdminView; effect: CredentialEffect[] }>>
+  delete(id: string): Promise<CredentialResult<{ unassigned: number; topologies: number }>>
+  /** Probe a sample of one topology's devices with the given credential; stores nothing. */
+  test(input: {
+    topologyId: string
+    method: string
+    params?: Record<string, unknown>
+    credentialId?: string
+    entityIds?: string[]
+  }): Promise<CredentialResult<{ sent: number; answered: number; silent: number }>>
+}
+
+export type CredentialResult<T> = DeviceResult<T>
 
 export type ShareReadResult<T> =
   | { ok: true; value: T }
@@ -530,13 +653,13 @@ export type ShareReadResult<T> =
 export interface ShareApplicationService {
   topology(
     token: string,
-    resource: 'context' | 'graph' | 'view' | 'render',
+    resource: 'context' | 'view' | 'render',
   ): Promise<ShareReadResult<unknown>>
   dashboard(token: string): ShareReadResult<{ id: string; name: string; layoutJson: string }>
   dashboardTopology(
     token: string,
     id: string,
-    resource: 'metadata' | 'graph' | 'context',
+    resource: 'metadata' | 'context' | 'view',
   ): Promise<ShareReadResult<unknown>>
   dashboardAlerts(
     token: string,
@@ -622,6 +745,7 @@ export interface AppServices {
     getStatus(): AdminStatus
   }
   auth: AuthApplicationService
+  apiTokens: ApiTokenApplicationService
   dataSources: DataSourceServices
   dashboards: DashboardApplicationService
   settings: SettingsApplicationService
@@ -632,6 +756,8 @@ export interface AppServices {
   topologyMappings: TopologyMappingApplicationService
   topologySync: TopologySyncApplicationService
   discoveryPolicy: DiscoveryPolicyApplicationService
+  devices: DeviceApplicationService
+  credentials: CredentialApplicationService
   share: ShareApplicationService
   webhooks: WebhookApplicationService
   topologies: TopologyCrudService

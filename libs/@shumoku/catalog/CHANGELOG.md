@@ -1,5 +1,31 @@
 # @shumoku/catalog
 
+## 0.1.7
+
+### Patch Changes
+
+- Updated dependencies [173780d]
+- Updated dependencies [62252ae]
+- Updated dependencies [5bece3c]
+  - @shumoku/core@0.6.0
+
+## 0.1.6
+
+### Patch Changes
+
+- 6f89ee5: Name `@shumoku/core` by version range instead of `workspace:*`. `@shumoku/catalog` 0.1.5 was published with `workspace:*` and could not be installed from npm; the Grafana and Prometheus plugins would have gone out the same way.
+- Updated dependencies [6f89ee5]
+  - @shumoku/core@0.5.0
+
+## 0.1.5
+
+### Patch Changes
+
+- Updated dependencies [9830a35]
+- Updated dependencies [0e8b8b4]
+- Updated dependencies [704357a]
+  - @shumoku/core@0.4.2
+
 ## 0.1.4
 
 ### Patch Changes

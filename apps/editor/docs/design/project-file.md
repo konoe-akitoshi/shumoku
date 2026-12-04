@@ -1,4 +1,4 @@
-# Project file (`.neted.zip`, format v1)
+# Project file (`.neted.zip`, format v6)
 
 A neted project is a single zip archive carrying everything the
 editor needs to reopen the project — diagram, products (catalog),
@@ -10,7 +10,8 @@ gone; legacy files are not read.
 
 ```
 manifest.json     entry point — { format, version, name, settings, sceneIds }
-diagram.json      NetworkGraph (nodes / links / subgraphs)
+network.yaml      the configuration, as the network YAML writes it (the same file the CLI reads)
+drawing.json      its drawing: looks, icons and order, keyed by the configuration's ids
 products.json     Product[] (catalog) — sorted in load order
 scenes/
   <sceneId>.json  one Scene per file
@@ -20,15 +21,26 @@ assets/
 
 Why split:
 
-- **diagram.json** is a single file because nodes / links /
-  subgraphs are tightly id-coupled; splitting hurts more than it
-  helps.
+- **network.yaml** is the project's configuration in the network YAML, so a person can
+  read and diff it, and the CLI can draw it as is. It holds everything the network is made of:
+  nodes with their ports and library products, links with the plug at each end, the cable and
+  the terminations the run passes (`via`), groups, segments, terminations. Nodes / links /
+  groups are tightly id-coupled, so it is one file.
+- **drawing.json** carries how it is drawn: node shape, styles, icon, link label / type /
+  style, group style / spec, root `GraphSettings`, and `order` (the relative placement a drag
+  left behind). No coordinates: the drawing engine places things from the configuration each
+  time. Restyling leaves `network.yaml` unchanged.
+  The editor and renderer consume the `NetworkGraph` drawn from both (`toNetworkGraph`); on
+  save it is split back (`fromNetworkGraph`).
 - **products.json** is a single file. Products diff cleanly inside
   one JSON when sorted by id; the per-file alternative just adds
   an index-sync failure mode.
 - **scenes/** is split per scene. Each scene corresponds to one
   floor / room edit and is the natural unit of human review — a
-  PR that touches Floor 2 should not noise up Floor 1's diff.
+  PR that touches Floor 2 should not noise up Floor 1's diff. A scene
+  is where every coordinate lives: where each node and termination
+  sits (`nodePlacements`, with a per-placement `scale`), and how each
+  link's wire bends and how wide it is drawn there (`wires`).
 - **assets/** is content-addressed. Same image referenced from
   multiple scenes / products is stored once, and the hash is the
   filename so reads do not need a separate lookup table.
@@ -41,7 +53,7 @@ Inside the zip, image-bearing fields hold an
 ```
 Scene.background.src       "asset:1f2a…3b.png"
 Product.icon               "asset:7c4e…01.jpg"  (raster only — SVG stays inline)
-Node.spec.icon             "asset:7c4e…01.jpg"  (snapshot from Product)
+drawing.nodes[id].icon     "asset:7c4e…01.jpg"  (snapshot from Product; `Node.spec.icon` when drawn)
 ```
 
 `<hash>` is the first 16 hex chars (64 bits) of the SHA-256 of the
@@ -50,13 +62,13 @@ a single project's worth of images and short enough to keep
 filenames pleasant.
 
 `asset:` lives in **two storage tiers** but never in memory: the
-zip file and IndexedDB rows both carry `asset:<hash>` strings;
+zip file and IndexedDB documents both carry `asset:<hash>` strings;
 state in the editor always holds runtime URLs (`blob:`,
 `http(s):`, or inline SVG text).
 
 - `serializeEntity(value)` — walks the value, replacing `blob:`
   URLs with `asset:` refs. Used by both the zip writer and the
-  IDB sync layer before persisting.
+  IDB document store before persisting.
 - `rehydrateEntity(value)` — inverse. Used by both the zip reader
   and the IDB load path so render code only ever sees blob URLs.
 
@@ -88,10 +100,11 @@ AssetStore is just a runtime cache.
 
 Both live under `apps/editor/src/lib/persistence/`:
 
-- `writer.ts` — `writeProjectZip({ name, diagram, products,
+- `writer.ts` — `writeProjectZip({ name, model, products,
   scenes, resolveAsset? })` → `Blob`. Runs `serializeEntity` on
   each top-level slice (idempotent for already-`asset:` refs),
-  collects referenced hashes, and packs everything via
+  writes the model's configuration as `network.yaml` and its drawing
+  as `drawing.json`, collects referenced hashes, and packs everything via
   `fflate.zipSync`. The `resolveAsset` callback feeds asset
   bytes; defaults to the in-memory `AssetStore`. The DB-canonical
   export path passes a resolver built from per-project asset
@@ -100,10 +113,13 @@ Both live under `apps/editor/src/lib/persistence/`:
   Two passes: register every `assets/<hash>.<ext>` into the
   AssetStore first so refs can resolve, then parse JSON and run
   `rehydrateEntity` on each tree, replacing `asset:` strings with
-  the live blob URL.
+  the live blob URL. Returns the network model; a v4 archive's graph is
+  turned into one with `fromNetworkGraph`.
 
-Both pieces deliberately stay thin (~150 lines each); shape
-checking lives in the `NetedProject` types.
+The core presentation validator checks finite coordinates, positive sizes,
+supported shapes, numeric style/settings limits, duplicate IDs, stale entity/owned-port references
+and presentation leaking into topology. Styled links require stable IDs.
+It does not validate the entire topology model.
 
 ## Where the zip comes from
 
@@ -138,11 +154,22 @@ everything else flows through the AssetStore.
 
 ## Format versioning
 
-`manifest.json` carries `{ format: "neted", version: 1 }`. The
-reader rejects anything else with a clear message. Bumps:
+`manifest.json` carries `{ format: "neted", version: 6 }`. A v6 archive requires
+`network.yaml` and `drawing.json`. Older archives are still read and written back as v6 on
+the next export, so saved projects carry over (`lib/migrations/legacy-network.ts`):
 
-- **patch / minor**: in-place fixes that the v1 reader still
-  parses — keep version at 1.
-- **major**: breaking layout change — bump to 2 and write a new
-  reader branch. We do not carry old readers; `.neted.zip` is not a
-  long-term archival format.
+- v5 (`network.yaml` + `layers.json`): the design layer is lifted into the configuration
+  (ports, `productId`, `platform` / `service` / `resource`, plugs, cable product, `via`,
+  terminations), the drawing layer loses its coordinates, and what the layers held of the
+  scenes (termination positions, link bends, a node's or wire's display scale) is written into
+  every scene, since older saves held one position for all of them.
+- v4 (`diagram.json` + `presentation.json`): the graph's bend and termination Nodes are
+  lifted first, then the same split.
+
+The reader rejects v1/v2/v3 with a clear message.
+
+IndexedDB is separately versioned: DB v7 keeps one document per project (the network
+model, products and scenes); projects cached one row per entity (v2–v6) move into their
+document when next opened. See `local-cache.md`. Archive,
+database, core NetworkDocument (`schemaVersion: '3'`) and package versions
+are separate contracts.

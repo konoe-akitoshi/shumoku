@@ -9,15 +9,16 @@
    * Reads the topology + sources the layout already loaded into the
    * shell context, so there is no second fetch.
    */
-  import type {
-    NodeSelectEvent,
-    SubgraphSelectEvent,
-  } from '$lib/components/InteractiveSvgDiagram.svelte'
-  import InteractiveSvgDiagram from '$lib/components/InteractiveSvgDiagram.svelte'
+
   import NodeMappingModal from '$lib/components/NodeMappingModal.svelte'
   import NodeSearchPalette from '$lib/components/NodeSearchPalette.svelte'
   import SubgraphInfoModal from '$lib/components/SubgraphInfoModal.svelte'
-  import { mappingStore, metricsConnected } from '$lib/stores'
+  import type {
+    NodeSelectEvent,
+    SubgraphSelectEvent,
+  } from '$lib/components/topology/TopologyView.svelte'
+  import TopologyView from '$lib/components/topology/TopologyView.svelte'
+  import { liveConnection, mappingStore } from '$lib/stores'
   import { readOnlyAccess } from '$lib/stores/auth'
   import type { TopologyDataSource } from '$lib/types'
   import { useTopologyCtx } from './_context.svelte'
@@ -30,7 +31,7 @@
   let searchPaletteOpen = $state(false)
   let subgraphModalOpen = $state(false)
   let selectedSubgraphData = $state<SubgraphSelectEvent | null>(null)
-  let diagramComponent: InteractiveSvgDiagram | undefined = $state()
+  let diagramComponent: TopologyView | undefined = $state()
 
   const topologyId = $derived(ctx.topologyId)
   const currentMapping = $derived($mappingStore.mapping)
@@ -82,10 +83,6 @@
     subgraphModalOpen = true
   }
 
-  function handleSubgraphDrillDown(subgraphId: string) {
-    diagramComponent?.navigateToSheet(subgraphId)
-  }
-
   function handleMappingSaved(_nodeId: string, _mapping: { hostId?: string; hostName?: string }) {
     // Mapping is handled by the shared store; nothing to do locally.
   }
@@ -120,13 +117,12 @@
     </div>
   {:else if ctx.topology}
     <div class="absolute inset-0">
-      <InteractiveSvgDiagram
+      <TopologyView
         bind:this={diagramComponent}
         {topologyId}
         onSearchOpen={() => (searchPaletteOpen = true)}
         onNodeSelect={handleNodeSelect}
         onSubgraphSelect={handleSubgraphSelect}
-        onSheetChange={(sheetId) => (ctx.currentSheetId = sheetId)}
       />
     </div>
 
@@ -134,7 +130,7 @@
     <div
       class="absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 bg-theme-bg-elevated/90 backdrop-blur border border-theme-border rounded-lg text-xs z-10"
     >
-      {#if $metricsConnected}
+      {#if liveConnection.connected}
         <span class="w-2 h-2 bg-success rounded-full animate-pulse"></span>
         <span class="text-success">Live</span>
       {:else}
@@ -145,11 +141,7 @@
   {/if}
 </div>
 
-<SubgraphInfoModal
-  bind:open={subgraphModalOpen}
-  subgraphData={selectedSubgraphData}
-  onDrillDown={handleSubgraphDrillDown}
-/>
+<SubgraphInfoModal bind:open={subgraphModalOpen} subgraphData={selectedSubgraphData} />
 
 <NodeSearchPalette
   bind:open={searchPaletteOpen}

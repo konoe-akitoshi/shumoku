@@ -30,6 +30,9 @@ export {
   removePlugin,
   setPluginEnabled,
 } from './loader.js'
+
+import { markBundledPlugins } from './loader.js'
+
 export * from './registry.js'
 export * from './types.js'
 
@@ -45,9 +48,11 @@ import { register as registerZabbix } from 'shumoku-plugin-zabbix'
 import { registerManualPlugin } from './manual-plugin.js'
 // Register bundled plugins
 import { pluginRegistry } from './registry.js'
+import { registerSnmpPlugin } from './snmp-plugin.js'
 
 export function registerBundledPlugins(): void {
   registerManualPlugin(pluginRegistry)
+  registerSnmpPlugin(pluginRegistry)
   registerNetBox(pluginRegistry)
   registerZabbix(pluginRegistry)
   registerPrometheus(pluginRegistry)
@@ -57,6 +62,7 @@ export function registerBundledPlugins(): void {
   registerHuaweiNceCampus(pluginRegistry)
   registerNetworkScan(pluginRegistry)
   registerNewRelic(pluginRegistry)
+  markBundledPlugins()
 
   console.log('[Plugins] Bundled plugins registered')
 }

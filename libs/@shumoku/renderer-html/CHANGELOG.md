@@ -1,5 +1,47 @@
 # @shumoku/renderer-html
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [173780d]
+- Updated dependencies [62252ae]
+- Updated dependencies [5bece3c]
+  - @shumoku/core@0.6.0
+  - @shumoku/renderer@0.3.1
+  - @shumoku/renderer-svg@0.3.1
+
+## 0.3.0
+
+### Minor Changes
+
+- 6f89ee5: **Interactive HTML around the new engine's SVG, one page for the whole network.**
+  
+  - `renderHtml(model, options)` draws a model. `renderSceneHtml(scene)` wraps a drawn scene, and `renderGraphToHtml(graph)` still takes a graph. All three are synchronous. The options are `theme` (`'light' | 'dark'`), `title`, `branding` and `toolbar`. To use drawing options such as `base` or `text`, draw the SVG yourself and wrap it with `render(svg)`.
+  - **Removed:** sheets and multi-sheet navigation, namely `renderHierarchical`, `renderHtmlHierarchical`, `renderGraphToHtmlHierarchical`, `SheetData`, `SheetInfo` and `NavigationState`.
+  - Installable from npm again: it depends on `@shumoku/renderer`, whose 0.1.5 could not be installed.
+
+### Patch Changes
+
+- Updated dependencies [6f89ee5]
+- Updated dependencies [6f89ee5]
+- Updated dependencies [6f89ee5]
+  - @shumoku/core@0.5.0
+  - @shumoku/renderer-svg@0.3.0
+  - @shumoku/renderer@0.2.0
+
+## 0.2.29
+
+### Patch Changes
+
+- 704357a: Escape sheet names embedded in the hierarchical HTML output's inline script, so a name containing `</script>` can't inject markup into the exported page.
+- Updated dependencies [9830a35]
+- Updated dependencies [0e8b8b4]
+- Updated dependencies [704357a]
+  - @shumoku/core@0.4.2
+  - @shumoku/renderer@0.1.5
+  - @shumoku/renderer-svg@0.2.29
+
 ## 0.2.28
 
 ### Patch Changes

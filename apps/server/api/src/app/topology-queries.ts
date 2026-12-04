@@ -1,25 +1,13 @@
-import {
-  buildHierarchicalSheets,
-  computeNetworkLayout,
-  darkTheme,
-  lightTheme,
-  type NetworkGraph,
-  type ResolvedLayout,
-  specDeviceType,
-  stringifyWithMaps,
-} from '@shumoku/core'
-import { renderSvgString } from '@shumoku/renderer/static'
-import {
-  render as renderHtml,
-  renderHierarchical as renderHtmlHierarchical,
-  setIIFE,
-} from '@shumoku/renderer-html'
+import { darkTheme, lightTheme, specDeviceType } from '@shumoku/core'
+import { renderSceneSvg } from '@shumoku/renderer/static'
+import { renderSceneHtml, setIIFE } from '@shumoku/renderer-html'
 import { INTERACTIVE_IIFE } from '@shumoku/renderer-html/iife-string'
-import { png } from '@shumoku/renderer-png'
-import { getLayoutEngine } from '../layout.js'
+import { renderSvgToPng } from '@shumoku/renderer-png'
+import { deviceAttributesOf } from '../services/resolved-record.js'
 import type { ParsedTopology, TopologyService } from '../services/topology.js'
 import type { Topology } from '../types.js'
 import type {
+  ResolvedRecordView,
   TopologyCompositionView,
   TopologyContextView,
   TopologyExportArtifact,
@@ -28,14 +16,7 @@ import type {
   TopologyReadResult,
   TopologyRenderView,
 } from './services.js'
-import { applyMappingBandwidth } from './topology-graph.js'
-
-interface ExportSheet {
-  graph: NetworkGraph
-  layout: ParsedTopology['layout']
-  resolved?: ResolvedLayout
-  label: string
-}
+import { applyMappingBandwidth, applyMappingBandwidthToScene } from './topology-graph.js'
 
 function safeExportName(value: string): string {
   const normalized = value
@@ -48,92 +29,41 @@ function safeExportName(value: string): string {
   return normalized || 'topology'
 }
 
-async function exportSheets(parsed: ParsedTopology) {
-  if (!parsed.graph.subgraphs || parsed.graph.subgraphs.length === 0) return null
-  const sheets = await buildHierarchicalSheets(parsed.graph, parsed.layout, getLayoutEngine())
-  const root = sheets.get('root')
-  if (root && parsed.resolved) sheets.set('root', { ...root, resolved: parsed.resolved })
-  return sheets
-}
-
-async function selectExportSheet(
-  parsed: ParsedTopology,
-  sheetId: string | undefined,
-): Promise<ExportSheet | null> {
-  const sheets = await exportSheets(parsed)
-  if (!sheets) {
-    if (sheetId && sheetId !== 'root') return null
-    return {
-      graph: parsed.graph,
-      layout: parsed.layout,
-      resolved: parsed.resolved,
-      label: parsed.name,
-    }
-  }
-
-  const selectedId = sheetId ?? 'root'
-  const selected = sheets.get(selectedId)
-  if (!selected) return null
-  return {
-    graph: selected.graph,
-    layout: selected.layout,
-    resolved: selected.resolved,
-    label: selectedId === 'root' ? parsed.name : selected.graph.name || selectedId,
-  }
-}
-
 export async function buildTopologyExport(
   parsed: ParsedTopology,
   options: TopologyExportOptions,
-): Promise<TopologyExportArtifact | null> {
+): Promise<TopologyExportArtifact> {
   const extension = options.format
   const baseName = safeExportName(parsed.name)
+  const filename = `${baseName}.${extension}`
+  const themeType = parsed.graph.settings?.theme === 'dark' ? 'dark' : 'light'
 
   if (options.format === 'html') {
     setIIFE(INTERACTIVE_IIFE)
-    const sheets = await exportSheets(parsed)
-    const theme = parsed.graph.settings?.theme
-    const body = sheets
-      ? renderHtmlHierarchical(sheets, { title: parsed.name, theme })
-      : renderHtml(parsed.graph, parsed.layout, {
-          title: parsed.name,
-          theme,
-          resolved: parsed.resolved,
-        })
-    return { body, contentType: 'text/html', filename: `${baseName}.${extension}` }
+    const body = renderSceneHtml(parsed.scene, { title: parsed.name, theme: themeType })
+    return { body, contentType: 'text/html', filename }
   }
 
-  const sheet = await selectExportSheet(parsed, options.sheet)
-  if (!sheet) return null
-  const resolved = sheet.resolved ?? (await computeNetworkLayout(sheet.graph)).resolved
-  const suffix = options.sheet && options.sheet !== 'root' ? `-${safeExportName(sheet.label)}` : ''
-  const filename = `${baseName}${suffix}.${extension}`
-  const theme = sheet.graph.settings?.theme === 'dark' ? darkTheme : lightTheme
-
+  const svg = renderSceneSvg(parsed.scene, {
+    theme: themeType === 'dark' ? darkTheme : lightTheme,
+  })
   if (options.format === 'png') {
-    const body = await png.renderResolved(resolved, {
-      scale: options.scale,
-      theme,
-    })
+    const body = await renderSvgToPng(svg, { scale: options.scale })
     return { body: new Uint8Array(body), contentType: 'image/png', filename }
   }
-
-  return {
-    body: renderSvgString(resolved, { theme }),
-    contentType: 'image/svg+xml',
-    filename,
-  }
+  return { body: svg, contentType: 'image/svg+xml', filename }
 }
 
-async function renderStaticOutput(graph: NetworkGraph, resolved?: ResolvedLayout) {
+export function buildRenderOutput(parsed: ParsedTopology): TopologyRenderView {
   const padding = 50
-  const canonicalLayout = resolved ?? (await computeNetworkLayout(graph)).resolved
-  const { bounds } = canonicalLayout
+  const { bounds } = parsed.scene
   return {
-    svg: renderSvgString(canonicalLayout, {
-      theme: graph.settings?.theme === 'dark' ? darkTheme : lightTheme,
+    id: parsed.id,
+    name: parsed.name,
+    svg: renderSceneSvg(parsed.scene, {
+      theme: parsed.graph.settings?.theme === 'dark' ? darkTheme : lightTheme,
     }),
-    // Kept for API compatibility. The canonical static SVG contains its styles.
+    // Kept for API compatibility. The static SVG contains its styles.
     css: '',
     viewBox: {
       x: bounds.x - padding,
@@ -141,59 +71,55 @@ async function renderStaticOutput(graph: NetworkGraph, resolved?: ResolvedLayout
       width: bounds.width + padding * 2,
       height: bounds.height + padding * 2,
     },
-  }
-}
-
-export async function buildRenderOutput(parsed: ParsedTopology): Promise<TopologyRenderView> {
-  if (parsed.graph.subgraphs && parsed.graph.subgraphs.length > 0) {
-    const sheets = await buildHierarchicalSheets(parsed.graph, parsed.layout, getLayoutEngine())
-    const renderedSheets: Extract<TopologyRenderView, { hierarchical: true }>['sheets'] = {}
-    for (const [sheetId, sheetData] of sheets) {
-      const output = await renderStaticOutput(sheetData.graph, sheetData.resolved)
-      let parentId: string | null = null
-      let label = sheetData.graph.name || sheetId
-      if (sheetId !== 'root') {
-        parentId = 'root'
-        const subgraph = parsed.graph.subgraphs?.find((item) => item.id === sheetId)
-        if (subgraph) label = subgraph.label || sheetId
-      }
-      renderedSheets[sheetId] = {
-        svg: output.svg,
-        css: output.css,
-        viewBox: output.viewBox,
-        label,
-        parentId,
-      }
-    }
-    return {
-      id: parsed.id,
-      name: parsed.name,
-      hierarchical: true,
-      sheets: renderedSheets,
-      rootSheetId: 'root',
-      nodeCount: parsed.graph.nodes.length,
-      edgeCount: parsed.graph.links.length,
-    }
-  }
-  const output = await renderStaticOutput(parsed.graph, parsed.resolved)
-  return {
-    id: parsed.id,
-    name: parsed.name,
-    hierarchical: false,
-    svg: output.svg,
-    css: output.css,
-    viewBox: output.viewBox,
     nodeCount: parsed.graph.nodes.length,
     edgeCount: parsed.graph.links.length,
   }
 }
 
-function compositionOf(topology: Topology): TopologyCompositionView {
+/**
+ * The record the web app reads beside the graph: per node its device attributes, provenance,
+ * the sources' ids and metadata; per link its provenance. Attachments carry access settings and
+ * stay on the server.
+ */
+function recordView(parsed: ParsedTopology): ResolvedRecordView {
+  const nodes: ResolvedRecordView['nodes'] = {}
+  const attributes = deviceAttributesOf(parsed.model)
+  for (const node of parsed.graph.nodes) {
+    const observed = parsed.record.observation.nodes?.[node.id]
+    nodes[node.id] = {
+      attributes: attributes[node.id] ?? {},
+      ...(observed?.provenance && { provenance: observed.provenance }),
+      ...(observed?.vendorIds && { vendorIds: observed.vendorIds }),
+      ...(observed?.metadata && { metadata: observed.metadata }),
+    }
+  }
+  const links: ResolvedRecordView['links'] = {}
+  for (const [i, link] of parsed.graph.links.entries()) {
+    const key = link.id || `link-${i}`
+    const observed = parsed.record.observation.links?.[key]
+    const recordedPorts = recordedPortsOf(observed?.metadata?.['recordedPorts'])
+    links[key] = {
+      ...(observed?.provenance && { provenance: observed.provenance }),
+      ...(recordedPorts && { recordedPorts }),
+    }
+  }
+  return { nodes, links }
+}
+
+/** The record's two ports of a line, as the merge keeps them (`metadata.recordedPorts`). */
+function recordedPortsOf(value: unknown): [string | null, string | null] | undefined {
+  if (!Array.isArray(value) || value.length !== 2) return undefined
+  const port = (p: unknown) => (typeof p === 'string' ? p : null)
+  return [port(value[0]), port(value[1])]
+}
+
+function compositionOf(topology: Topology, autoScopeSourceIds: string[]): TopologyCompositionView {
   return {
     scopeMode: topology.scopeMode,
     scopeSourceId: topology.scopeSourceId,
     scope: topology.scope,
     compositionMode: topology.compositionMode,
+    autoScopeSourceIds,
   }
 }
 
@@ -210,15 +136,28 @@ function contextOf(parsed: ParsedTopology): TopologyContextView {
       aliases: port.aliases,
     }
   }
+  const attributesById = deviceAttributesOf(parsed.model)
   return {
     id: parsed.id,
     name: parsed.name,
-    nodes: parsed.graph.nodes.map((node) => ({
-      id: node.id,
-      label: Array.isArray(node.label) ? node.label.join(' / ') : node.label || node.id,
-      type: specDeviceType(node.spec) ?? 'unknown',
-      ...(node.identity ? { identity: node.identity } : {}),
-    })),
+    nodes: parsed.graph.nodes.map((node) => {
+      // The keys a hosts source can be matched on, as the host contract spells them.
+      const attributes = attributesById[node.id]
+      const vendorIds = parsed.record.observation.nodes?.[node.id]?.vendorIds
+      const identity = {
+        ...(attributes?.address && { mgmtIp: attributes.address }),
+        ...(attributes?.chassisId && { chassisId: attributes.chassisId }),
+        ...(attributes?.sysName && { sysName: attributes.sysName }),
+        ...(attributes?.mac && { mac: attributes.mac }),
+        ...(vendorIds && { vendorIds }),
+      }
+      return {
+        id: node.id,
+        label: Array.isArray(node.label) ? node.label.join(' / ') : node.label || node.id,
+        type: specDeviceType(node.spec) ?? 'unknown',
+        ...(Object.keys(identity).length > 0 && { identity }),
+      }
+    }),
     edges: parsed.graph.links.map((link, index) => ({
       id: link.id || `link-${index}`,
       from: {
@@ -271,8 +210,8 @@ export function createTopologyQueryApplicationService(
         const parsed = await service.getParsed(id)
         if (!parsed) return missing(service, id)
         const nodes: Record<string, { x: number; y: number }> = {}
-        for (const [nodeId, layoutNode] of parsed.layout.nodes) {
-          nodes[nodeId] = { x: layoutNode.position.x, y: layoutNode.position.y }
+        for (const { node, box } of parsed.scene.nodes) {
+          nodes[node.id] = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
         }
         return {
           kind: 'ready',
@@ -280,27 +219,11 @@ export function createTopologyQueryApplicationService(
             id: parsed.id,
             name: parsed.name,
             graph: applyMappingBandwidth(parsed.graph, parsed.mapping),
-            layout: { nodes, bounds: parsed.layout.bounds },
+            record: recordView(parsed),
+            layout: { nodes, bounds: parsed.scene.bounds },
             metrics: parsed.metrics,
             metricsSourceId: parsed.metricsSourceId,
             mapping: parsed.mapping,
-            stale: parsed.stale ?? false,
-          },
-        }
-      } catch (error) {
-        return failed(error)
-      }
-    },
-    async graph(id) {
-      try {
-        const parsed = await service.getParsed(id)
-        if (!parsed) return missing(service, id)
-        return {
-          kind: 'ready',
-          value: {
-            id: parsed.id,
-            name: parsed.name,
-            graph: applyMappingBandwidth(parsed.graph, parsed.mapping),
             stale: parsed.stale ?? false,
           },
         }
@@ -314,11 +237,12 @@ export function createTopologyQueryApplicationService(
         if (!parsed) return missing(service, id)
         return {
           kind: 'ready',
-          value: stringifyWithMaps({
+          value: JSON.stringify({
             id: parsed.id,
             name: parsed.name,
             graph: applyMappingBandwidth(parsed.graph, parsed.mapping),
-            resolved: parsed.resolved,
+            record: recordView(parsed),
+            scene: applyMappingBandwidthToScene(parsed.scene, parsed.mapping),
             stale: parsed.stale ?? false,
           }),
         }
@@ -332,7 +256,7 @@ export function createTopologyQueryApplicationService(
         if (cached) return { kind: 'ready', value: cached as TopologyRenderView }
         const parsed = await service.getParsed(id)
         if (!parsed) return missing(service, id)
-        const output = await buildRenderOutput(parsed)
+        const output = buildRenderOutput(parsed)
         service.setRenderCache(id, output)
         return { kind: 'ready', value: output }
       } catch (error) {
@@ -343,15 +267,7 @@ export function createTopologyQueryApplicationService(
       try {
         const parsed = await service.getParsed(id)
         if (!parsed) return missing(service, id)
-        const artifact = await buildTopologyExport(parsed, options)
-        if (!artifact) {
-          return {
-            kind: 'error',
-            status: 400,
-            error: `Unknown topology sheet: ${options.sheet ?? 'root'}`,
-          }
-        }
-        return { kind: 'ready', value: artifact }
+        return { kind: 'ready', value: await buildTopologyExport(parsed, options) }
       } catch (error) {
         return failed(error)
       }
@@ -368,7 +284,7 @@ export function createTopologyQueryApplicationService(
     getComposition(id) {
       const topology = service.get(id)
       return topology
-        ? { kind: 'ready', value: compositionOf(topology) }
+        ? { kind: 'ready', value: compositionOf(topology, service.autoScopeSourceIds(id)) }
         : { kind: 'error', status: 404, error: 'Topology not found' }
     },
     updateComposition(id, input) {
@@ -387,7 +303,7 @@ export function createTopologyQueryApplicationService(
           topology = service.setCompositionMode(id, input.compositionMode)
         }
         return topology
-          ? { kind: 'ready', value: compositionOf(topology) }
+          ? { kind: 'ready', value: compositionOf(topology, service.autoScopeSourceIds(id)) }
           : { kind: 'error', status: 404, error: 'Topology not found' }
       } catch (error) {
         return {
