@@ -269,7 +269,7 @@ links:
     bandwidth: 10G
 ```
 
-See the [YAML Reference](https://docs.shumoku.dev/en/library/yaml) for the full format.
+See the [YAML Reference](https://docs.shumoku.dev/library/yaml) for the full format.
 
 ## Environment variables
 

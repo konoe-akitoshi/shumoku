@@ -17,4 +17,4 @@ npx @shumoku/cli render examples/full-featured.yaml -o diagram.svg
 
 [`sample-plugin/`](sample-plugin) is a minimal external data-source plugin (`sample-hosts`) — see its [README](sample-plugin/README.md).
 
-See the [YAML Reference](https://docs.shumoku.dev/en/library/yaml) for the full format.
+See the [YAML Reference](https://docs.shumoku.dev/library/yaml) for the full format.
