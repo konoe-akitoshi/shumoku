@@ -15,4 +15,12 @@ if [[ -f "$destination/$filename" ]]; then
 else
   cp "$archive" "$destination/$filename"
 fi
-helm repo index "$destination" --url "$url"
+# Index only the new archive and merge the published index into it: `helm repo index` on
+# the whole directory would give every earlier entry a new `created` time.
+staging=$(mktemp -d)
+trap 'rm -rf "$staging"' EXIT
+cp "$archive" "$staging/$filename"
+merge=()
+[[ ! -f "$destination/index.yaml" ]] || merge=(--merge "$destination/index.yaml")
+helm repo index "$staging" --url "$url" "${merge[@]}"
+cp "$staging/index.yaml" "$destination/index.yaml"

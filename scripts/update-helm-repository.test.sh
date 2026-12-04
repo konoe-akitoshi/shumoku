@@ -9,7 +9,15 @@ for version in 1.0.0 1.0.1; do
   helm package "$fixture/chart" --destination "$fixture/archives" > /dev/null
   bash "$root/scripts/update-helm-repository.sh" "$fixture/archives/shumoku-$version.tgz" \
     "$fixture/repo" https://example.com/charts
+  [[ -f "$fixture/first-index.yaml" ]] || cp "$fixture/repo/index.yaml" "$fixture/first-index.yaml"
+  sleep 1
 done
+# Adding 1.0.1 left 1.0.0's entry as it was.
+created_of() { awk '/created:/ { c = $0 } /^    version: 1\.0\.0$/ { print c }' "$1"; }
+created_before=$(created_of "$fixture/first-index.yaml")
+created_after=$(created_of "$fixture/repo/index.yaml")
+[[ -n "$created_before" ]] || { echo 'No 1.0.0 entry' >&2; exit 1; }
+[[ "$created_before" == "$created_after" ]] || { echo 'Rewrote an earlier entry' >&2; exit 1; }
 # Both versions remain downloadable and present in the index.
 for version in 1.0.0 1.0.1; do
   test -f "$fixture/repo/shumoku-$version.tgz"
