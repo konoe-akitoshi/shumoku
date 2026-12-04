@@ -36,4 +36,34 @@ describe('SnmpClient.walk cancellation', () => {
       client.close()
     }
   })
+
+  it('stops when an agent steps back inside one GETBULK response', async () => {
+    // The response's first row follows the request, the next one steps back. Were only the first
+    // row checked, requesting from .3 would return .5 and .3 again forever. net-snmp checks every
+    // repetition against the one before, so the walk ends on this response and drops it.
+    const row = (last: string) => ({
+      oid: `1.3.6.1.2.${last}`,
+      type: snmp.ObjectType.Integer,
+      value: 1,
+    })
+    let requestCount = 0
+    vi.spyOn(snmp.Session.prototype, 'simpleGet').mockImplementation(
+      (_pduClass, feed, requestVarbinds, response) => {
+        if (requestCount++ > 5) throw new Error('Walk exceeded the response limit')
+        const request = {
+          message: { pdu: { varbinds: requestVarbinds } },
+          responseCb: response,
+        } as Parameters<typeof feed>[0]
+        const message = { pdu: { varbinds: [row('5'), row('3')] } } as Parameters<typeof feed>[1]
+        feed(request, message)
+      },
+    )
+    const client = new SnmpClient({ address: '127.0.0.1', community: 'public' })
+    try {
+      await expect(client.walk('1.3.6.1.2')).resolves.toEqual([])
+      expect(requestCount).toBe(1)
+    } finally {
+      client.close()
+    }
+  })
 })
