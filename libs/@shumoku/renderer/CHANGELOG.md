@@ -1,5 +1,59 @@
 # @shumoku/renderer
 
+## 0.3.2
+
+### Patch Changes
+
+- 1424124: Draw hosting as containment: a host is drawn as one box holding the VMs on it (its own card as the heading, the VMs in a grid below), and a cluster named as a host as a frame round its nodes and those VMs, as vSphere, Proxmox and cloud diagrams do. The host is still the node: its ports sit on the box's edge.
+- 9b14755: Selection outline and marquee styles now come from the kit's tokens (`tokens.selection`) instead of literals; add a dev-only UI kit catalog page (`bun run catalog`).
+- Updated dependencies [1424124]
+  - @shumoku/core@0.6.1
+
+## 0.3.1
+
+### Patch Changes
+
+- 5bece3c: A line's colour now names one VLAN, and the colours are worked out rather than listed.
+  
+  - **What is coloured.** A line carrying a single VLAN is drawn in that VLAN's colour, so the links of one VLAN can be followed by it. A trunk, which carries several VLANs, is drawn in the plain line colour; its caption lists what it carries. Before, every distinct set of VLANs got a colour of its own, so a trunk's colour named nothing.
+  - **Where the colours come from.** A theme now has `colors.lineTone`: an OKLCH lightness, the most chroma it allows, and a starting hue. The colours follow from it. The hues are spaced evenly, at the least chroma that keeps them apart, so a few VLANs are soft and more of them a little more vivid.
+  - **What every colour meets.** Contrast of at least 3:1 against every background a line can lie on (WCAG 2.1 non-text contrast), and four just-noticeable differences in OKLab from every other colour.
+  - **When there are more VLANs than that.** If a diagram has more single-VLAN VLANs than the tone can tell apart (7 in the light theme, 9 in the dark), none is coloured: a colour shared by two VLANs would say they are one.
+  - **New exports.** `lineColors`, `lineColorCapacity`, `fittingLineTone` (works out a tone from a new theme's backgrounds), `toneFits`, `contrastRatio`, `hueOf` and `oklchToHex`.
+  - **Removed.** `colors.vlans` is gone.
+- Updated dependencies [173780d]
+- Updated dependencies [62252ae]
+- Updated dependencies [5bece3c]
+  - @shumoku/core@0.6.0
+
+## 0.3.0
+
+### Minor Changes
+
+- 6f89ee5: **The renderer draws the new engine's `Scene`.** It no longer lays anything out.
+  
+  - `drawNetworkScene(model, options)` draws a model with the kit's metrics. `drawingMetrics` and `createKit` are the metrics and text measurement behind it, and `Diagram` is the Svelte component that renders a scene.
+  - `ShumokuRenderer` takes a `scene`. It reports a node or group drop through `ondrop`, so the Editor can store the drop as an order hint, never as a coordinate.
+  - `@shumoku/renderer/static` is a plain-JS build, so Node and Bun can render without a Svelte plugin. It exports `renderNetworkSvg`, `renderSceneSvg` and `drawNetworkScene`.
+  - Every element's look is defined once in the kit (card, port, caption, group, hull, wire). Colours are `Theme` fields (`port`, `hull`, `shadow`, `vlans`), and distinct VLAN sets in one diagram take distinct colours.
+  - **Removed:** layout serialisation (`serializeLayout`, `deserializeLayout`, `layoutToJson`, `jsonToLayout`, `SerializedLayout`), the bezier helpers (`bezierEdgePath`, `bezierOffsetPath`), `renderSvgString`, `polylinePath`, `computePortLabelPosition`, `getNodeLabel`, `getVlanStroke`, `themeToColors` and `RenderColors`. `renderGraphToSvg` moved to `@shumoku/renderer-svg`.
+  - **Fixed:** the package names `@shumoku/core` by version range. 0.1.5 declared `workspace:*` and could not be installed from npm.
+
+### Patch Changes
+
+- Updated dependencies [6f89ee5]
+  - @shumoku/core@0.5.0
+
+## 0.1.5
+
+### Patch Changes
+
+- 704357a: Sanitize inline SVG icons (`spec.icon`) before they are rendered, so an icon can't run script in the viewer's browser. `@shumoku/core` adds `sanitizeIconSvg` / `sanitizeIconSvgWith` (DOMPurify-based) and `@shumoku/renderer` sanitizes inline icons in its Svelte components and exports `sanitizeInlineIcon`. `@shumoku/renderer-svg` now escapes icon URLs in `<image href>`.
+- Updated dependencies [9830a35]
+- Updated dependencies [0e8b8b4]
+- Updated dependencies [704357a]
+  - @shumoku/core@0.4.2
+
 ## 0.1.4
 
 ### Patch Changes

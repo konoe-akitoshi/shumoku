@@ -18,22 +18,37 @@
  * Run with: cd apps/server/api && bun test test/db/entity-lifecycle.test.ts
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { NetworkGraph } from '@shumoku/core'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { RETIRE_THRESHOLD_SYNCS } from '../../src/services/entity-registry.ts'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { TopologyService } from '../../src/services/topology.ts'
-import { attachSource, getDatabase, insertDataSource, setupTempDb, type TempDb } from './helper.ts'
+import {
+  attachSource,
+  getDatabase,
+  graphToSource,
+  insertDataSource,
+  type ObservedGraph as NetworkGraph,
+  parsedGraph,
+  setupTempDb,
+  type TempDb,
+} from './helper.ts'
 
 let db_: TempDb
 let svc: TopologyService
 let obs: ObservationsService
+let clock = Date.now()
+let restoreClock: (() => void) | undefined
 beforeAll(() => {
+  const mockedClock = spyOn(Date, 'now').mockImplementation(() => clock)
+  restoreClock = () => mockedClock.mockRestore()
   db_ = setupTempDb()
   svc = new TopologyService()
   obs = new ObservationsService()
 })
-afterAll(() => db_.teardown())
+afterAll(() => {
+  restoreClock?.()
+  db_.teardown()
+})
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -44,7 +59,7 @@ function nodeGraph(sysName: string, extra: NetworkGraph['nodes'] = []): NetworkG
   return {
     version: '1',
     name: 't',
-    nodes: [{ id: sysName, label: sysName, shape: 'rect', identity: { sysName } }, ...extra],
+    nodes: [{ id: sysName, label: sysName, identity: { sysName } }, ...extra],
     links: [],
   } as NetworkGraph
 }
@@ -74,7 +89,15 @@ async function sync(
   graph: NetworkGraph | null,
   status: 'ok' | 'failed' | 'partial' = 'ok',
 ): Promise<void> {
-  await obs.record({ topologyId, sourceId, capturedAt, status, graph })
+  // Each scan has a distinct ingestion time, regardless of host execution speed.
+  clock += 1000
+  await obs.record({
+    topologyId,
+    sourceId,
+    capturedAt,
+    status,
+    source: graph === null ? null : graphToSource(graph),
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -92,8 +115,8 @@ describe('entity retirement', () => {
       version: '1',
       name: 't',
       nodes: [
-        { id: 'A', label: 'A', shape: 'rect', identity: { sysName: 'A' } },
-        { id: 'B', label: 'B', shape: 'rect', identity: { sysName: 'B' } },
+        { id: 'A', label: 'A', identity: { sysName: 'A' } },
+        { id: 'B', label: 'B', identity: { sysName: 'B' } },
       ],
       links: [],
     } as NetworkGraph)
@@ -121,8 +144,8 @@ describe('entity retirement', () => {
       version: '1',
       name: 't',
       nodes: [
-        { id: 'A', label: 'A', shape: 'rect', identity: { sysName: 'A' } },
-        { id: 'B', label: 'B', shape: 'rect', identity: { sysName: 'B' } },
+        { id: 'A', label: 'A', identity: { sysName: 'A' } },
+        { id: 'B', label: 'B', identity: { sysName: 'B' } },
       ],
       links: [],
     } as NetworkGraph)
@@ -158,8 +181,8 @@ describe('entity retirement', () => {
       version: '1',
       name: 't',
       nodes: [
-        { id: 'A', label: 'A', shape: 'rect', identity: { sysName: 'A' } },
-        { id: 'B', label: 'B', shape: 'rect', identity: { sysName: 'B' } },
+        { id: 'A', label: 'A', identity: { sysName: 'A' } },
+        { id: 'B', label: 'B', identity: { sysName: 'B' } },
       ],
       links: [],
     } as NetworkGraph)
@@ -196,8 +219,8 @@ describe('entity retirement', () => {
       version: '1',
       name: 't',
       nodes: [
-        { id: 'A', label: 'A', shape: 'rect', identity: { sysName: 'A' } },
-        { id: 'B', label: 'B', shape: 'rect', identity: { sysName: 'B' } },
+        { id: 'A', label: 'A', identity: { sysName: 'A' } },
+        { id: 'B', label: 'B', identity: { sysName: 'B' } },
       ],
       links: [],
     } as NetworkGraph)
@@ -226,8 +249,8 @@ describe('entity retirement', () => {
       version: '1',
       name: 't',
       nodes: [
-        { id: 'A', label: 'A', shape: 'rect', identity: { sysName: 'A' } },
-        { id: 'B', label: 'B', shape: 'rect', identity: { sysName: 'B' } },
+        { id: 'A', label: 'A', identity: { sysName: 'A' } },
+        { id: 'B', label: 'B', identity: { sysName: 'B' } },
       ],
       links: [],
     } as NetworkGraph)
@@ -245,8 +268,8 @@ describe('entity retirement', () => {
       version: '1',
       name: 't',
       nodes: [
-        { id: 'A', label: 'A', shape: 'rect', identity: { sysName: 'A' } },
-        { id: 'B', label: 'B', shape: 'rect', identity: { sysName: 'B' } },
+        { id: 'A', label: 'A', identity: { sysName: 'A' } },
+        { id: 'B', label: 'B', identity: { sysName: 'B' } },
       ],
       links: [],
     } as NetworkGraph)
@@ -270,10 +293,8 @@ describe('entity retirement', () => {
       .query('SELECT last_seen_at AS t FROM entity_registry WHERE id = ?')
       .get(id ?? '') as { t: number }
 
-    // last_seen_at is stamped with Date.now(); make sure the clock has moved
-    // past the first sync's stamp so strictly-greater can't flake on a
-    // same-millisecond re-scan.
-    await new Promise((r) => setTimeout(r, 2))
+    // Advance ingestion time deterministically for the byte-identical re-scan.
+    clock += 1000
 
     // Byte-identical re-scan → the no-change gate hits, but adopt still refreshes.
     const second = await obs.record({
@@ -281,7 +302,7 @@ describe('entity retirement', () => {
       sourceId: src,
       capturedAt: 5000,
       status: 'ok',
-      graph,
+      source: graphToSource(graph),
     })
     expect(second.contributionChanged).toBe(false)
 
@@ -311,29 +332,34 @@ async function orphanFixture(name: string): Promise<{
     version: '1',
     name,
     nodes: [
-      { id: 'a', label: 'A', shape: 'rect', identity: { mgmtIp: '10.0.0.1' } },
-      { id: 'b', label: 'B', shape: 'rect', identity: { mgmtIp: '10.0.0.2' } },
+      { id: 'a', label: 'A', identity: { mgmtIp: '10.0.0.1' } },
+      { id: 'b', label: 'B', identity: { mgmtIp: '10.0.0.2' } },
     ],
     links: [],
   } as NetworkGraph
-  await svc.writeProjectOverlay(topo.id, graph)
+  await svc.writeProjectOverlay(topo.id, graphToSource(graph))
   const metricsId = insertDataSource('zabbix', `zbx_${name}`)
   attachSource(topo.id, metricsId, 'metrics')
   const parsed = await svc.getParsed(topo.id)
-  const aEntityId = parsed?.graph.nodes.find((n) => n.identity?.mgmtIp === '10.0.0.1')?.id ?? ''
-  const bEntityId = parsed?.graph.nodes.find((n) => n.identity?.mgmtIp === '10.0.0.2')?.id ?? ''
+  const aEntityId =
+    parsedGraph(parsed).nodes.find((n) => n.identity?.mgmtIp === '10.0.0.1')?.id ?? ''
+  const bEntityId =
+    parsedGraph(parsed).nodes.find((n) => n.identity?.mgmtIp === '10.0.0.2')?.id ?? ''
   await svc.updateMapping(topo.id, { nodes: { [aEntityId]: { hostId: '9' } }, links: {} })
   return { topoId: topo.id, metricsId, aEntityId, bEntityId }
 }
 
 /** Drop node A from the overlay so its mapping row orphans. B survives. */
 async function dropNodeA(topoId: string, name: string): Promise<void> {
-  await svc.writeProjectOverlay(topoId, {
-    version: '1',
-    name,
-    nodes: [{ id: 'b', label: 'B', shape: 'rect', identity: { mgmtIp: '10.0.0.2' } }],
-    links: [],
-  } as NetworkGraph)
+  await svc.writeProjectOverlay(
+    topoId,
+    graphToSource({
+      version: '1',
+      name,
+      nodes: [{ id: 'b', label: 'B', identity: { mgmtIp: '10.0.0.2' } }],
+      links: [],
+    } as NetworkGraph),
+  )
 }
 
 describe('orphan reassignment / discard', () => {
@@ -391,10 +417,10 @@ describe('registry reset', () => {
     const graph: NetworkGraph = {
       version: '1',
       name: 'reset',
-      nodes: [{ id: 'a', label: 'A', shape: 'rect', identity: { mgmtIp: '10.5.0.1' } }],
+      nodes: [{ id: 'a', label: 'A', identity: { mgmtIp: '10.5.0.1' } }],
       links: [],
     } as NetworkGraph
-    await svc.writeProjectOverlay(topo.id, graph)
+    await svc.writeProjectOverlay(topo.id, graphToSource(graph))
     attachSource(topo.id, insertDataSource('zabbix', 'zbx_reset'), 'metrics')
     const before = await svc.getParsed(topo.id)
     const oldId = before?.graph.nodes[0]?.id ?? ''
@@ -436,7 +462,7 @@ describe('registry reset', () => {
     // Re-ingesting the same content (what a Sync / Rebuild does after reset)
     // re-mints a FRESH entity for the same node — a new stable id, since the old
     // registry was wiped. This is the "complete re-initialization" contract.
-    await svc.writeProjectOverlay(topo.id, graph)
+    await svc.writeProjectOverlay(topo.id, graphToSource(graph))
     expect(entityCount()).toBeGreaterThan(0)
     const after = await svc.getParsed(topo.id)
     const newId = after?.graph.nodes[0]?.id ?? ''

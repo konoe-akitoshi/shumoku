@@ -4,16 +4,19 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { linkSpeedBps } from '@shumoku/core'
+import { hasAlertsCapability, linkSpeedBps } from '@shumoku/core'
 import type { Server as BunServer, ServerWebSocket } from 'bun'
 import { Hono } from 'hono'
 import { serveStatic } from 'hono/bun'
 import { cors } from 'hono/cors'
+import { HTTPException } from 'hono/http-exception'
 import { createAuthApplicationService } from './app/auth.js'
+import { createCredentialApplicationService } from './app/credentials.js'
 import { createDashboardApplicationService } from './app/dashboard.js'
 import { createDataSourceCrudService } from './app/data-source-crud.js'
 import { createDataSourceOperationsService } from './app/data-source-operations.js'
 import { createDataSourceScanService } from './app/data-source-scan.js'
+import { createDeviceApplicationService } from './app/devices.js'
 import { createDiscoveryPolicyApplicationService } from './app/discovery-policy.js'
 import { createPluginApplicationService } from './app/plugins.js'
 import type { AdminStatus, AppServices } from './app/services.js'
@@ -26,8 +29,8 @@ import { createTopologySourceApplicationService } from './app/topology-sources.j
 import { createTopologySyncApplicationService } from './app/topology-sync.js'
 import { createWebhookApplicationService } from './app/webhooks.js'
 import { getProxyAuthConfig } from './auth/proxy-auth.js'
-import { resolveWebSocketPrincipal } from './auth/resolve-principal.js'
-import { closeDatabase, initDatabase } from './db/index.js'
+import { admitWebSocketUpgrade } from './auth/resolve-principal.js'
+import { closeDatabase, getDatabase, initDatabase } from './db/index.js'
 import { MockMetricsProvider } from './mock-metrics.js'
 import { apiError } from './openapi/common.js'
 import { createApiRouter } from './openapi/router.js'
@@ -37,6 +40,8 @@ import {
   pluginRegistry,
   registerBundledPlugins,
 } from './plugins/index.js'
+import { AlertCollector } from './services/alert-collector.js'
+import { createApiToken, listApiTokens, revokeApiToken } from './services/api-tokens.js'
 import {
   assertAuthenticationReady,
   bootstrapAdminAuthentication,
@@ -47,6 +52,7 @@ import { getDashboardService } from './services/dashboard.js'
 import { DataSourceService } from './services/datasource.js'
 import { GrafanaAlertService } from './services/grafana-alerts.js'
 import { startHealthChecker, stopHealthChecker } from './services/health-checker.js'
+import { LiveClients } from './services/live-clients.js'
 import {
   getSubscriberCount,
   liveSubscriberCount,
@@ -56,9 +62,11 @@ import {
 import { aggregateMetricsData, type MetricsSourcePoll } from './services/metrics-merge.js'
 import { ObservationsService } from './services/observations.js'
 import { PollScheduler } from './services/poll-scheduler.js'
+import { PollingPolicy } from './services/polling.js'
 import { SettingsService } from './services/settings.js'
 import { getSignalStreams } from './services/signal-streams.js'
 import {
+  getSyncScheduler,
   getSyncSchedulerStatus,
   startSyncScheduler,
   stopSyncScheduler,
@@ -67,18 +75,7 @@ import { getBuildInfo, getSystemInfo } from './services/system-info.js'
 import { type ParsedTopology, TopologyService } from './services/topology.js'
 import { TopologySourcesService } from './services/topology-sources.js'
 import type { ClientMessage, ClientState, Config, MetricsData, MetricsMapping } from './types.js'
-
-function hasAllowedWebSocketOrigin(req: Request): boolean {
-  const origin = req.headers.get('origin')
-  if (!origin) return true
-  const host = req.headers.get('host')
-  if (!host) return false
-  try {
-    return new URL(origin).host === host
-  } catch {
-    return false
-  }
-}
+import { readWebUiCsp, webUiCsp } from './web-ui-csp.js'
 
 export class Server {
   private app: Hono
@@ -88,8 +85,42 @@ export class Server {
   private dataSourceService: DataSourceService | null = null
   private metricsProvider: MockMetricsProvider
   private clients: Map<ServerWebSocket<ClientState>, ClientState> = new Map()
+  /** Who watches which topology on `/ws`, and what each is sent. */
+  private readonly live = new LiveClients<ServerWebSocket<ClientState>>(
+    {
+      exists: (topology) => this.topologyService?.get(topology) !== undefined,
+      revisionOf: (topology) => this.topologyService?.servedRevisionOf(topology) ?? 0,
+      mappingVersionOf: (topology) => this.topologyService?.mappingVersionOf(topology) ?? 0,
+      metricsOf: (topology) => this.liveMetricsOf(topology),
+    },
+    (ws, message) => {
+      try {
+        ws.send(JSON.stringify(message))
+      } catch (err) {
+        console.error('[WebSocket] Failed to send:', err)
+      }
+    },
+    (topology) => this.pollScheduler?.notifyWatchChanged(topology),
+  )
   private pollScheduler: PollScheduler | null = null
+  /** Collects every alert source once; every reader reads what it found. */
+  private alertCollector: AlertCollector | null = null
+  /** How often each data source is read: Settings defaults and per-source overrides. */
+  private pollingPolicy: PollingPolicy | null = null
+  /**
+   * Each (topology, source)'s last metrics poll, reused until the source is due again: its
+   * reading, or its failure (so a failing source is not asked again before its interval). Only
+   * reused for the same data source configuration and the same mapping (`version`).
+   */
+  private readonly lastSourcePoll = new Map<
+    string,
+    { at: number; version: string; poll?: MetricsSourcePoll; error?: string }
+  >()
+  /** Bumped by every mapping save, so a poll made for the old mapping is not reused. */
+  private readonly mappingGeneration = new Map<string, number>()
   private housekeepingInterval: ReturnType<typeof setInterval> | null = null
+  /** Tells each client when a topology it watches was drawn again or its mapping changed. */
+  private versionInterval: ReturnType<typeof setInterval> | null = null
   private bunServer: BunServer<ClientState> | null = null
   private dbTopologyMetrics: Map<string, MetricsData> = new Map()
   private startedAt = Date.now()
@@ -107,6 +138,9 @@ export class Server {
     // that still escapes must come back as JSON (the API contract), not Hono's
     // default text/plain 500.
     this.app.onError((err, c) => {
+      // A middleware that answers with a status of its own (the development credential's 401)
+      // throws it as an HTTPException: that answer stands, it is not a fault.
+      if (err instanceof HTTPException) return err.getResponse()
       console.error(`[Server] Unhandled error on ${c.req.method} ${c.req.path}:`, err)
       return apiError(c, 'Internal server error', 500)
     })
@@ -127,6 +161,16 @@ export class Server {
     if (webBuildPath && fs.existsSync(webBuildPath)) {
       console.log(`[Server] Serving static files from: ${webBuildPath}`)
 
+      const indexPath = path.join(webBuildPath, 'index.html')
+      const csp = fs.existsSync(indexPath)
+        ? readWebUiCsp(fs.readFileSync(indexPath, 'utf-8'))
+        : null
+      if (csp) {
+        this.app.use('/*', webUiCsp(csp))
+      } else {
+        console.warn('[Server] Web UI build has no CSP meta; serving it without a CSP header')
+      }
+
       // Serve static assets
       this.app.use('/*', serveStatic({ root: webBuildPath }))
 
@@ -136,7 +180,6 @@ export class Server {
         if (c.req.path.startsWith('/api/')) {
           return c.notFound()
         }
-        const indexPath = path.join(webBuildPath, 'index.html')
         if (fs.existsSync(indexPath)) {
           const html = fs.readFileSync(indexPath, 'utf-8')
           return c.html(html)
@@ -168,121 +211,46 @@ export class Server {
   }
 
   private handleWebSocketOpen(ws: ServerWebSocket<ClientState>): void {
-    const state: ClientState = {
-      principal: ws.data.principal,
-      subscribedTopology: null,
-      filter: { nodes: [], links: [] },
-    }
+    const state: ClientState = { principal: ws.data.principal }
     ws.data = state
     this.clients.set(ws, state)
+    this.live.add(ws)
     console.log(`[WebSocket] Client connected (total: ${this.clients.size})`)
   }
 
   private handleClientMessage(ws: ServerWebSocket<ClientState>, data: string): void {
+    if (data.length > 16_384) {
+      ws.close(1009, 'Message too large')
+      return
+    }
     try {
-      if (data.length > 16_384) {
-        ws.close(1009, 'Message too large')
-        return
-      }
-      const message: ClientMessage = JSON.parse(data)
-      const state = this.clients.get(ws)
-      if (!state) return
-
-      switch (message.type) {
-        case 'subscribe': {
-          if (message.topology && !this.topologyService?.get(message.topology)) {
-            ws.send(JSON.stringify({ type: 'error', error: 'Topology not found' }))
-            return
-          }
-          const prevTopology = state.subscribedTopology
-          state.subscribedTopology = message.topology || null
-          console.log(`[WebSocket] Client subscribed to: ${state.subscribedTopology}`)
-          this.sendInitialMetrics(ws, state)
-          // Notify scheduler: previous topology may now be unwatched
-          if (prevTopology) this.pollScheduler?.notifyWatchChanged(prevTopology)
-          // Notify scheduler: new topology is now watched
-          if (state.subscribedTopology) {
-            this.pollScheduler?.notifyWatchChanged(state.subscribedTopology)
-          }
-          break
-        }
-
-        case 'setInterval':
-          console.log(
-            `[WebSocket] Client requested interval: ${message.interval}ms (ignored - using server poll interval)`,
-          )
-          break
-
-        case 'filter':
-          state.filter = {
-            nodes: message.nodes || [],
-            links: message.links || [],
-          }
-          break
-      }
+      this.live.receive(ws, JSON.parse(data) as ClientMessage)
     } catch (err) {
       console.error('[WebSocket] Failed to parse message:', err)
     }
   }
 
   private handleWebSocketClose(ws: ServerWebSocket<ClientState>): void {
-    const state = this.clients.get(ws)
     this.clients.delete(ws)
+    this.live.remove(ws)
     console.log(`[WebSocket] Client disconnected (remaining: ${this.clients.size})`)
-    // Notify scheduler: this topology may now be unwatched
-    if (state?.subscribedTopology) {
-      this.pollScheduler?.notifyWatchChanged(state.subscribedTopology)
-    }
   }
 
-  private sendInitialMetrics(ws: ServerWebSocket<ClientState>, state: ClientState): void {
-    if (!state.subscribedTopology) return
-
-    // Check DB topology first
-    const dbMetrics = this.dbTopologyMetrics.get(state.subscribedTopology)
-    if (dbMetrics) {
-      ws.send(JSON.stringify({ type: 'metrics', data: dbMetrics }))
-      return
-    }
+  /**
+   * A topology's live metrics as a client is sent them: the last poll, with the parse error (if
+   * any) among its warnings; or only that warning when nothing was polled yet; else nothing.
+   */
+  private liveMetricsOf(topology: string): MetricsData | undefined {
+    const metrics = this.dbTopologyMetrics.get(topology)
+    const parseError = this.topologyService?.getParseError(topology)
+    if (!parseError) return metrics
+    const warning = `Parse error: ${parseError.message}`
+    if (metrics) return { ...metrics, warnings: [...(metrics.warnings ?? []), warning] }
+    return { nodes: {}, links: {}, timestamp: Date.now(), warnings: [warning] }
   }
 
   private broadcastMetrics(): void {
-    for (const [ws, state] of this.clients.entries()) {
-      if (!state.subscribedTopology) continue
-
-      try {
-        // Check DB topology first
-        const dbMetrics = this.dbTopologyMetrics.get(state.subscribedTopology)
-        if (dbMetrics) {
-          // Inject parse error warnings if any
-          const parseError = this.topologyService?.getParseError(state.subscribedTopology)
-          if (parseError) {
-            const warnings = [...(dbMetrics.warnings || [])]
-            warnings.push(`Parse error: ${parseError.message}`)
-            ws.send(JSON.stringify({ type: 'metrics', data: { ...dbMetrics, warnings } }))
-          } else {
-            ws.send(JSON.stringify({ type: 'metrics', data: dbMetrics }))
-          }
-          continue
-        }
-
-        // Check for parse error on DB topology with no metrics yet
-        if (this.topologyService) {
-          const parseError = this.topologyService.getParseError(state.subscribedTopology)
-          if (parseError) {
-            const errorMetrics: MetricsData = {
-              nodes: {},
-              links: {},
-              timestamp: Date.now(),
-              warnings: [`Parse error: ${parseError.message}`],
-            }
-            ws.send(JSON.stringify({ type: 'metrics', data: errorMetrics }))
-          }
-        }
-      } catch (err) {
-        console.error('[WebSocket] Failed to send metrics:', err)
-      }
-    }
+    this.live.broadcastMetrics()
   }
 
   /** Poll metrics for one persisted topology. */
@@ -306,14 +274,21 @@ export class Server {
       // Check SSE subscribers via the hub
       if (getSubscriberCount(topologyId) > 0) return true
       // Check WS clients
-      for (const state of this.clients.values()) {
-        if (state.subscribedTopology === topologyId) return true
-      }
-      return false
+      return this.live.isWatched(topologyId)
+    }
+
+    // A topology polls as often as the most often read of its metrics sources wants (each
+    // source's own interval: Settings default or its override); unwatched, at most once a
+    // background interval.
+    const cadenceOf = (topologyId: string, watched: boolean): number | undefined => {
+      const sources = this.topologySourcesService?.listByPurpose(topologyId, 'metrics') ?? []
+      if (sources.length === 0) return undefined
+      const shortest = Math.min(...sources.map((s) => this.polling().metricsMs(s.dataSourceId)))
+      return watched ? shortest : Math.max(shortest, slowInterval)
     }
 
     this.pollScheduler = new PollScheduler(
-      { fastInterval, slowInterval, concurrencyLimit, jitterMax: 1000 },
+      { fastInterval, slowInterval, concurrencyLimit, jitterMax: 1000, cadenceOf },
       (topologyId) => this.pollTopology(topologyId),
       getTopologyIds,
       isWatched,
@@ -332,6 +307,8 @@ export class Server {
       const sched = this.pollScheduler
       // Mapping save → immediate poll (Item 3, #569).
       this.topologyService.setMappingWriteHook((topologyId) => {
+        // A new mapping: read every source again, not what was read for the old one.
+        this.mappingGeneration.set(topologyId, (this.mappingGeneration.get(topologyId) ?? 0) + 1)
         sched.pokeTopology(topologyId)
       })
       // Topology create/delete → register/unregister with the scheduler. The
@@ -340,7 +317,10 @@ export class Server {
       // last live subscriber disconnects.
       this.topologyService.setTopologyLifecycleHook((topologyId, event) => {
         if (event === 'created') sched.addTopology(topologyId)
-        else sched.removeTopology(topologyId)
+        else {
+          sched.removeTopology(topologyId)
+          this.forgetSourcePolls(topologyId, new Set())
+        }
       })
     }
 
@@ -363,6 +343,7 @@ export class Server {
     }
     runHousekeeping()
     this.housekeepingInterval = setInterval(runHousekeeping, 6 * 3600_000)
+    this.versionInterval = setInterval(() => this.live.pushVersions(), 1000)
   }
 
   private async updateSingleDbTopologyMetrics(topology: {
@@ -388,8 +369,13 @@ export class Server {
     // entity are expected: their readings are redundant evidence, not a
     // collision to resolve by choosing a winner.
     const metricsSources = this.topologySourcesService.listByPurpose(topology.id, 'metrics')
+    this.forgetSourcePolls(topology.id, new Set(metricsSources.map((s) => s.dataSourceId)))
     if (metricsSources.length > 0) {
-      const mappingsBySource = this.topologyService.buildMappingsBySource(topology.id, parsed.graph)
+      const mappingsBySource = this.topologyService.buildMappingsBySource(
+        topology.id,
+        parsed.graph,
+        parsed.record,
+      )
 
       // Poll all sources concurrently — they're independent plugin
       // instances hitting independent upstreams, so a poll cycle
@@ -399,8 +385,18 @@ export class Server {
         metricsSources.map(async (source) => {
           const dataSource = this.dataSourceService?.get(source.dataSourceId)
           if (!dataSource) return null
+          // Not due yet (its own interval is longer than the topology's cadence): its last
+          // reading still stands in the merge, so redundancy and priority see every source.
+          const cacheKey = `${topology.id}\u0000${dataSource.id}`
+          const version = `${dataSource.updatedAt}\u0000${this.mappingGeneration.get(topology.id) ?? 0}`
+          const last = this.lastSourcePoll.get(cacheKey)
+          const due = this.polling().metricsMs(dataSource.id)
+          if (last && last.version === version && Date.now() - last.at < due - 1000) {
+            if (last.poll) return last.poll
+            throw new Error(last.error ?? 'Datasource poll failed')
+          }
           const config = JSON.parse(dataSource.configJson)
-          const plugin = pluginRegistry.getInstance(dataSource.id, dataSource.type, config)
+          const plugin = await pluginRegistry.getInstance(dataSource.id, dataSource.type, config)
           if (!hasMetricsCapability(plugin)) return null
           const sourceMapping = mappingsBySource.get(source.dataSourceId)
           const mapping: MetricsMapping = sourceMapping
@@ -418,7 +414,14 @@ export class Server {
               if (bps !== undefined) mapping.links[linkId] = { ...linkMapping, bandwidth: bps }
             }
           }
-          const polledData = await plugin.pollMetrics(mapping)
+          let polledData: Awaited<ReturnType<typeof plugin.pollMetrics>>
+          try {
+            polledData = await plugin.pollMetrics(mapping)
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error)
+            this.lastSourcePoll.set(cacheKey, { at: Date.now(), version, error: message })
+            throw error
+          }
           const nodes = { ...polledData.nodes }
           const links = { ...polledData.links }
           // A configured binding that returns no sample is still evidence about
@@ -435,10 +438,12 @@ export class Server {
           for (const linkId of Object.keys(mapping.links)) {
             if (!links[linkId]) links[linkId] = { status: 'unknown' }
           }
-          return {
+          const poll: MetricsSourcePoll = {
             source: { id: dataSource.id, name: dataSource.name, type: dataSource.type },
             data: { ...polledData, nodes, links },
           }
+          this.lastSourcePoll.set(cacheKey, { at: Date.now(), version, poll })
+          return poll
         }),
       )
 
@@ -530,10 +535,61 @@ export class Server {
     this.app.route('/api', createApiRouter(this.createAppServices()))
   }
 
+  /**
+   * One alert collector for the process: every alert-capable data source, asked for its open
+   * alerts on an interval. The plugin is asked directly (not `DataSourceService.getAlerts`,
+   * which answers an empty list for a source it cannot reach: here that would resolve
+   * everything).
+   */
+  /** Drop the kept polls of a topology's sources that it no longer reads (or of all of them). */
+  private forgetSourcePolls(topologyId: string, keep: ReadonlySet<string>): void {
+    const prefix = `${topologyId}\u0000`
+    for (const key of this.lastSourcePoll.keys()) {
+      if (key.startsWith(prefix) && !keep.has(key.slice(prefix.length))) {
+        this.lastSourcePoll.delete(key)
+      }
+    }
+  }
+
+  private polling(): PollingPolicy {
+    if (this.pollingPolicy) return this.pollingPolicy
+    const settings = new SettingsService()
+    const dataSources = new DataSourceService()
+    this.pollingPolicy = new PollingPolicy({
+      setting: (key) => settings.get(key),
+      override: (id) => dataSources.get(id)?.polling,
+      envMetricsMs: this.config.server.pollInterval,
+    })
+    return this.pollingPolicy
+  }
+
+  private createAlertCollector(dataSources: DataSourceService): AlertCollector {
+    if (this.alertCollector) return this.alertCollector
+    const polling = this.polling()
+    this.alertCollector = new AlertCollector({
+      db: getDatabase(),
+      listSources: () => dataSources.listByCapability('alerts').map((source) => source.id),
+      exists: (id) => dataSources.get(id) !== null,
+      // 0: not collected (`off`), keeping what was collected.
+      intervalMs: (id) => polling.alertsMs(id),
+      fetchAlerts: async (id) => {
+        const plugin = await dataSources.getPlugin(id)
+        if (!plugin || !hasAlertsCapability(plugin)) {
+          throw new Error('Data source cannot report alerts')
+        }
+        return plugin.getAlerts({ activeOnly: true })
+      },
+    })
+    return this.alertCollector
+  }
+
   private createAppServices(): AppServices {
     const topologyService = this.topologyService
     if (!topologyService) throw new Error('Topology service is not initialized')
-    const dataSourceService = new DataSourceService()
+    // One store for alerts pushed by webhooks: the webhook route writes it, plugins read it.
+    const grafanaAlerts = new GrafanaAlertService()
+    const dataSourceService = new DataSourceService({ alertStore: grafanaAlerts })
+    const alertCollector = this.createAlertCollector(dataSourceService)
     const observationsService = new ObservationsService()
     const topologySourcesService = new TopologySourcesService()
     const dashboardService = getDashboardService()
@@ -541,9 +597,14 @@ export class Server {
       system: { getBuildInfo, getSystemInfo },
       admin: { getStatus: () => this.getAdminStatus() },
       auth: createAuthApplicationService(),
+      apiTokens: {
+        list: listApiTokens,
+        create: createApiToken,
+        revoke: revokeApiToken,
+      },
       dataSources: {
-        crud: createDataSourceCrudService(dataSourceService, topologyService),
-        operations: createDataSourceOperationsService(dataSourceService, getSignalStreams()),
+        crud: createDataSourceCrudService(dataSourceService, topologyService, alertCollector),
+        operations: createDataSourceOperationsService(dataSourceService, alertCollector),
         scan: createDataSourceScanService(dataSourceService, observationsService, topologyService),
       },
       dashboards: createDashboardApplicationService(dashboardService),
@@ -572,17 +633,28 @@ export class Server {
         observations: observationsService,
       }),
       discoveryPolicy: createDiscoveryPolicyApplicationService(topologyService),
+      devices: createDeviceApplicationService({
+        topologies: topologyService,
+        observations: observationsService,
+        dataSources: dataSourceService,
+        topologySources: topologySourcesService,
+      }),
+      credentials: createCredentialApplicationService({
+        topologies: topologyService,
+        observations: observationsService,
+      }),
       share: createShareApplicationService({
         topologies: topologyService,
         dashboards: dashboardService,
         dataSources: dataSourceService,
+        alerts: alertCollector,
       }),
       webhooks: createWebhookApplicationService({
         topologies: topologyService,
         sources: topologySourcesService,
         dataSources: dataSourceService,
         observations: observationsService,
-        grafanaAlerts: new GrafanaAlertService(),
+        grafanaAlerts,
       }),
       topologies: topologyService,
     }
@@ -662,6 +734,7 @@ export class Server {
     // topology source on the cadence its topology default configures.
     // Set SHUMOKU_DISCOVERY_SCHEDULER=off to disable (dev / debugging).
     startSyncScheduler()
+    getSyncScheduler().setDefaultInterval(() => this.polling().syncMs())
   }
 
   async start(): Promise<void> {
@@ -691,15 +764,10 @@ export class Server {
           // It bypasses Hono (and thus authMiddleware), so without this check ANY
           // anonymous client could otherwise subscribe to ANY topology id and
           // receive its live metrics + internal warnings — a data leak.
-          if (!hasAllowedWebSocketOrigin(req)) {
-            return new Response('Forbidden origin', { status: 403 })
-          }
-          const principal = resolveWebSocketPrincipal(req, getSessionPrincipal, isSetupComplete())
-          if (!principal) {
-            return new Response('Unauthorized', { status: 401 })
-          }
+          const principal = admitWebSocketUpgrade(req, getSessionPrincipal, isSetupComplete())
+          if (principal instanceof Response) return principal
           const upgraded = server.upgrade(req, {
-            data: { principal, subscribedTopology: null, filter: { nodes: [], links: [] } },
+            data: { principal },
           })
           if (upgraded) return undefined
           return new Response('WebSocket upgrade failed', { status: 400 })
@@ -724,7 +792,8 @@ export class Server {
 
     console.log(`[Server] Running at http://${this.config.server.host}:${this.config.server.port}`)
 
-    // Start metrics polling after server is listening (may block on slow data sources)
+    // Collect alerts and poll metrics after the server is listening (sources may be slow).
+    this.alertCollector?.start()
     await this.startMetricsPolling()
   }
 
@@ -740,9 +809,14 @@ export class Server {
       this.pollScheduler.stop()
       this.pollScheduler = null
     }
+    this.alertCollector?.stop()
     if (this.housekeepingInterval) {
       clearInterval(this.housekeepingInterval)
       this.housekeepingInterval = null
+    }
+    if (this.versionInterval) {
+      clearInterval(this.versionInterval)
+      this.versionInterval = null
     }
     // flush open trend hour-buckets so a graceful shutdown loses nothing
     try {

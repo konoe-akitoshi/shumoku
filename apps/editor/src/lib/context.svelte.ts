@@ -11,7 +11,17 @@
 //   2. wraps mutations with the undo `commit` / transaction layer,
 //   3. holds composite operations that span stores
 //      (placeProductInScene, removeProduct→node-cleanup, …),
-//   4. owns the load pipeline (applyYaml → importProject → loadProject).
+//   4. owns the load pipeline (importProject → loadProject).
+//
+// The project's truth is its network model (`model`): the configuration
+// and its layers. The diagram maps (`diagram.nodes` …) are the graph
+// drawn from it, which the panels edit in place; every commit writes what
+// changed on that graph back into the model (`applyGraphEdits`), so what the
+// YAML says beyond the graph survives. The canvas never reads where things
+// stand from those maps: the engine draws the model each time, and a drag
+// is kept as the group it moved to (configuration) and the order of siblings
+// in the drawing layer (`drawing.order`, which the engine reads itself), not
+// as coordinates.
 //
 // Re-exports `editorState` and `diagramState` from here so existing
 // imports keep working — the split is internal only.
@@ -19,53 +29,27 @@
 
 import { builtinEntries, Catalog, expandCatalogPorts } from '@shumoku/catalog'
 import {
-  buildChildSheetGraph,
-  collectObstacles,
-  computeNetworkLayout,
-  createEngine,
-  createMemoryFileResolver,
-  HierarchicalParser,
-  isPortLinked,
+  applyGraphEdits,
+  currentDrawing,
+  type GraphSettings,
   type Link,
-  moveNode,
   type NetworkGraph,
+  type NetworkModel,
   type Node,
   type NodePort,
   type NodeSpec,
   newId,
-  placePorts,
-  rebalanceSubgraphs,
-  removePort as removePortCore,
-  resolvePosition,
+  readNetworkModel,
   type Subgraph,
   type Theme,
+  toNetworkGraph,
 } from '@shumoku/core'
 
-/**
- * Shared engine instance for sizing queries. Stateless beyond
- * memoization, so a single instance is fine across the whole
- * editor session.
- */
-const sizingEngine = createEngine()
-const computeNodeBodySize = (node: { label?: string | string[]; spec?: NodeSpec }) =>
-  sizingEngine.nodeBodySize(node as Parameters<typeof sizingEngine.nodeBodySize>[0])
-const resolveNodeSize = (node: {
-  label?: string | string[]
-  spec?: NodeSpec
-  size?: { width: number; height: number }
-}) => node.size ?? computeNodeBodySize(node)
-
 import { SvelteMap } from 'svelte/reactivity'
-import {
-  inheritProductIconFromCatalog,
-  migrateBendNodesToLinkBends,
-  migrateLegacyWireRoutes,
-  migrateScenePositionsToCenterAnchors,
-  migrateTerminationNodesToGraphTerminations,
-} from './migrations'
+import { inheritProductIconFromCatalog, migrateScenePositionsToCenterAnchors } from './migrations'
+import { parseGraphPresentation } from './persistence/graph-presentation'
 import { projectsDb } from './persistence/projects-store'
 import { readProjectZip } from './persistence/reader'
-import { applySync, diffSnapshots } from './persistence/sync'
 import { writeProjectZip } from './persistence/writer'
 import { analyzePoE } from './poe-analysis'
 import { sampleProject } from './sample-project'
@@ -73,21 +57,9 @@ import { cableLengthMeters, cableSegmentLengths } from './scene/cable-length'
 import { assetStore } from './state/assets.svelte'
 import { buildAssignmentRows as buildBomRows } from './state/bom'
 import { cache } from './state/cache.svelte'
-import {
-  applyResolvedLayout,
-  currentSheetCacheGeneration,
-  diagram,
-  invalidateSheetCache,
-  rebuildPortsAndEdges,
-  replaceMap,
-  rerouteEdges,
-  sanitizeGraph,
-  sheetCache,
-  sheetLinkCache,
-  sheetStore,
-  sheetView,
-} from './state/diagram.svelte'
+import { diagram, replaceMap, sanitizeGraph } from './state/diagram.svelte'
 import { editorStore, initDarkMode } from './state/editor.svelte'
+import type { DropChange } from './state/order-hints'
 import { instantiatePortsFromProduct, mergeProductPortsIntoExisting } from './state/product-ports'
 import { productsStore, sanitizeProducts } from './state/products.svelte'
 import { computeResyncPortDiff, type ResyncPreview } from './state/resync-diff'
@@ -100,8 +72,9 @@ import type {
   NetedProject,
   Product,
   Scene,
+  WireBend,
 } from './types'
-import { productLabel } from './types'
+import { NETED_FORMAT_VERSION, productLabel } from './types'
 import { type ProjectSnapshot, undoManager } from './undo.svelte'
 
 // Re-export the load-time hook so the layout file doesn't need to know
@@ -124,6 +97,27 @@ const poeBudgets = $derived(analyzePoE([...diagram.nodes.values()], diagram.link
 // =========================================================================
 // Cross-store derivations / helpers
 // =========================================================================
+
+/** A network model from text: its JSON (`{ config, ... }`), or the YAML people write. */
+function parseModelText(text: string): NetworkModel {
+  const trimmed = text.trim()
+  if (trimmed.startsWith('{')) {
+    const parsed = JSON.parse(trimmed) as Partial<NetworkModel>
+    if (parsed.config) return parsed as NetworkModel
+  }
+  return readNetworkModel(text)
+}
+
+/**
+ * Whether a port already ends a link. A physical port is one cable termination, so a second link
+ * must not be wired onto it.
+ */
+function isPortLinked(links: Link[], nodeId: string, portId: string): boolean {
+  return links.some(
+    ({ from, to }) =>
+      (from.node === nodeId && from.port === portId) || (to.node === nodeId && to.port === portId),
+  )
+}
 
 function deviceProduct(id: string): DeviceProduct | undefined {
   const p = productsStore.find(id)
@@ -300,7 +294,7 @@ function ensureProductSnapshot(product: Product): Product {
 function setNodePortsFromProduct(
   nodeId: string,
   product: DeviceProduct | undefined,
-  options: { preserveExisting?: boolean; reroute?: boolean } = {},
+  options: { preserveExisting?: boolean } = {},
 ) {
   const node = diagram.nodes.get(nodeId)
   if (!node) return
@@ -309,8 +303,7 @@ function setNodePortsFromProduct(
     ? mergeProductPortsIntoExisting(node.ports, product)
     : instantiatePortsFromProduct(product)
   diagram.nodes.set(nodeId, { ...node, ports })
-  const migrated = migrateLinkEndpointPortsForNode(nodeId, ports)
-  if (migrated && options.reroute !== false) rebuildPortsAndEdges()
+  migrateLinkEndpointPortsForNode(nodeId, ports)
 }
 
 /**
@@ -398,30 +391,63 @@ function migrateLinkEndpointPortsForNode(nodeId: string, ports: NodePort[] | und
 // Project snapshot + undo machinery
 // =========================================================================
 
+const EMPTY_MODEL: NetworkModel = { config: { nodes: [], links: [] } }
+
+/** The project's network: its configuration and layers. The diagram maps are drawn from it. */
+let model = $state.raw<NetworkModel>(EMPTY_MODEL)
+/** The graph as last written back: what the next write-back diffs the diagram against. */
+let drawn: NetworkGraph = toNetworkGraph(EMPTY_MODEL)
+
+function captureGraph(): NetworkGraph {
+  return $state.snapshot(diagramState.exportGraph()) as NetworkGraph
+}
+
+/** Writes what was edited on the drawn graph since the last write-back into the model. */
+function writeBack(): void {
+  const edited = captureGraph()
+  model = applyGraphEdits(model, drawn, edited)
+  drawn = edited
+}
+
+/** Gives every link of the configuration an id, so its layers and edits can find it. */
+function withLinkIds(network: NetworkModel): NetworkModel {
+  if (network.config.links.every((l) => l.id)) return network
+  const links = network.config.links.map((l) => (l.id ? l : { ...l, id: newId('link') }))
+  return { ...network, config: { ...network.config, links } }
+}
+
+/** Draws the diagram from the model again, as undo and a replaced configuration need. */
+function drawModel(): void {
+  const graph = toNetworkGraph(model)
+  const { nodes, subgraphs, links } = sanitizeGraph(graph)
+  replaceMap(diagram.nodes, nodes)
+  replaceMap(diagram.subgraphs, subgraphs)
+  diagram.links = links
+  diagram.terminations = [...(graph.terminations ?? [])]
+  diagram.settings = graph.settings
+  drawn = captureGraph()
+}
+
 function getProjectSnapshot(): ProjectSnapshot {
-  return $state.snapshot({
-    nodes: [...diagram.nodes.entries()],
-    subgraphs: [...diagram.subgraphs.entries()],
-    links: diagram.links,
-    terminations: diagram.terminations,
-    products: productsStore.list,
-    scenes: scenesStore.list,
-  }) as ProjectSnapshot
+  writeBack()
+  return {
+    model,
+    ...($state.snapshot({ products: productsStore.list, scenes: scenesStore.list }) as Omit<
+      ProjectSnapshot,
+      'model'
+    >),
+  }
 }
 
 function applyProjectSnapshot(snap: ProjectSnapshot): void {
   const cloned = $state.snapshot(snap) as ProjectSnapshot
-  replaceMap(diagram.nodes, cloned.nodes)
-  replaceMap(diagram.subgraphs, cloned.subgraphs)
-  diagram.links = cloned.links
-  diagram.terminations = cloned.terminations ?? []
+  model = snap.model
   productsStore.set(cloned.products)
   scenesStore.set(cloned.scenes)
   if (scenesStore.currentId && !scenesStore.find(scenesStore.currentId)) {
     scenesStore.setCurrentId(null)
   }
-  invalidateSheetCache()
-  rebuildPortsAndEdges()
+  drawModel()
 }
 
 let inCommit = false
@@ -442,6 +468,7 @@ function commit<T>(label: string, fn: () => T): T {
     inCommit = true
     try {
       const result = fn()
+      writeBack()
       cache.touch()
       return result
     } finally {
@@ -452,30 +479,7 @@ function commit<T>(label: string, fn: () => T): T {
   inCommit = true
   try {
     const result = fn()
-    undoManager.push(label, before)
-    cache.touch()
-    return result
-  } finally {
-    inCommit = false
-  }
-}
-
-async function commitAsync<T>(label: string, fn: () => Promise<T>): Promise<T> {
-  if (inCommit) return await fn()
-  if (txActive) {
-    inCommit = true
-    try {
-      const result = await fn()
-      cache.touch()
-      return result
-    } finally {
-      inCommit = false
-    }
-  }
-  const before = getProjectSnapshot()
-  inCommit = true
-  try {
-    const result = await fn()
+    writeBack()
     undoManager.push(label, before)
     cache.touch()
     return result
@@ -532,6 +536,15 @@ export const editorState = {
 // =========================================================================
 
 export const diagramState = {
+  get graphSettings() {
+    return diagram.settings
+  },
+  async setGraphSettings(settings: GraphSettings | undefined) {
+    const parsed = parseGraphPresentation({ settings }).settings
+    commit('Diagram settings', () => {
+      diagram.settings = parsed
+    })
+  },
   // ----- Diagram (root maps) — getters for $bindable compat ------------
   get nodes() {
     return diagram.nodes
@@ -541,22 +554,6 @@ export const diagramState = {
     if (v instanceof SvelteMap) Object.assign(diagram, { nodes: v })
     else replaceMap(diagram.nodes, v)
   },
-  get ports() {
-    return diagram.ports
-  },
-  set ports(v: Map<string, ResolvedPortShim>) {
-    if (v === diagram.ports) return
-    if (v instanceof SvelteMap) Object.assign(diagram, { ports: v })
-    else replaceMap(diagram.ports, v)
-  },
-  get edges() {
-    return diagram.edges
-  },
-  set edges(v: Map<string, ResolvedEdgeShim>) {
-    if (v === diagram.edges) return
-    if (v instanceof SvelteMap) Object.assign(diagram, { edges: v })
-    else replaceMap(diagram.edges, v)
-  },
   get subgraphs() {
     return diagram.subgraphs
   },
@@ -564,12 +561,6 @@ export const diagramState = {
     if (v === diagram.subgraphs) return
     if (v instanceof SvelteMap) Object.assign(diagram, { subgraphs: v })
     else replaceMap(diagram.subgraphs, v)
-  },
-  get bounds() {
-    return diagram.bounds
-  },
-  set bounds(v: { x: number; y: number; width: number; height: number }) {
-    diagram.bounds = v
   },
   get links() {
     return diagram.links
@@ -596,72 +587,36 @@ export const diagramState = {
     }
     commit('Add link', () => {
       diagram.links = [...diagram.links, link]
-      invalidateSheetCache()
-      rebuildPortsAndEdges()
     })
   },
   updateLink(id: string, updates: Partial<Link>) {
     commit('Update link', () => {
       diagram.links = diagram.links.map((l) => (l.id === id ? { ...l, ...updates } : l))
-      invalidateSheetCache()
-      rebuildPortsAndEdges()
     })
   },
   removeLink(id: string) {
     diagram.links = diagram.links.filter((l) => l.id !== id)
-    invalidateSheetCache()
-    rebuildPortsAndEdges()
+    scenesStore.removeWireEverywhere(id)
   },
   addNodePort(nodeId: string, init: Partial<NodePort> = {}) {
-    const portId = appendPortToNode(diagram.nodes, nodeId, init)
-    if (portId) rebuildPortsAndEdges()
-    return portId
+    return appendPortToNode(diagram.nodes, nodeId, init)
   },
   updateNode(id: string, updates: Partial<Node>) {
     const rn = diagram.nodes.get(id)
     if (!rn) return
-    if ('parent' in updates && updates.parent !== rn.parent) invalidateSheetCache()
     diagram.nodes.set(id, { ...rn, ...updates })
   },
   updateSubgraph(id: string, updates: Partial<Subgraph>) {
     const sg = diagram.subgraphs.get(id)
     if (!sg) return
-    if ('parent' in updates && updates.parent !== sg.parent) invalidateSheetCache()
     diagram.subgraphs.set(id, { ...sg, ...updates })
   },
-  async moveNodeToGroup(nodeId: string, groupId: string | undefined) {
-    return commitAsync('Move to group', async () => {
+  /** Moves a node into a group (or out of every group, with `undefined`). */
+  moveNodeToGroup(nodeId: string, groupId: string | undefined) {
+    commit('Move to group', () => {
       const node = diagram.nodes.get(nodeId)
-      if (!node?.position) return
-      if (node.parent === groupId) return
-
-      invalidateSheetCache()
+      if (!node || node.parent === groupId) return
       diagram.nodes.set(nodeId, { ...node, parent: groupId })
-
-      if (groupId) {
-        const sg = diagram.subgraphs.get(groupId)
-        if (sg?.bounds) {
-          const targetX = sg.bounds.x + sg.bounds.width / 2
-          const targetY = sg.bounds.y + sg.bounds.height / 2
-          const result = await moveNode(
-            nodeId,
-            targetX,
-            targetY,
-            { nodes: diagram.nodes, ports: diagram.ports, subgraphs: diagram.subgraphs },
-            diagram.links,
-          )
-          if (result) {
-            replaceMap(diagram.nodes, result.nodes)
-            replaceMap(diagram.ports, result.ports)
-            replaceMap(diagram.edges, result.edges)
-            if (result.subgraphs) replaceMap(diagram.subgraphs, result.subgraphs)
-            return
-          }
-        }
-      }
-
-      rebalanceSubgraphs(diagram.nodes, diagram.subgraphs, diagram.ports)
-      await rerouteEdges()
     })
   },
   updatePortLabel(portId: string, label: string) {
@@ -680,8 +635,6 @@ export const diagramState = {
       if (!target) return
       next[idx] = { ...target, label }
       diagram.nodes.set(nodeId, { ...node, ports: next })
-      const resolved = diagram.ports.get(portId)
-      if (resolved) diagram.ports.set(portId, { ...resolved, label })
     })
   },
   getNodePorts(nodeId: string): NodePort[] {
@@ -725,12 +678,6 @@ export const diagramState = {
   get status() {
     return sessionStore.status
   },
-  get yamlSource() {
-    return sessionStore.yamlSource
-  },
-  set yamlSource(v: string) {
-    sessionStore.setYamlSource(v)
-  },
   get initialized() {
     return sessionStore.initialized
   },
@@ -742,73 +689,17 @@ export const diagramState = {
     }
   },
 
-  // ----- Sheets -------------------------------------------------------
-  get currentSheetId() {
-    return sheetStore.currentSheetId
-  },
-  get availableSheets(): Array<{ id: string | null; label: string }> {
-    const sheets: Array<{ id: string | null; label: string }> = [{ id: null, label: 'Root' }]
+  // ----- Floor-plan scope ---------------------------------------------
+  // Sheets (one page per group, as the old layout drew them) are dropped: the diagram is the
+  // whole network on one page, and nesting is drawn as nested frames. A floor plan is still
+  // scoped to a top-level group, picked by the `?focus=` URL parameter.
+  get scopeOptions(): Array<{ id: string | null; label: string }> {
+    const options: Array<{ id: string | null; label: string }> = [{ id: null, label: 'Root' }]
     for (const sg of diagram.subgraphs.values()) {
       if (sg.parent) continue
-      sheets.push({ id: sg.id, label: sg.label ?? sg.id })
+      options.push({ id: sg.id, label: sg.label ?? sg.id })
     }
-    return sheets
-  },
-  async switchSheet(id: string | null) {
-    if (id !== null && !diagram.subgraphs.has(id)) {
-      sheetStore.setCurrentSheetId(null)
-      return
-    }
-    sheetStore.setCurrentSheetId(id)
-
-    if (id === null) {
-      sheetView.nodes.clear()
-      sheetView.ports.clear()
-      sheetView.edges.clear()
-      sheetView.subgraphs.clear()
-      sheetView.links = []
-      return
-    }
-
-    const cached = sheetCache.get(id)
-    if (cached) {
-      applyResolvedLayout(sheetView, cached, sheetView.links)
-      const cachedLinks = sheetLinkCache.get(id)
-      if (cachedLinks) sheetView.links = [...cachedLinks]
-      return
-    }
-
-    const generation = currentSheetCacheGeneration()
-    const rootGraph = diagramState.exportGraph()
-    const { nodes: sanNodes, subgraphs: sanSubgraphs, links: sanLinks } = sanitizeGraph(rootGraph)
-    const sanitized: NetworkGraph = {
-      ...rootGraph,
-      nodes: [...sanNodes.values()],
-      subgraphs: [...sanSubgraphs.values()],
-      links: sanLinks,
-    }
-    const childGraph = buildChildSheetGraph(sanitized, id)
-    if (!childGraph) {
-      sheetStore.setCurrentSheetId(null)
-      return
-    }
-    // Same reason as applyGraph: termination nodes belong to scene,
-    // not diagram. Strip before layout so they don't distort Sugiyama
-    // or inflate the resulting bounds.
-    const { resolved } = await computeNetworkLayout(stripTerminationFromGraph(childGraph))
-
-    if (sheetStore.currentSheetId !== id || generation !== currentSheetCacheGeneration()) return
-
-    sheetCache.set(id, resolved)
-    sheetLinkCache.set(id, childGraph.links)
-    applyResolvedLayout(sheetView, resolved, childGraph.links)
-  },
-  get activeView() {
-    if (sheetStore.currentSheetId === null) return diagram
-    return sheetView
-  },
-  invalidateSheetCache() {
-    invalidateSheetCache()
+    return options
   },
 
   // ----- Products -----------------------------------------------------
@@ -900,15 +791,13 @@ export const diagramState = {
             // Product, then merge the new template into each bound
             // node's existing ports. Stable port ids survive (so links
             // keep resolving) but every Product-owned field — labels
-            // included — is taken from the new template. One reroute
-            // at the end covers all bound nodes — cheaper than once per.
+            // included — is taken from the new template.
             const snap = snapshotCatalogIntoProduct(product as DeviceProduct)
             productsStore.update(id, snap as Partial<Product>)
             const refreshed = productsStore.find(id) as DeviceProduct | undefined
             for (const nodeId of boundNodeIds) {
-              setNodePortsFromProduct(nodeId, refreshed, { reroute: false })
+              setNodePortsFromProduct(nodeId, refreshed)
             }
-            if (boundNodeIds.length > 0) rebuildPortsAndEdges()
           }
         }
       }
@@ -962,15 +851,11 @@ export const diagramState = {
       productsStore.update(id, snap as Partial<Product>)
       const refreshed = productsStore.find(id) as DeviceProduct | undefined
       let touched = 0
-      // Mutate all bound nodes in one pass with rerouting suppressed —
-      // a single full reroute at the end is far cheaper than rerouting
-      // once per bound node (each call walks every node + every link).
       for (const [nodeId, node] of diagram.nodes) {
         if (node.productId !== id) continue
-        setNodePortsFromProduct(nodeId, refreshed, { reroute: false })
+        setNodePortsFromProduct(nodeId, refreshed)
         touched++
       }
-      if (touched > 0) rebuildPortsAndEdges()
       return touched
     })
   },
@@ -983,7 +868,7 @@ export const diagramState = {
   cableLengthMeters(linkId: string): { meters: number; source: 'scene' | 'stored' } | null {
     const link = diagram.links.find((l) => l.id === linkId)
     if (!link) return null
-    return cableLengthMeters(link, scenesStore.list, diagram.nodes, diagram.terminations)
+    return cableLengthMeters(link, scenesStore.list, diagram.terminations)
   },
   /**
    * Per-visible-segment cable lengths for a link. EPS-routed wires
@@ -993,7 +878,7 @@ export const diagramState = {
   cableSegmentLengths(linkId: string): Array<{ fromId: string; toId: string; meters: number }> {
     const link = diagram.links.find((l) => l.id === linkId)
     if (!link) return []
-    return cableSegmentLengths(link, scenesStore.list, diagram.nodes, diagram.terminations)
+    return cableSegmentLengths(link, scenesStore.list, diagram.terminations)
   },
   placedCount(productId: string): number {
     let n = 0
@@ -1093,17 +978,6 @@ export const diagramState = {
       const id = newId('node')
       const label = productLabel(product)
       const spec = product.icon ? { ...product.spec, icon: product.icon } : product.spec
-      const { width: w, height: h } = computeNodeBodySize({ label, spec })
-      const obstacles = collectObstacles(id, undefined, diagram.nodes, diagram.subgraphs)
-      const pos = resolvePosition(
-        {
-          x: diagram.bounds.x + diagram.bounds.width + 40 + w / 2,
-          y: diagram.bounds.y + diagram.bounds.height / 2,
-          w,
-          h,
-        },
-        obstacles,
-      )
 
       diagram.nodes.set(id, {
         id,
@@ -1111,8 +985,6 @@ export const diagramState = {
         spec,
         productId: product.id,
         ports: instantiatePortsFromProduct(product),
-        shape: 'rounded',
-        position: pos,
       })
       return id
     })
@@ -1120,20 +992,7 @@ export const diagramState = {
   addEmptyNode(label = 'Node'): string {
     return commit('Add node', () => {
       const id = newId('node')
-      const { width: w, height: h } = computeNodeBodySize({ label })
-      const obstacles = collectObstacles(id, undefined, diagram.nodes, diagram.subgraphs)
-      const pos = resolvePosition(
-        {
-          x: diagram.bounds.x + diagram.bounds.width + 40 + w / 2,
-          y: diagram.bounds.y + diagram.bounds.height / 2,
-          w,
-          h,
-        },
-        obstacles,
-      )
-      diagram.nodes.set(id, { id, label, shape: 'rounded', position: pos })
-      invalidateSheetCache()
-      rebuildPortsAndEdges()
+      diagram.nodes.set(id, { id, label })
       return id
     })
   },
@@ -1152,6 +1011,9 @@ export const diagramState = {
     scenesStore.setCurrentId(id)
   },
   setCurrentSceneForScope(scopeSubgraphId: string | undefined) {
+    // Until the project is loaded there is nothing to find: creating a scene now would save an
+    // empty project over the stored one.
+    if (!sessionStore.initialized) return
     const matches = scenesStore.list.filter((s) => s.scopeSubgraphId === scopeSubgraphId)
     if (matches.length > 0) {
       // Pick the most "interesting" scene when more than one shares
@@ -1233,7 +1095,6 @@ export const diagramState = {
       const node = diagram.nodes.get(nodeId)
       if (scene?.scopeSubgraphId && node) {
         diagram.nodes.set(nodeId, { ...node, parent: scene.scopeSubgraphId })
-        invalidateSheetCache()
       }
       diagramState.placeNodeInScene(sceneId, nodeId, position)
       return nodeId
@@ -1246,74 +1107,55 @@ export const diagramState = {
       const node = diagram.nodes.get(id)
       if (scene?.scopeSubgraphId && node) {
         diagram.nodes.set(id, { ...node, parent: scene.scopeSubgraphId })
-        invalidateSheetCache()
       }
       diagramState.placeNodeInScene(sceneId, id, position)
       return id
     })
   },
   /**
-   * Drop a passive cable termination point (wall outlet, EPS riser,
-   * patch panel) at `position` in the scene. Termination Nodes follow
-   * the same lifecycle as device Nodes (placement, parent inheritance,
-   * undo) — they just carry `termination` metadata so the scene
-   * renders them differently and the logical diagram filters them out.
+   * Drop a passive cable termination point (wall outlet, EPS riser, patch panel) at `position`
+   * in the scene: the termination joins the network's terminations, and the scene places it.
    */
   addTerminationInScene(
-    _sceneId: string,
+    sceneId: string,
     position: { x: number; y: number },
     role: 'outlet' | 'eps' | 'panel',
   ): string {
-    // Sceneless internally — terminations live in the global registry
-    // now, not as scene-placed Nodes. The first argument is kept for
-    // callsite compatibility.
-    return diagramState.addTermination(role, position)
-  },
-  /**
-   * Add a physical cabling termination (EPS / Outlet / Panel) to the
-   * diagram's shared registry. Position is stored on the termination
-   * itself; the scene canvas reads it when synthesizing draggable
-   * handles. Auto-numbers the label so multiple placements stay
-   * distinguishable until the user renames them.
-   */
-  addTermination(role: 'outlet' | 'eps' | 'panel', position: { x: number; y: number }): string {
     return commit('Add termination', () => {
-      const id = newId('node')
-      const label = nextTerminationLabel(role)
-      diagram.terminations = [
-        ...diagram.terminations,
-        { id, role, label, position: { x: position.x, y: position.y } },
-      ]
+      const id = diagramState.addTermination(role)
+      scenesStore.placeNode(sceneId, id, position)
       return id
     })
   },
   /**
-   * Edit any field on an existing termination (typically label or
-   * position). Returns silently if the id is unknown so callers can
-   * route node-or-termination updates through a single funnel.
+   * Add a physical cabling termination (EPS / Outlet / Panel) to the network. Where it sits is
+   * each scene's placement, as for a node. Auto-numbers the label so multiple placements stay
+   * distinguishable until the user renames them.
    */
-  updateTermination(
-    id: string,
-    updates: Partial<{
-      label: string
-      position: { x: number; y: number }
-      metadata: Record<string, unknown>
-    }>,
-  ): void {
+  addTermination(role: 'outlet' | 'eps' | 'panel'): string {
+    return commit('Add termination', () => {
+      const id = newId('node')
+      const label = nextTerminationLabel(role)
+      diagram.terminations = [...diagram.terminations, { id, role, label }]
+      return id
+    })
+  },
+  /**
+   * Edit a termination's label, or the run an auto-made outlet is for. Returns silently if the
+   * id is unknown so callers can route node-or-termination updates through a single funnel.
+   */
+  updateTermination(id: string, updates: Partial<{ label: string; autoFor: string }>): void {
     commit('Update termination', () => {
       const idx = diagram.terminations.findIndex((t) => t.id === id)
       if (idx < 0) return
-      const t = diagram.terminations[idx]
-      if (!t) return
       diagram.terminations = diagram.terminations.map((entry, i) =>
         i === idx ? { ...entry, ...updates } : entry,
       )
     })
   },
   /**
-   * Remove a termination from the registry and strip its id from
-   * every link's `via` chain — keeps the data layer consistent in
-   * the same way `removeNode` does for real Nodes.
+   * Remove a termination from the network, strip its id from every link's `via` chain and its
+   * placement from every scene — keeps the data consistent in the same way `removeNode` does.
    */
   removeTermination(id: string): void {
     commit('Remove termination', () => {
@@ -1326,85 +1168,75 @@ export const diagramState = {
         if (nextVia.length === l.via.length) return l
         return { ...l, via: nextVia.length > 0 ? nextVia : undefined }
       })
+      scenesStore.removePlacementEverywhere(id)
     })
   },
   /**
-   * Insert a fresh bend Node into a wire's `via` at `viaIndex`.
-   * Creates the Node (termination role 'bend'), places it in the
-   * scene, and updates the link's via in one transaction. Returns
-   * the new bend Node's id so the drag handler can move it.
-   */
-  insertBendInLink(
-    _sceneId: string,
-    linkId: string,
-    position: { x: number; y: number },
-    afterIndex: number,
-  ): string {
-    // Bends live on `link.bends` now, not on `diagram.nodes`. The
-    // scene argument is kept for callsite compatibility but unused —
-    // bends are link-level data, not per-scene.
-    return diagramState.addLinkBend(linkId, position, afterIndex) ?? ''
-  },
-  /**
-   * Append a bend waypoint to a link's polyline. `afterIndex` is the
-   * insertion slot relative to the (terminations-only) `via` chain:
+   * Append a bend to a link's wire in a scene. `afterIndex` is the slot relative to the
+   * (terminations-only) `via` chain:
    *   -1  → between `from` and `via[0]` (or `from`→`to` directly)
    *    i  → between `via[i]` and `via[i+1]` (or `via[i]`→`to`)
    * Returns the new bend's id (empty string if the link is missing).
    */
-  addLinkBend(linkId: string, position: { x: number; y: number }, afterIndex: number): string {
+  addLinkBend(
+    sceneId: string,
+    linkId: string,
+    position: { x: number; y: number },
+    afterIndex: number,
+  ): string {
     return commit('Add bend', () => {
-      const idx = diagram.links.findIndex((l) => l.id === linkId)
-      if (idx < 0) return ''
-      const link = diagram.links[idx]
-      if (!link) return ''
+      const scene = scenesStore.find(sceneId)
+      if (!scene || !diagram.links.some((l) => l.id === linkId)) return ''
       const bendId = newId('bend')
-      const next = {
-        ...link,
-        bends: [...(link.bends ?? []), { id: bendId, x: position.x, y: position.y, afterIndex }],
-      }
-      diagram.links = diagram.links.map((l, i) => (i === idx ? next : l))
+      const bends = scenesStore.wireOf(scene, linkId)?.bends ?? []
+      scenesStore.setWireBends(sceneId, linkId, [
+        ...bends,
+        { id: bendId, x: position.x, y: position.y, afterIndex },
+      ])
       return bendId
     })
   },
-  /** Replace only route geometry; pointer updates must not rebuild ports or logical edges. */
-  setLinkBends(linkId: string, bends: Link['bends']): void {
-    commit('Adjust wire', () => {
-      diagram.links = diagram.links.map((link) =>
-        link.id === linkId ? { ...link, bends: bends?.map((bend) => ({ ...bend })) } : link,
+  /** Replace a wire's bends in a scene; pointer updates must not rebuild ports or logical edges. */
+  setLinkBends(sceneId: string, linkId: string, bends: readonly WireBend[] | undefined): void {
+    commit('Adjust wire', () => scenesStore.setWireBends(sceneId, linkId, bends ?? []))
+  },
+  updateLinkBend(
+    sceneId: string,
+    linkId: string,
+    bendId: string,
+    position: { x: number; y: number },
+  ): void {
+    commit('Move bend', () => {
+      const scene = scenesStore.find(sceneId)
+      const bends = scene && scenesStore.wireOf(scene, linkId)?.bends
+      if (!bends) return
+      scenesStore.setWireBends(
+        sceneId,
+        linkId,
+        bends.map((b) => (b.id === bendId ? { ...b, x: position.x, y: position.y } : b)),
       )
     })
   },
-  updateLinkBend(linkId: string, bendId: string, position: { x: number; y: number }): void {
-    commit('Move bend', () => {
-      const idx = diagram.links.findIndex((l) => l.id === linkId)
-      if (idx < 0) return
-      const link = diagram.links[idx]
-      if (!link?.bends) return
-      const next = {
-        ...link,
-        bends: link.bends.map((b) =>
-          b.id === bendId ? { ...b, x: position.x, y: position.y } : b,
-        ),
-      }
-      diagram.links = diagram.links.map((l, i) => (i === idx ? next : l))
+  /** Drop a bend from a wire in a scene. */
+  removeLinkBend(sceneId: string, linkId: string, bendId: string): void {
+    commit('Remove bend', () => {
+      const scene = scenesStore.find(sceneId)
+      const bends = scene && scenesStore.wireOf(scene, linkId)?.bends
+      if (!bends) return
+      scenesStore.setWireBends(
+        sceneId,
+        linkId,
+        bends.filter((b) => b.id !== bendId),
+      )
     })
   },
-  /**
-   * Drop a bend from a link. When the link has no bends left, the
-   * `bends` field is cleared back to undefined so the saved JSON
-   * doesn't carry empty arrays.
-   */
-  removeLinkBend(linkId: string, bendId: string): void {
-    commit('Remove bend', () => {
-      const idx = diagram.links.findIndex((l) => l.id === linkId)
-      if (idx < 0) return
-      const link = diagram.links[idx]
-      if (!link?.bends) return
-      const filtered = link.bends.filter((b) => b.id !== bendId)
-      const next = { ...link, bends: filtered.length > 0 ? filtered : undefined }
-      diagram.links = diagram.links.map((l, i) => (i === idx ? next : l))
-    })
+  /** Set a wire's stroke width multiplier in a scene; `undefined` falls back to the scene's. */
+  setWireScaleInScene(sceneId: string, linkId: string, scale: number | undefined): void {
+    commit('Scale wire', () => scenesStore.setWireScale(sceneId, linkId, scale))
+  },
+  /** Set a placed node's drawn size multiplier in a scene; `undefined` falls back to the scene's. */
+  setNodeScaleInScene(sceneId: string, nodeId: string, scale: number | undefined): void {
+    commit('Scale node', () => scenesStore.setPlacementScale(sceneId, nodeId, scale))
   },
   /**
    * Apply EPS routing in bulk. For each link in `linkIds`, ensure the
@@ -1443,88 +1275,19 @@ export const diagramState = {
           })
         }
       }
-      invalidateSheetCache()
-      rebuildPortsAndEdges()
     })
   },
   /**
-   * Remove a port: drops it from its parent Node's `ports` array,
-   * deletes any links that referenced it, and rebalances the
-   * remaining ports on the node. Wraps the core helper so undo +
-   * cache.touch + edge re-routing all happen in one commit.
+   * Remove a port by the id the canvas gives it (`node:port`): drops it from its node and
+   * deletes the links that ended on it.
    */
   removePort(id: string) {
-    commit('Remove port', () => {
-      const result = removePortCore(id, diagram.nodes, diagram.ports, diagram.links)
-      if (!result) return
-      diagram.nodes = result.nodes as typeof diagram.nodes
-      diagram.ports = result.ports as typeof diagram.ports
-      diagram.links = result.links
-      rebuildPortsAndEdges()
-    })
+    const colon = id.indexOf(':')
+    if (colon < 0) return
+    diagramState.removeNodePort(id.slice(0, colon), id.slice(colon + 1))
   },
-  /**
-   * Persist a user override for where this port sits on its node.
-   * `placement.side` pins the edge; `placement.order` (not yet
-   * surfaced by drag — follow-up) pins the slot within the side.
-   * Passing `null` for either field clears that override so the
-   * port falls back to the auto rules.
-   *
-   * The override lives on `NodePort.placement` so it round-trips
-   * through save / load and survives auto-relayout.
-   */
-  setPortPlacement(
-    nodeId: string,
-    portId: string,
-    placement: { side?: 'top' | 'bottom' | 'left' | 'right' | null; order?: number | null },
-  ) {
-    commit('Move port', () => {
-      const node = diagram.nodes.get(nodeId)
-      if (!node) return
-      const ports = node.ports
-      if (!ports?.length) return
-      const idx = ports.findIndex((p) => p.id === portId)
-      if (idx < 0) return
-      const port = ports[idx]
-      if (!port) return
-      const prev = port.placement
-      const nextSide = placement.side === null ? undefined : (placement.side ?? prev?.side)
-      const nextOrder = placement.order === null ? undefined : (placement.order ?? prev?.order)
-      // No-op early-out — nothing changed.
-      if (nextSide === prev?.side && nextOrder === prev?.order) return
-      const nextPlacement =
-        nextSide === undefined && nextOrder === undefined
-          ? undefined
-          : { side: nextSide, order: nextOrder }
-      const nextPort = { ...port, placement: nextPlacement }
-      const nextPorts = [...ports]
-      nextPorts[idx] = nextPort
-      diagram.nodes.set(nodeId, { ...node, ports: nextPorts })
-      // Recompute port positions so the move is reflected immediately.
-      rebuildPortsAndEdges()
-    })
-  },
-  /**
-   * Remove a port by its raw NodePort.id (not the ResolvedPort form).
-   * Use this when the port may have no layout entry — e.g. an unwired
-   * custom port the user added but never connected. Falls back to the
-   * standard `removePort` flow when the port does have a ResolvedPort,
-   * so behavior is identical for routed ports.
-   */
   removeNodePort(nodeId: string, portId: string) {
     commit('Remove port', () => {
-      const resolvedId = `${nodeId}:${portId}`
-      // Routed port — defer to the layout-aware path.
-      if (diagram.ports.has(resolvedId)) {
-        const result = removePortCore(resolvedId, diagram.nodes, diagram.ports, diagram.links)
-        if (!result) return
-        diagram.nodes = result.nodes as typeof diagram.nodes
-        diagram.ports = result.ports as typeof diagram.ports
-        diagram.links = result.links
-        rebuildPortsAndEdges()
-        return
-      }
-      // Unrouted port — strip from node.ports and any stray link refs.
       const node = diagram.nodes.get(nodeId)
       if (!node?.ports) return
       const next = node.ports.filter((p) => p.id !== portId)
@@ -1535,7 +1298,6 @@ export const diagramState = {
           !(l.from.node === nodeId && l.from.port === portId) &&
           !(l.to.node === nodeId && l.to.port === portId),
       )
-      rebuildPortsAndEdges()
     })
   },
   /**
@@ -1567,9 +1329,6 @@ export const diagramState = {
           scenesStore.update(scene.id, { scopeSubgraphId: newParent })
         }
       }
-
-      invalidateSheetCache()
-      rebuildPortsAndEdges()
     })
   },
   setEpsRoutingForLinks(epsId: string, linkIds: string[], included: boolean) {
@@ -1587,8 +1346,6 @@ export const diagramState = {
         }
         return l
       })
-      invalidateSheetCache()
-      rebuildPortsAndEdges()
     })
   },
   addWireInScene(_sceneId: string, fromNodeId: string, toNodeId: string): string | undefined {
@@ -1630,6 +1387,7 @@ export const diagramState = {
     const target = undoManager.undo(current)
     if (!target) return false
     applyProjectSnapshot(target)
+    cache.touch()
     return true
   },
   redo(): boolean {
@@ -1637,6 +1395,7 @@ export const diagramState = {
     const target = undoManager.redo(current)
     if (!target) return false
     applyProjectSnapshot(target)
+    cache.touch()
     return true
   },
   beginTx(label: string): void {
@@ -1655,12 +1414,9 @@ export const diagramState = {
     if (!snap) return
     const after = getProjectSnapshot()
     const changed =
-      snap.nodes.length !== after.nodes.length ||
-      snap.subgraphs.length !== after.subgraphs.length ||
-      snap.links.length !== after.links.length ||
-      snap.products.length !== after.products.length ||
-      snap.scenes.length !== after.scenes.length ||
-      JSON.stringify(snap) !== JSON.stringify(after)
+      snap.model !== after.model ||
+      JSON.stringify(snap.products) !== JSON.stringify(after.products) ||
+      JSON.stringify(snap.scenes) !== JSON.stringify(after.scenes)
     if (changed) {
       undoManager.push(label, snap)
       // Same hook as `commit()` — close the transaction by telling
@@ -1679,6 +1435,7 @@ export const diagramState = {
     return {
       version: '1',
       nodes: [...diagram.nodes.values()],
+      ...(diagram.settings === undefined ? {} : { settings: diagram.settings }),
       links: [...diagram.links],
       subgraphs: [...diagram.subgraphs.values()],
       // Cabling waypoints live separately from logical nodes — see
@@ -1687,6 +1444,58 @@ export const diagramState = {
       // projects without scenes.
       terminations: diagram.terminations.length > 0 ? [...diagram.terminations] : undefined,
     }
+  },
+  /** The project's network model, as of the last commit. Reactive. */
+  get model(): NetworkModel {
+    return model
+  },
+  /**
+   * The network as the diagram stands now, for drawing: every edit written onto a copy of the
+   * model, leaving the model and its write-back baseline alone. Reactive on the diagram.
+   */
+  currentModel(): NetworkModel {
+    return applyGraphEdits(model, drawn, captureGraph())
+  },
+  /**
+   * A node or group was dropped and something changed (`readDrop` says what): the group it now
+   * sits in, a configuration edit; and the order of its frame's siblings, an intent the engine
+   * reads from `drawing.order`. Only what changed is written; a drop that changed nothing never
+   * gets here, so it leaves no undo step. Coordinates are never stored.
+   */
+  applyDrop(id: string, type: 'node' | 'subgraph', change: DropChange) {
+    commit('Move', () => {
+      if (change.parent) {
+        const to = change.parent.to
+        if (type === 'node') {
+          const node = diagram.nodes.get(id)
+          if (node && node.parent !== to) diagram.nodes.set(id, { ...node, parent: to })
+        } else {
+          const group = diagram.subgraphs.get(id)
+          if (group && group.parent !== to) diagram.subgraphs.set(id, { ...group, parent: to })
+        }
+      }
+      if (change.order) {
+        const { order: _was, ...rest } = model.drawing ?? {}
+        const drawing =
+          Object.keys(change.order).length > 0 ? { ...rest, order: change.order } : rest
+        model = { ...model, drawing: Object.keys(drawing).length > 0 ? drawing : undefined }
+      }
+    })
+  },
+  /** The project's network model, with every edit on the diagram written back. */
+  exportModel(): NetworkModel {
+    writeBack()
+    return model
+  },
+  /**
+   * Replace the project's network, as editing its YAML does. Layers keyed by ids the new
+   * configuration still has carry over; the diagram is drawn again from it.
+   */
+  replaceModel(next: NetworkModel) {
+    commit('Edit YAML', () => {
+      model = withLinkIds(next)
+      drawModel()
+    })
   },
   /**
    * Build the .neted zip blob for the current project from the DB
@@ -1701,17 +1510,16 @@ export const diagramState = {
     const id = sessionStore.projectId
     if (id && id !== 'sample') {
       await cache.drain()
-      const cached = await projectsDb.loadSnapshot(id)
+      const cached = await projectsDb.loadDocument(id)
       if (cached) {
         const assets = await projectsDb.getAssets(id)
         const byHash = new Map(assets.map((a) => [a.hash, a]))
-        const project = snapshotToProject(cached.snapshot, cached.meta)
         return await writeProjectZip({
           name: name ?? cached.meta.name,
           settings: cached.meta.settings,
-          diagram: project.diagram,
-          products: project.products,
-          scenes: project.scenes ?? [],
+          model: cached.document.model,
+          products: cached.document.products,
+          scenes: cached.document.scenes,
           // DB-side asset rows feed the writer directly — bypass
           // the AssetStore so the zip reflects what's actually
           // persisted, not what's hot in memory.
@@ -1725,54 +1533,24 @@ export const diagramState = {
     // Sample / detached: fall back to current in-memory state.
     return await writeProjectZip({
       name: name ?? sessionStore.projectName,
-      diagram: diagramState.exportGraph(),
+      model: diagramState.exportModel(),
       products: [...productsStore.list],
       scenes: [...scenesStore.list],
     })
   },
-  async autoArrange() {
-    return commitAsync('Auto-arrange', async () => {
-      const graph: NetworkGraph = {
-        ...diagramState.exportGraph(),
-        nodes: [...diagram.nodes.values()].map((n) => ({ ...n, position: undefined })),
-        subgraphs: [...diagram.subgraphs.values()].map((s) => ({ ...s, bounds: undefined })),
-      }
-      const { resolved } = await computeNetworkLayout(stripTerminationFromGraph(graph))
-      const finalNodes = new Map(resolved.nodes)
-      for (const n of diagram.nodes.values()) {
-        if (n.termination) finalNodes.set(n.id, n)
-      }
-      replaceMap(diagram.nodes, finalNodes)
-      replaceMap(diagram.subgraphs, resolved.subgraphs)
-      replaceMap(diagram.ports, resolved.ports)
-      replaceMap(diagram.edges, resolved.edges)
-      diagram.bounds = { ...resolved.bounds }
+  /**
+   * Draws the diagram as the engine would unaided: the order hints a drag left behind are
+   * dropped. (Where things stand is never stored, so there is nothing else to undo.)
+   */
+  autoArrange() {
+    commit('Auto-arrange', () => {
+      if (!model.drawing?.order) return
+      const { order: _dropped, ...drawing } = model.drawing
+      model = { ...model, drawing: Object.keys(drawing).length > 0 ? drawing : undefined }
     })
   },
 
   // ----- Load pipeline ------------------------------------------------
-  async applyYaml(yamlStr: string) {
-    try {
-      sessionStore.setStatus('Parsing YAML...')
-      const fileMap = new Map<string, string>()
-      fileMap.set('main.yaml', yamlStr)
-      fileMap.set('./main.yaml', yamlStr)
-      fileMap.set('/main.yaml', yamlStr)
-      const resolver = createMemoryFileResolver(fileMap, '/')
-      const hp = new HierarchicalParser(resolver)
-      const parsed = (await hp.parse(yamlStr, '/main.yaml')).graph
-      await diagramState.importProject({
-        version: 1,
-        name: 'YAML Import',
-        products: [...productsStore.list],
-        diagram: parsed,
-        scenes: scenesStore.list.length > 0 ? [...scenesStore.list] : undefined,
-      })
-      sessionStore.setYamlSource(yamlStr)
-    } catch (e) {
-      sessionStore.setStatus(`Error: ${e instanceof Error ? e.message : String(e)}`)
-    }
-  },
   /**
    * Load a project. Accepts either an in-memory NetedProject (used
    * by sample / YAML paths) or a `.neted` zip blob (user import).
@@ -1796,7 +1574,7 @@ export const diagramState = {
       id,
       name: data.name || 'Untitled',
       settings: data.settings,
-      formatVersion: 1,
+      formatVersion: NETED_FORMAT_VERSION,
       createdAt: now,
       updatedAt: now,
     }
@@ -1807,7 +1585,7 @@ export const diagramState = {
     // partway through, roll back so we don't leave half-imported
     // rows hanging under a `proj_id` no UI surfaces.
     try {
-      await projectsDb.writeSnapshot(meta, projectToSnapshot(data))
+      await projectsDb.saveDocument(id, documentOf(data), meta)
       persistedAssetHashes = new Set()
       for (const entry of assetStore.list()) {
         await projectsDb.putAsset(id, entry.hash, entry.ext, entry.blob)
@@ -1823,13 +1601,13 @@ export const diagramState = {
       throw err
     }
   },
-  async importDiagram(input: string | NetworkGraph): Promise<string> {
-    const parsed: NetworkGraph = typeof input === 'string' ? JSON.parse(input) : input
+  /** Import a network model, or its YAML or JSON text, as a new project. */
+  async importDiagram(input: string | NetworkModel): Promise<string> {
     return await diagramState.importProject({
-      version: 1,
+      version: NETED_FORMAT_VERSION,
       name: 'Diagram Import',
       products: [],
-      diagram: parsed,
+      model: typeof input === 'string' ? parseModelText(input) : input,
     })
   },
   /**
@@ -1838,10 +1616,10 @@ export const diagramState = {
    */
   async createNewProject(name = 'Untitled'): Promise<string> {
     const project: NetedProject = {
-      version: 1,
+      version: NETED_FORMAT_VERSION,
       name,
       products: [],
-      diagram: { version: '1', nodes: [], links: [], subgraphs: [] },
+      model: EMPTY_MODEL,
     }
     return await diagramState.importProject(project)
   },
@@ -1865,11 +1643,11 @@ export const diagramState = {
     scenesStore.set([])
     scenesStore.setCurrentId(null)
     diagram.nodes.clear()
-    diagram.ports.clear()
-    diagram.edges.clear()
     diagram.subgraphs.clear()
-    diagram.bounds = { x: 0, y: 0, width: 800, height: 600 }
     diagram.links = []
+    diagram.settings = undefined
+    model = EMPTY_MODEL
+    drawn = toNetworkGraph(EMPTY_MODEL)
     // Reset image asset blobs (and the persisted-hashes set that
     // tracks them) only when the caller hasn't preloaded them.
     // `importProject(Blob)` extracts assets *before* getting here
@@ -1881,8 +1659,6 @@ export const diagramState = {
       assetStore.reset()
       persistedAssetHashes = new Set()
     }
-    sessionStore.setYamlSource('')
-    sheetStore.setCurrentSheetId(null)
     sessionStore.setInitialized(false)
     sessionStore.setProjectId(projectId)
 
@@ -1907,40 +1683,31 @@ export const diagramState = {
           assetStore.putWithHash(a.hash, a.ext, a.blob)
           persistedAssetHashes.add(a.hash)
         }
-        const cached = await projectsDb.loadSnapshot(projectId)
+        const cached = await projectsDb.loadDocument(projectId)
         if (cached) {
-          // Translate the persisted snapshot back into a NetedProject
-          // so the existing applyProject pipeline (sanitize, port
-          // placement, asset rehydration) handles it uniformly.
-          project = snapshotToProject(cached.snapshot, cached.meta)
+          project = {
+            version: NETED_FORMAT_VERSION,
+            name: cached.meta.name,
+            settings: cached.meta.settings,
+            ...cached.document,
+          }
           sessionStore.setProjectName(cached.meta.name)
         }
       }
       if (project) {
         sessionStore.setStatus(projectId === 'sample' ? 'Loading sample...' : 'Loading project...')
-        // applyProject runs sanitize, port placement, edge routing,
-        // and the legacy `wireRoutes.controlPoints` migration —
-        // each of which fires `commit()` and would otherwise emit
-        // its own IDB write. Suspend the cache for the duration.
-        //
-        // The baseline for the post-load diff is `project` itself
-        // (not the post-applyProject state): both DB-load and
-        // import paths just put `project` into IDB, so any
-        // mutations applyProject made over the top of it are the
-        // delta we want persisted. Setting the baseline to
-        // post-applyProject state would lose those mutations on
-        // the very next drain.
+        // applyProject runs sanitize, layout, port placement and the
+        // legacy migrations, which change the drawn graph; they are
+        // written back into the model once, and persisted by one sync
+        // at the end rather than one per step.
         cache.suspend()
         try {
-          await applyProject(project)
+          applyProject(project)
+          if (projectId !== 'sample') cache.touch()
         } finally {
-          lastSyncedSnap =
-            projectId === 'sample' ? null : projectToSnapshot(project as NetedProject)
           cache.resume()
         }
         sessionStore.setProjectName((project as NetedProject).name ?? sessionStore.projectName)
-      } else {
-        lastSyncedSnap = null
       }
       sessionStore.setStatus('Ready')
       sessionStore.setInitialized(true)
@@ -1951,99 +1718,53 @@ export const diagramState = {
 }
 
 // =========================================================================
-// Cache sync — keep the IndexedDB mirror up-to-date with current
-// state. After every commit we diff against the last-synced
-// snapshot and write only the entities that actually changed.
-// One IDB transaction per commit; commits are user-action grained,
-// so the cost stays O(touched-rows) rather than O(project-size).
+// Cache sync — keep the IndexedDB mirror up to date with the project.
+// After every commit the whole document (model, products, scenes) is
+// written; each asset is written once.
 // =========================================================================
 
-let lastSyncedSnap: ProjectSnapshot | null = null
 /**
  * Hashes already persisted to IDB under the current project.
  * Initialized from `getAssets(projectId)` on load and updated as
- * sync writes new ones. Lets the sync loop skip the per-commit
- * "put every AssetStore entry" loop, which previously did a full
- * IDB roundtrip per asset on every commit.
+ * sync writes new ones, so a commit only puts the assets it added.
  */
 let persistedAssetHashes = new Set<string>()
 
-const EMPTY_SNAP: ProjectSnapshot = {
-  nodes: [],
-  subgraphs: [],
-  links: [],
-  terminations: [],
-  products: [],
-  scenes: [],
-}
-
-function projectToSnapshot(data: NetedProject): ProjectSnapshot {
-  const graph = data.diagram ?? { version: '1', nodes: [], links: [], subgraphs: [] }
+function documentOf(data: Partial<NetedProject>) {
   return {
-    nodes: graph.nodes.map((n) => [n.id, n] as [string, Node]),
-    subgraphs: (graph.subgraphs ?? []).map((sg) => [sg.id, sg] as [string, Subgraph]),
-    links: graph.links,
-    terminations: graph.terminations ?? [],
+    model: data.model ?? EMPTY_MODEL,
     products: data.products ?? [],
     scenes: data.scenes ?? [],
-  }
-}
-
-function snapshotToProject(
-  snap: ProjectSnapshot,
-  meta: { name: string; settings?: Record<string, unknown> },
-): NetedProject {
-  return {
-    version: 1,
-    name: meta.name,
-    settings: meta.settings,
-    products: snap.products,
-    diagram: {
-      version: '1',
-      nodes: snap.nodes.map(([_id, n]) => n),
-      links: snap.links,
-      subgraphs: snap.subgraphs.map(([_id, sg]) => sg),
-      terminations: snap.terminations.length > 0 ? snap.terminations : undefined,
-    },
-    scenes: snap.scenes,
   }
 }
 
 cache.register(async () => {
   const id = sessionStore.projectId
   if (!id || id === 'sample') return
-  const after = getProjectSnapshot()
-  const before = lastSyncedSnap ?? EMPTY_SNAP
-  const diff = diffSnapshots(before, after)
-  // Persist only assets that aren't already in the per-project
-  // `persistedAssetHashes` set. Previously we re-put every entry
-  // on every commit; on a project with 10 raster icons that's 10
-  // IDB writes for every node-position commit.
   for (const entry of assetStore.list()) {
     if (persistedAssetHashes.has(entry.hash)) continue
     await projectsDb.putAsset(id, entry.hash, entry.ext, entry.blob)
     persistedAssetHashes.add(entry.hash)
   }
-  await applySync(id, diff)
-  lastSyncedSnap = after
+  await projectsDb.saveDocument(id, getProjectSnapshot())
 })
-
-// ResolvedPort/ResolvedEdge type aliases used in the Map setter signatures
-// — avoids re-importing the (lengthy) interfaces just for setters.
-type ResolvedPortShim =
-  ReturnType<typeof diagram.ports.values> extends IterableIterator<infer V> ? V : never
-type ResolvedEdgeShim =
-  ReturnType<typeof diagram.edges.values> extends IterableIterator<infer V> ? V : never
 
 // =========================================================================
 // Internal: load pipeline body
 // =========================================================================
 
-async function applyProject(data: Partial<NetedProject>) {
+function applyProject(data: Partial<NetedProject>) {
   // Loading is not undoable — clear history so the first user action
   // captures the loaded state as its baseline.
   undoManager.reset()
-  await applyGraph(data.diagram ?? { version: '1', nodes: [], links: [] })
+  // What an older store kept in the drawing that the drawing no longer holds (node shapes and
+  // styles, link styles, group colours) is dropped here, the one door every project comes in by.
+  const loaded = data.model ?? EMPTY_MODEL
+  const drawing = currentDrawing(loaded.drawing)
+  model = withLinkIds({ config: loaded.config, ...(drawing && { drawing }) })
+  const graph = toNetworkGraph(model)
+  drawn = $state.snapshot(graph) as NetworkGraph
+  applyGraph(graph)
   const { products: cleanProducts, links: cleanLinks } = sanitizeProducts(
     data.products ?? [],
     diagram.nodes,
@@ -2065,178 +1786,37 @@ async function applyProject(data: Partial<NetedProject>) {
     if (product.icon && node.spec && node.spec.icon !== product.icon) {
       diagram.nodes.set(nodeId, { ...node, spec: { ...node.spec, icon: product.icon } })
     }
-    setNodePortsFromProduct(nodeId, product, { preserveExisting: true, reroute: false })
+    setNodePortsFromProduct(nodeId, product, { preserveExisting: true })
   }
-  replaceMap(
-    diagram.ports,
-    placePorts(diagram.nodes, diagram.links, data.diagram?.settings?.direction ?? 'TB'),
-  )
-  await rerouteEdges()
 
   const linkIdSet = new Set(diagram.links.map((l) => l.id).filter((id): id is string => !!id))
-  // sanitizeScenes strips the legacy `wireRoutes` field on its way
-  // into the store, so the migration that converts it into bend
-  // Nodes has to read from the raw payload (`data.scenes`). We
-  // populate the store first because the migration calls store
-  // helpers (`addTerminationInScene`, `updateLink`) which need the
-  // scene to already exist. See migrations/README.md.
-  scenesStore.set(sanitizeScenes(data.scenes ?? [], diagram.nodes, linkIdSet))
+  // Nodes and terminations are what a scene places. Older shapes (bend and termination Nodes,
+  // scene wire routes, the layered model) are brought to the document's shape by the reader
+  // and the cache before the project gets here; see migrations/legacy-network.ts.
+  const placeable = new Set([...diagram.nodes.keys(), ...diagram.terminations.map((t) => t.id)])
+  scenesStore.set(sanitizeScenes(data.scenes ?? [], placeable, linkIdSet))
   scenesStore.setCurrentId(null)
-  migrateLegacyWireRoutes(data.scenes ?? [], {
-    links: diagram.links,
-    newBendId: () => newId('bend'),
-  })
-  // Older project files stored bends as `Node`s with
-  // `termination.role === 'bend'` and spliced them into `Link.via`.
-  // That polluted every consumer of `diagram.nodes` (JSON export,
-  // BOM, Connections, …). The current model puts bends on the
-  // link itself via `Link.bends`. This migration lifts any bend
-  // Nodes from a legacy save into the new home and deletes them
-  // from `nodes`. Idempotent — already-migrated graphs no-op.
-  migrateBendNodesToLinkBends({
-    nodes: diagram.nodes,
-    links: diagram.links,
-    // Scenes carry the bend's actual position via `nodePlacements`
-    // (legacy bend Nodes never had `node.position` set). Pass the
-    // live scenesStore so the migration can recover real coords
-    // and strip the now-orphan placements.
-    scenes: scenesStore.list,
-  })
-  // EPS / Outlet / Panel were also `Node`s for the same reuse-of-
-  // infrastructure reason. They're routing waypoints with shared
-  // identity (multiple wires can pass through one EPS), not network
-  // equipment — so they move to their own `NetworkGraph.terminations`
-  // registry. `Link.via` keeps referencing them by id. Same scene-
-  // placement recovery trick as the bend migration above.
-  migrateTerminationNodesToGraphTerminations({
-    nodes: diagram.nodes,
-    terminations: diagram.terminations,
-    scenes: scenesStore.list,
-  })
   // Scene placements used to store the icon's top-left corner. That
   // made the physical position and cable length move whenever an icon
-  // was resized. Convert persisted positions once, after the legacy
-  // termination migrations have recovered their final coordinates.
+  // was resized. Convert persisted positions once.
   migrateScenePositionsToCenterAnchors({
     scenes: scenesStore.list,
     nodes: diagram.nodes,
     terminations: diagram.terminations,
   })
+  // Layout, sanitizing and the migrations above changed the drawn graph.
+  writeBack()
 }
 
-async function applyGraph(graph: NetworkGraph) {
-  invalidateSheetCache()
+function applyGraph(graph: NetworkGraph) {
+  diagram.settings = parseGraphPresentation({ settings: graph.settings }).settings
   const { nodes, subgraphs, links } = sanitizeGraph(graph)
-  const direction = graph.settings?.direction ?? 'TB'
-  // Load the cabling waypoints first — they're consumed by the
-  // scene canvas, not by Sugiyama, and we want the store to be
-  // populated before the post-load migration runs (which can also
-  // append to this array when it sees legacy bend Nodes).
+  // Cabling waypoints are loaded first: the post-load migration can append to them when it sees
+  // legacy bend Nodes.
   diagram.terminations = [...(graph.terminations ?? [])]
-  const hasAnyNode = nodes.size > 0
-  const allPositioned = hasAnyNode && [...nodes.values()].every((n) => n.position)
-
-  if (hasAnyNode && !allPositioned) {
-    // Lay out the LOGICAL subset only — termination nodes (bends,
-    // outlets, EPS, panels) live in the scene's physical coordinate
-    // system and are hidden from the diagram view (see PR #194).
-    // Feeding them to Sugiyama drags the layout into weird shapes
-    // and inflates bounds with positions that point at scene pixels
-    // far outside the diagram extent.
-    const logical = stripTerminationFromGraph({
-      ...graph,
-      nodes: [...nodes.values()],
-      subgraphs: [...subgraphs.values()],
-      links,
-    })
-    const { resolved } = await computeNetworkLayout(logical)
-    // Merge laid-out logical nodes back with the untouched termination
-    // nodes so the store still holds every Node — scene canvas needs
-    // them, just diagram doesn't.
-    const finalNodes = new Map(resolved.nodes)
-    for (const n of nodes.values()) {
-      if (n.termination) finalNodes.set(n.id, n)
-    }
-    replaceMap(diagram.nodes, finalNodes)
-    replaceMap(diagram.subgraphs, resolved.subgraphs)
-    replaceMap(diagram.ports, resolved.ports)
-    replaceMap(diagram.edges, resolved.edges)
-    diagram.bounds = { ...resolved.bounds }
-    diagram.links = links
-    return
-  }
-
   replaceMap(diagram.nodes, nodes)
   replaceMap(diagram.subgraphs, subgraphs)
   diagram.links = links
-  replaceMap(diagram.ports, placePorts(nodes, links, direction))
-  diagram.bounds = boundsOfPositionedGraph(nodes, subgraphs)
-  await rerouteEdges()
-}
-
-/**
- * Drop termination nodes from a graph for diagram-side layout.
- * Termination nodes only appear as link `via` waypoints (never as
- * `from` / `to` endpoints, by construction), so stripping them from
- * `nodes` and from `link.via` keeps the topology intact for Sugiyama.
- */
-function stripTerminationFromGraph(graph: NetworkGraph): NetworkGraph {
-  const termIds = new Set(graph.nodes.filter((n) => n.termination).map((n) => n.id))
-  if (termIds.size === 0) return graph
-  return {
-    ...graph,
-    nodes: graph.nodes.filter((n) => !n.termination),
-    links: graph.links.map((l) => {
-      if (!l.via?.length) return l
-      const nextVia = l.via.filter((id) => !termIds.has(id))
-      return nextVia.length === l.via.length
-        ? l
-        : { ...l, via: nextVia.length > 0 ? nextVia : undefined }
-    }),
-  }
-}
-
-function boundsOfPositionedGraph(
-  nodes: Map<string, Node>,
-  subgraphs: Map<string, Subgraph>,
-): { x: number; y: number; width: number; height: number } {
-  let minX = Number.POSITIVE_INFINITY
-  let minY = Number.POSITIVE_INFINITY
-  let maxX = Number.NEGATIVE_INFINITY
-  let maxY = Number.NEGATIVE_INFINITY
-
-  for (const n of nodes.values()) {
-    if (!n.position) continue
-    // Termination nodes (bend / outlet / EPS / panel) hold scene-side
-    // pixel positions, not logical-diagram coords. The diagram hides
-    // them from rendering; their positions must not influence bounds
-    // or the viewBox stretches to encompass scene pixels far outside
-    // the diagram extent.
-    if (n.termination) continue
-    const size = resolveNodeSize(n)
-    minX = Math.min(minX, n.position.x - size.width / 2)
-    minY = Math.min(minY, n.position.y - size.height / 2)
-    maxX = Math.max(maxX, n.position.x + size.width / 2)
-    maxY = Math.max(maxY, n.position.y + size.height / 2)
-  }
-  for (const sg of subgraphs.values()) {
-    if (!sg.bounds) continue
-    minX = Math.min(minX, sg.bounds.x)
-    minY = Math.min(minY, sg.bounds.y)
-    maxX = Math.max(maxX, sg.bounds.x + sg.bounds.width)
-    maxY = Math.max(maxY, sg.bounds.y + sg.bounds.height)
-  }
-
-  if (minX === Number.POSITIVE_INFINITY) {
-    return { x: 0, y: 0, width: 400, height: 300 }
-  }
-  const pad = 50
-  return {
-    x: minX - pad,
-    y: minY - pad,
-    width: maxX - minX + pad * 2,
-    height: maxY - minY + pad * 2,
-  }
 }
 
 // =========================================================================

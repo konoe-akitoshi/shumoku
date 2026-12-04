@@ -11,13 +11,35 @@
 import type {
   DataSourceCapability,
   Identity,
-  LayoutResult,
   MetricsMapping,
   NetworkGraph,
   PluginConfigSchema,
 } from '@shumoku/core'
 
+import type { components } from './api.generated'
 import type { MetricsData } from './stores/metrics'
+
+/**
+ * What the Server knows of each served element beyond the drawn graph, keyed by the ids the graph
+ * is served with: a node's device attributes, provenance, the sources' ids and metadata. The graph
+ * itself carries none of it.
+ */
+export type ResolvedRecordView = components['schemas']['ResolvedRecord']
+export type ResolvedNodeView = ResolvedRecordView['nodes'][string]
+
+/** A node's record as the `Identity` shape the hosts contract and the mapping UI read. */
+export function identityOf(node: ResolvedNodeView | undefined): Identity | undefined {
+  if (!node) return undefined
+  const a = node.attributes
+  const identity: Identity = {
+    ...(a.address && { mgmtIp: a.address }),
+    ...(a.chassisId && { chassisId: a.chassisId }),
+    ...(a.sysName && { sysName: a.sysName }),
+    ...(a.mac && { mac: a.mac }),
+    ...(node.vendorIds && { vendorIds: node.vendorIds }),
+  }
+  return Object.keys(identity).length > 0 ? identity : undefined
+}
 
 // Re-export core types so consumers can keep importing from `$lib/types`.
 export type {
@@ -65,12 +87,16 @@ export interface DataSource {
   failCount: number
   createdAt: number
   updatedAt: number
+  /** This source's own polling intervals (ms); absent: the Server's defaults (Settings). */
+  polling?: { alertsMs?: number; metricsMs?: number }
 }
 
 export interface DataSourceInput {
   name: string
   type: string
   configJson: string
+  /** `{}` clears the override. */
+  polling?: { alertsMs?: number; metricsMs?: number }
 }
 
 /**
@@ -157,11 +183,6 @@ export function serializeMultiFileContent(files: TopologyFile[]): string {
 export type SyncMode = 'manual' | 'on_view' | 'webhook'
 export type DataSourcePurpose = 'topology' | 'metrics'
 
-// Per-source composition modes (topology-source-modes.md, Axis D). Scope is NOT
-// here — it's a single per-topology decision (Topology.scopeMode).
-export type NodeContribution = 'scoop' | 'anchor'
-export type LinkContribution = 'add' | 'update'
-
 export interface TopologyDataSource {
   id: string
   topologyId: string
@@ -172,8 +193,6 @@ export interface TopologyDataSource {
   lastSyncedAt?: number
   priority: number
   optionsJson?: string
-  nodeContribution: NodeContribution
-  linkContribution: LinkContribution
   createdAt: number
   updatedAt: number
   dataSource?: DataSource
@@ -185,8 +204,6 @@ export interface TopologyDataSourceInput {
   syncMode?: SyncMode
   priority?: number
   optionsJson?: string
-  nodeContribution?: NodeContribution
-  linkContribution?: LinkContribution
 }
 
 /** Source-qualified metrics mapping read model used by the web UI. */
@@ -292,42 +309,6 @@ export interface WidgetPosition {
   h: number
 }
 
-// Widget definition for registry
-export interface WidgetDefinition {
-  type: string
-  displayName: string
-  icon: string
-  defaultSize: { w: number; h: number }
-  minSize?: { w: number; h: number }
-  configSchema?: Record<string, unknown>
-}
-
-// Topology widget config
-export interface TopologyWidgetConfig {
-  topologyId: string
-  sheetId?: string
-  showMetrics: boolean
-  showLabels: boolean
-  interactive: boolean
-}
-
-// Metrics widget config
-export interface MetricsWidgetConfig {
-  dataSourceId?: string
-  metricType: 'gauge' | 'status'
-  title: string
-}
-
-// Health widget config
-export interface HealthWidgetConfig {
-  title: string
-}
-
-// DataSource widget config
-export interface DataSourceWidgetConfig {
-  title: string
-}
-
 // Render Context types
 export interface Position {
   x: number
@@ -368,23 +349,4 @@ export interface TopologyContext {
   metrics: MetricsData
   metricsSourceId?: string
   mapping?: MetricsMapping
-}
-
-export interface ParsedTopologyResponse {
-  id: string
-  name: string
-  graph: NetworkGraph
-  layout: LayoutResult
-  metrics: MetricsData
-  dataSourceId?: string
-  mapping?: MetricsMapping
-}
-
-// Alert widget config (web UI-only, not a core domain concept)
-export interface AlertWidgetConfig {
-  dataSourceId: string
-  title?: string
-  maxItems?: number
-  showResolved?: boolean
-  autoRefresh?: number // seconds
 }

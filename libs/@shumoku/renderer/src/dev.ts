@@ -2,34 +2,13 @@
  * Dev entry point — render full sampleNetwork (same as playground)
  */
 
-import {
-  computeNetworkLayout,
-  createMemoryFileResolver,
-  HierarchicalParser,
-  type Link,
-  lightTheme,
-  sampleNetwork,
-} from '@shumoku/core'
+import { lightTheme, sampleNetworkModel } from '@shumoku/core'
 import { mount, unmount } from 'svelte'
 import ShumokuRenderer from './components/ShumokuRenderer.svelte'
+import { drawNetworkScene } from './draw.js'
 
 let currentInstance: ReturnType<typeof mount> | null = null
 let currentMode: 'view' | 'edit' = 'edit'
-
-async function parseSampleNetwork() {
-  const fileMap = new Map<string, string>()
-  for (const f of sampleNetwork) {
-    fileMap.set(f.name, f.content)
-    fileMap.set(`./${f.name}`, f.content)
-    fileMap.set(`/${f.name}`, f.content)
-  }
-  const resolver = createMemoryFileResolver(fileMap, '/')
-  const hp = new HierarchicalParser(resolver)
-  const mainFile = sampleNetwork.find((f) => f.name === 'main.yaml')
-  if (!mainFile) throw new Error('main.yaml not found')
-  const result = await hp.parse(mainFile.content, '/main.yaml')
-  return result.graph
-}
 
 async function renderGraph() {
   const target = document.getElementById('app')
@@ -40,19 +19,14 @@ async function renderGraph() {
     currentInstance = null
   }
 
-  const graph = await parseSampleNetwork()
-  const { resolved } = await computeNetworkLayout(graph)
+  const scene = drawNetworkScene(sampleNetworkModel())
 
   currentInstance = mount(ShumokuRenderer, {
     target,
     props: {
-      layout: resolved,
-      graph,
+      scene,
       theme: lightTheme,
       mode: currentMode,
-      onchange: (links: Link[]) => {
-        console.log('Links updated:', links.length)
-      },
     },
   })
 }

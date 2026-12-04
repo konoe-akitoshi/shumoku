@@ -16,6 +16,7 @@ const services: AppServices = {
   auth: {
     isSetupComplete: () => true,
     getSessionPrincipal: () => null,
+    getApiTokenPrincipal: () => null,
     setPassword: async () => undefined,
     setInitialPassword: async () => false,
     verifyPassword: async () => false,
@@ -25,6 +26,13 @@ const services: AppServices = {
     checkRateLimit: () => 0,
     recordFailedAttempt: () => undefined,
     clearAttempts: () => undefined,
+  },
+  apiTokens: {
+    list: () => [],
+    create: () => {
+      throw new Error('not-executed')
+    },
+    revoke: () => false,
   },
   system: {
     getBuildInfo: () => ({
@@ -85,7 +93,7 @@ const services: AppServices = {
       listByCapability: () => [],
       listPluginTypes: () => [],
       getConfigOptions: async () => null,
-      getConnectionInfo: () => [],
+      getConnectionInfo: async () => [],
       listAttachedTopologies: () => null,
       testConnection: async () => ({ success: false, message: 'Not executed' }),
       getHosts: async () => [],
@@ -94,6 +102,8 @@ const services: AppServices = {
       discoverMetrics: async () => [],
       getFilterOptions: async () => null,
       getAlerts: async () => null,
+      getAlertCollection: () => null,
+      refreshAlerts: async () => null,
       callNative: async () => ({ ok: false, status: 404, error: 'Not executed' }),
     },
     scan: {
@@ -130,8 +140,6 @@ const services: AppServices = {
     },
     resolved: async () => null,
     getDisplaySettings: () => ({
-      edgeStyle: 'orthogonal',
-      splineMode: 'sloppy',
       hideDisconnected: false,
     }),
     updateDisplaySettings: async () => ({ ok: true }),
@@ -143,12 +151,10 @@ const services: AppServices = {
     remove: () => ({ ok: false, status: 404, error: 'Not executed' }),
     clear: () => ({ ok: false, status: 404, error: 'Not executed' }),
     replace: async () => ({ ok: true, value: [] }),
-    probe: async () => ({ ok: false, status: 500, error: 'Not executed' }),
     sync: async () => ({ ok: false, status: 500, error: 'Not executed' }),
   },
   topologyQueries: {
     parsed: async () => ({ kind: 'error', status: 404, error: 'Not executed' }),
-    graph: async () => ({ kind: 'error', status: 404, error: 'Not executed' }),
     serializedView: async () => ({ kind: 'error', status: 404, error: 'Not executed' }),
     render: async () => ({ kind: 'error', status: 404, error: 'Not executed' }),
     export: async () => ({ kind: 'error', status: 404, error: 'Not executed' }),
@@ -167,7 +173,10 @@ const services: AppServices = {
     patchNode: async () => ({ ok: false, status: 404, error: 'Not executed' }),
     patchLink: async () => ({ ok: false, status: 404, error: 'Not executed' }),
     clear: () => ({ ok: true, value: { deleted: 0 } }),
-    autoMapLinks: async () => ({ ok: true, value: { matched: 0, total: 0, skipped: 0 } }),
+    autoMapLinks: async () => ({
+      ok: true,
+      value: { matched: 0, total: 0, skipped: 0, unstored: 0 },
+    }),
   },
   topologySync: {
     start: async () => ({ ok: false, status: 404, error: 'Not executed' }),
@@ -178,13 +187,23 @@ const services: AppServices = {
   },
   discoveryPolicy: {
     getTopology: () => null,
-    getParsedGraph: async () => null,
+    getParsed: async () => null,
     clearCache: () => undefined,
     readOverlay: () => null,
     writeOverlay: async () => undefined,
-    listConfigs: () => new Map(),
-    bulkSetConfig: () => undefined,
-    upsertConfig: () => null,
+  },
+  devices: {
+    list: async () => ({ ok: false, status: 404, error: 'Not executed' }),
+    assign: async () => ({ ok: false, status: 404, error: 'Not executed' }),
+    read: async () => ({ ok: false, status: 404, error: 'Not executed' }),
+    clearReadings: () => ({ ok: false, status: 404, error: 'Not executed' }),
+  },
+  credentials: {
+    list: () => ({ ok: false, status: 404, error: 'Not executed' }),
+    create: () => ({ ok: false, status: 404, error: 'Not executed' }),
+    update: async () => ({ ok: false, status: 404, error: 'Not executed' }),
+    delete: async () => ({ ok: false, status: 404, error: 'Not executed' }),
+    test: async () => ({ ok: false, status: 404, error: 'Not executed' }),
   },
   share: {
     topology: async () => ({ ok: false, status: 404, error: 'Not executed' }),

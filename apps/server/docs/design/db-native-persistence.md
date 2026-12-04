@@ -1,5 +1,16 @@
 # DB-native persistence — uniform contributions, one assertion bucket
 
+> **Update (2026-10, network model).** Contributions are now kept in the network model's shape
+> (`SourceNetwork`: the network in the configuration's shape, ports, plugs, cables and
+> terminations included, plus its observation and drawing layers; migration 035 folded the former
+> design layer into the configuration), not as a `NetworkGraph`. The codec is `ingestNetwork` / `buildNetwork` in
+> `apps/server/api/src/db/contribution-codec.ts`: nodes, ports, groups (`kind='subgraph'`),
+> terminations and node-to-node links stay promoted to rows; each row's `payload_json` holds its
+> element layer by layer; segments, routing domains, connections, redundancy sets and links to a
+> segment or a routing domain live in `contribution_source.graph_payload_json`. Migration 034
+> rewrote stored rows and the audit log. Where this doc says `ingestGraph` / `buildGraph` /
+> graph, read the network-model codec.
+
 > **⚠️ SUPERSEDED IN PART (2026-06, `refactor/project-overlay-contribution`) — read this first.**
 > The storage foundation (contribution_* tables, codec, resolve integration)
 > described below is CURRENT and correct. What changed: **where operator curation
@@ -125,7 +136,12 @@ Every contribution — external feeds *and* the project's own — stores the **s
 - a **`contribution_source`** registry row (priority, write-mode, graph-level payload);
 - **`contribution_element`** rows (node|port|subgraph|termination + `payload_json`),
   each with a **`negate`** sign (0 = present/scoop, 1 = hide; a hide row is identity-only);
-- **`contribution_identity`** rows — the match keys resolve clusters on;
+- **`contribution_identity`** rows — the match keys resolve clusters on. Since 2026-11 they are
+  read off the contribution's **configuration** (a node's `address` / `chassisId` / `sysName` /
+  `mac`, a port's name as `ifName` and its `mac`) plus what stays a source's own (`vendorId:<ns>`
+  from `observation.vendorIds`, a port's `ifIndex`); the contribution carries no `identity`
+  field, and what is written back onto the node and port when a contribution is built is the
+  configuration again (migration 036 rewrote stored rows);
 - **`contribution_link`** rows;
 - **`contribution_attachment`** rows (access|policy|metrics-binding) with **`negate`**
   (0 = assert, 1 = suppress) and the binding's dependency target as an FK column.
@@ -207,7 +223,7 @@ contribution_link
   from_node_local_id TEXT NOT NULL, from_port_local_id TEXT,   -- endpoint = node (+ optional port), same-source elements
   to_node_local_id   TEXT NOT NULL, to_port_local_id   TEXT,
   presence    TEXT CHECK (presence IN ('present','hide')),     -- RESERVED — see "link scope" note (links are pass-through today)
-  payload_json TEXT,                             -- everything else (type/arrow/label/bends/cable/style/rateBps/vlan/redundancy/metadata/per-endpoint plug/ip/pin)
+  payload_json TEXT,                             -- everything else (type/arrow/label/bends/cable/style/speedBps/vlan/redundancy/metadata/per-endpoint plug/ip/pin)
   FOREIGN KEY (topology_id, source_id) REFERENCES contribution_source(topology_id, source_id) ON DELETE CASCADE,
   FOREIGN KEY (from_node_local_id, topology_id, source_id) REFERENCES contribution_element(local_id, topology_id, source_id),
   FOREIGN KEY (to_node_local_id,   topology_id, source_id) REFERENCES contribution_element(local_id, topology_id, source_id),
@@ -355,7 +371,7 @@ home — a **column**, a **payload_json** key, or **derived/resolve-only** (neve
 | Surface | → columns | → `payload_json` | derived / resolve-only |
 | --- | --- | --- | --- |
 | `NetworkGraph` | (per-source) | `version,name,description,settings,pins` in `contribution_source.graph_payload_json` | `nodes/links/subgraphs/terminations` (= rows); `exclusions` (= `presence='hide'` rows) |
-| `Node` | `id`(=local_id), `parent`(=parent_local_id), `kind` | `label,shape,rank,style,position,metadata,spec,productId,ports*` | `provenance,fieldSources` (resolve output) |
+| `Node` | `id`(=local_id), `parent`(=parent_local_id), `kind` | `label,shape,style,position,metadata,spec,productId,ports*` | `provenance,fieldSources` (resolve output) |
 | `NodePort` | `id,parent` | `label,role,connector,speed,faceplate,aliases,connectors` | folded port id (resolve) |
 | `Link` | `id`, four endpoints, `via`(=link_via rows) | `type,arrow,label,bends,cable,style`, per-endpoint `plug/ip/pin` | remapped endpoints (resolve) |
 | `Subgraph` | `id,parent` | `label,direction,style,spec,file,pins` | `children[]` (derived from parent edges) |
@@ -364,7 +380,7 @@ home — a **column**, a **payload_json** key, or **derived/resolve-only** (neve
 **Lossless by construction.** `payload_json` is the **catch-all for every field not promoted
 to a column** — store `(node minus the promoted columns)` and, on read, overlay columns
 back onto payload. So nothing can be silently dropped (Node.size/termination, the full
-NodePort surface, Link.rateBps/vlan/redundancy/metadata, every Termination field, etc. ride
+NodePort surface, Link.speedBps/vlan/redundancy/metadata, every Termination field, etc. ride
 in payload automatically); the column list is an *optimization* for query, not the
 completeness boundary. The codec table above just records which fields are *promoted*.
 

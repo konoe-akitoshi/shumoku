@@ -17,17 +17,21 @@
     "libs/@shumoku/renderer-html": {
       "entry": ["src/html/iife-entry.ts"]
     },
-    "libs/@shumoku/renderer": {},
+    "libs/@shumoku/renderer": {
+      "entry": ["catalog/specimens.js"]
+    },
     "libs/shumoku": {},
     "libs/plugins/grafana": {},
-    "libs/plugins/netbox": {},
+    "libs/plugins/netbox": { "entry": ["live/*.ts"] },
     "libs/plugins/prometheus": {},
     "libs/plugins/zabbix": {},
     "apps/cli": {
       "ignoreDependencies": ["@resvg/resvg-js"]
     },
     "apps/docs": {},
-    "tooling/site-i18n": { "entry": ["index.ts", "../../functions/index.ts"] },
+    "tooling/site-i18n": {
+      "entry": ["index.ts", "../../functions/[[path]].ts"]
+    },
     "tooling/docs": {
       "entry": ["src/upload-server-docs.ts", "scripts/collect-legacy.mjs"]
     },
@@ -40,11 +44,16 @@
       "ignoreDependencies": ["@shumoku/server-api", "@shumoku/server-web"]
     },
     "apps/server/api": {
-      "entry": ["src/index.ts", "esbuild.config.js"],
+      "entry": [
+        "src/index.ts",
+        "esbuild.config.js",
+        "src/plugins/sandbox/guest-prelude-entry.ts",
+        "scripts/materialize-runtime.js"
+      ],
       "ignoreDependencies": ["@types/tar"]
     },
     "apps/server/web": {
-      "entry": ["src/routes/**/*.journey.ts"],
+      "entry": ["src/routes/**/*.journey.ts", "static/theme-init.js"],
       "ignore": ["src/routes/**/+*.ts"],
       "paths": {
         "$lib/*": ["src/lib/*"]

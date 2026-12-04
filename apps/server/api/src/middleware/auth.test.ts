@@ -10,6 +10,14 @@ const authService = vi.hoisted(() => ({
   getSessionPrincipal: vi.fn((): import('../auth/principal.js').AuthPrincipal | null => null),
 }))
 
+const apiTokens = vi.hoisted(() => ({
+  getApiTokenPrincipal: vi.fn((): import('../auth/principal.js').AuthPrincipal | null => null),
+}))
+
+vi.mock('../services/api-tokens.js', () => ({
+  getApiTokenPrincipal: apiTokens.getApiTokenPrincipal,
+}))
+
 vi.mock('../services/auth.js', () => ({
   isSetupComplete: authService.isSetupComplete,
   getSessionPrincipal: authService.getSessionPrincipal,
@@ -165,6 +173,84 @@ describe('development API bearer authentication', () => {
   })
 })
 
+describe('API token authentication', () => {
+  const API_TOKEN = `shmk_${'x'.repeat(43)}`
+
+  afterEach(() => {
+    delete process.env['SHUMOKU_DEV_API_TOKEN']
+    delete process.env['HOST']
+    delete process.env['NODE_ENV']
+    delete process.env['SHUMOKU_PROXY_AUTH_ENABLED']
+    apiTokens.getApiTokenPrincipal.mockReset()
+    apiTokens.getApiTokenPrincipal.mockReturnValue(null)
+  })
+
+  function createApp() {
+    const app = new Hono()
+    app.use('/api/*', authMiddleware)
+    app.post('/api/topologies', (c) => c.json(getRequestPrincipal(c.req.raw)))
+    app.get('/api/settings', (c) => c.json({ sensitive: true }))
+    return app
+  }
+
+  it('authenticates a token in production and applies its role', async () => {
+    process.env['NODE_ENV'] = 'production'
+    apiTokens.getApiTokenPrincipal.mockReturnValue({
+      subject: 'api-token:t1',
+      role: 'user',
+      authMethod: 'bearer',
+    })
+    const app = createApp()
+    const headers = { Authorization: `Bearer ${API_TOKEN}` }
+
+    const write = await app.request('/api/topologies', { method: 'POST', headers })
+    expect(write.status).toBe(200)
+    expect(await write.json()).toMatchObject({ subject: 'api-token:t1', authMethod: 'bearer' })
+    expect(apiTokens.getApiTokenPrincipal).toHaveBeenCalledWith(API_TOKEN)
+
+    expect((await app.request('/api/settings', { headers })).status).toBe(403)
+  })
+
+  it('refuses an unknown token without trying the development credential', async () => {
+    process.env['NODE_ENV'] = 'development'
+    process.env['HOST'] = '127.0.0.1'
+    process.env['SHUMOKU_DEV_API_TOKEN'] = TOKEN
+    const response = await createApp().request('/api/settings', {
+      headers: { Authorization: `Bearer ${API_TOKEN}` },
+    })
+    expect(response.status).toBe(401)
+    expect(await response.json()).toMatchObject({ message: 'Invalid or expired API token' })
+  })
+
+  it('is accepted in proxy mode, without any proxy identity header', async () => {
+    process.env['SHUMOKU_PROXY_AUTH_ENABLED'] = 'true'
+    apiTokens.getApiTokenPrincipal.mockReturnValue({
+      subject: 'api-token:t1',
+      role: 'admin',
+      authMethod: 'bearer',
+    })
+    const response = await createApp().request('/api/settings', {
+      headers: { Authorization: `Bearer ${API_TOKEN}` },
+    })
+    expect(response.status).toBe(200)
+    expect(apiTokens.getApiTokenPrincipal).toHaveBeenCalledWith(API_TOKEN)
+  })
+
+  it('takes precedence over a proxy identity on the same request', async () => {
+    process.env['SHUMOKU_PROXY_AUTH_ENABLED'] = 'true'
+    apiTokens.getApiTokenPrincipal.mockReturnValue({
+      subject: 'api-token:t1',
+      role: 'user',
+      authMethod: 'bearer',
+    })
+    const response = await createApp().request('/api/topologies', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${API_TOKEN}`, 'X-Auth-Request-User': 'alice' },
+    })
+    expect(await response.json()).toMatchObject({ subject: 'api-token:t1' })
+  })
+})
+
 describe('reverse-proxy header authentication', () => {
   afterEach(() => {
     delete process.env['SHUMOKU_PROXY_AUTH_ENABLED']
@@ -238,5 +324,63 @@ describe('exclusive proxy mode', () => {
       headers: { Cookie: 'shumoku_session=admin', Authorization: `Bearer ${TOKEN}` },
     })
     expect(response.status).toBe(401)
+  })
+})
+
+describe('percent-encoded admin paths', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  function createApp(): Hono {
+    const app = new Hono()
+    app.use('/api/*', authMiddleware)
+    app.get('/api/health', (c) => c.json({ ok: true }))
+    app.all('/api/datasources', (c) => c.json({ ok: true }))
+    app.all('/api/plugins/upload', (c) => c.json({ ok: true }))
+    app.all('/api/settings/:key', (c) => c.json({ ok: true }))
+    app.get('/api/topologies/:id/sources', (c) => c.json({ ok: true }))
+    app.get('/api/topologies/:id', (c) => c.json({ ok: true }))
+    return app
+  }
+
+  async function requestAs(role: 'user' | 'viewer', path: string): Promise<Response> {
+    vi.stubEnv('SHUMOKU_PROXY_AUTH_ENABLED', 'true')
+    vi.stubEnv('SHUMOKU_PROXY_AUTH_ROLE_HEADER', 'X-Role')
+    return createApp().request(path, {
+      headers: { 'X-Auth-Request-User': `${role}-1`, 'X-Role': role },
+    })
+  }
+
+  it.each([
+    ['viewer', '/api/%64atasources'],
+    ['user', '/api/topologies/t1/%73ources'],
+  ] as const)('refuses a %s GET %s', async (role, path) => {
+    expect((await requestAs(role, path)).status).toBe(403)
+  })
+
+  it.each([
+    ['POST', '/api/%64atasources'],
+    ['POST', '/api/%70lugins/upload'],
+    ['PUT', '/api/%73ettings/auth_password_hash'],
+    ['DELETE', '/api/%73ettings/auth_password_hash'],
+  ])('refuses user %s %s before the handler runs', async (method, path) => {
+    vi.stubEnv('SHUMOKU_PROXY_AUTH_ENABLED', 'true')
+    vi.stubEnv('SHUMOKU_PROXY_AUTH_ROLE_HEADER', 'X-Role')
+    const response = await createApp().request(path, {
+      method,
+      headers: { 'X-Auth-Request-User': 'user-1', 'X-Role': 'user' },
+    })
+    expect(response.status).toBe(403)
+  })
+
+  it('decodes the path the way the router does, leaving %2F encoded', async () => {
+    expect((await requestAs('viewer', '/api/topologies/t1%2Fsources')).status).toBe(200)
+  })
+
+  it('treats a percent-encoded public path as public', async () => {
+    const app = createApp()
+    expect((await app.request('/api/%68ealth')).status).toBe(200)
+    expect((await app.request('/api/%64atasources')).status).toBe(401)
   })
 })

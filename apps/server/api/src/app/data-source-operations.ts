@@ -1,14 +1,18 @@
-import { type Alert, hasConfigOptions, hasConnectionInfo } from '@shumoku/core'
+import {
+  type Alert,
+  type AlertQueryOptions,
+  hasConfigOptions,
+  hasConnectionInfo,
+} from '@shumoku/core'
 import { getAllPlugins } from '../plugins/loader.js'
 import { hasNativeApi } from '../plugins/types.js'
 import type { DataSourceService } from '../services/datasource.js'
-import type { DataSourceOperationsService } from './services.js'
+import type { AlertCollectionView, DataSourceOperationsService } from './services.js'
 
 type DataSourceOperationsStore = Pick<
   DataSourceService,
   | 'get'
   | 'getPlugin'
-  | 'getAlerts'
   | 'getFilterOptions'
   | 'getHostItems'
   | 'getHosts'
@@ -22,19 +26,24 @@ type DataSourceOperationsStore = Pick<
   | 'updateHealthStatus'
 >
 
-interface AlertStreamIngestor {
-  ingestAlerts(
-    dataSourceId: string,
-    topologyId: string | null,
-    alerts: Alert[],
-    options: { fullActiveSet: boolean },
-  ): Promise<unknown>
+/** The Server's alert collection (`services/alert-collector.ts`): readers never call a plugin. */
+export interface AlertCollection {
+  read(sourceId: string, options: AlertQueryOptions): Promise<Alert[]>
+  refresh(sourceId: string): Promise<void>
+  sourceState(sourceId: string): Omit<AlertCollectionView, 'openCount'> | null
+  collected(sourceId: string): readonly { status: Alert['status'] }[]
 }
 
 export function createDataSourceOperationsService(
   service: DataSourceOperationsStore,
-  alertStream: AlertStreamIngestor,
+  alerts: AlertCollection,
 ): DataSourceOperationsService {
+  const collectionOf = (id: string): AlertCollectionView | null => {
+    const state = alerts.sourceState(id)
+    if (!state) return null
+    const openCount = alerts.collected(id).filter((a) => a.status === 'active').length
+    return { ...state, openCount }
+  }
   return {
     listByCapability: (capability) => service.listByCapability(capability),
     listPluginTypes: () => {
@@ -51,7 +60,7 @@ export function createDataSourceOperationsService(
       }))
     },
     getConfigOptions: async (id, key) => {
-      const plugin = service.getPlugin(id)
+      const plugin = await service.getPlugin(id)
       if (!plugin) return null
       if (!hasConfigOptions(plugin)) return []
       try {
@@ -61,8 +70,8 @@ export function createDataSourceOperationsService(
         return []
       }
     },
-    getConnectionInfo: (id, serverOrigin) => {
-      const plugin = service.getPlugin(id)
+    getConnectionInfo: async (id, serverOrigin) => {
+      const plugin = await service.getPlugin(id)
       if (!plugin || !hasConnectionInfo(plugin)) return []
       const dataSource = service.get(id)
       const config = dataSource ? JSON.parse(dataSource.configJson) : {}
@@ -94,17 +103,17 @@ export function createDataSourceOperationsService(
     discoverMetrics: (id, hostId) => service.discoverMetrics(id, hostId),
     getFilterOptions: (id) => service.getFilterOptions(id),
     getAlerts: async (id, options) => {
-      if (!service.hasAlertsCapability(id)) return null
-      const alerts = await service.getAlerts(id, options)
-      const fullActiveSet =
-        options.timeRange === undefined && options.minSeverity === undefined && !options.activeOnly
-      alertStream
-        .ingestAlerts(id, null, alerts, { fullActiveSet })
-        .catch((error) => console.error('[Datasources] alert stream ingest failed:', error))
-      return alerts
+      if (!(await service.hasAlertsCapability(id))) return null
+      return alerts.read(id, options)
+    },
+    getAlertCollection: (id) => collectionOf(id),
+    refreshAlerts: async (id) => {
+      if (!alerts.sourceState(id)) return null
+      await alerts.refresh(id)
+      return collectionOf(id)
     },
     callNative: async (id, method, params) => {
-      const plugin = service.getPlugin(id)
+      const plugin = await service.getPlugin(id)
       if (!plugin) return { ok: false, status: 404, error: 'Data source not found' }
       if (!hasNativeApi(plugin)) {
         return { ok: false, status: 400, error: 'Plugin does not expose a native API' }

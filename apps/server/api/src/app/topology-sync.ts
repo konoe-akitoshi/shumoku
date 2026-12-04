@@ -1,7 +1,12 @@
-import { canPullTopology } from '../plugins/types.js'
 import type { DataSourceService } from '../services/datasource.js'
 import type { ObservationsService } from '../services/observations.js'
-import { cancelSyncJob, getSyncJob, startSyncJob, syncJobView } from '../services/sync-job.js'
+import {
+  cancelSyncJob,
+  getSyncJob,
+  resolvePullableSourceIds,
+  startSyncJob,
+  syncJobView,
+} from '../services/sync-job.js'
 import type { TopologyService } from '../services/topology.js'
 import type { TopologySourcesService } from '../services/topology-sources.js'
 import type { TopologySyncApplicationService, TopologySyncResult } from './services.js'
@@ -25,22 +30,21 @@ export function createTopologySyncApplicationService(dependencies: {
         return { ok: true, status: 409, value: { job: syncJobView(running) } }
       }
       const attached = sources.listByPurpose(id, 'topology')
-      if (rebuild) {
-        const refetchable = attached.filter((source) => {
-          const plugin = dataSources.getPlugin(source.dataSourceId)
-          return !plugin || canPullTopology(plugin)
-        })
-        for (const source of refetchable) {
-          observations.deleteForSource(id, source.dataSourceId)
-        }
-        topologies.clearCacheEntry(id)
-      }
-      const job = startSyncJob(id, attached, {
-        topologyService: topologies,
-        topologySourcesService: sources,
-        dataSourceService: dataSources,
-        observationsService: observations,
-      })
+      const pullable = await resolvePullableSourceIds(attached, dataSources)
+      // A Rebuild re-fetches every source and draws again. It deletes nothing first: a source
+      // whose fetch fails keeps what it had (blanking first left it gone until the next sync).
+      const job = startSyncJob(
+        id,
+        attached,
+        pullable,
+        {
+          topologyService: topologies,
+          topologySourcesService: sources,
+          dataSourceService: dataSources,
+          observationsService: observations,
+        },
+        { rebuild },
+      )
       return job
         ? { ok: true, status: 202, value: { job: syncJobView(job) } }
         : failure(400, 'No topology sources attached')

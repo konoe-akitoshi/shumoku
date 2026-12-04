@@ -25,7 +25,9 @@ custom plugin development is handled commercially is described in the
 - [`discoverMetrics` — passthrough by default](#discovermetrics--passthrough-by-default)
 - [Native API passthrough (dev only)](#native-api-passthrough-dev-only)
 - [Registration & self-description](#registration--self-description)
+- [External plugins run in a sandbox](#external-plugins-run-in-a-sandbox)
 - [Shared utilities](#shared-utilities--dont-re-implement-these)
+- [What a topology plugin returns](#what-a-topology-plugin-returns)
 - [Identity contract for topology plugins](#identity-contract-for-topology-plugins)
 - [Security practices for unofficial APIs](#security-practices-for-unofficial-apis)
 - [Don'ts](#donts)
@@ -91,7 +93,7 @@ accordingly.
 
 | Mixin              | Purpose                                                | Methods                              |
 |--------------------|--------------------------------------------------------|--------------------------------------|
-| `TopologyCapable`  | Provide a `NetworkGraph` (nodes, links, subgraphs)     | `fetchTopology`, `watchTopology?`    |
+| `TopologyCapable`  | Provide a `SourceNetwork` (what the plugin discovered) | `fetchTopology`, `watchTopology?`    |
 | `HostsCapable`     | List the monitored hosts so the mapping UI can choose  | `getHosts`, `getHostItems?`, `getInterfaceNeighbors?`, `searchHosts?`, `discoverMetrics?` |
 | `MetricsCapable`   | Poll current metrics for mapped nodes/links            | `pollMetrics`, `subscribeMetrics?`   |
 | `AlertsCapable`    | Surface active/resolved alerts                         | `getAlerts`                          |
@@ -170,15 +172,16 @@ we use serial number; for Zabbix the `hostid`; for Prometheus the
 `id`.
 
 **Populate `identity`.** Node auto-mapping (the mapping UI's "Auto-map")
-matches a topology node to a host by shared identity key first — in
-priority order `mgmtIp > chassisId > sysName > vendorId` — and only falls
-back to fuzzy name matching when no key is shared. A host with no
+matches a topology node to a host by a shared key first — the host's `mgmtIp`
+against the node's `address`, `chassisId` / `sysName` / `mac` against the
+node's own, `vendorIds` against the source's — in priority order
+`address > chassisId > sysName > mac > vendorId` — and only falls back to fuzzy
+name matching when no key is shared. A host with no
 `identity` can therefore *only* be name-matched, which fails whenever the
 monitoring system names a host by IP or hostname while the topology names
-it by device name (the common NetBox × Prometheus/SNMP case). Fill it the
-same way topology nodes do, via `buildIdentity(parts)` at the plugin
-boundary — translate your upstream's addressing into core's neutral keys
-and never leak plugin vocabulary in:
+it by device name (the common NetBox × Prometheus/SNMP case). Fill it via
+`buildIdentity(parts)` at the plugin boundary — translate your upstream's
+addressing into core's neutral keys and never leak plugin vocabulary in:
 
 - **`mgmtIp`** — the management/primary IP (Zabbix management interface,
   NetBox `primary_ip`, a Prometheus SNMP target's `instance` IP, Aruba
@@ -293,6 +296,25 @@ interface Alert {
   labels?: Record<string, string>
 }
 ```
+
+#### The alerts contract
+
+The Server collects every alert source itself, once per interval, and keeps each alert's state
+(when it started, when it resolved); every screen reads what it collected. It asks
+`getAlerts({ activeOnly: true })` and reads an open alert **missing** from a successful answer
+as resolved. So:
+
+- **Return every alert open at the source, or throw.** Never an empty or partial list when the
+  upstream cannot be reached, the plugin is not initialised, or a page cap was hit: that would
+  resolve every alert left out. A thrown error freezes the source's alerts and shows
+  "not updating" instead.
+- **`id` names one occurrence**: unchanged while it is open, unique within the source. The same
+  id open again after it resolved is a new occurrence.
+- `startTime` is finite (unix ms) and `status` is `active` or `resolved`.
+
+`validateAlertsContract(alerts)` / `meetsAlertsContract(result)` from
+`@shumoku/core/plugin-kit` check the shape of an answer; the Server rejects an answer that
+fails it (as a failed poll). Test that a failed request throws.
 
 ---
 
@@ -463,7 +485,20 @@ The legacy 4-arg `register(type, displayName, capabilities, factory)` still
 works (no schema) for back-compat, but new plugins use `registerDescriptor`.
 
 **External plugins** ship a `plugin.json` manifest (same `configSchema` shape)
-plus a JS bundle, loaded at runtime via the plugins UI.
+plus a single-file JS bundle, loaded at runtime via the plugins UI. They run
+in a sandbox, not in the Server process — see
+[External plugins run in a sandbox](#external-plugins-run-in-a-sandbox) for
+what that means for your code. External plugins must use `registerDescriptor`;
+the legacy `register(...)` form is rejected there.
+
+When installing, the Server checks the package before it touches the plugins
+directory: the manifest `id` must be lowercase letters, digits and hyphens (up
+to 64 characters, e.g. `my-plugin`) because it becomes the install directory
+name; `entry` and every file in the archive must stay inside the plugin
+directory; and symbolic links in a tar.gz or git repository are not copied.
+The `type` your bundle passes to `registerDescriptor` must equal the manifest
+`id`, and it can't be a bundled plugin's type; otherwise the plugin fails to
+load.
 
 **Capability verification.** At first instantiation the registry asserts that
 every advertised capability has its required method (`topology→fetchTopology`,
@@ -511,6 +546,83 @@ all derive from one schema.
 
 ---
 
+## External plugins run in a sandbox
+
+An external plugin's code never runs in the Server process. Each **data
+source** gets its own QuickJS VM: its own memory, its own module-level state,
+its own network allowance. Every argument and return value crosses the
+boundary as JSON. Bundled plugins (`libs/plugins/`) are not sandboxed.
+
+### Packaging: one ESM file, no imports
+
+The VM has no module loader — any `import` (static or dynamic) fails with
+`Cannot import "…": a sandboxed plugin must be a single-file ESM bundle`.
+Bundle your plugin and its dependencies into one file:
+
+```bash
+bun build src/index.ts --target=browser --format=esm --external undici --outfile=index.mjs
+```
+
+- `--target=browser` (esbuild: `platform: 'browser'`): with a Node target,
+  `@shumoku/core` pulls in `nanoid`'s Node build, which imports `node:crypto`.
+- `--external undici`: `@shumoku/plugin-sdk`'s `insecure: true` option lazily
+  imports `undici`; bundling it drags in Node internals. It is left external,
+  which means **`insecure: true` (self-signed TLS) is not available in the
+  sandbox** — using it fails with `Cannot import "undici"`.
+
+The bundle must export `register(registry)` and call
+`registry.registerDescriptor(descriptor, factory)` from it.
+`examples/sample-plugin/index.mjs` imports nothing and is the minimal example.
+
+### What the plugin can use
+
+| Available | Not available |
+|---|---|
+| `fetch` (restricted — see below), `setTimeout`/`clearTimeout`, `queueMicrotask` | `process`, `require`, `Bun`, environment variables, the filesystem |
+| `console.log`/`error`/`warn`/`info`/`assert` (forwarded to the Server log, prefixed `[Plugin sandbox]`) | `crypto` (no Web Crypto, no `getRandomValues`), `structuredClone` |
+| `URL`, `URLSearchParams` (incl. `url.searchParams` and record/pair init), `Headers`, `TextEncoder`/`TextDecoder`, `atob`/`btoa` | `setInterval`, `Request`/`Response` constructors, `WebAssembly` |
+| `AbortController`/`AbortSignal` (aborting cancels the host request), `Buffer` | Methods that return a callback (`watchTopology`, `subscribe*`): functions can't cross the JSON boundary |
+
+`fetch` returns a minimal response: `ok`, `status`, `statusText`,
+`headers.get()`, `json()`, `text()`. The body is read in full before it
+reaches the plugin.
+
+### Network: only where the config points
+
+`fetch` is relayed by the Server, which only allows the **origins of your
+`configSchema` fields marked `format: 'uri'`**, as configured for that data
+source. So declare every upstream URL as a `format: 'uri'` field — a URL in a
+plain string field, or hard-coded in the bundle, is refused.
+
+- Only `http:` and `https:`.
+- Redirects are followed by the Server one hop at a time, and every hop is
+  checked against the same allowance (at most 5 hops).
+- Each request times out after 30 s; a response body over 10 MB is refused.
+
+A refused request rejects in the plugin with `Sandbox net policy denied fetch to <url>`.
+
+### Limits
+
+| Limit | Default | Operator setting | When exceeded |
+|---|---|---|---|
+| Memory per data source | 64 MB | `SHUMOKU_PLUGIN_MEMORY_MB` (16–1024) | Allocations fail with `out of memory`; the VM stays usable and other data sources are unaffected |
+| One continuous stretch of plugin code | 200 ms (2 s for the bundle's top level and `register()`) | — (fixed) | Interrupted; waiting on `fetch` or a timer does not count |
+| One async method call, start to settle | 60 s | `SHUMOKU_PLUGIN_CALL_TIMEOUT_SEC` (1–600) | Rejected with `<type>.<method>() did not settle within 60000ms` |
+
+Automatic GC starts once the heap reaches half the memory limit
+(`SHUMOKU_PLUGIN_GC_THRESHOLD_PERCENT`, 10–90). QuickJS fails an allocation
+over the limit instead of collecting and retrying, so keep cyclic garbage
+low in a single call if you work close to the limit.
+
+### Debugging
+
+There is no switch to run an external plugin outside the sandbox. Debug your
+plugin class with ordinary unit tests outside the Server; inside it, `console`
+output reaches the Server log. If your plugin needs something the sandbox
+lacks, ask for it to be added to the sandbox rather than working around it.
+
+---
+
 ## Shared utilities — don't re-implement these
 
 The audit that motivated this contract found every plugin had re-rolled the same
@@ -524,10 +636,12 @@ HTTP/severity/flatten logic and drifted. Use the shared helpers; keep only your
 - `parseAlertmanagerAlerts(raw, { source, query, now })` — one parser for the
   `/api/v2/alerts` shape (filters by active/timeRange/minSeverity).
 - `flattenObject(obj, prefix)` — the generic "All metrics" passthrough dump.
-- `stampObserved(node, { source, identity, syncState, readVia })` +
-  `buildIdentity(parts)` — topology/autoscan plugins MUST stamp `provenance.source`
-  and `identity` (mgmtIp / chassisId / sysName / vendorIds) so the resolver can
-  cluster the same device across rescans and sources.
+- `deviceAttributes({ address, chassisId, sysName, mac })` + `vendorIdsOf(ids)` —
+  topology/autoscan plugins write what identifies a device on the configuration
+  node (spread `deviceAttributes` onto it; empties dropped, MACs canonicalised)
+  and their own ids in the node's observation `vendorIds`, so the resolver can
+  cluster the same device across rescans and sources. `buildIdentity(parts)` builds
+  the `Identity` a hosts / metrics source reports for a host or an interface.
 - `mapWithConcurrency(items, limit, fn)` — bounded parallelism (don't open
   hundreds of sockets with `Promise.all`, don't poll serially).
 - `validateAgainstSchema(schema, value)` — config/options validation.
@@ -543,26 +657,102 @@ HTTP/severity/flatten logic and drifted. Use the shared helpers; keep only your
 
 ---
 
+## What a topology plugin returns
+
+`fetchTopology()` (and an autoscan `Snapshot.source`) is a `SourceNetwork`:
+the network in the configuration's shape (`inputModel.Network`, the shape the
+YAML has: nodes with their ports and the attributes they are recognized by,
+links with their plugs and cables, groups), with what the source says beyond the
+configuration kept beside it, keyed by the network's ids. Build it directly;
+don't build a `NetworkGraph` and convert it.
+
+```ts
+const source: SourceNetwork = {
+  network: {
+    groups: [{ id: 'site-a', label: 'Site A' }],
+    nodes: [
+      {
+        id: 'sw1',
+        label: 'SW1',
+        type: 'l2-switch',
+        product: 'cisco/c9300',
+        group: 'site-a',
+        // What identifies the device: deviceAttributes({ address, sysName, chassisId, mac })
+        address: '192.0.2.1',
+        sysName: 'sw1',
+        ports: [
+          {
+            name: 'Gi1/0/1',
+            interfaceName: 'GigabitEthernet1/0/1',
+            speed: '1G',
+            mac: 'cc:d8:1f:9f:d4:ab',
+          },
+        ],
+      },
+    ],
+    links: [
+      {
+        id: 'sw1:gi1-sw2:gi1',
+        endpoints: [{ node: 'sw1', port: 'Gi1/0/1' }, { node: 'sw2', port: 'Gi1/0/1' }],
+        speed: rateFromBps(1e9), // '1G'
+      },
+    ],
+  },
+  observation: {
+    nodes: {
+      sw1: {
+        vendorIds: { 'my-source-device-id': '42' },
+        provenance: { source: instanceId, observedAt },
+        ports: { 'Gi1/0/1': { ifIndex: 10001 } },
+      },
+    },
+    links: { 'sw1:gi1-sw2:gi1': { provenance: { source: instanceId, observedAt } } },
+  },
+  drawing: { nodes: { sw1: { icon: 'https://…' } } },
+}
+```
+
+- **network** — what the device *is*: id, label, `type`, `product`
+  (`maker/model`, `?` for an unknown maker), `group`, what it is recognized by
+  (`address`, `sysName`, `chassisId`, `mac`), its `ports` (each named as the
+  device calls it — the name IS the interface name — with what is known of it:
+  `interfaceName`, `speed`, `role`, `connectors`, `mac`, `notes`), links with
+  `speed` and their ends' `plug`. A port known only by its MAC is a port named
+  by that MAC.
+- **observation** — what the source says beyond the configuration: its own ids
+  for the node (`vendorIds`), `provenance`, `attachments`, `metadata`, and per
+  port (keyed by the port name the link ends use) the agent's `ifIndex`.
+- **drawing** — what the source knows about drawing it, such as an icon.
+
+The server merges it with `resolveNetwork` and draws the merged model with
+`toNetworkGraph`; the drawn graph carries nothing of the observation.
+
+---
+
 ## Identity contract for topology plugins
 
-Identity keys are not decoration: they feed the **entity registry** at ingest
-(`adopt-or-mint`), which is the single correlation judge deciding whether two
+What a device is recognized by is configuration: a node's `address`,
+`chassisId`, `sysName` and `mac`, a port's name and `mac`. These feed the merge
+(`resolveNetwork`) and the Server's **entity registry** at ingest
+(`adopt-or-mint`), the single correlation judge deciding whether two
 observations — across rescans *and across sources* — are the same physical
-device. Wrong or polluted identity keys don't fail loudly; they mint duplicate
-entities, which surface as duplicate nodes in the diagram.
+device. A source's own id for a node (`observation.vendorIds`) is a key too,
+strong within that source. Wrong or polluted keys don't fail loudly; they mint
+duplicate entities, which surface as duplicate nodes in the diagram.
 
 **Structural rules** — machine-checked by
-`validateTopologyIdentityContract(graph)` from `@shumoku/core/plugin-kit`;
+`validateTopologyIdentityContract(source)` from `@shumoku/core/plugin-kit`;
 add a test that runs it over your `fetchTopology()` fixture output (see the
 zabbix / netbox test suites):
 
-- Every node carries **at least one** network identity key
-  (`mgmtIp`, `chassisId`, `sysName`, or a non-empty `vendorIds` entry).
-- A port with **no** port key at all is fine — ingest stamps
-  `ifName = port.id` (port ids ARE interface names by convention).
-- A port that carries `ifIndex`/`mac` but **no `ifName`** is flagged:
-  it anchors weakly (ifIndex renumbers across reboots). Provide the
-  interface name whenever you enumerate ports.
+- Every node carries **at least one** of `address`, `chassisId`, `sysName`,
+  `mac` on the node (write them with `deviceAttributes(...)`), or a non-empty
+  `vendorIds` entry in its observation.
+- Every port — written on the node, named by a link end or described in the
+  observation — has a non-empty name: the name is the interface name, and is
+  what the port is recognized by. A port's `mac` goes on the configuration
+  port; an agent's `ifIndex` is the source's own numbering and goes in the
+  port's observation (`ports[name].ifIndex`), never on the configuration.
 
 **Semantic rules** — not machine-checkable, and where real correlation
 bugs come from:
@@ -580,8 +770,8 @@ bugs come from:
   sixteen switches shared a single "sysName" — genuinely self-reported, and
   still worthless as a key, since matching on it collapses all sixteen into
   one entity. Count your `sysName` values across the graph before trusting
-  them; where one repeats, drop it from `identity` (keep it as `label`) and
-  fall back to a key that does distinguish, such as the chassis MAC.
+  them; where one repeats, do not write it as `sysName` (keep it as `label`)
+  and fall back to a key that does distinguish, such as the chassis MAC.
 - **`chassisId`** is the LLDP chassis id as reported — don't synthesize one.
 - **`vendorIds`** is for source-local strong keys (`'netbox-device-id'`,
   `'zabbix-hostid'`): strong *within* your source, never matched across

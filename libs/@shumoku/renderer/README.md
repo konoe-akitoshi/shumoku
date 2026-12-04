@@ -13,23 +13,42 @@ npm install @shumoku/renderer @shumoku/core svelte
 For static-only consumers, Svelte is not required at runtime:
 
 ```typescript
-import { renderGraphToSvg, renderSvgString } from '@shumoku/renderer/static'
+import { drawNetworkScene, renderNetworkSvg, renderSceneSvg } from '@shumoku/renderer/static'
 
-const svg = await renderGraphToSvg(graph)
-const svgFromExistingLayout = renderSvgString(resolvedLayout, { theme })
+const svg = renderNetworkSvg(model, { theme }) // draw a NetworkModel and render it
+const scene = drawNetworkScene(model) // or keep the scene,
+const again = renderSceneSvg(scene, { theme }) // and render it as often as needed
 ```
 
 ## What it provides
 
 | Area | Exports |
 |------|---------|
+| **Viewer** | `ShumokuRenderer` (`@shumoku/renderer/components/ShumokuRenderer.svelte`): draws a `Scene` with selection, context menu, marquee and overlays |
+| **Kit** | `Diagram`, `drawingMetrics`, `createKit`: the one component that draws a scene, interactive and static |
+| **Drawing** | `drawNetworkScene`: a model drawn as a scene (browser and server) |
 | **Camera** | `attachCamera` (opt-in pan/zoom), `Camera`, `CameraOptions`, `PanFilter` |
-| **Serialization** | `layoutToJson` / `jsonToLayout`, `serializeLayout` / `deserializeLayout`, `SerializedLayout` — save and restore manual layout edits |
-| **Colors** | `themeToColors` — turn a Shumoku theme into a resolved color map |
-| **SVG coordinates** | `screenToSvg`, `svgToScreen`, `svgPointToContainer`, `svgRectToContainer`, `bezierEdgePath`, `bezierOffsetPath`, `computePortLabelPosition`, `getNodeLabel`, `getVlanStroke` |
-| **Overlays** | typed snippet hooks for custom node / link / port / subgraph rendering (`RendererOverlaySnippets`) |
-| **Static SVG** | `renderGraphToSvg`, `renderSvgString` from `@shumoku/renderer/static` — CLI, PNG, and SSR |
+| **SVG coordinates** | `screenToSvg`, `screenToWorld`, `svgToScreen`, `svgPointToContainer`, `svgRectToContainer`, `polylineOffsetPath` (a lane beside a wire) |
+| **Overlays** | typed snippet hooks for custom node / link / port / subgraph rendering (`RendererOverlaySnippets`); a link overlay gets the wire's polyline and corner radii |
+| **Static SVG** | `renderNetworkSvg`, `renderSceneSvg`, `drawNetworkScene` from `@shumoku/renderer/static`: CLI, PNG, and SSR |
 
 ## License
 
 AGPL-3.0-only. For commercial licensing, contact contact@shumoku.dev.
+
+## UI kit catalog
+
+`catalog/index.html` は `src/kit/` の部品（NodeCard / Wire / Port / WireCaption / GroupFrame /
+Hull）とトークン・色の一覧です。エンジンと kit のビルド済み JS（`core/dist`、`renderer/dist`）を
+そのまま import してページの中で描くので、生成物も専用コマンドもありません。
+
+ブラウザは `file://` からモジュールを読めないので、リポジトリのルートを静的サーバーで配って開きます:
+
+```bash
+npx serve .
+```
+
+→ http://localhost:3000/libs/@shumoku/renderer/catalog/
+
+kit を直したら、いつもの `bun run build`（または `dev`）の後にページを再読み込みします。
+見本のネットワークは `catalog/specimens.js`。

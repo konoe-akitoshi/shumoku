@@ -1,12 +1,27 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import {
+  combineNetworkDocument,
+  type DrawingLayer,
+  type NetworkModel,
+  type NetworkPresentation,
+  type NetworkTopology,
+  newId,
+  readNetworkModel,
+} from '@shumoku/core'
 import { unzipSync } from 'fflate'
+import {
+  documentFromLayeredModel,
+  documentFromLegacyGraph,
+  type LayeredModel,
+  type LegacyGraph,
+} from '../migrations'
 import { assetStore, fromSerializedRef } from '../state/assets.svelte'
-import type { NetedProject, Product, Scene } from '../types'
+import { NETED_FORMAT_VERSION, type NetedProject, type Product, type Scene } from '../types'
 
-// Zip reader for `.neted` projects (format v1). See writer.ts for
-// the on-disk layout. Mirrors the writer in two reverse passes:
+// Zip reader for `.neted` projects (format v6; v5 and v4 are still read and brought to the
+// current shape). See writer.ts for the on-disk layout. Mirrors the writer in two reverse passes:
 //
 //   1. Extract `assets/<hash>.<ext>` into the AssetStore so each
 //      asset gets a session-scoped blob URL.
@@ -31,21 +46,67 @@ function readJson<T>(bytes: Uint8Array | undefined, label: string): T {
 
 /**
  * Replace `asset:` ref strings inside a parsed JSON tree with the
- * now-live blob URL from the AssetStore. Mutates value in place for
- * arrays / objects and returns the (possibly replaced) value.
+ * now-live blob URL from the AssetStore, without changing the parsed input.
  */
 function rehydrateRefs(value: unknown): unknown {
   if (typeof value === 'string') return fromSerializedRef(value)
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i++) value[i] = rehydrateRefs(value[i])
-    return value
-  }
+  if (Array.isArray(value)) return value.map(rehydrateRefs)
   if (value && typeof value === 'object') {
-    const obj = value as Record<string, unknown>
-    for (const k of Object.keys(obj)) obj[k] = rehydrateRefs(obj[k])
-    return obj
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, rehydrateRefs(entry)]),
+    )
   }
   return value
+}
+
+/** The configuration of an archive: its `network.yaml`, read as written. */
+function readConfig(files: Record<string, Uint8Array>): NetworkModel['config'] {
+  const yaml = files['network.yaml']
+  if (!yaml) throw new Error('Missing network.yaml in project archive')
+  return readNetworkModel(DEC.decode(yaml)).config
+}
+
+/** The network of a format v6 archive: its configuration as YAML, and its drawing. */
+function readModel(files: Record<string, Uint8Array>): NetworkModel {
+  const config = readConfig(files)
+  const drawing = rehydrateRefs(
+    readJson<DrawingLayer>(files['drawing.json'], 'drawing.json'),
+  ) as DrawingLayer
+  return Object.keys(drawing).length > 0 ? { config, drawing } : { config }
+}
+
+/**
+ * The network of a format v5 archive, which kept observation, design and drawing layers beside
+ * the configuration, and what those layers held of the scenes.
+ */
+function readV5Document(
+  files: Record<string, Uint8Array>,
+  scenes: Scene[],
+): { model: NetworkModel; scenes: Scene[] } {
+  const config = readConfig(files)
+  const layers = rehydrateRefs(
+    readJson<Omit<LayeredModel, 'config'>>(files['layers.json'], 'layers.json'),
+  ) as Omit<LayeredModel, 'config'>
+  return documentFromLayeredModel({ ...layers, config }, scenes)
+}
+
+/**
+ * The network of a format v4 archive, which kept the graph split into topology and
+ * presentation, and what the graph held of the scenes.
+ */
+function readV4Document(
+  files: Record<string, Uint8Array>,
+  scenes: Scene[],
+): { model: NetworkModel; scenes: Scene[] } {
+  const topology = rehydrateRefs(
+    readJson<NetworkTopology>(files['diagram.json'], 'diagram.json'),
+  ) as NetworkTopology
+  const presentation = readJson<NetworkPresentation>(
+    files['presentation.json'],
+    'presentation.json',
+  )
+  const graph = combineNetworkDocument({ schemaVersion: '3', topology, presentation })
+  return documentFromLegacyGraph(graph as LegacyGraph, scenes, () => newId('bend'))
 }
 
 /** Parse a `.neted` zip blob into an in-memory NetedProject. */
@@ -75,13 +136,10 @@ export async function readProjectZip(
   if (manifest.format !== 'neted') {
     throw new Error(`Unsupported project format: ${manifest.format ?? '(missing)'}`)
   }
-  if (manifest.version !== 1) {
+  if (![NETED_FORMAT_VERSION, 5, 4].includes(manifest.version ?? 0)) {
     throw new Error(`Unsupported project version: ${manifest.version ?? '(missing)'}`)
   }
 
-  const diagram = rehydrateRefs(
-    readJson<NetedProject['diagram']>(files['diagram.json'], 'diagram.json'),
-  ) as NetedProject['diagram']
   const products = rehydrateRefs(
     readJson<Product[]>(files['products.json'], 'products.json'),
   ) as Product[]
@@ -96,17 +154,24 @@ export async function readProjectZip(
   for (const id of idsFromFiles.sort()) {
     if (!orderedIds.includes(id)) orderedIds.push(id)
   }
-  const scenes = orderedIds.map((id) => {
+  const rawScenes = orderedIds.map((id) => {
     const scene = readJson<Scene>(files[`scenes/${id}.json`], `scenes/${id}.json`)
     return rehydrateRefs(scene) as Scene
   })
 
+  const { model, scenes } =
+    manifest.version === 4
+      ? readV4Document(files, rawScenes)
+      : manifest.version === 5
+        ? readV5Document(files, rawScenes)
+        : { model: readModel(files), scenes: rawScenes }
+
   return {
-    version: 1,
+    version: NETED_FORMAT_VERSION,
     name: manifest.name ?? 'Project',
     settings: manifest.settings,
     products,
-    diagram,
+    model,
     scenes,
   }
 }

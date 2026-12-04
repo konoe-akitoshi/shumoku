@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { YAML } from 'bun'
 import manifest from '../package.json'
 
@@ -92,4 +93,135 @@ test('beta skips version, build, and publish without pending releases', () => {
   const publish = beta.jobs.publish.steps.find((step) => step.name === 'Publish beta packages')
   // biome-ignore lint/suspicious/noTemplateCurlyInString: literal GitHub Actions expression
   expect(publish?.env?.NODE_AUTH_TOKEN).toBe('${{ secrets.NPM_TOKEN }}')
+})
+
+// npm publishes a manifest as it is written: `changeset publish` does not rewrite the workspace
+// protocol, so a published package whose dependencies say `workspace:*` cannot be installed
+// (@shumoku/renderer 0.1.5 and the NetBox and Zabbix plugins 0.2.30 went out that way). A
+// package that is published names its workspace dependencies by version range instead.
+test('a published package names its workspace dependencies by version range', () => {
+  const root = new URL('../', import.meta.url)
+  const workspaces = (manifest.workspaces as string[]).flatMap((pattern) => [
+    ...new Bun.Glob(`${pattern}/package.json`).scanSync({ cwd: fileURLToPath(root) }),
+  ])
+  const offenders: string[] = []
+  for (const file of workspaces) {
+    const pkg = JSON.parse(readFileSync(new URL(file, root), 'utf8')) as {
+      name: string
+      private?: boolean
+      dependencies?: Record<string, string>
+      peerDependencies?: Record<string, string>
+      optionalDependencies?: Record<string, string>
+    }
+    if (pkg.private) continue
+    for (const deps of [pkg.dependencies, pkg.peerDependencies, pkg.optionalDependencies]) {
+      for (const [name, range] of Object.entries(deps ?? {})) {
+        if (range.startsWith('workspace:')) offenders.push(`${pkg.name} → ${name}@${range}`)
+      }
+    }
+  }
+  expect(workspaces.length).toBeGreaterThan(5)
+  expect(offenders).toEqual([])
+})
+
+// Private packages are never versioned (`privatePackages.version: false`), so a changeset that
+// names one is never used up. The release action sees it as pending for ever and keeps opening an
+// empty release pull request instead of publishing.
+test('no changeset names a private package', () => {
+  const root = new URL('../', import.meta.url)
+  const privateNames = new Set(
+    (manifest.workspaces as string[])
+      .flatMap((pattern) => [
+        ...new Bun.Glob(`${pattern}/package.json`).scanSync({ cwd: fileURLToPath(root) }),
+      ])
+      .map(
+        (file) =>
+          JSON.parse(readFileSync(new URL(file, root), 'utf8')) as {
+            name: string
+            private?: boolean
+          },
+      )
+      .filter((pkg) => pkg.private)
+      .map((pkg) => pkg.name),
+  )
+  const offenders: string[] = []
+  for (const file of new Bun.Glob('.changeset/*.md').scanSync({
+    cwd: fileURLToPath(root),
+    dot: true,
+  })) {
+    if (file.endsWith('README.md')) continue
+    const front = readFileSync(new URL(file, root), 'utf8').split('---')[1] ?? ''
+    for (const line of front.split('\n')) {
+      const name = line
+        .split(':')[0]
+        ?.trim()
+        .replace(/^['"]|['"]$/g, '')
+      if (name && privateNames.has(name)) offenders.push(`${file} → ${name}`)
+    }
+  }
+  expect(privateNames.size).toBeGreaterThan(0)
+  expect(offenders).toEqual([])
+})
+
+// A published package that names workspace packages in `devDependencies` builds them into its own
+// bundle (the CLI does). A release of one of them does not reach it unless it is released too:
+// core 0.6.0 went out with the CLI still carrying core 0.5.0. So whenever a pending changeset
+// releases a package that such a bundle holds, directly or through its dependencies, a changeset
+// releases the bundle as well.
+test('a package that bundles workspace packages is released with them', () => {
+  const root = new URL('../', import.meta.url)
+  type Pkg = {
+    name: string
+    private?: boolean
+    dependencies?: Record<string, string>
+    devDependencies?: Record<string, string>
+  }
+  const packages = new Map<string, Pkg>()
+  for (const pattern of manifest.workspaces as string[]) {
+    for (const file of new Bun.Glob(`${pattern}/package.json`).scanSync({
+      cwd: fileURLToPath(root),
+    })) {
+      const pkg = JSON.parse(readFileSync(new URL(file, root), 'utf8')) as Pkg
+      packages.set(pkg.name, pkg)
+    }
+  }
+  const workspaceNames = (deps: Record<string, string> | undefined) =>
+    Object.keys(deps ?? {}).filter((name) => packages.has(name))
+
+  const released = new Set<string>()
+  for (const file of new Bun.Glob('.changeset/*.md').scanSync({
+    cwd: fileURLToPath(root),
+    dot: true,
+  })) {
+    if (file.endsWith('README.md')) continue
+    const front = readFileSync(new URL(file, root), 'utf8').split('---')[1] ?? ''
+    for (const line of front.split('\n')) {
+      const name = line
+        .split(':')[0]
+        ?.trim()
+        .replace(/^['"]|['"]$/g, '')
+      if (name) released.add(name)
+    }
+  }
+
+  const bundles = [...packages.values()].filter(
+    (pkg) => !pkg.private && workspaceNames(pkg.devDependencies).length > 0,
+  )
+  const offenders: string[] = []
+  for (const bundle of bundles) {
+    const held = new Set<string>()
+    const queue = workspaceNames(bundle.devDependencies)
+    while (queue.length > 0) {
+      const name = queue.pop()
+      if (name === undefined || held.has(name)) continue
+      held.add(name)
+      queue.push(...workspaceNames(packages.get(name)?.dependencies))
+    }
+    const moved = [...held].filter((name) => released.has(name))
+    if (moved.length > 0 && !released.has(bundle.name)) {
+      offenders.push(`${bundle.name} bundles ${moved.join(', ')}`)
+    }
+  }
+  expect(bundles.map((pkg) => pkg.name)).toContain('@shumoku/cli')
+  expect(offenders).toEqual([])
 })

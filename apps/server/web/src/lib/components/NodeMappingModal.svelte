@@ -19,15 +19,17 @@
   import { resolveNodeMetricsTarget } from '$lib/metrics-discovery'
   import {
     type EdgeMetrics,
+    liveSourceOf,
     mappingHosts,
     mappingStore,
-    metricsData,
     metricsSources,
+    preferences,
     sourceMappings,
+    watchTopologyLive,
   } from '$lib/stores'
   import type { DiscoveredMetric, MetricsMapping } from '$lib/types'
   import { formatTraffic } from '$lib/utils/format'
-  import type { NodeSelectEvent } from './InteractiveSvgDiagram.svelte'
+  import type { NodeSelectEvent } from './topology/TopologyView.svelte'
 
   interface Props {
     open: boolean
@@ -132,18 +134,22 @@
   // membership+value view). So a node that IS mapped but hasn't received its
   // first poll shows Device "Unknown" / Monitoring "—" until a value lands —
   // the same membership-vs-values conflation the weathermap overlay was
-  // refactored to separate (see InteractiveSvgDiagram's nodeStatusView). If we
+  // refactored to separate (see TopologyView's nodeStatusView). If we
   // want the modal to distinguish "mapped, awaiting first value" from a genuine
   // 'unknown' verdict, compose $nodeMapping here the same way and show a
   // distinct "waiting for data" state instead of "Unknown".
-  let nodeMetrics = $derived(nodeData ? $metricsData?.nodes?.[nodeData.node.id] : null)
+  // The live values of this topology: the same feed its drawing shows, while the panel is open.
+  const live = watchTopologyLive(() =>
+    open && preferences.liveUpdates && topologyId ? liveSourceOf(topologyId) : null,
+  )
+  let nodeMetrics = $derived(nodeData ? live.metrics?.nodes?.[nodeData.node.id] : null)
   let mappedMetricsSourceCount = $derived(
     nodeMetrics?.observations?.length ?? (currentNodeMapping?.hostId ? 1 : 0),
   )
 
-  // Get metrics for connected links - explicitly access $metricsData outside reduce for reactivity
+  // Get metrics for connected links - read live.metrics outside the reduce so it stays reactive
   let linkMetricsMap = $derived.by(() => {
-    const allLinkMetrics = $metricsData?.links
+    const allLinkMetrics = live.metrics?.links
     if (!nodeData?.connectedLinks || !allLinkMetrics) return {}
 
     return nodeData.connectedLinks.reduce(

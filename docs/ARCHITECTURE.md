@@ -7,14 +7,15 @@ link composition (port / plug / module / cable) is in
 [`apps/editor/docs/design/connection-model.md`](../apps/editor/docs/design/connection-model.md);
 this doc focuses on the flows that span packages.
 
+How the input network model is being redesigned is in
+[`network-model.ja.md`](network-model.ja.md).
+
 ## Contents
 
 - [Bird's-eye view](#birds-eye-view)
-- [Load pipeline (editor)](#load-pipeline-editor)
-- [Layout engine (core)](#layout-engine-core)
-- [Runtime state and mutations](#runtime-state-and-mutations)
-- [Placement APIs — when to use which](#placement-apis--when-to-use-which)
-- [End-to-end use cases](#end-to-end-use-cases)
+- [Drawing (core + renderer)](#drawing-core--renderer)
+- [Editor state and edits](#editor-state-and-edits)
+- [Server](#server)
 - [Package boundaries](#package-boundaries)
   - [Plugin contract](#plugin-contract)
 - [Camera (pan/zoom)](#camera-panzoom)
@@ -26,447 +27,168 @@ this doc focuses on the flows that span packages.
 
 ```mermaid
 flowchart LR
-  subgraph IN[External inputs]
+  subgraph IN[Inputs]
     YT[YAML text]
-    JF[.neted.json file]
-    CLK[User click / paste]
-    DRG[User drag]
-    BTN[SideToolbar buttons]
-  end
-
-  subgraph EDITOR[@shumoku/editor]
-    LP[Load pipeline]
-    RT[Runtime state]
-    UI[Diagram UI]
+    ZIP[.neted.zip project]
+    UI[Panels and canvas edits]
+    SRC[Server: resolved sources]
   end
 
   subgraph CORE[@shumoku/core]
-    LN[computeNetworkLayout<br/>tiered / composite]
-    PN[placeNode<br/>collision]
-    PP[placePorts]
-    RE[routeEdges<br/>port-anchored edges]
+    NM[NetworkModel<br/>config + drawing]
+    DN[drawNetwork<br/>structure, ranks, order,<br/>routes, coordinates]
+    SC[Scene<br/>boxes, wires, ports, hulls]
   end
 
   subgraph RNDR[@shumoku/renderer]
-    SR[ShumokuRenderer<br/>SVG]
+    KIT[kit: Diagram<br/>one SVG component]
+    SR[ShumokuRenderer<br/>selection, drop, overlays]
+    ST[static: renderScene]
   end
 
-  YT --> LP
-  JF --> LP
-  LP --> RT
-  RT --> SR
-  SR --> UI
-
-  CLK --> PN
-  DRG --> SR
-  BTN --> LN
-
-  PN --> RT
-  LN --> RT
-  PP --> RT
-  RE --> RT
-
-  RT -->|export| JF
+  YT -->|readNetworkModel| NM
+  ZIP --> NM
+  SRC -->|resolveNetwork → model + observation| NM
+  UI -->|applyGraphEdits| NM
+  NM --> DN --> SC
+  SC --> KIT
+  KIT --> SR
+  KIT --> ST
 ```
 
 **Reading guide:**
 
-- User input flows in from the left (YAML text, JSON file, direct UI
-  interactions).
-- The editor's load pipeline converts external input into runtime
-  state; runtime state is also the sink for every interactive edit.
-- Core exposes the pure-function primitives (layout, placement, port
-  placement, edge derivation) that the editor calls into. Drawn edge
-  geometry is cubic Béziers computed from port positions in the
-  renderer — there is no routing solver.
-- The renderer reads runtime state via `$bindable` and emits events
-  back when the user drags or clicks.
+- The `NetworkModel` is the truth. The Scene is only its projection, made
+  fresh by `drawNetwork` each time; **no position is ever stored** (the
+  old engine kept `position` / `bounds` / ports / edges as state; they are
+  gone).
+- Everything discrete (ranks, left-right order, corridors, routes, counts)
+  is decided from relations before any coordinate; coordinates are solved
+  once per axis at the end (`libs/@shumoku/core/src/drawing/`).
+- The kit (`@shumoku/renderer/src/kit`) draws a Scene. The interactive
+  `ShumokuRenderer`, the server's static output (`renderScene`), the CLI,
+  PNG and HTML exports all draw with that one component, so they cannot
+  differ.
 
 ---
 
-## Load pipeline (editor)
+## Drawing (core + renderer)
 
-Every route to runtime state is a linear pipeline — conversion on each
-step, `loadProject` as the single terminal that resets state and
-applies project data.
+```text
+NetworkModel ─ layoutNetwork(model, { metrics }) ─► Drawing { scene, arrangement }
+                 deriveStages(config, { boundary })     scene: boxes / groups / wires / ports / hulls
+                 layoutParts(config, structure, metrics, { layers, hints: { siblings: drawing.order } })
+                                                        arrangement: frames, rows, order by id
 
-```mermaid
-flowchart TD
-  subgraph EXT[External inputs]
-    YT[YAML text]
-    JSTR[JSON string]
-    JOBJ[NetedProject object]
-    SPF[sampleProject const]
-  end
-
-  YT -->|HierarchicalParser.parse| NG1[NetworkGraph<br/>unpositioned]
-  NG1 --> APY[applyYaml]
-  APY -->|wrap w/ current palette + bom| NP1[NetedProject]
-  NP1 --> IPJ[importProject]
-
-  JSTR -->|JSON.parse| JOBJ
-  JOBJ --> IPJ
-
-  IPJ -->|loadProject 'imported' data| LP
-  SPF -->|loadProject 'sample'| LP
-
-  LP[loadProject<br/>TERMINAL]
-  LP -->|1 reset state| RST[reset everything<br/>maps / arrays / status / initialized]
-  LP -->|2 apply| APP[applyProject]
-  LP -->|3 status 'Ready'| READY((Ready))
-
-  APP --> APG[applyGraph]
-  APP --> SPB[sanitizePaletteAndBom]
-
-  APG --> SG[sanitizeGraph<br/>drop orphan refs + dups]
-  SG --> BR{any node<br/>unpositioned?}
-  BR -->|yes YAML case| FULL[computeNetworkLayout<br/>full auto-layout pass]
-  BR -->|no all positioned| PPS[placePorts]
-  FULL --> STT
-  PPS --> REE[rerouteEdges<br/>rebuild port-anchored edges]
-  REE --> STT
-  SPB --> STT[Runtime state<br/>nodes / subgraphs / links / ports / edges / palette / bom]
+configuration → structure → relative placement (frames, rows, order) + a person's intent → coordinates
 ```
 
-**Key properties:**
+- `metrics` is a function, `(model) => Metrics`: the lengths the drawing
+  works with. They come from the renderer's kit (`drawingMetrics(kit, model)`),
+  derived from a few bases (text size, stroke), never from hardcoded px.
+  `drawNetworkScene(model)` in `@shumoku/renderer` supplies the kit's metrics
+  and is the one-call form to use.
+- `boundary` (where the network meets what lies beyond it, which up and down
+  are measured from) is decided by `boundaryOf` (`drawing/draw.ts`), in this
+  order; an earlier step wins:
+  1. `drawing.settings.boundary`. No YAML field or UI sets it today; only code that
+     builds the `NetworkModel` can.
+  2. Nodes of type `internet`, `external` or `cloud`, and the routing domains
+     that links reach.
+  3. For each part the cables join that neither reaches, one guessed top
+     (`drawing/upstream.ts`): the first device tier present (router, then
+     firewall / vpn / cpe, then l3-switch / load-balancer, then l2-switch,
+     then access-point; `drawing/tiers.ts`), else the node(s) ending the
+     fastest cable, else every node; of those the most central, then the
+     one(s) with the most links. This applies per part, also when other parts
+     have a boundary. A lone node gets nothing. A node with both a cable and a
+     virtual link is not taken as a top.
+- Two linked items as far from the boundary are put one above the other by
+  device tier; only a pair the tiers do not tell apart is level, side by side.
+  Every group is a frame of the one drawing; none is solved on its own.
+- The **arrangement** (`drawing/arrangement.ts`) is the relative placement the
+  stages settled on, named so a person's intent has something to speak about:
+  for each frame (group id; `ROOT_FRAME`, `''`, for the top level) its children
+  left to right, each with the rows it holds, by the ids the configuration uses
+  (a node, a redundancy set with its members, a segment, a routing domain, a
+  group). It decides nothing and holds no coordinate.
+- A person's intent is `drawing.order`: by frame, a sparse list of ids whose
+  relative order was chosen. `layoutNetwork` reads it from the model itself, so
+  the editor and the server bake (`apps/server/api/src/services/derive.ts`)
+  draw one model the same way. The engine holds the named children in that
+  order and places the rest; a name the drawing has no child for is ignored
+  (and kept, so it returns with what it names); one the structure places
+  otherwise, such as a free item or a child of another frame, is reported in
+  `Arrangement.unmet`. Structure wins over intent, intent over crossing
+  reduction.
 
-- One entry point per input shape, never multiple (`applyYaml` is the
-  only YAML entry; `importProject` the only JSON entry).
-- State reset happens exactly once per load, inside `loadProject`.
-- Any fix to load-time derivation (port placement, edge routing,
-  bounds) lands in `applyGraph` and benefits every path.
-
----
-
-## Layout engine (core)
-
-`computeNetworkLayout()` (`libs/@shumoku/core/src/layout/unified-engine.ts`)
-is the single entry point. It dispatches between the flat-tree /
-compound layouts and the composite zone layout, all built on the
-spatial-rule engine in `layout/engine/` (`LayoutRules` for sizing /
-separation / framing, `PlacementPolicy` for `tryPlace` / `snapTo`,
-injectable `TextMeasurer`). It returns both a `ResolvedLayout` and a
-legacy `LayoutResult`.
-
-```mermaid
-flowchart TD
-  IN[NetworkGraph input] --> CNL[computeNetworkLayout]
-
-  CNL --> DISP{composite?<br/>shouldUseComposite:<br/>broad zone metadata}
-
-  DISP -->|yes — discovered networks| SCL[searchCompositeLayout<br/>layout/composite/]
-  SCL --> LPI[buildLayoutProblem<br/>LayoutProblem IR<br/>role-tiers TierHint]
-  LPI --> PLC[layered quotient placement<br/>zones from location metadata]
-  PLC --> OCT[octilinear edge routing<br/>place-and-route search:<br/>routed-geometry score arbitrates]
-  OCT --> RES
-
-  DISP -->|no — hand-drawn / flat| ENG[createEngine<br/>layout/engine/ spatial rules]
-  ENG --> FT{opts.compound?}
-  FT -->|yes| LC[layoutCompound<br/>fold subgraphs into boxes]
-  FT -->|no| ALF[autoLayoutFlatTree]
-
-  subgraph FLAT[Flat-tree pipeline]
-    direction TB
-    S1["1. decidePortSides<br/>direction-aware + tier flips"]
-    S2["2. node footprints via engine<br/>TextMeasurer for port labels"]
-    S3["3. layoutFlatTree<br/>tidy-tree placement"]
-    S4["4. placePorts"]
-    S5["5. honour fixed / hints options"]
-    S1 --> S2 --> S3 --> S4 --> S5
-  end
-
-  ALF --> FLAT
-  LC --> FLAT
-  FLAT --> RTE[routeEdges<br/>2-point port-anchored ResolvedEdge<br/>+ lane offsets + bus routing]
-  RTE --> RES[assertLayoutConstraints<br/>→ ResolvedLayout + LayoutResult]
-```
-
-**Highlights:**
-
-- **No routing solver** — the previous libavoid-js WASM router was
-  removed (PR #227). `routeEdges` is a trivial pass that attaches
-  port-anchored `ResolvedEdge` records with 2-point polylines; the
-  renderer draws cubic Béziers from the port positions and sides.
-  The points remain only for non-rendering consumers (label midpoint,
-  hit testing, cable length). Post-processes fan out edges sharing a
-  port (lane offsets) and merge same-layer fans into T-shaped buses.
-- **Composite auto-select** — `shouldUseComposite` enables the
-  composite zone layout for graphs with broad zone (location)
-  metadata, i.e. discovered networks. It builds a `LayoutProblem` IR
-  (`layout/problem.ts`, PR #533) with role-tier hints
-  (`layout/role-tiers.ts`, sparse 0–100 device-role tiers), places
-  layered zone bands, then runs a place-and-route search where routed
-  octilinear geometry scores the placement variants.
-- **Engine as policy authority** — sizing, gaps, and label widths come
-  from one `createEngine()` instance shared conceptually with manual
-  placement (`engine.tryPlace`), so auto-layout and drag-snap stay
-  consistent.
-- **Constraint assertion** — `assertLayoutConstraints` (#482) throws
-  on BLOCKING violations in dev/test and logs in production, so a
-  broken figure never ships silently.
+Sheets (one page per group, with `file` / `pins`) were dropped: nested groups
+are drawn on one page. Revisit as a view (a sub-scene cut out of a group)
+when large networks need it.
 
 ---
 
-## Runtime state and mutations
+## Editor state and edits
 
-The editor's diagram state is intentionally reactive-friendly. Nodes,
-subgraphs, ports, and edges live in `SvelteMap`s inside a single
-`$state` object; ports and edges are treated as derived and rebuilt
-via `rerouteEdges`.
+The editor keeps the project's `NetworkModel` (`model` in
+`apps/editor/src/lib/context.svelte.ts`) and, beside it, the graph drawn
+from it in `SvelteMap`s (`diagram.nodes`, `diagram.subgraphs`, a link
+array). The panels edit that graph in place. It holds **no layout**: no
+positions, ports or routed edges.
 
 ```mermaid
 flowchart LR
-  subgraph STATE["Runtime state (context.svelte.ts / diagram object)"]
-    direction TB
-    N[SvelteMap&lt;id, Node&gt;]
-    SG[SvelteMap&lt;id, Subgraph&gt;]
-    L[Link array]
-    P[SvelteMap&lt;id, ResolvedPort&gt;<br/>DERIVED]
-    E[SvelteMap&lt;id, ResolvedEdge&gt;<br/>DERIVED]
-    B[bounds]
-  end
-
-  subgraph AUX["Separate $state"]
-    PAL[palette array]
-    BOM[bomItems array]
-    POE[poeBudgets<br/>$derived]
-  end
-
-  subgraph MUT[Mutation API]
-    direction TB
-    AL[addLink]
-    UL[updateLink]
-    RL[removeLink]
-    UN[updateNode]
-    US[updateSubgraph]
-    MG[moveNodeToGroup]
-    UB[unbindNodes]
-    RB[removeBomItem]
-    AA[autoArrange]
-  end
-
-  subgraph RE[Re-derivation]
-    REJ[rerouteEdges<br/>async, rebuilds port-anchored edges]
-  end
-
-  subgraph RND[Rendering]
-    SR[ShumokuRenderer SVG]
-  end
-
-  AL --> L
-  UL --> L
-  RL --> L
-  UN --> N
-  US --> SG
-  MG --> N
-  MG --> REJ
-  UB --> N
-  RB --> BOM
-  RB --> N
-  AA -->|computeNetworkLayout| N
-  AA --> SG
-  AA --> P
-  AA --> E
-  AA --> B
-
-  AL --> REJ
-  UL --> REJ
-  RL --> REJ
-  REJ --> E
-
-  N <-->|$bindable| SR
-  SG <-->|$bindable| SR
-  P <-->|$bindable| SR
-  E <-->|$bindable| SR
-  B <-->|$bindable| SR
-
-  N --> POE
-  L --> POE
-  BOM --> POE
-  PAL --> POE
+  M[NetworkModel] -->|toNetworkGraph| G[diagram maps<br/>nodes / subgraphs / links]
+  G -->|panel edits, commit| G
+  G -->|applyGraphEdits| M
+  M -->|currentModel| D[layoutNetwork]
+  D --> S[Scene]
+  D --> A[Arrangement]
+  S --> R[ShumokuRenderer]
+  R -->|ondrop| H[readDrop]
+  A --> H
+  H -->|what changed: parent, order| M
 ```
 
-**Notes:**
-
-- `SvelteMap.set()` / `.delete()` trigger Svelte 5 reactivity
-  directly — no copy-on-write needed.
-- Ports and edges are "derived" conceptually; operationally they're
-  rebuilt by explicit calls. A future PR could move this to `$effect`
-  once the drag-path's atomicity concerns are resolved.
-- `ResolvedPort` remains node-owned, while `ResolvedEdge` carries
-  `fromPort` / `toPort` endpoint references. This keeps Port ownership
-  canonical on the node side, but lets link rendering and link-level
-  overlays consume the resolved endpoint ports without reverse-looking
-  them up from the ports map.
-- `$bindable` on the renderer is bidirectional: the canvas writes
-  back directly when the user drags or creates a link.
+- A **commit** snapshots the model for undo, runs the edit, and writes what
+  changed on the graph back into the model (`applyGraphEdits`), so
+  YAML-only fields survive. Undo and redo replace the model and draw the
+  graph again.
+- The diagram page draws `currentModel()` (the model with the edits so far
+  applied) through `drawNetworkScene` after a short pause, and hands the
+  Scene to `ShumokuRenderer`.
+- **Drag** (edit mode): `ShumokuRenderer` reports where a node or group was
+  dropped (`ondrop`). `readDrop` (`state/order-hints.ts`) reads it against the
+  last solved `Arrangement` and the scene's boxes, the one place a pointer
+  becomes a place in the drawing: the frame the element's centre landed in,
+  the row of that frame nearest to it, and the two children of that row it
+  fell between. It returns only what changed: the group (`config.group`, a
+  configuration edit, made through the graph) and the order of the new frame
+  (`drawing.order`, merged into the frame's existing list with the moved id
+  and its two neighbours, by the engine's own frame order, never by x). A drop
+  in the original slot returns nothing and leaves no undo step; a free item or
+  a node beside its host takes no order. Coordinates are never stored.
+  "Auto-arrange" drops every order. The status badge counts the hints the
+  structure overrode (`Arrangement.unmet`).
+- Load: every input ends in `loadProject`, which resets state once and
+  applies the project (`applyProject`: sanitize, product fix-ups, legacy
+  scene migrations), then writes the result back into the model.
+- The floor-plan Scene mode (`routes/project/[id]/scene`, the editor's own
+  `Scene` type) is separate from the drawing's `Scene`: it places nodes by
+  coordinates on a plan and is unchanged. Its scope is the `?focus=` group.
 
 ---
 
-## Placement APIs — when to use which
+## Server
 
-Two primitives, different intents, deliberately kept separate:
-
-```mermaid
-flowchart TD
-  NEED{What do you need?}
-
-  NEED -->|place one node at a specific point| PN_CASE
-  NEED -->|re-layout the whole diagram| LN_AUTO
-  NEED -->|re-layout but keep some nodes pinned| LN_FIXED
-  NEED -->|nudge some nodes toward specific x| LN_HINTS
-
-  subgraph PN_CASE[Geometric]
-    PN[placeNode node, graph, initial, gap]
-    PN --> PNR[Returns collision-free position<br/>near initial, ignores link flow]
-  end
-
-  subgraph LN_AUTO[Structural — auto-arrange]
-    LN1[computeNetworkLayout graph]
-    LN1 --> LN1R[Full auto-layout pass,<br/>all positions recomputed]
-  end
-
-  subgraph LN_FIXED[Structural — partial]
-    LN2[autoLayoutFlatTree graph, engine,<br/>opts.fixed Set]
-    LN2 --> LN2R[Layout + post-process snap<br/>hard pin listed nodes]
-  end
-
-  subgraph LN_HINTS[Structural — guided]
-    LN3[autoLayoutFlatTree graph, engine,<br/>opts.hints Map]
-    LN3 --> LN3R[Layout with preferred x<br/>soft nudge, packing wins on overlap]
-  end
-
-  subgraph USE_PN[Typical callers of placeNode]
-    ANN[ShumokuRenderer.addNewNode<br/>SideToolbar Add button]
-    PST[context menu Paste]
-    PNB[placeNodeForBom<br/>BOM → diagram]
-  end
-
-  subgraph USE_LN[Typical callers of computeNetworkLayout]
-    AUA[autoArrange<br/>SideToolbar button]
-    YML[YAML import fallback]
-    ASL[Future: arrange-selection]
-  end
-
-  USE_PN --> PN
-  USE_LN --> LN1
-```
-
-**Rule of thumb:**
-
-- Does the user know *exactly* where they want the node? → `placeNode`.
-- Do you want the algorithm to decide based on graph topology? →
-  `computeNetworkLayout`.
-- Somewhere in between? The lower-level `autoLayoutFlatTree` accepts
-  `fixed` (hard pin) and `hints` (soft x-nudge) options; note that
-  `computeNetworkLayout` does not currently plumb these through — its
-  options are `{ compound?, composite? }`.
-
----
-
-## End-to-end use cases
-
-### Add node via SideToolbar
-
-```mermaid
-sequenceDiagram
-  actor User
-  participant STB as SideToolbar
-  participant Page as diagram/+page.svelte
-  participant SR as ShumokuRenderer
-  participant DS as diagramState
-  participant Core as @shumoku/core
-
-  User->>STB: click "Add Router"
-  STB->>Page: onaddnode({kind:'hardware', type:'router'})
-  Page->>SR: addNewNode({id:newId('node'), spec})
-  SR->>Core: placeNode(node, graph, initial, gap)
-  Core-->>SR: { x, y }
-  SR->>DS: diagram.nodes.set(id, {...node, position})
-  DS-->>SR: reactive update
-  SR-->>User: node appears on canvas
-  SR->>Page: onnodeadd(id)
-  Page->>DS: addBomItem({id:newId('bom'), nodeId:id})
-```
-
-### Drag node
-
-```mermaid
-sequenceDiagram
-  actor User
-  participant SR as ShumokuRenderer
-  participant Core as @shumoku/core
-  participant DS as diagramState
-
-  User->>SR: drag node
-  SR->>Core: moveNode(id, x, y, {nodes, ports, subgraphs}, links)
-  Core->>Core: resolve collisions, shift ports, rebalance, routeEdges
-  Core-->>SR: {nodes, ports, edges, subgraphs}
-  SR->>DS: replaceMap nodes/ports/edges/subgraphs
-  DS-->>SR: $bindable update
-  SR-->>User: diagram re-renders
-```
-
-### Save to JSON
-
-```mermaid
-sequenceDiagram
-  actor User
-  participant Menu as ExportMenu
-  participant DS as diagramState
-  participant Blob as BrowserBlob/Download
-
-  User->>Menu: click "Export JSON"
-  Menu->>DS: exportProject('diagram-name')
-  DS->>DS: exportGraph() → NetworkGraph
-  DS->>DS: wrap w/ palette + bom → NetedProject
-  DS-->>Menu: JSON string
-  Menu->>Blob: URL.createObjectURL + download
-  Blob-->>User: .neted.json file
-```
-
-### Import JSON
-
-```mermaid
-sequenceDiagram
-  actor User
-  participant Top as Top page
-  participant DS as diagramState
-  participant Route as route layout
-
-  User->>Top: drop .neted.json
-  Top->>DS: importProject(jsonString)
-  DS->>DS: JSON.parse
-  DS->>DS: loadProject('imported', data)
-  DS->>DS: reset all state
-  DS->>DS: applyProject(data)
-  DS->>DS: applyGraph + sanitizePaletteAndBom
-  DS-->>Top: state populated, status='Ready'
-  Top->>Route: goto('/project/imported/diagram')
-  Route->>DS: loadProject('imported')<br/>sees initialized=true, skips
-```
-
-### Auto-arrange
-
-```mermaid
-sequenceDiagram
-  actor User
-  participant STB as SideToolbar
-  participant Page as diagram/+page.svelte
-  participant DS as diagramState
-  participant Core as @shumoku/core
-
-  User->>STB: click Auto-arrange
-  STB->>Page: onautoarrange()
-  Page->>DS: autoArrange()
-  DS->>DS: exportGraph() and strip all positions
-  DS->>Core: computeNetworkLayout(strippedGraph)
-  Core->>Core: autoLayoutFlatTree (or composite search)
-  Core->>Core: placePorts + routeEdges
-  Core-->>DS: { nodes, ports, edges, subgraphs, bounds }
-  DS->>DS: replaceMap everything
-  DS-->>User: diagram re-rendered with fresh layout
-```
+The bake (`apps/server/api/src/services/derive.ts`, run in a worker by
+`derive-worker.ts`) resolves the sources into a model, draws it with
+`drawNetworkScene`, and stores `{ scene }`; `RESOLVER_VERSION` must be bumped
+when the resolve or drawing algorithm changes. `resolveNetwork` carries the
+project's `drawing.order` into the merged model, and the engine reads it, so
+the server's picture of a model is the editor's. The mapping (metrics bindings, bandwidth
+overrides) is not part of the baked artifact: it is read on every request and
+put on the graph's and the scene's links when served.
 
 ---
 
@@ -478,7 +200,7 @@ What each package owns, and what it doesn't:
 flowchart TB
   subgraph apps[apps/]
     ED[editor<br/>SvelteKit UI, state, routes]
-    DOC[docs<br/>Next.js, playground]
+    DOC[docs<br/>Astro]
     CLI[cli<br/>shumoku render]
     SRV[server<br/>topology API]
   end
@@ -508,19 +230,16 @@ flowchart TB
   ED --> RND
   ED --> RSV
 
-  DOC --> COR
-  DOC --> RSV
-  DOC --> RHT
-
   CLI --> COR
   CLI --> RND
   CLI --> RPN
   CLI --> RHT
 
   SRV --> COR
-  SRV --> RSV
   SRV --> RHT
   SRV --> RND
+  SRV --> CAT
+  SRV --> RPN
 
   CAT --> COR
   RND --> COR
@@ -554,22 +273,35 @@ flowchart TB
 - **Renderers depend on `core`** — never on editor. Core models are
   the lingua franca.
 - **Editor depends on core + catalog + renderer** — its `renderer-svg`
-  export facade now delegates to the canonical static renderer.
-- **Server consumes renderers, not just core** — API static export and
-  the web UI use the canonical `renderer`; legacy icon preparation still
-  uses the compatibility renderer.
-- **CLI SVG, PNG, and standalone HTML share the canonical static renderer** —
-  `renderer-html` adds the navigation, tooltip, and pan/zoom runtime shell
-  without regenerating resolved SVG geometry.
-- **Playground and public SVG pipeline functions use the same path** — the
-  old `SVGRenderer` / synchronous `svg.render` surface is isolated as a
-  deprecated `LayoutResult` compatibility layer.
+  export facade delegates to the static renderer.
+- **Server consumes renderers, not just core** — the bake draws a `Scene`
+  (`drawNetwork`), exports render it with the kit, and the web UI shows it
+  with `ShumokuRenderer`.
+- **CLI SVG, PNG, and standalone HTML share one drawing** — `drawNetwork`
+  makes the scene, `@shumoku/renderer/static` renders it with the kit, and
+  `renderer-html` adds the tooltip and pan/zoom runtime shell around the
+  same SVG.
 - **Apps don't cross-depend** — editor doesn't import from docs, etc.
 
-The **canonical data shape** at every boundary is `NetworkGraph`
-(core's type). YAML and the project JSON (`NetedProject`, which wraps
-`NetworkGraph`) are boundary formats; everything inside the system
-speaks `NetworkGraph`.
+The **canonical data shape** is `NetworkModel`: `config`, the configuration
+data in the YAML's shape (nodes with their ports and library products and the
+attributes a device is recognized by — `address`, `sysName`, `chassisId`, `mac`,
+a port's `mac` —, links with their plugs, cable and `via`, groups, segments,
+terminations), and `drawing`, how it is drawn (looks, icons, `order`). Nothing
+else rides in it: coordinates are the Scene's (the drawing engine's, or the
+Editor's floor-plan scenes), and what each source said beyond the configuration
+(provenance, attachments, a source's own `vendorIds`, a port's `ifIndex`) is the
+merge's input and record (`SourceNetwork.observation` in, `ObservationLayer` out
+of `resolveNetwork`), kept beside the model by the Server. The merge matches
+nodes on the configuration's attributes and the sources' own ids. Every source,
+the project's own configuration included, is a `SourceNetwork` of the same
+shape; the merge orders them, nothing more. `NetworkGraph` is a display
+projection (`toNetworkGraph(model)`) that the panels edit and the drawing reads
+its nodes and links from; it carries nothing of the record and is not an input
+format. The Server keeps the record and the registry's entity ids beside the
+baked graph, keyed by the ids the graph is served with
+(`apps/server/api/src/services/resolved-record.ts`), and its features read
+identity there, never off the graph.
 
 ### Plugin contract
 
@@ -614,13 +346,8 @@ flowchart LR
     AC[attachCamera<br/>utility<br/>opt-in]
   end
 
-  subgraph WG[wheel-gestures]
-    START[isStart marker]
-    MOM[isMomentum marker]
-  end
-
-  subgraph D3[d3-zoom]
-    ST[__zoom state]
+  subgraph CORE[camera core]
+    VIEW["view {x, y, z}"]
     TRF[transform on g.viewport]
   end
 
@@ -632,10 +359,8 @@ flowchart LR
   end
 
   SVG -.- AC
-  AC --> WG
-  AC --> D3
-  D3 --> TRF
-  WG --> AC
+  AC --> VIEW
+  VIEW --> TRF
 
   EDT --> AC
   WID --> AC
@@ -649,10 +374,8 @@ flowchart LR
 import { attachCamera } from '@shumoku/renderer'
 
 const camera = attachCamera(svgEl, {
-  scaleExtent: [0.2, 10],           // zoom bounds
-  panFilter: (e) => e.altKey,       // which pointer-down events pan
-  wheelZoomSensitivity: 1.0015,     // mouse tick feel
-  pinchZoomSensitivity: 1.01,       // trackpad pinch feel
+  wheelBehavior: 'pan',             // 'pan' | 'zoom' | 'cooperative' (plain wheel)
+  leftDrag: 'none',                 // 'pan' lets a plain left drag pan (a viewer)
 })
 camera.zoomBy(1.5)
 camera.panToNode('device-42')
@@ -664,72 +387,46 @@ The renderer always emits a `<g class="viewport">` as its zoom target;
 `attachCamera` throws if that element isn't present. Apps that want
 **no** camera simply don't call `attachCamera`.
 
-### UX policy (Figma / Miro style)
+### UX policy (Figma / tldraw / Visio style)
 
 | Input | Result |
 |---|---|
-| Mouse wheel (plain) | zoom at cursor |
-| Mouse ctrl+wheel | zoom at cursor (explicit) |
-| Trackpad two-finger | pan (with natural momentum) |
+| Wheel or trackpad two-finger (plain) | pan (`wheelBehavior: 'zoom'` makes a plain wheel zoom) |
+| Ctrl/⌘ + wheel | zoom at cursor |
 | Trackpad pinch | zoom at cursor (browser synthesises `ctrlKey=true`) |
-| Middle-click drag / Alt+left-drag | pan (via `panFilter`) |
-| Node drag (edit mode) | move node (handled per-element in `SvgNode`) |
+| Plain wheel in a dashboard widget | scrolls the page; the diagram says "Ctrl + scroll to zoom" |
+| Middle-click drag / Alt+left-drag / Space+left-drag | pan |
+| Node / group drag (edit mode) | reported as a drop; becomes order hints (handled in `ShumokuRenderer`) |
 
-### Why we need three layers (d3-zoom + wheel-gestures + sticky detection)
+### How it works
 
-Each layer solves a problem the others can't:
+A small core of its own (no d3-zoom, no wheel-gestures); the design is in
+`docs/camera-redesign.md`.
 
-1. **d3-zoom** owns the transform state (`svg.__zoom`). It's a stable
-   base: attaching to the svg once and routing all transform changes
-   through `zoomBehavior` keeps state consistent regardless of whether
-   a change came from a wheel event, imperative `zoomBy`, or external
-   `panToNode` call. A previous version bypassed d3-zoom by writing
-   `transform=` directly on the viewport — d3-zoom's state went stale
-   and the next gesture jumped to wherever d3-zoom last remembered.
-
-2. **wheel-gestures** classifies each event as "user input", "momentum
-   tail", or "gesture start". We use two specific signals:
-   - `state.isStart` — the first event of a gesture. That's when we
-     decide "mouse or trackpad" and stick with the verdict. Per-event
-     classification doesn't work because Chrome's smooth-scrolling
-     makes mouse wheel ticks indistinguishable from trackpad scrolls
-     frame-by-frame (both can emit fractional deltaY with varying
-     magnitudes).
-   - `state.isMomentum` — OS-generated inertia events that continue
-     after the user's fingers have lifted. Critically, these often
-     drop `ctrlKey` partway through a pinch's decay. Skipping momentum
-     for zoom prevents phantom pans after a pinch; keeping it for
-     pan preserves the natural trackpad feel.
-
-3. **Sticky device detection** (inside `attachCamera`) runs at
-   `isStart` only, using `deltaMode`, presence of `deltaX`, and
-   magnitude of `deltaY` as signals. Once picked — `mouse` or
-   `trackpad` — the whole gesture uses that mode, so mid-flight
-   event ambiguity can't flip the verdict.
-
-### Coordinate-system discipline
-
-The renderer's SVG uses a `viewBox` sized to the layout bounds with
-`width="100%"` — so one viewBox user-space unit is NOT one CSS pixel.
-d3-zoom's transform is applied as an SVG `transform=` attribute on
-the viewport group, which is interpreted in user-space. The wheel
-event's `clientX/Y` is in screen pixels. Passing the cursor to
-d3-zoom directly drifts the zoom focus by the viewBox scale factor.
-
-`attachCamera` converts cursor to user-space via
-`svg.getScreenCTM().inverse()` and declares `zoom.extent` in user-space
-too, so d3-zoom's internal math and the applied transform agree.
+- **One view** `{ x, y, z }` in the container's CSS px (`camera-view.ts`). The viewBox is
+  read only when the transform is written, so a pan follows the finger 1:1 whatever the
+  drawing's size, and a redraw with a new viewBox keeps showing the same place (a fitted
+  view stays fitted).
+- **One writer**: inputs only queue what they ask for; one animation frame folds it in,
+  writes `g.viewport`'s `transform` once, and stops when nothing moves.
+- **Wheel** (`camera-wheel.ts`): no device is guessed (browsers cannot tell a mouse from a
+  trackpad, and on X11 Chrome or legacy Windows touchpads they do not know either). A plain
+  wheel does what `wheelBehavior` says: `pan` (default, as Figma / tldraw / Visio / draw.io),
+  `zoom`, or `cooperative` (left to the page, for a dashboard widget, with a "Ctrl + scroll to
+  zoom" hint). Ctrl/⌘ + wheel and pinch always zoom; Alt + wheel swaps scroll and zoom.
+- **Continuous inputs** (a SpaceMouse) add a velocity with `addMotion`.
 
 ### Consumer summary
 
-- **editor** — `attachCamera(svg)` with defaults (Miro/Figma UX).
+- **editor** — `attachCamera(svg, { leftDrag })`: left drag pans in view mode, and is the
+  marquee / element drag in edit mode. A SpaceMouse drives it through `addMotion`.
 - **docs/editor** — same, attached after the WebComponent's
   `customElements.whenDefined('shumoku-renderer')` resolves.
 - **server/web TopologyViewer** — takes `camera?: CameraOptions | false`
   as a prop; passes through to `attachCamera`. Widget, detail page
-  and share page all use this.
+  and share page all use this; the detail and share pages pan with a plain left drag.
 - **CLI / PNG / SSR** — don't mount a Svelte component, so never see
-  `attachCamera`. d3-zoom isn't loaded at all in those paths.
+  `attachCamera`.
 
 ---
 
@@ -737,47 +434,16 @@ too, so d3-zoom's internal math and the applied transform agree.
 
 ### Hierarchical / multi-sheet editing
 
-`@shumoku/core` ships a `buildHierarchicalSheets()` function that
-generates one sheet per top-level subgraph with boundary pins for
-cross-sheet links. `@shumoku/renderer-html` uses this for static
-multi-page export with click-through navigation.
+Sheets are removed: the drawing engine has no sheet or pin concept, so
+nested groups are drawn together on one page and the viewer, the HTML export,
+the server and the editor no longer navigate between sheets. Revisit as a view (a
+sub-scene cut out of a group) when large networks need it.
 
-**The editor does not yet drive the interactive flavour.** The Svelte
-renderer (`@shumoku/renderer`) has no concept of "active sheet"; it
-always renders the whole graph. The editor's runtime state now tracks
-`currentSheetId` and the `SheetBar` lets users switch between the
-root and each top-level subgraph, but the renderer keeps showing the
-full graph regardless.
+### Row intent
 
-**Landed:**
-- `diagramState.currentSheetId: string | null`
-- `diagramState.availableSheets` — root + top-level subgraphs
-- `diagramState.switchSheet(id | null)` — runs
-  `buildHierarchicalSheets` for non-null ids, populates `sheetView`
-- `diagramState.activeView` — root state or `sheetView`, bound by
-  the editor's diagram page
-- `SheetBar` renders the real tabs, click drills KiCad-style
-
-When drilled in, the renderer sees the subgraph's filtered graph
-with export-connector nodes for cross-boundary links. The editor
-forces View mode while drilled in so the renderer's `$bindable`
-writes don't land on the ephemeral sheet maps — edits stay on the
-root sheet only for now.
-
-**Not yet landed:**
-- **Write-through editing on a sub-sheet.** Requires the renderer to
-  stop relying on `$bindable` writes and become a pure view that
-  emits events, which the editor then routes to the canonical root
-  state (tracked under #98 "operations separation"). Until then,
-  edits happen on the root sheet; sub-sheets are read-only.
-- **Nested drill-down.** Clicking into a subgraph that is itself
-  inside a sub-sheet would require another level of
-  `buildHierarchicalSheets` or equivalent. Top-level only for now.
-- **Sheet-specific autoarrange / add-node defaults / sheet-local
-  positions.** Polish once write-through lands.
-
-Why this wasn't finished earlier: the editor's MVP was a single
-diagram, `SheetBar` was a UI placeholder during early iteration, and
-subsequent refactors (#130-#142) focused on the single-diagram happy
-path. No principled decision to defer — it was plain technical debt,
-now partly paid down.
+A drag records the frame and the order within a row; a drop in another row of
+the same frame is read as an order against that row's neighbours, and the row
+itself stays the structure's. An intent about rows ("below Y", "level with Y")
+is not stored yet. If it is added, it should be relative to other ids, solved
+once without it and turned into a `Hints.rank` floor, never an absolute rank
+number (see `apps/editor/docs/design/arrangement.md`).
