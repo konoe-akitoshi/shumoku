@@ -18,7 +18,11 @@ afterAll(() => database.teardown())
 
 describe('API tokens', () => {
   test('issues a shmk_ secret that resolves to a bearer principal with its role', () => {
-    const { token, apiToken } = createApiToken({ name: 'terraform', role: 'admin' })
+    const { token, apiToken } = createApiToken({
+      createdBy: 'local-admin',
+      name: 'terraform',
+      role: 'admin',
+    })
     expect(token).toMatch(/^shmk_[A-Za-z0-9_-]{43}$/)
     expect(apiToken.prefix).toBe(token.slice(0, 9))
     expect(getApiTokenPrincipal(token)).toEqual({
@@ -29,7 +33,11 @@ describe('API tokens', () => {
   })
 
   test('stores only a digest of the secret', () => {
-    const { token, apiToken } = createApiToken({ name: 'ci', role: 'viewer' })
+    const { token, apiToken } = createApiToken({
+      createdBy: 'local-admin',
+      name: 'ci',
+      role: 'viewer',
+    })
     const row = getDatabase()
       .prepare('SELECT * FROM api_tokens WHERE id = ?')
       .get(apiToken.id) as Record<string, unknown>
@@ -39,7 +47,12 @@ describe('API tokens', () => {
 
   test('records use, at most once a minute', () => {
     const now = 1_800_000_000_000
-    const { token, apiToken } = createApiToken({ name: 'use', role: 'user', now })
+    const { token, apiToken } = createApiToken({
+      createdBy: 'local-admin',
+      name: 'use',
+      role: 'user',
+      now,
+    })
     getApiTokenPrincipal(token, now + 1000)
     getApiTokenPrincipal(token, now + 2000)
     expect(listApiTokens().find((t) => t.id === apiToken.id)?.lastUsedAt).toBe(now + 1000)
@@ -49,11 +62,17 @@ describe('API tokens', () => {
 
   test('refuses expired, revoked, unknown and malformed secrets', () => {
     const now = Date.now()
-    const expired = createApiToken({ name: 'old', role: 'admin', expiresAt: now + 10, now })
+    const expired = createApiToken({
+      createdBy: 'local-admin',
+      name: 'old',
+      role: 'admin',
+      expiresAt: now + 10,
+      now,
+    })
     expect(getApiTokenPrincipal(expired.token, now + 5)).not.toBeNull()
     expect(getApiTokenPrincipal(expired.token, now + 10)).toBeNull()
 
-    const revoked = createApiToken({ name: 'gone', role: 'admin' })
+    const revoked = createApiToken({ createdBy: 'local-admin', name: 'gone', role: 'admin' })
     expect(revokeApiToken(revoked.apiToken.id)).toBe(true)
     expect(revokeApiToken(revoked.apiToken.id)).toBe(false)
     expect(getApiTokenPrincipal(revoked.token)).toBeNull()

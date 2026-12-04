@@ -7,8 +7,8 @@
  * Key classes and matching rules (§570 hardening):
  *
  * Node key classes (descending strength):
- *   STRONG:  chassisId, vendor:* (per-namespace source primary keys), manual:*
- *   MUTABLE: mgmtIp, sysName, mac  (singleton-replaced per source)
+ *   STRONG:  chassisId, vendorId:* (per-namespace source primary keys), manual:*
+ *   MUTABLE: address, sysName, mac  (singleton-replaced per source)
  *
  * `mac` on a NODE is the device's own hardware address (its chassis or
  * management address) — distinct from `mac` on a PORT, which is that one
@@ -16,11 +16,11 @@
  * about *which* of a device's addresses to report (one gives the LLDP chassis
  * MAC, another the management interface it answered ARP with), and a STRONG
  * mismatch vetoes the candidate outright, which would split a device that
- * mgmtIp alone would have matched. As MUTABLE it can pull two views of one
+ * address alone would have matched. As MUTABLE it can pull two views of one
  * device together without ever forcing them apart.
  *
  * Port key classes (descending strength):
- *   PRIMARY:     ifName (the port's name), manual:* (fallback — never gathered any more: every
+ *   PRIMARY:     name (the port's name), manual:* (fallback — never gathered any more: every
  *                port has a name)
  *   SECONDARY:   mac
  *   LAST_RESORT: ifIndex — rows older than the move of identity into the configuration; no
@@ -29,28 +29,31 @@
  * Staged lookup with STRONG-key veto:
  *   1. Query each class descending; stop at first class with candidates.
  *   2. VETO: candidate and observation both carry the same STRONG key namespace
- *      (chassisId, vendor:<ns>) with different values -> reject.
+ *      (chassisId, vendorId:<ns>) with different values -> reject.
  *   3. MUTABLE mutual-consistency: a sysName present on BOTH sides must agree
- *      (sysName is the device-identity arbiter; mgmtIp conflicts are NOT grounds
+ *      (sysName is the device-identity arbiter; address conflicts are NOT grounds
  *      for rejection — an IP swap is legitimate and handled by replacement).
  *   4. All vetoed -> continue; nothing left -> mint.
  *
- * Merge guard: auto-merge ONLY when all candidates share a merge-strong key
- * (node: STRONG class; port: ifName/manual:* — never mac or ifIndex alone),
- * OR all agree on >=2 independent keys (a node's address, sysName and MAC are each one; a port's
- * keys count by class). Otherwise adopt the best
+ * Merge guard: auto-merge ONLY when the observation shows every candidate is its device: it
+ * shares a merge-strong key with it (node: STRONG class; port: name/manual:* — never mac or
+ * ifIndex alone), OR agrees with it on >=2 independent keys (a node's address, sysName and MAC
+ * are each one; a port's keys count by class), OR holds the address the device answered on when
+ * it was read from itself (`NodeObservation.answeredAt`: the device's own claim, so one key is
+ * enough). Otherwise adopt the best
  * candidate (highest class, tie -> oldest) WITHOUT merging and console.warn
  * a structured `[Registry] ambiguous match` line for deferred review.
  *
- * Singleton-key replacement: mgmtIp/sysName/mac per node are per-source singletons — on adopt
+ * Singleton-key replacement: address/sysName/mac per node are per-source singletons — on adopt
  * AND mint the source's stale rows (or legacy source_id = '' rows) are deleted before insert;
- * other sources' rows survive. ifName is PRIMARY but NOT singleton: replacing ifName would
+ * other sources' rows survive. a port's name is PRIMARY but NOT singleton: replacing it would
  * re-key the port.
  *
- * Where the keys come from: the attributes a device is recognized by are configuration
- * (`inputModel.Node.address` → the `mgmtIp` row, `chassisId`, `sysName`, `mac`; a port's name →
- * `ifName`, its `mac`), a source's own ids ride in its observation (`vendorIds` → `vendor:<ns>`).
- * The row names keep their pre-2026-11 spelling so stored registries read on.
+ * Where the keys come from: the attributes a device is recognized by are configuration, and each
+ * row is named by the field it comes from (a node's `address`, `chassisId`, `sysName`, `mac`; a
+ * port's `name` and `mac`). A source's own ids ride in its observation (`vendorIds` →
+ * `vendorId:<ns>`, as the contribution store names them). Migration 042 renamed the rows stored
+ * under the old names (`mgmtIp`, `ifName`, `vendor:<ns>`).
  *
  * parent_id sentinel: entity_identity_key.parent_id uses '' (empty string)
  * for node and link entities; port entities use the parent node entity id.
@@ -60,21 +63,10 @@
 
 import type { Database } from 'bun:sqlite'
 import { randomBytes } from 'node:crypto'
-import type {
-  DeviceKeys,
-  DrawingScene,
-  EntityId,
-  inputModel,
-  Link,
-  LinkEndpoint,
-  NetworkGraph,
-  ObservationLayer,
-  PortKeys,
-} from '@shumoku/core'
+import type { DeviceKeys, EntityId, inputModel, ObservationLayer, PortKeys } from '@shumoku/core'
 import { addressKey, asEntityId, segmentAddressesOf } from '@shumoku/core'
 import { timestamp } from '../db/index.js'
 import { buildNetwork } from './contribution-store.js'
-import type { ResolvedEntities, ResolvedRecord } from './resolved-record.js'
 
 // ---------------------------------------------------------------------------
 // ULID generator (synchronous - safe to call inside bun:sqlite transactions)
@@ -117,7 +109,7 @@ export function generateUlid(): EntityId {
 function normalizeKeyValue(key: string, value: string): string {
   const trimmed = value.trim()
   switch (key) {
-    case 'mgmtIp':
+    case 'address':
     case 'mac':
     case 'sysName':
       return trimmed.toLowerCase()
@@ -144,19 +136,19 @@ const PORT_KEY_CLASS = {
 type PortKeyClass = (typeof PORT_KEY_CLASS)[keyof typeof PORT_KEY_CLASS]
 
 function nodeKeyClass(key: string): NodeKeyClass {
-  if (key === 'mgmtIp' || key === 'sysName' || key === 'mac') return NODE_KEY_CLASS.MUTABLE
+  if (key === 'address' || key === 'sysName' || key === 'mac') return NODE_KEY_CLASS.MUTABLE
   return NODE_KEY_CLASS.STRONG
 }
 
 function portKeyClass(key: string): PortKeyClass {
-  if (key === 'ifName') return PORT_KEY_CLASS.PRIMARY
+  if (key === 'name') return PORT_KEY_CLASS.PRIMARY
   if (key === 'mac') return PORT_KEY_CLASS.SECONDARY
   return PORT_KEY_CLASS.LAST_RESORT
 }
 
 /** SINGLETON keys: per-source value is replaced (not accumulated) on adopt. */
-const SINGLETON_NODE_KEYS = new Set(['mgmtIp', 'sysName', 'mac'])
-// ifName is PRIMARY but NOT singleton - replacing ifName re-keys the port. No port key is a
+const SINGLETON_NODE_KEYS = new Set(['address', 'sysName', 'mac'])
+// a port's name is PRIMARY but NOT singleton - replacing it re-keys the port. No port key is a
 // singleton: a port's name and MAC are what it is recognized by.
 const SINGLETON_PORT_KEYS = new Set<string>()
 
@@ -167,6 +159,12 @@ const SINGLETON_PORT_KEYS = new Set<string>()
 interface IdentityKey {
   key: string
   value: string
+  /**
+   * The address the device answered on when the source read it from the device itself
+   * (`NodeObservation.answeredAt`). Not stored apart: it is an address like any other, but in
+   * this observation it is the device's own claim, which is evidence enough to merge.
+   */
+  answered?: true
 }
 
 /**
@@ -182,19 +180,28 @@ interface IdentityKey {
  * the ARP cache. Leaving it out let both sides store the same address and still mint separate
  * entities for one device.
  */
-function gatherNodeKeys(keys: DeviceKeys, sourceId: string, nodeId: string): IdentityKey[] {
+function gatherNodeKeys(
+  keys: DeviceKeys & { answeredAt?: string | undefined },
+  sourceId: string,
+  nodeId: string,
+): IdentityKey[] {
   const out: IdentityKey[] = []
   if (keys.chassisId) {
     out.push({ key: 'chassisId', value: normalizeKeyValue('chassisId', keys.chassisId) })
   }
   for (const [ns, v] of Object.entries(keys.vendorIds ?? {})) {
-    out.push({ key: `vendor:${ns}`, value: normalizeKeyValue(`vendor:${ns}`, v) })
+    out.push({ key: `vendorId:${ns}`, value: normalizeKeyValue(`vendorId:${ns}`, v) })
   }
   const addresses = new Set(
     [keys.address, ...(keys.addresses ?? [])].flatMap((a) => (a ? [addressKey(a)] : [])),
   )
+  const answered = keys.answeredAt ? addressKey(keys.answeredAt) : undefined
   for (const address of addresses) {
-    out.push({ key: 'mgmtIp', value: normalizeKeyValue('mgmtIp', address) })
+    out.push({
+      key: 'address',
+      value: normalizeKeyValue('address', address),
+      ...(address === answered && { answered: true as const }),
+    })
   }
   if (keys.mac) {
     out.push({ key: 'mac', value: normalizeKeyValue('mac', keys.mac) })
@@ -209,7 +216,7 @@ function gatherNodeKeys(keys: DeviceKeys, sourceId: string, nodeId: string): Ide
 }
 
 /**
- * Gather port identity keys in priority order: ifName (the port's name) > mac. Every port has a
+ * Gather port identity keys in priority order: name (the port's name) > mac. Every port has a
  * name, so the `manual:<sourceId>` fallback only guards a blank one.
  */
 function gatherPortKeys(
@@ -219,7 +226,7 @@ function gatherPortKeys(
 ): IdentityKey[] {
   const keys: IdentityKey[] = []
   if (port.name) {
-    keys.push({ key: 'ifName', value: normalizeKeyValue('ifName', port.name) })
+    keys.push({ key: 'name', value: normalizeKeyValue('name', port.name) })
   }
   // A MAC several of the device's ports report names the device, not a port.
   if (port.mac && (macUses?.get(normalizeKeyValue('mac', port.mac)) ?? 1) === 1) {
@@ -307,7 +314,7 @@ function loadEntityKeys(
 
 function strongKeyNamespace(key: string): string | undefined {
   if (key === 'chassisId') return 'chassisId'
-  if (key.startsWith('vendor:')) return key
+  if (key.startsWith('vendorId:')) return key
   return undefined
 }
 
@@ -334,7 +341,7 @@ function isVetoed(obsKeys: IdentityKey[], entityKeys: Map<string, string[]>): bo
  *
  * sysName is the device-identity arbiter: if both the observation and the
  * candidate carry a sysName and they conflict, the candidate is rejected.
- * mgmtIp differences are NOT grounds for rejection here — they are handled by
+ * address differences are NOT grounds for rejection here — they are handled by
  * singleton-key replacement after adoption (an IP swap is a legitimate event).
  */
 function failsMutualConsistency(
@@ -376,14 +383,14 @@ function countSharedKeyClasses(
 
 /**
  * Merge-guard "strong" test, kind-aware:
- *   node: STRONG class keys (chassisId, vendor:*, manual:*)
- *   port: ifName (PRIMARY) or manual:* — mac (SECONDARY) and ifIndex (LAST_RESORT)
+ *   node: STRONG class keys (chassisId, vendorId:*, manual:*)
+ *   port: name (PRIMARY) or manual:* — mac (SECONDARY) and ifIndex (LAST_RESORT)
  *         are deliberately NOT strong here, so a mac-only or ifIndex-only
  *         multi-match can never auto-merge (spec: ifIndex must never trigger a merge).
  */
 function isMergeStrongKey(key: string, kind: 'node' | 'port'): boolean {
   if (kind === 'node') return nodeKeyClass(key) === NODE_KEY_CLASS.STRONG
-  return key === 'ifName' || key.startsWith('manual:')
+  return key === 'name' || key.startsWith('manual:')
 }
 
 function sharesStrongKey(
@@ -397,6 +404,35 @@ function sharesStrongKey(
     if (entityValues?.includes(value)) return true
   }
   return false
+}
+
+/**
+ * Whether the candidate holds the address the observed device answered on. The device was read
+ * there and named itself (its chassis, its name): that is its own claim to the address, not two
+ * records that happen to agree, so one shared key is enough. A record that has only ever known
+ * the device by its address (an inventory, a monitor) can share nothing else with it.
+ */
+function holdsAnsweredAddress(obsKeys: IdentityKey[], entityKeys: Map<string, string[]>): boolean {
+  return obsKeys.some(
+    (k) => k.answered === true && (entityKeys.get(k.key)?.includes(k.value) ?? false),
+  )
+}
+
+/**
+ * Whether the observation shows a candidate is the device it saw: a strong key in common, two
+ * independent keys, or the address the device answered on. A candidate that passes is the same
+ * device as the observation, so candidates that all pass are one device.
+ */
+function isSameDevice(
+  obsKeys: IdentityKey[],
+  candidate: CandidateInfo,
+  kind: 'node' | 'port',
+): boolean {
+  return (
+    sharesStrongKey(obsKeys, candidate.entityKeys, kind) ||
+    countSharedKeyClasses(obsKeys, candidate.entityKeys, kind) >= 2 ||
+    (kind === 'node' && holdsAnsweredAddress(obsKeys, candidate.entityKeys))
+  )
 }
 
 interface CandidateInfo {
@@ -497,9 +533,10 @@ function stagedLookupNode(
     )
     if (candidates.length > 0) {
       // An entity the strong key does not reach but that agrees with the observation on two
-      // independent keys (its address and its sysName) is the same device, minted apart (one source
-      // had not yet come, or had left). Folding it in here lets the merge guard join them; stopping
-      // at the strong stage left it a second node for the one device forever.
+      // independent keys (its address and its sysName), or that holds the address the device
+      // answered on, is the same device, minted apart (one source had not yet come, or had left;
+      // or knew the device only by its address). Folding it in here lets the merge guard join
+      // them; stopping at the strong stage left it a second node for the one device forever.
       const strongIds = new Set(candidates.map((c) => c.entityId))
       const alike =
         mutableObs.length === 0
@@ -516,7 +553,8 @@ function stagedLookupNode(
             ).filter(
               (c) =>
                 !strongIds.has(c.entityId) &&
-                countSharedKeyClasses(obsKeys, c.entityKeys, 'node') >= 2,
+                (countSharedKeyClasses(obsKeys, c.entityKeys, 'node') >= 2 ||
+                  holdsAnsweredAddress(obsKeys, c.entityKeys)),
             )
       return [...candidates, ...alike]
     }
@@ -545,11 +583,11 @@ function stagedLookupPort(
   obsKeys: IdentityKey[],
   db: Database,
 ): CandidateInfo[] {
-  const hasIfName = obsKeys.some((k) => k.key === 'ifName')
+  const hasName = obsKeys.some((k) => k.key === 'name')
   const hasMac = obsKeys.some((k) => k.key === 'mac')
-  const primaryObs = obsKeys.filter((k) => k.key === 'ifName')
+  const primaryObs = obsKeys.filter((k) => k.key === 'name')
   const secondaryObs = obsKeys.filter((k) => k.key === 'mac')
-  const lastResortObs = !hasIfName && !hasMac ? obsKeys.filter((k) => k.key === 'ifIndex') : []
+  const lastResortObs = !hasName && !hasMac ? obsKeys.filter((k) => k.key === 'ifIndex') : []
 
   if (primaryObs.length > 0) {
     const candidates = queryAndVetoCandidates(
@@ -637,7 +675,7 @@ function flatLookupCandidates(
  * Per-source singleton-key replacement. For each SINGLETON key the source
  * reports, the source's view is "this entity, this value, nothing else":
  *   1. stale values for the SAME entity from this source are deleted
- *      (mgmtIp changed on the device);
+ *      (address changed on the device);
  *   2. the SAME (key, value) held by a DIFFERENT entity from this source is
  *      released (an IP moved between devices — this is what kills the stale-IP
  *      magnet: the decommissioned entity loses the key the moment the source
@@ -648,7 +686,7 @@ function flatLookupCandidates(
  * touched, so dual-homed multi-source truth is preserved.
  *
  * Called on BOTH adopt and mint: in the IP-reuse case the observation mints a
- * new entity, and the new entity is now the source's owner of that mgmtIp.
+ * new entity, and the new entity is now the source's owner of that address.
  */
 function replaceSingletonKeys(
   topologyId: string,
@@ -697,6 +735,27 @@ function insertIdentityKeys(
   }
 }
 
+/**
+ * How a merged device is read over SNMP (its `device_access` row: the credential and how the last
+ * read went) goes with it to the entity it merged into. The row is keyed by entity id and written
+ * by the id the drawing shows, which is the survivor's; left on the absorbed id, the device would
+ * lose its credential and its read state the moment it merged. The survivor's own row is kept,
+ * unless it holds no credential while the absorbed one does (a trial that found nothing on another
+ * of the device's addresses) and no one has excluded the device: then the credential that reads
+ * the device wins.
+ */
+function carryDeviceAccess(from: EntityId, to: EntityId, db: Database): void {
+  db.query(
+    `DELETE FROM device_access
+      WHERE entity_id = ? AND credential_id IS NULL AND enabled = 1
+        AND EXISTS (SELECT 1 FROM device_access WHERE entity_id = ? AND credential_id IS NOT NULL)`,
+  ).run(to, from)
+  db.query(
+    `UPDATE device_access SET entity_id = ?
+      WHERE entity_id = ? AND NOT EXISTS (SELECT 1 FROM device_access WHERE entity_id = ?)`,
+  ).run(to, from, to)
+}
+
 // ---------------------------------------------------------------------------
 // Core adopt-or-mint
 // ---------------------------------------------------------------------------
@@ -728,7 +787,7 @@ function adoptOrMintEntity(
        VALUES (?, ?, ?, ?, 'active', ?, ?)`,
     ).run(entityId, topologyId, kind, entityParentId, now, now)
     // Mint claims singleton keys too: after an IP reuse the vetoed old entity
-    // must lose the source's mgmtIp row, or it stays a stale magnet.
+    // must lose the source's address row, or it stays a stale magnet.
     replaceSingletonKeys(topologyId, entityId, kind, parentId, keys, sourceId, singletonKeys, db)
     insertIdentityKeys(topologyId, entityId, kind, parentId, keys, sourceId, db)
     return entityId
@@ -746,14 +805,9 @@ function adoptOrMintEntity(
     return entityId
   }
 
-  // Multiple candidates: apply merge guard
+  // Multiple candidates: merge them only when the observation shows each is its device
   const guardKind = entityKind === 'port' ? 'port' : 'node'
-  const allShareStrongKey = candidates.every((c) => sharesStrongKey(keys, c.entityKeys, guardKind))
-  const allAgreeOn2Classes = candidates.every(
-    (c) => countSharedKeyClasses(keys, c.entityKeys, guardKind) >= 2,
-  )
-
-  if (allShareStrongKey || allAgreeOn2Classes) {
+  if (candidates.every((c) => isSameDevice(keys, c, guardKind))) {
     const sorted = [...candidates].sort(
       (a, b) => a.firstSeenAt - b.firstSeenAt || a.entityId.localeCompare(b.entityId),
     )
@@ -765,6 +819,7 @@ function adoptOrMintEntity(
         other.entityId,
         survivorId,
       )
+      carryDeviceAccess(other.entityId, survivorId, db)
     }
     db.query(
       "UPDATE entity_registry SET last_seen_at = ?, status = 'active', retired_at = NULL WHERE id = ?",
@@ -898,6 +953,7 @@ export function adoptOrMintForGraph(
         ...node,
         addresses: addresses.get(node.id),
         vendorIds: observation?.nodes?.[node.id]?.vendorIds,
+        answeredAt: observation?.nodes?.[node.id]?.answeredAt,
       },
       sourceId,
       node.id,
@@ -1036,280 +1092,29 @@ export function retireStaleEntities(
 }
 
 // ---------------------------------------------------------------------------
-// Public API - the entity ids of a resolved graph's elements (read-only registry access)
+// Public API - the link entities a bake names merged links by (read-only registry access)
 // ---------------------------------------------------------------------------
 
-function lookupNodeEntityId(
-  topologyId: string,
-  keys: DeviceKeys,
-  db: Database,
-): EntityId | undefined {
-  const gathered = gatherNodeKeys(keys, '', '').filter((k) => !k.key.startsWith('manual:'))
-  if (gathered.length === 0) return undefined
-  const candidates = stagedLookupNode(topologyId, '', gathered, db)
-  return candidates[0]?.entityId
-}
-
-function lookupPortEntityId(
-  topologyId: string,
-  nodeEntityId: EntityId,
-  port: PortKeys,
-  db: Database,
-): EntityId | undefined {
-  const keys = gatherPortKeys(port, '').filter((k) => !k.key.startsWith('manual:'))
-  if (keys.length === 0) return undefined
-  const candidates = stagedLookupPort(topologyId, nodeEntityId, keys, db)
-  return candidates[0]?.entityId
-}
-
-function lookupLinkEntityId(
-  topologyId: string,
-  portAEntityId: EntityId,
-  portBEntityId: EntityId,
-  db: Database,
-): EntityId | undefined {
-  const [pA, pB] = [portAEntityId, portBEntityId].sort()
-  const keys: IdentityKey[] = [{ key: 'endpoints', value: `${pA}|${pB}` }]
-  const candidates = flatLookupCandidates(topologyId, 'link', '', keys, db)
-  return candidates[0]?.entityId
-}
-
 /**
- * The registry's entity ids for a resolved graph's nodes, ports and links, looked up by what each
- * element is recognized by: a node by its device attributes (`record.attributes`) and its sources'
- * ids (`record.observation`), a port by its name and `mac`, a link by its two ends (each its port
- * entity, or its node entity where the end names no port). Keyed
- * by the graph's element ids; an element the registry does not know is absent.
+ * The registry's link entities by the two ends they join: each end's port entity, or its node
+ * entity where the end names no port, the two joined by `|` in order (the key a link is
+ * registered by). Where two entities hold one pair of ends, the oldest. Alias-resolved, so a
+ * merged entity reads as its survivor. A bake names each merged link by this
+ * (`elementEntities`); nothing is looked up again afterwards.
  */
-export function stampEntityIds(
-  topologyId: string,
-  graph: NetworkGraph,
-  record: Pick<ResolvedRecord, 'observation' | 'attributes'>,
-  db: Database,
-): ResolvedEntities {
-  const entities: ResolvedEntities = { nodes: {}, ports: {}, links: {} }
-
-  for (const node of graph.nodes) {
-    const observed = record.observation.nodes?.[node.id]
-    const nodeEntityId = lookupNodeEntityId(
-      topologyId,
-      { ...record.attributes[node.id], vendorIds: observed?.vendorIds },
-      db,
+export function readLinkEntities(topologyId: string, db: Database): Record<string, string> {
+  const rows = db
+    .query<{ value: string; entity_id: string }, [string]>(
+      `SELECT entity_identity_key.value AS value, entity_identity_key.entity_id AS entity_id
+         FROM entity_identity_key
+         JOIN entity_registry r ON r.id = entity_identity_key.entity_id
+        WHERE entity_identity_key.topology_id = ? AND entity_identity_key.kind = 'link'
+          AND entity_identity_key.key = 'endpoints' AND ${LIVE_KEY}
+        ORDER BY r.first_seen_at DESC, r.id DESC`,
     )
-    if (!nodeEntityId) continue
-    entities.nodes[node.id] = nodeEntityId
-    for (const port of node.ports ?? []) {
-      const portEntityId = lookupPortEntityId(
-        topologyId,
-        nodeEntityId,
-        { name: port.id, ...(port.mac && { mac: port.mac }) },
-        db,
-      )
-      if (portEntityId) entities.ports[`${node.id}:${port.id}`] = portEntityId
-    }
-  }
-
-  for (const [i, link] of graph.links.entries()) {
-    // as registered: an end is its port when it names one, else its node
-    const endOf = (end: { node: string; port?: string }) =>
-      end.port ? entities.ports[`${end.node}:${end.port}`] : entities.nodes[end.node]
-    const fromEnd = endOf(link.from)
-    const toEnd = endOf(link.to)
-    if (!fromEnd || !toEnd) continue
-    const linkEntityId = lookupLinkEntityId(topologyId, fromEnd, toEnd, db)
-    if (linkEntityId) entities.links[link.id || `link-${i}`] = linkEntityId
-  }
-
-  return entities
-}
-
-// ---------------------------------------------------------------------------
-// Public API - flip resolved element ids to their entity ids (Phase 3)
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-
-/**
- * Canonical, order-independent endpoint signature for a link.  Used to
- * correlate a laid-out edge back to the (entityId-stamped) graph link WITHOUT
- * depending on the layout engine's positional `__link_${i}` keying -- that index
- * differs between the simple and composite engines, so an endpoint match is the
- * only engine-independent correlation.  Control-char separators (U+0000 /
- * U+0001) keep a node id or port name that contains ':' from colliding.
- */
-const SIG_FIELD_SEP = String.fromCharCode(0)
-const SIG_PAIR_SEP = String.fromCharCode(1)
-function endpointSignature(from: LinkEndpoint, to: LinkEndpoint): string {
-  const a = `${from.node}${SIG_FIELD_SEP}${from.port ?? ''}`
-  const b = `${to.node}${SIG_FIELD_SEP}${to.port ?? ''}`
-  return a <= b ? `${a}${SIG_PAIR_SEP}${b}` : `${b}${SIG_PAIR_SEP}${a}`
-}
-
-interface FlipMaps {
-  /** old node id → new node id (entity id); only entries that actually change */
-  nodeIdMap: Map<string, string>
-  /** endpoint signature → new link id (entity id), for links that carry one */
-  linkEntityByEndpoints: Map<string, string>
-}
-
-/** Build the flip maps from a graph and the entity ids the registry gave its elements. */
-function buildFlipMaps(graph: NetworkGraph, entities: ResolvedEntities): FlipMaps {
-  const nodeIdMap = new Map<string, string>()
-  // Uniqueness guard: the registry can (correctly) unify two RESOLVED nodes as
-  // one entity when resolve's fold didn't bridge them (e.g. a zabbix host node
-  // and its LLDP-peer stub, chained through a NetBox observation). Flipping
-  // BOTH to the same id collapses every id-keyed collection downstream — the
-  // renderer draws one box and the other node silently vanishes (its ports,
-  // keyed separately, keep rendering — the observed "node missing, ports
-  // remain" defect). Until resolve folds registry-unified nodes into one
-  // (registry-driven fold), only the FIRST node in graph order takes the
-  // entity id; later claimants keep their original element id, stay visible,
-  // and the disagreement is logged as the fold work-list.
-  const claimed = new Map<string, string>()
-  for (const n of graph.nodes) {
-    const entityId = entities.nodes[n.id]
-    if (!entityId || entityId === n.id) {
-      if (entityId) claimed.set(entityId, n.id)
-      continue
-    }
-    const holder = claimed.get(entityId)
-    if (holder !== undefined) {
-      console.warn(
-        `[Registry] entity ${entityId} claimed by multiple resolved nodes ` +
-          `(${holder}, ${n.id}) — resolve fold lags the registry; keeping ${n.id} un-flipped`,
-      )
-      continue
-    }
-    claimed.set(entityId, n.id)
-    nodeIdMap.set(n.id, entityId)
-  }
-  const linkEntityByEndpoints = new Map<string, string>()
-  // Same uniqueness guard for links: two resolved links (e.g. the same cable
-  // observed by two sources with endpoints that didn't fold) can carry one
-  // link entity. First claimant flips; later ones keep their element id.
-  const claimedLinks = new Set<string>()
-  for (const [i, l] of graph.links.entries()) {
-    const entityId = entities.links[l.id || `link-${i}`]
-    if (!entityId) continue
-    if (claimedLinks.has(entityId)) {
-      console.warn(
-        `[Registry] link entity ${entityId} claimed by multiple resolved links — keeping later claimant un-flipped`,
-      )
-      continue
-    }
-    claimedLinks.add(entityId)
-    linkEntityByEndpoints.set(endpointSignature(l.from, l.to), entityId)
-  }
-  return { nodeIdMap, linkEntityByEndpoints }
-}
-
-const mapNodeId = (maps: FlipMaps, id: string): string => maps.nodeIdMap.get(id) ?? id
-
-/** Flip a link's `id` (to its entity id) and its endpoint node references. */
-function flipEmbeddedLink(link: Link, newId: string | undefined, maps: FlipMaps): Link {
-  const fromNode = mapNodeId(maps, link.from.node)
-  const toNode = mapNodeId(maps, link.to.node)
-  const idChanges = newId !== undefined && link.id !== newId
-  if (!idChanges && fromNode === link.from.node && toNode === link.to.node) return link
-  const next: Link = { ...link }
-  if (newId !== undefined) next.id = newId
-  if (fromNode !== link.from.node) next.from = { ...link.from, node: fromNode }
-  if (toNode !== link.to.node) next.to = { ...link.to, node: toNode }
-  return next
-}
-
-/**
- * Flip a graph's `node.id` / `link.id` to their entity ids and rewrite every
- * `link.from.node` / `link.to.node` accordingly.  `port.id`, subgraph ids and
- * `node.parent` (a subgraph id) are deliberately left untouched.  Elements
- * without an entity id keep their existing id.  Pure — never mutates input.
- */
-function flipGraph(graph: NetworkGraph, maps: FlipMaps): NetworkGraph {
-  // Flip STRICTLY through the maps — buildFlipMaps enforces the uniqueness
-  // guard (one node/link per entity id), so consulting the entities directly
-  // here would reintroduce the duplicate-id collapse the guard exists for.
-  const nodes = graph.nodes.map((n) => {
-    const newId = maps.nodeIdMap.get(n.id)
-    return newId !== undefined ? { ...n, id: newId } : n
-  })
-  const links = graph.links.map((l) => {
-    const newId = maps.linkEntityByEndpoints.get(endpointSignature(l.from, l.to))
-    return flipEmbeddedLink(l, newId, maps)
-  })
-  return { ...graph, nodes, links }
-}
-
-/**
- * Rewrite a drawn port's id when its node was flipped. A scene port's id starts with its node's id
- * (`node/port`, or `node#line` for a port a line made), so only that prefix moves.
- */
-function flipScenePortId(id: string, nodeId: string, newNodeId: string): string {
-  return nodeId === newNodeId || !id.startsWith(nodeId)
-    ? id
-    : `${newNodeId}${id.slice(nodeId.length)}`
-}
-
-/** Flip a drawn scene: node ids, the links' ids and endpoints, ports and hull members. */
-function flipScene(scene: DrawingScene, maps: FlipMaps): DrawingScene {
-  return {
-    ...scene,
-    nodes: scene.nodes.map((n) => {
-      const id = mapNodeId(maps, n.node.id)
-      return id === n.node.id ? n : { ...n, node: { ...n.node, id } }
-    }),
-    wires: scene.wires.map((w) => {
-      const newId = maps.linkEntityByEndpoints.get(endpointSignature(w.link.from, w.link.to))
-      return { ...w, link: flipEmbeddedLink(w.link, newId, maps) }
-    }),
-    ...(scene.ports && {
-      ports: scene.ports.map((p) => {
-        const nodeId = mapNodeId(maps, p.nodeId)
-        return nodeId === p.nodeId
-          ? p
-          : { ...p, id: flipScenePortId(p.id, p.nodeId, nodeId), nodeId }
-      }),
-    }),
-    ...(scene.hulls && {
-      hulls: scene.hulls.map((h) => ({ ...h, members: h.members.map((m) => mapNodeId(maps, m)) })),
-    }),
-  }
-}
-
-/**
- * The Phase 3 flip: rewrite `node.id` / `link.id` on the resolved graph — AND the drawn scene
- * that shares those ids — to the stable entity ids `stampEntityIds` found. After this,
- * `node.id === entities.nodes[node.id]` and `link.id === entities.links[link.id]` for every element
- * the registry knows, so all downstream references (metrics mapping, weathermap data-ids, the
- * client viewer's graph↔scene join) key on a stable id. `port.id` is preserved; a scene port's id
- * keeps its name and only the node prefix moves. Graph and scene are flipped with ONE shared id
- * map so the baked artifact never disagrees with itself, and the maps are returned so the record
- * kept beside them is re-keyed the same way (`rekeyRecord`). Pure — never mutates.
- */
-export function flipToEntityIds(
-  graph: NetworkGraph,
-  scene: DrawingScene,
-  entities: ResolvedEntities,
-): {
-  graph: NetworkGraph
-  scene: DrawingScene
-  nodeIds: ReadonlyMap<string, string>
-  linkIds: ReadonlyMap<string, string>
-} {
-  const maps = buildFlipMaps(graph, entities)
-  const linkIds = new Map<string, string>()
-  for (const [i, l] of graph.links.entries()) {
-    const newId = maps.linkEntityByEndpoints.get(endpointSignature(l.from, l.to))
-    const key = l.id || `link-${i}`
-    if (newId !== undefined && newId !== key) linkIds.set(key, newId)
-  }
-  if (maps.nodeIdMap.size === 0 && maps.linkEntityByEndpoints.size === 0) {
-    // Nothing stamped → nothing to flip (avoids needless copies of a big scene).
-    return { graph, scene, nodeIds: maps.nodeIdMap, linkIds }
-  }
-  return {
-    graph: flipGraph(graph, maps),
-    scene: flipScene(scene, maps),
-    nodeIds: maps.nodeIdMap,
-    linkIds,
-  }
+    .all(topologyId)
+  const out: Record<string, string> = {}
+  // oldest last, so it is the one kept
+  for (const row of rows) out[row.value] = resolveAlias(asEntityId(row.entity_id), db)
+  return out
 }

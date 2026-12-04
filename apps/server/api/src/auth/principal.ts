@@ -54,6 +54,10 @@ export function isAuthRole(value: string): value is AuthRole {
   return (AUTH_ROLES as readonly string[]).includes(value)
 }
 
+export function isAssignableRole(value: string): value is AssignableRole {
+  return (ASSIGNABLE_ROLES as readonly string[]).includes(value)
+}
+
 export function isAuthMethod(value: string): value is AuthMethod {
   return (AUTH_METHODS as readonly string[]).includes(value)
 }

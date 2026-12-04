@@ -1426,6 +1426,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/topologies/{id}/devices/readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take every device reading out of the topology; credentials and which devices they read are kept */
+        delete: operations["deleteTopologiesByIdDevicesReadings"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/credentials": {
         parameters: {
             query?: never;
@@ -1757,6 +1774,10 @@ export interface components {
                         state?: "confirmed" | "intrinsic-only" | "discovered-only" | "conflicting";
                         observedAt?: number;
                     };
+                    recordedPorts?: [
+                        string | null,
+                        string | null
+                    ];
                 };
             };
         };
@@ -2334,6 +2355,7 @@ export interface components {
             };
             /** @enum {string} */
             compositionMode: "additive" | "enrichment";
+            autoScopeSourceIds: string[];
         };
         TopologyDataSource: {
             id: string;
@@ -2347,10 +2369,6 @@ export interface components {
             lastSyncedAt?: number;
             priority: number;
             optionsJson?: string;
-            /** @enum {string} */
-            nodeContribution: "scoop" | "anchor";
-            /** @enum {string} */
-            linkContribution: "add" | "update";
             createdAt: number;
             updatedAt: number;
             dataSource?: components["schemas"]["DataSource"];
@@ -2363,10 +2381,6 @@ export interface components {
             syncMode?: "manual" | "on_view" | "webhook";
             priority?: number;
             optionsJson?: string;
-            /** @enum {string} */
-            nodeContribution?: "scoop" | "anchor";
-            /** @enum {string} */
-            linkContribution?: "add" | "update";
         } | {
             /** @enum {string} */
             type: "manual";
@@ -2381,10 +2395,6 @@ export interface components {
             syncMode?: "manual" | "on_view" | "webhook";
             priority?: number;
             optionsJson?: string;
-            /** @enum {string} */
-            nodeContribution?: "scoop" | "anchor";
-            /** @enum {string} */
-            linkContribution?: "add" | "update";
         };
         TopologySourceSuccess: {
             /** @enum {boolean} */
@@ -2514,6 +2524,9 @@ export interface components {
             entityIds?: string[];
             dryRun?: boolean;
         };
+        ClearReadingsResult: {
+            deleted: number;
+        };
         Credentials: {
             methods: {
                 id: string;
@@ -2636,6 +2649,8 @@ export interface components {
             prefix: string;
             /** @enum {string} */
             role: "viewer" | "user" | "admin";
+            /** @description Subject of the principal that issued it */
+            createdBy: string;
             createdAt: number;
             expiresAt: number | null;
             lastUsedAt: number | null;
@@ -7030,10 +7045,6 @@ export interface operations {
                         syncMode?: "manual" | "on_view" | "webhook";
                         priority?: number;
                         optionsJson?: string;
-                        /** @enum {string} */
-                        nodeContribution?: "scoop" | "anchor";
-                        /** @enum {string} */
-                        linkContribution?: "add" | "update";
                     }[];
                 };
             };
@@ -8026,6 +8037,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadDevicesResult"];
+                };
+            };
+            /** @description The request did not match the API contract */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Topology or credential not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Device operation failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteTopologiesByIdDevicesReadings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many stored snapshots went */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearReadingsResult"];
                 };
             };
             /** @description The request did not match the API contract */

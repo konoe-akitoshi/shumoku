@@ -13,7 +13,7 @@
  *
  * Protocol (worker → host):
  *   { type: 'progress', stage: 'resolve' | 'layout' }
- *   { type: 'result', graph, scene, observation, attributes }
+ *   { type: 'result', model, scene, observation, entities }
  *   { type: 'error', message }
  */
 

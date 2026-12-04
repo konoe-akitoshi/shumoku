@@ -12,7 +12,7 @@ import { authorizeRequest } from '../auth/access-policy.js'
 import { type AuthPrincipal, DEV_AUTOMATION_PRINCIPAL } from '../auth/principal.js'
 import { isProxyAuthEnabled } from '../auth/proxy-auth.js'
 import { setRequestPrincipal } from '../auth/request-principal.js'
-import { resolveApiTokenPrincipal, resolveRequestPrincipal } from '../auth/resolve-principal.js'
+import { resolveHttpPrincipal } from '../auth/resolve-principal.js'
 import { apiError, apiErrorPayload } from '../openapi/common.js'
 import { getApiTokenPrincipal } from '../services/api-tokens.js'
 import { getSessionPrincipal, isSetupComplete } from '../services/auth.js'
@@ -126,11 +126,11 @@ export async function authMiddleware(c: Context, next: Next) {
   // it does not trust any header the proxy sets, so a request that bypasses the proxy gains
   // nothing without a valid token. A `shmk_` credential is never tried as the dev
   // credential: an unknown or expired token is simply refused.
-  const tokenPrincipal = resolveApiTokenPrincipal(c.req.raw, getApiTokenPrincipal)
-  if (tokenPrincipal === 'invalid') return apiError(c, 'Invalid or expired API token', 401)
-  if (tokenPrincipal) return authorizeAndContinue(c, next, tokenPrincipal)
-
-  const principal = resolveRequestPrincipal(c.req.raw, getSessionPrincipal)
+  const principal = resolveHttpPrincipal(c.req.raw, {
+    session: getSessionPrincipal,
+    apiToken: getApiTokenPrincipal,
+  })
+  if (principal === 'invalid') return apiError(c, 'Invalid or expired API token', 401)
   if (principal) return authorizeAndContinue(c, next, principal)
   if (isProxyAuthEnabled()) return apiError(c, 'Proxy authentication required', 401)
 

@@ -7,13 +7,7 @@
  */
 
 import { createHash } from 'node:crypto'
-import {
-  ASSIGNABLE_ROLES,
-  type AssignableRole,
-  type AuthPrincipal,
-  type AuthRole,
-  isAuthRole,
-} from '../auth/principal.js'
+import type { AssignableRole, AuthPrincipal } from '../auth/principal.js'
 import { API_TOKEN_PREFIX } from '../auth/resolve-principal.js'
 import { getDatabase } from '../db/index.js'
 
@@ -23,30 +17,31 @@ export type ApiTokenRole = AssignableRole
 const LAST_USED_RESOLUTION_MS = 60 * 1000
 /** Characters of the secret kept for display: the prefix plus 4 of the random part. */
 const DISPLAY_PREFIX_LENGTH = API_TOKEN_PREFIX.length + 4
-const SECRET_PATTERN = /^shmk_[A-Za-z0-9_-]{43}$/
+/** The prefix, then 32 random bytes as unpadded base64url. */
+const SECRET_PATTERN = new RegExp(`^${API_TOKEN_PREFIX}[A-Za-z0-9_-]{43}$`)
 
 export interface ApiTokenView {
   id: string
   name: string
   prefix: string
   role: ApiTokenRole
+  /** Subject of the principal that issued it, e.g. `local-admin` or `proxy:alice`. */
+  createdBy: string
   createdAt: number
   expiresAt: number | null
   lastUsedAt: number | null
 }
 
+/** A row as stored. `role` is one of the assignable roles: the table's CHECK allows no other. */
 interface ApiTokenRow {
   id: string
   name: string
   prefix: string
-  role: string
+  role: ApiTokenRole
+  created_by: string
   created_at: number
   expires_at: number | null
   last_used_at: number | null
-}
-
-export function isApiTokenRole(value: string): value is ApiTokenRole {
-  return (ASSIGNABLE_ROLES as readonly string[]).includes(value)
 }
 
 export function apiTokenSubject(id: string): string {
@@ -64,12 +59,12 @@ function digest(secret: string): string {
 }
 
 function toView(row: ApiTokenRow): ApiTokenView {
-  const role: ApiTokenRole = isApiTokenRole(row.role) ? row.role : 'viewer'
   return {
     id: row.id,
     name: row.name,
     prefix: row.prefix,
-    role,
+    role: row.role,
+    createdBy: row.created_by,
     createdAt: row.created_at,
     expiresAt: row.expires_at,
     lastUsedAt: row.last_used_at,
@@ -79,7 +74,7 @@ function toView(row: ApiTokenRow): ApiTokenView {
 export function listApiTokens(): ApiTokenView[] {
   const rows = getDatabase()
     .prepare(
-      'SELECT id, name, prefix, role, created_at, expires_at, last_used_at FROM api_tokens ORDER BY created_at DESC',
+      'SELECT id, name, prefix, role, created_by, created_at, expires_at, last_used_at FROM api_tokens ORDER BY created_at DESC',
     )
     .all() as ApiTokenRow[]
   return rows.map(toView)
@@ -88,6 +83,7 @@ export function listApiTokens(): ApiTokenView[] {
 export function createApiToken(input: {
   name: string
   role: ApiTokenRole
+  createdBy: string
   expiresAt?: number | null
   now?: number
 }): { token: string; apiToken: ApiTokenView } {
@@ -102,15 +98,25 @@ export function createApiToken(input: {
     name: input.name,
     prefix: token.slice(0, DISPLAY_PREFIX_LENGTH),
     role: input.role,
+    created_by: input.createdBy,
     created_at: now,
     expires_at: input.expiresAt ?? null,
     last_used_at: null,
   }
   getDatabase()
     .prepare(
-      'INSERT INTO api_tokens (id, name, token_hash, prefix, role, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO api_tokens (id, name, token_hash, prefix, role, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     )
-    .run(row.id, row.name, digest(token), row.prefix, row.role, row.created_at, row.expires_at)
+    .run(
+      row.id,
+      row.name,
+      digest(token),
+      row.prefix,
+      row.role,
+      row.created_by,
+      row.created_at,
+      row.expires_at,
+    )
   return { token, apiToken: toView(row) }
 }
 
@@ -130,14 +136,12 @@ export function getApiTokenPrincipal(
   const row = db
     .prepare('SELECT id, role, expires_at, last_used_at FROM api_tokens WHERE token_hash = ?')
     .get(digest(secret)) as
-    | { id: string; role: string; expires_at: number | null; last_used_at: number | null }
+    | { id: string; role: ApiTokenRole; expires_at: number | null; last_used_at: number | null }
     | undefined
   if (!row) return null
   if (row.expires_at !== null && row.expires_at <= now) return null
-  if (!isAuthRole(row.role) || row.role === 'anonymous') return null
   if (row.last_used_at === null || now - row.last_used_at >= LAST_USED_RESOLUTION_MS) {
     db.prepare('UPDATE api_tokens SET last_used_at = ? WHERE id = ?').run(now, row.id)
   }
-  const role: AuthRole = row.role
-  return { subject: apiTokenSubject(row.id), role, authMethod: 'bearer' }
+  return { subject: apiTokenSubject(row.id), role: row.role, authMethod: 'bearer' }
 }

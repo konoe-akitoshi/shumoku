@@ -16,9 +16,7 @@ import type {
   DashboardInput,
   DataSource,
   DataSourceInput,
-  LinkContribution,
   MetricsMapping,
-  NodeContribution,
   ResolvedRecordView,
   ScopeFilter,
   ScopeMode,
@@ -581,6 +579,8 @@ export const topologies = {
       scopeSourceId?: string
       scope: ScopeFilter
       compositionMode: CompositionMode
+      /** The sources Auto takes as the boundary, as the server bakes it. */
+      autoScopeSourceIds: string[]
     }> => {
       const { data, error, response } = await contractClient.GET('/topologies/{id}/composition', {
         params: { path: { id } },
@@ -602,6 +602,7 @@ export const topologies = {
       scopeSourceId?: string
       scope: ScopeFilter
       compositionMode: CompositionMode
+      autoScopeSourceIds: string[]
     }> => {
       const { data, error, response } = await contractClient.PUT('/topologies/{id}/composition', {
         params: { path: { id } },
@@ -642,8 +643,6 @@ export const topologies = {
         syncMode?: SyncMode
         priority?: number
         optionsJson?: string
-        nodeContribution?: NodeContribution
-        linkContribution?: LinkContribution
       },
     ): Promise<TopologyDataSource> => {
       const { data, error, response } = await contractClient.PUT(
@@ -859,6 +858,19 @@ export const topologies = {
           ...(opts.dryRun ? { dryRun: true } : {}),
         },
       })
+      if (!data) return contractError(error, response)
+      return data
+    },
+
+    /**
+     * Take every reading out of the topology. Credentials and which devices they read are kept;
+     * the devices wait for their next read.
+     */
+    clearReadings: async (id: string): Promise<{ deleted: number }> => {
+      const { data, error, response } = await contractClient.DELETE(
+        '/topologies/{id}/devices/readings',
+        { params: { path: { id } } },
+      )
       if (!data) return contractError(error, response)
       return data
     },

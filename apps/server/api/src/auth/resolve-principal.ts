@@ -21,13 +21,28 @@ export function bearerCredential(authorization: string | null | undefined): stri
  * is unknown, revoked or expired. Valid in every auth mode, proxy included: it trusts no
  * header the proxy sets.
  */
-export function resolveApiTokenPrincipal(
+function resolveApiTokenPrincipal(
   request: Request,
   lookup: ApiTokenLookup,
 ): AuthPrincipal | 'invalid' | null {
   const credential = bearerCredential(request.headers.get('authorization'))
   if (!credential?.startsWith(API_TOKEN_PREFIX)) return null
   return lookup(credential) ?? 'invalid'
+}
+
+/**
+ * The principal of an HTTP request, in the one order every caller uses: an API token first,
+ * then the session or the proxy identity. `'invalid'` when the request presents an API token
+ * that is refused; such a request is never resolved another way.
+ */
+export function resolveHttpPrincipal(
+  request: Request,
+  lookups: { session: SessionLookup; apiToken: ApiTokenLookup },
+): AuthPrincipal | 'invalid' | null {
+  return (
+    resolveApiTokenPrincipal(request, lookups.apiToken) ??
+    resolveRequestPrincipal(request, lookups.session)
+  )
 }
 
 /** Proxy mode is exclusive: stale local cookies cannot override IdP authorization. */

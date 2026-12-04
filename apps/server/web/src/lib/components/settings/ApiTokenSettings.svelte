@@ -66,6 +66,7 @@
   }
 
   async function revoke(token: ApiToken) {
+    if (!confirm(`Revoke API token "${token.name}"? Anything using it stops working.`)) return
     error = ''
     try {
       await api.apiTokens.revoke(token.id)
@@ -168,6 +169,7 @@
               <th class="py-1 pr-3 font-normal">Name</th>
               <th class="py-1 pr-3 font-normal">Token</th>
               <th class="py-1 pr-3 font-normal">Role</th>
+              <th class="py-1 pr-3 font-normal">Issued by</th>
               <th class="py-1 pr-3 font-normal">Created</th>
               <th class="py-1 pr-3 font-normal">Last used</th>
               <th class="py-1 pr-3 font-normal">Expires</th>
@@ -180,6 +182,7 @@
                 <td class="py-2 pr-3 text-theme-text-emphasis">{token.name}</td>
                 <td class="py-2 pr-3 font-mono text-xs">{token.prefix}…</td>
                 <td class="py-2 pr-3">{token.role}</td>
+                <td class="py-2 pr-3">{token.createdBy}</td>
                 <td class="py-2 pr-3">{date(token.createdAt)}</td>
                 <td class="py-2 pr-3">{date(token.lastUsedAt)}</td>
                 <td class="py-2 pr-3">

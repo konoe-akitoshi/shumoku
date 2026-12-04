@@ -94,6 +94,11 @@ const versionPicker = server
       href={new URL(alternatePath, Astro.site)}
     >
     <link rel="alternate" hreflang={lang} href={canonicalUrl}>
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href={lang === 'en' ? canonicalUrl : new URL(alternatePath, Astro.site)}
+    >
     <title>{documentTitle}</title>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content={siteName}>
@@ -137,8 +142,8 @@ const versionPicker = server
         data-pagefind-meta={`url:${canonicalUrl.pathname}`}
         data-pagefind-ignore={searchable ? undefined : true}
         data-pagefind-filter={server
-          ? `search-scope:${server.routeVersion === versions.aliases.latest || (!versions.aliases.latest && server.routeVersion === versions.aliases.beta) ? 'default' : server.channel === 'stable' ? 'archive' : 'prerelease'}`
-          : 'search-scope:default'}
+  ? `search-scope:${server.routeVersion === versions.aliases.latest || (!versions.aliases.latest && server.routeVersion === versions.aliases.beta) ? 'default' : server.channel === 'stable' ? 'archive' : 'prerelease'}`
+  : 'search-scope:default'}
       >
         <div data-pagefind-ignore data-machine-ignore>
           <PageActions lang={lang} pathname={canonicalUrl.pathname} sourceUrl={sourceUrl} />
@@ -149,7 +154,10 @@ const versionPicker = server
     </div>
     <DocsFooter
       lang={lang}
-      links={policyPages.map((page) => ({ href: repositoryPagePath(page, lang), label: localizedPage(page, lang).title }))}
+      links={policyPages.map((page) => ({
+  href: repositoryPagePath(page, lang),
+  label: localizedPage(page, lang).title,
+}))}
     />
   </body>
 </html>

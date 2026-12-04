@@ -1,0 +1,43 @@
+---
+import SiteIdentity from '../components/SiteIdentity.astro'
+import { siteName } from '../lib/site'
+---
+
+<!doctype html>
+<html lang="en" data-pagefind-ignore>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width">
+    <SiteIdentity />
+    <meta name="robots" content="noindex">
+    <title>Page not found · {siteName}</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-content: center;
+        gap: 0.5rem;
+        padding: 2rem;
+        font-family: system-ui, sans-serif;
+        color-scheme: light dark;
+        text-align: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.5rem;
+      }
+      p {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Page not found</h1>
+    <p lang="ja">ページが見つかりません。</p>
+    <p>
+      <a href="/en" lang="en">Docs in English</a>
+      · <a href="/ja" lang="ja">日本語のドキュメント</a>
+    </p>
+  </body>
+</html>

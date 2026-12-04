@@ -206,15 +206,13 @@ export interface DeviceNode {
   address?: string
 }
 
-/** The devices of a parsed topology. The address is an attribute the merge records, not part of the graph. */
+/** The devices of a parsed topology: the merged model's nodes, with the address they hold. */
 export function deviceNodes(parsed: {
-  graph: { nodes: ReadonlyArray<{ id: string }> }
-  record: { attributes: Readonly<Record<string, { address?: string } | undefined>> }
+  model: { config: { nodes: ReadonlyArray<{ id: string; address?: string }> } }
 }): DeviceNode[] {
-  return parsed.graph.nodes.map((node) => {
-    const address = parsed.record.attributes[node.id]?.address
-    return address ? { id: node.id, address } : { id: node.id }
-  })
+  return parsed.model.config.nodes.map((node) =>
+    node.address ? { id: node.id, address: node.address } : { id: node.id },
+  )
 }
 
 /**

@@ -73,12 +73,12 @@ describe('planSyncSteps', () => {
 })
 
 describe('resolvePullableSourceIds', () => {
-  it('keeps the device-read source stored, so a Rebuild does not drop a reading it cannot make again', async () => {
+  it('pulls the SNMP source like any source, so a sync and a Rebuild read the devices again', async () => {
     const { resolvePullableSourceIds } = await import('./sync-plan.js')
-    const { DeepReadSource } = await import('../plugins/deep-read-source.js')
-    const pullable = await resolvePullableSourceIds([named('deep-read', 'Deep read (SNMP)')], {
-      getPlugin: async () => new DeepReadSource(),
+    const { SnmpPlugin } = await import('../plugins/snmp-plugin.js')
+    const pullable = await resolvePullableSourceIds([named('snmp-1', 'SNMP')], {
+      getPlugin: async () => new SnmpPlugin(),
     })
-    expect(pullable.has('deep-read')).toBe(false)
+    expect(pullable.has('snmp-1')).toBe(true)
   })
 })

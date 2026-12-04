@@ -8,15 +8,7 @@ import { must } from '../must.js'
 import { ROOT } from '../problem.js'
 import type { Lane, Var } from '../tracks.js'
 import type { Plan } from './plan.js'
-import {
-  type Axis,
-  after,
-  type Constraints,
-  framePorts,
-  join,
-  portChain,
-  type Sep,
-} from './system.js'
+import { type Axis, after, type Constraints, join, portChain, type Sep } from './system.js'
 
 /** A line's step from one x to the next (a run along a row, between its two ends). */
 export interface Step {
@@ -61,10 +53,6 @@ function columnWidths(
 ): Constraints {
   const { metrics, corridors, tracks } = plan
   const sep: Sep[] = []
-  // the line a portal ends: two portals side by side are as far apart as their lines are
-  const lineOfPortal = new Map(
-    plan.problem.items.flatMap((i) => (i.kind === 'portal' ? [[i.id, i.line] as const] : [])),
-  )
   for (const [id, node] of corridors.nodes.entries()) {
     if (node.kind !== 'column') continue
     const near = corridors.around.get(id) ?? {}
@@ -84,17 +72,11 @@ function columnWidths(
         : plan.isGroup(near.right)
           ? whiteOf(metrics)
           : keepOff(metrics, plan.ported(near.right, 'left'))
-    const [lp, rp] = [
-      near.left === undefined ? undefined : plan.byLine.get(lineOfPortal.get(near.left) ?? ''),
-      near.right === undefined ? undefined : plan.byLine.get(lineOfPortal.get(near.right) ?? ''),
-    ]
     const gap =
-      lp && rp
-        ? pitchOf(metrics, lp, rp)
-        : (near.left !== undefined && plan.isGroup(near.left)) ||
-            (near.right !== undefined && plan.isGroup(near.right))
-          ? metrics.groupGap
-          : metrics.gap
+      (near.left !== undefined && plan.isGroup(near.left)) ||
+      (near.right !== undefined && plan.isGroup(near.right))
+        ? metrics.groupGap
+        : metrics.gap
     if (leftEdge && rightEdge) sep.push(after(leftEdge, rightEdge, gap))
     const frameKeyHere = node.frame === ROOT ? undefined : frameKey(node.frame)
     const firstKey = runs[0]
@@ -130,7 +112,11 @@ function columnWidths(
 
 /**
  * Siblings with nothing to do with each other stand apart; those that share ranks are held
- * apart by the columns between them.
+ * apart by the columns between them. Two boxes in ranks apart cannot meet whatever their x, so
+ * only a frame, which reaches over its ranks, is held beside a sibling in other ranks. Holding
+ * boxes too would put them in the order the frame's children came in, which nothing chose: the
+ * order is searched for fewer crossings rank by rank, and one rank's box is not counted against
+ * another's, so a box hanging from one stood beside its neighbour instead of under it.
  */
 function siblingsApart(
   plan: Pick<Plan, 'metrics' | 'ranks' | 'problem' | 'kidsOf' | 'isGroup'>,
@@ -144,6 +130,7 @@ function siblingsApart(
       for (const b of kids.slice(i + 1)) {
         const [sa, sb] = [ranks.span.get(a), ranks.span.get(b)]
         if (!sa || !sb || (sa[1] >= sb[0] && sb[1] >= sa[0]) || ranks.ordered(a, b)) continue
+        if (!plan.isGroup(a) && !plan.isGroup(b)) continue
         sep.push(
           after(
             xAxis.highRef(a),
@@ -164,12 +151,7 @@ export type WidthsPlan = Parameters<typeof columnWidths>[0] &
 
 /** The separations the widths are made of: columns, siblings, and the ports along the tops. */
 export function layWidths(plan: WidthsPlan, xAxis: Axis): Constraints {
-  return join(
-    columnWidths(plan, xAxis),
-    siblingsApart(plan, xAxis),
-    portChain(plan, xAxis, 'x'),
-    framePorts(plan, xAxis),
-  )
+  return join(columnWidths(plan, xAxis), siblingsApart(plan, xAxis), portChain(plan, xAxis, 'x'))
 }
 
 /** The steps of each line from one x to the next. */

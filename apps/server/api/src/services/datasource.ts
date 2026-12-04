@@ -5,9 +5,8 @@ import { fetchSourceTopology } from './source-topology.js'
  */
 
 import type { Database } from 'bun:sqlite'
-import type { DataSourcePlugin, SourceNetwork } from '@shumoku/core'
+import type { Alert, AlertQueryOptions, DataSourcePlugin, SourceNetwork } from '@shumoku/core'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
-import { DEEP_READ_TYPE, DeepReadSource } from '../plugins/deep-read-source.js'
 import {
   hasAlertsCapability,
   hasHostsCapability,
@@ -22,6 +21,7 @@ import type {
   HostItem,
   InterfaceNeighbor,
 } from '../plugins/types.js'
+import { TOPOLOGY_CAPABILITIES } from '../plugins/types.js'
 import type {
   DataSource,
   DataSourceInput,
@@ -86,11 +86,22 @@ function rowToDataSource(row: DataSourceRow): DataSource {
   }
 }
 
+/**
+ * A host-side store of alerts pushed to a data source (e.g. by a webhook). A plugin that reads
+ * pushed alerts exposes `setAlertStore`; the host hands it the same store the webhook route
+ * writes to.
+ */
+export interface PushedAlertStore {
+  getAlerts(dataSourceId: string, options?: AlertQueryOptions): Alert[]
+}
+
 export class DataSourceService {
   private db: Database
+  private alertStore: PushedAlertStore | null
 
-  constructor() {
+  constructor(options: { alertStore?: PushedAlertStore } = {}) {
     this.db = getDatabase()
+    this.alertStore = options.alertStore ?? null
   }
 
   /**
@@ -109,8 +120,9 @@ export class DataSourceService {
    * `topology` is broadened to cover anything that can contribute
    * topology content to a project:
    *   - explicit `topology` capability (NetBox-style fetchers)
-   *   - `autoscan` capability (SNMP-LLDP-style scanners — produce a
+   *   - `autoscan` capability (seed-crawl scanners — produce a
    *     topology snapshot via `scan()`)
+   *   - `device-read` capability (SNMP — reads the topology's own devices)
    *   - `manual` type (human-typed snapshots via the editor; the
    *     plugin has no upstream and therefore no capability flag, but
    *     it still produces topology observations and is structurally
@@ -123,10 +135,7 @@ export class DataSourceService {
       const pluginInfo = pluginRegistry.getInfo(ds.type)
       if (!pluginInfo) return false
       if (capability === 'topology') {
-        return (
-          pluginInfo.capabilities.includes('topology') ||
-          pluginInfo.capabilities.includes('autoscan')
-        )
+        return pluginInfo.capabilities.some((c) => TOPOLOGY_CAPABILITIES.includes(c))
       }
       return pluginInfo.capabilities.includes(capability)
     })
@@ -301,14 +310,20 @@ export class DataSourceService {
       return null
     }
 
-    if (dataSource.type === DEEP_READ_TYPE) return new DeepReadSource()
-
     const config = JSON.parse(dataSource.configJson)
     const plugin = await pluginRegistry.getInstance(id, dataSource.type, config)
 
     // Set dataSourceId for plugins that need it (e.g., GrafanaPlugin for DB-based alerts)
     if ('setDataSourceId' in plugin && typeof plugin.setDataSourceId === 'function') {
       plugin.setDataSourceId(id)
+    }
+    // Hand pushed-alert stores to plugins that read them (e.g. a webhook-fed alerts plugin)
+    if (
+      this.alertStore &&
+      'setAlertStore' in plugin &&
+      typeof plugin.setAlertStore === 'function'
+    ) {
+      plugin.setAlertStore(this.alertStore)
     }
 
     return plugin

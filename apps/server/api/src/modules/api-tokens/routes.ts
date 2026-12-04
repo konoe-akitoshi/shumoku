@@ -11,6 +11,7 @@
 import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi'
 import type { AppServices } from '../../app/services.js'
 import { ASSIGNABLE_ROLES } from '../../auth/principal.js'
+import { getRequestPrincipal } from '../../auth/request-principal.js'
 import {
   apiErrorPayload,
   badRequestResponse,
@@ -33,6 +34,7 @@ const ApiTokenSchema = z
     name: z.string(),
     prefix: z.string().openapi({ description: 'First characters of the secret, for recognition' }),
     role: z.enum(ASSIGNABLE_ROLES),
+    createdBy: z.string().openapi({ description: 'Subject of the principal that issued it' }),
     createdAt: z.number(),
     expiresAt: z.number().nullable(),
     lastUsedAt: z.number().nullable(),
@@ -129,7 +131,9 @@ export function createApiTokensApi(services: Pick<AppServices, 'apiTokens'>): Op
     if (input.expiresAt != null && input.expiresAt <= Date.now()) {
       return c.json(apiErrorPayload(c, 'expiresAt must be in the future', 400), 400)
     }
-    return c.json(service.create(input), 201)
+    const issuer = getRequestPrincipal(c.req.raw)
+    if (!issuer) return c.json(apiErrorPayload(c, 'Authentication required', 401), 401)
+    return c.json(service.create({ ...input, createdBy: issuer.subject }), 201)
   })
 
   app.openapi(deleteRoute, (c) => {

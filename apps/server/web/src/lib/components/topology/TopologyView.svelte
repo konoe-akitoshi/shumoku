@@ -99,6 +99,7 @@
     UTILIZATION_STEPS,
     utilizationColor,
   } from '$lib/weathermap'
+  import ConflictLinkOverlay from './ConflictLinkOverlay.svelte'
   import HighlightOverlay from './HighlightOverlay.svelte'
   import NodeStatusOverlay from './NodeStatusOverlay.svelte'
   import TooltipOverlay, { type HoveredElement } from './TooltipOverlay.svelte'
@@ -475,6 +476,7 @@
     let out = `<strong>${escapeHtml(from)} → ${escapeHtml(to)}</strong>`
     const std = link.from.plug?.module?.standard ?? link.to.plug?.module?.standard
     if (std) out += `<br><span class="muted">Standard: ${escapeHtml(String(std))}</span>`
+    out += recordConflict(link, g)
 
     out += annotationDetails(link)
     const m = live.metrics?.links?.[hovered.id]
@@ -492,6 +494,23 @@
       out += `<br><span class="muted">Status: ${escapeHtml(String(m.status))}</span>`
     }
     return out
+  }
+
+  /**
+   * A line the record (an inventory such as NetBox) and an observation (LLDP) put on different
+   * ports is drawn as observed; say so, with both sets of ports, so the record can be put right.
+   */
+  function recordConflict(link: NetworkGraph['links'][number], g: NetworkGraph): string {
+    const entry = link.id === undefined ? undefined : record?.links[link.id]
+    if (entry?.provenance?.state !== 'conflicting' || !entry.recordedPorts) return ''
+    const end = (node: string, port: string | null | undefined) =>
+      `${escapeHtml(nodeLabelById(g.nodes, node))} ${escapeHtml(port ?? '—')}`
+    const [fromRecorded, toRecorded] = entry.recordedPorts
+    return (
+      `<br><span style="color: var(--shumoku-status-warning)">Record and observation disagree</span>` +
+      `<br><span class="muted">Observed:</span> ${end(link.from.node, link.from.port)} → ${end(link.to.node, link.to.port)}` +
+      `<br><span class="muted">Recorded:</span> ${end(link.from.node, fromRecorded)} → ${end(link.to.node, toRecorded)}`
+    )
   }
 
   /** A dot in a utilization's colour beside its figure; the figure stays in the text colour. */
@@ -579,6 +598,11 @@
     : (live.metrics?.links?.[link.id] ??
       (isLinkInstrumented($linkMapping?.[link.id]) ? IDLE_LINK_METRICS : undefined))}
           enabled={preferences.liveUpdates && preferences.showTrafficFlow}
+        />
+        <ConflictLinkOverlay
+          {context}
+          conflicting={link.id !== undefined &&
+    record?.links[link.id]?.provenance?.state === 'conflicting'}
         />
       {/snippet}
       {#snippet children({

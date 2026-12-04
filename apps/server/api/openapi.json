@@ -569,6 +569,23 @@
                   "required": [
                     "source"
                   ]
+                },
+                "recordedPorts": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  ]
                 }
               }
             }
@@ -2664,12 +2681,19 @@
               "additive",
               "enrichment"
             ]
+          },
+          "autoScopeSourceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "scopeMode",
           "scope",
-          "compositionMode"
+          "compositionMode",
+          "autoScopeSourceIds"
         ]
       },
       "TopologyDataSource": {
@@ -2711,20 +2735,6 @@
           "optionsJson": {
             "type": "string"
           },
-          "nodeContribution": {
-            "type": "string",
-            "enum": [
-              "scoop",
-              "anchor"
-            ]
-          },
-          "linkContribution": {
-            "type": "string",
-            "enum": [
-              "add",
-              "update"
-            ]
-          },
           "createdAt": {
             "type": "integer"
           },
@@ -2742,8 +2752,6 @@
           "purpose",
           "syncMode",
           "priority",
-          "nodeContribution",
-          "linkContribution",
           "createdAt",
           "updatedAt"
         ]
@@ -2777,20 +2785,6 @@
               },
               "optionsJson": {
                 "type": "string"
-              },
-              "nodeContribution": {
-                "type": "string",
-                "enum": [
-                  "scoop",
-                  "anchor"
-                ]
-              },
-              "linkContribution": {
-                "type": "string",
-                "enum": [
-                  "add",
-                  "update"
-                ]
               }
             },
             "required": [
@@ -2838,20 +2832,6 @@
           },
           "optionsJson": {
             "type": "string"
-          },
-          "nodeContribution": {
-            "type": "string",
-            "enum": [
-              "scoop",
-              "anchor"
-            ]
-          },
-          "linkContribution": {
-            "type": "string",
-            "enum": [
-              "add",
-              "update"
-            ]
           }
         }
       },
@@ -3387,6 +3367,17 @@
           }
         }
       },
+      "ClearReadingsResult": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted"
+        ]
+      },
       "Credentials": {
         "type": "object",
         "properties": {
@@ -3868,6 +3859,10 @@
               "admin"
             ]
           },
+          "createdBy": {
+            "type": "string",
+            "description": "Subject of the principal that issued it"
+          },
           "createdAt": {
             "type": "number"
           },
@@ -3889,6 +3884,7 @@
           "name",
           "prefix",
           "role",
+          "createdBy",
           "createdAt",
           "expiresAt",
           "lastUsedAt"
@@ -10805,20 +10801,6 @@
                         },
                         "optionsJson": {
                           "type": "string"
-                        },
-                        "nodeContribution": {
-                          "type": "string",
-                          "enum": [
-                            "scoop",
-                            "anchor"
-                          ]
-                        },
-                        "linkContribution": {
-                          "type": "string",
-                          "enum": [
-                            "add",
-                            "update"
-                          ]
                         }
                       },
                       "required": [
@@ -12323,6 +12305,86 @@
           }
         },
         "operationId": "postTopologiesByIdDevicesRead"
+      }
+    },
+    "/topologies/{id}/devices/readings": {
+      "delete": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Take every device reading out of the topology; credentials and which devices they read are kept",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many stored snapshots went",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearReadingsResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Topology or credential not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Device operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "deleteTopologiesByIdDevicesReadings"
       }
     },
     "/credentials": {

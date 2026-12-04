@@ -34,7 +34,7 @@ Authorization: Bearer shmk_...
 トークンはロールに応じた権限を持ち、データソース・Credential・Settingsの操作には
 `admin`ロールが必要です。不要になったトークンはSettings画面か
 `DELETE /api/admin/api-tokens/:id`で失効させます。平文のHTTPでは送らず、HTTPSで
-公開したServerに対して使ってください。プロキシ認証中もAPIトークンは有効です。プロキシの手前で`Authorization: Bearer`付きのrequestをSSOへ転送せずServerへ通す設定（oauth2-proxyの`--skip-jwt-bearer-tokens`やrouteの除外など）にしてください。同じrequestにプロキシの身元とAPIトークンの両方がある場合はAPIトークンを使います。
+公開したServerに対して使ってください。プロキシ認証中もAPIトークンは有効です。APIトークンのrequestがSSOのログインへ転送されないよう、プロキシの認証を通さない経路（ingressでのrouteの分岐など）を用意してください。oauth2-proxyの`--skip-jwt-bearer-tokens`は検証できたJWTだけを通すので、APIトークンには使えません。この経路でもclientが送った身元headerは必ず削除します（[認証ガイド](api-access.guide.ja.md)）。同じrequestにプロキシの身元とAPIトークンの両方がある場合はAPIトークンを使います。
 
 ### 開発時の自動操作
 

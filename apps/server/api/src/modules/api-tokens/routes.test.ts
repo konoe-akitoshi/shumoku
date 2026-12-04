@@ -1,6 +1,7 @@
 import { OpenAPIHono } from '@hono/zod-openapi'
 import { describe, expect, it, vi } from 'vitest'
 import type { ApiTokenApplicationService } from '../../app/services.js'
+import { setRequestPrincipal } from '../../auth/request-principal.js'
 import { createApiTokensApi } from './routes.js'
 
 const view = {
@@ -8,6 +9,7 @@ const view = {
   name: 'terraform',
   prefix: 'shmk_abcd',
   role: 'admin' as const,
+  createdBy: 'local-admin',
   createdAt: 1,
   expiresAt: null,
   lastUsedAt: null,
@@ -22,7 +24,17 @@ function createService(): ApiTokenApplicationService {
 }
 
 function createApp(service = createService()) {
-  return new OpenAPIHono().route('/admin/api-tokens', createApiTokensApi({ apiTokens: service }))
+  const app = new OpenAPIHono()
+  // Stands in for authMiddleware, which records who the request is.
+  app.use('*', async (c, next) => {
+    setRequestPrincipal(c.req.raw, {
+      subject: 'local-admin',
+      role: 'admin',
+      authMethod: 'password',
+    })
+    await next()
+  })
+  return app.route('/admin/api-tokens', createApiTokensApi({ apiTokens: service }))
 }
 
 const json = (body: unknown) => ({
@@ -46,7 +58,11 @@ describe('OpenAPI API token routes', () => {
     )
     expect(response.status).toBe(201)
     expect(await response.json()).toEqual({ token: 'shmk_secret', apiToken: view })
-    expect(service.create).toHaveBeenCalledWith({ name: 'terraform', role: 'admin' })
+    expect(service.create).toHaveBeenCalledWith({
+      name: 'terraform',
+      role: 'admin',
+      createdBy: 'local-admin',
+    })
   })
 
   it('rejects bad input: empty name, unknown role, past expiry', async () => {

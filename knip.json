@@ -29,7 +29,9 @@
       "ignoreDependencies": ["@resvg/resvg-js"]
     },
     "apps/docs": {},
-    "tooling/site-i18n": { "entry": ["index.ts", "../../functions/index.ts"] },
+    "tooling/site-i18n": {
+      "entry": ["index.ts", "../../functions/[[path]].ts"]
+    },
     "tooling/docs": {
       "entry": ["src/upload-server-docs.ts", "scripts/collect-legacy.mjs"]
     },

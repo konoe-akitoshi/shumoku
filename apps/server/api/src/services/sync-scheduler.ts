@@ -1,4 +1,3 @@
-import { fetchSourceTopology } from './source-topology.js'
 /**
  * Discovery Scheduler
  *
@@ -48,11 +47,10 @@ import { fetchSourceTopology } from './source-topology.js'
 
 import { computeEffectivePolicy, RUNTIME_DEFAULT, type SourceNetwork } from '@shumoku/core'
 import { getDatabase } from '../db/index.js'
-import { parseSyncOptions } from '../plugins/sync-options.js'
-import { hasAutoscanCapability, hasTopologyCapability } from '../plugins/types.js'
+import { readsDevices } from '../plugins/device-read.js'
 import { DataSourceService } from './datasource.js'
-import { deviceNodes, resolveReadTargets } from './device-access.js'
 import { ObservationsService } from './observations.js'
+import { fetchFromSource } from './source-fetch.js'
 import { TopologyService } from './topology.js'
 import { TopologySourcesService } from './topology-sources.js'
 
@@ -88,31 +86,17 @@ export async function syncSource(
   const plugin = await deps.dataSourceService.getPlugin(sourceId)
   if (!plugin) throw new Error(`Plugin for data source ${sourceId} failed to load`)
 
-  const capturedAt = Date.now()
+  let capturedAt = Date.now()
   let source: SourceNetwork | null = null
   let status: 'ok' | 'partial' | 'failed' | 'empty' = 'ok'
   let statusMessage: string | undefined
 
   try {
-    if (hasAutoscanCapability(plugin)) {
-      // Resolve per-target SNMP credentials from the project overlay's
-      // discovery-policy chain (topology default → subgraph → node).
-      // The plugin doesn't know about credential entities — we pass it
-      // a flat ip→community map and it uses that wherever a key matches.
-      const credentials = await resolveCredentialsForAutoscan(topologyId, deps.topologyService)
-      const snapshot = await plugin.scan({ seeds: [], credentials })
-      source = snapshot.source
-      status = snapshot.status
-      statusMessage = snapshot.statusMessage
-    } else if (hasTopologyCapability(plugin)) {
-      const opts = parseSyncOptions(plugin.type, attached.optionsJson)
-      source = await fetchSourceTopology(plugin, sourceId, opts)
-      status = source.network.nodes.length > 0 ? 'ok' : 'empty'
-    } else {
-      throw new Error(
-        `Plugin ${plugin.type} cannot supply topology (no autoscan or topology capability)`,
-      )
-    }
+    const fetched = await fetchFromSource(topologyId, attached, plugin, deps, { seeds: [] })
+    source = fetched.source
+    status = fetched.status
+    statusMessage = fetched.statusMessage
+    capturedAt = fetched.capturedAt ?? capturedAt
   } catch (err) {
     status = 'failed'
     statusMessage = err instanceof Error ? err.message : String(err)
@@ -165,63 +149,6 @@ function backoffFor(failCount: number): number {
   return Math.min(backoff, MAX_BACKOFF_MS)
 }
 
-/**
- * Map every management IP the topology knows to the SNMP community that reads
- * it. Keyed by the node's address, valued by the credential its `device_access` row points at.
- *
- * The address comes from the RESOLVED record's device attributes (a switch's address may only
- * exist after composition merges the ARP view onto its chassis-MAC node); the credential comes
- * from the Discovery feature's own table, keyed by the resolved node id — which IS the entity
- * id. No inheritance and no topology default: a node without a row (or with mode `disabled`)
- * is simply not read.
- */
-export async function resolveCredentialsForAutoscan(
-  topologyId: string,
-  topologyService: TopologyService,
-): Promise<Record<string, string>> {
-  const parsed = await topologyService.getParsed(topologyId)
-  if (!parsed) return {}
-  const result: Record<string, string> = {}
-  for (const target of resolveReadTargets(topologyId, deviceNodes(parsed))) {
-    result[target.address] = target.community
-  }
-  return result
-}
-
-/**
- * Management addresses already known for this topology, whichever source
- * contributed them — the work list for the deep-read pass.
- *
- * A credential-free sweep answers "what is at this address"; it cannot answer
- * "what does this device see", because neighbour tables need a credential. So
- * the two halves of discovery meet here: the sweep (or any other source) turns
- * a bare address into an identified device, composition merges it with what
- * other sources knew about that same device, and this hands the merged set
- * back to the scanner as seeds so it can go read them properly.
- *
- * Why this matters concretely: a wireless controller reports its uplink
- * switches only as an LLDP chassis MAC, with no address at all. Such a device
- * is unreachable by definition — until a sweep of its segment supplies the
- * address, the merge attaches it to the controller's node, and the address
- * shows up here. Seeding from the merged nodes' attributes rather than from the operator's
- * target list is what closes that loop.
- *
- * Addresses are read from the contribution store rather than the project
- * overlay because the overlay only holds the operator's own curation; a device
- * discovered by a plugin lives in its source's contribution.
- */
-export function resolveSeedsForAutoscan(topologyId: string): string[] {
-  const rows = getDatabase()
-    .query(
-      `SELECT DISTINCT ci.key_value AS ip
-         FROM contribution_identity ci
-         JOIN contribution_element ce ON ce.id = ci.element_id
-        WHERE ci.topology_id = ? AND ci.key_type = 'address' AND ce.kind = 'node'`,
-    )
-    .all(topologyId) as Array<{ ip: string }>
-  return rows.map((r) => r.ip).filter((ip) => ip.length > 0)
-}
-
 export class SyncScheduler {
   private topologyService: TopologyService
   private topologySourcesService: TopologySourcesService
@@ -236,6 +163,12 @@ export class SyncScheduler {
   /** Where the default interval comes from (the Server's polling settings). */
   setDefaultInterval(source: () => number): void {
     this.defaultIntervalMs = source
+  }
+
+  /** Whether the data source reads the topology's devices (`device-read`). */
+  private readsDevices(dataSourceId: string): boolean {
+    const type = this.dataSourceService.get(dataSourceId)?.type
+    return type ? readsDevices(type) : false
   }
 
   constructor() {
@@ -312,7 +245,12 @@ export class SyncScheduler {
         // human action ("Sync now" / webhook); discovery never bootstraps itself.
         // A hand-drawn Manual source is never fetched (no upstream), so it is never
         // synced → `lastSyncedAt` stays null → already excluded here. No type branch.
-        const sources = attached.filter((s) => s.lastSyncedAt != null)
+        // A source that reads the devices themselves (`device-read`, SNMP) reads only when a
+        // person asks (a sync, a Rebuild, the Devices screen's Read), so it is not refreshed here;
+        // how often sources are refreshed is to be decided in one place for all of them.
+        const sources = attached.filter(
+          (s) => s.lastSyncedAt != null && !this.readsDevices(s.dataSourceId),
+        )
         if (sources.length === 0) continue
 
         // The topology default policy gates every source on this topology

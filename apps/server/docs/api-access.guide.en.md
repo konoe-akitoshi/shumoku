@@ -8,7 +8,7 @@ slug: server/api-access
 status: stable
 audience: operator
 owner: server
-canonicalDigest: 39b89ad2d77f0b931168f14eba898ab852e497fec7d1dbcc48211e481891b807
+canonicalDigest: 0e72aa438ccb60fc36c134267794cd6d3f7605429c52369b12863e07f4d77ca2
 related:
   - /en/reference/server
 ---
@@ -31,7 +31,9 @@ Sign out through the organization's authentication provider. Shumoku's logout en
 
 ## API tokens
 
-Terraform, CI and scripts send an API token as `Authorization: Bearer`; an administrator issues it under "API Tokens" on the Settings page. The token is shown once, when it is issued, and the Server stores only its hash. It has the role chosen when it was issued (`viewer` / `user` / `admin`). Give it an expiry and revoke it when it is no longer needed. Send it only to a Server served over HTTPS. API tokens stay valid in proxy mode and do not depend on any header the proxy sets; configure the proxy to pass requests carrying `Authorization: Bearer` through to the Server rather than redirecting them to SSO.
+Terraform, CI and scripts send an API token as `Authorization: Bearer`; an administrator issues it under "API Tokens" on the Settings page. The token is shown once, when it is issued, and the Server stores only its hash. It has the role chosen when it was issued (`viewer` / `user` / `admin`). Give it an expiry and revoke it when it is no longer needed. Send it only to a Server served over HTTPS. A password change revokes sessions only; API tokens stay. Revoke each token you suspect has leaked.
+
+API tokens stay valid in proxy mode and do not depend on any header the proxy sets. Give API token requests a route that skips the proxy's authentication, so they are not redirected to the SSO login. That route must still remove the identity headers a client sends (the user, email and role headers you configured; by default `X-Auth-Request-User` and `X-Auth-Request-Email`). On a route that keeps them, a request with an `Authorization` that is not an API token and a forged identity header is accepted as that identity.
 
 ## Development API automation
 

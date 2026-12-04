@@ -30,7 +30,9 @@ related:
 
 ## APIトークン
 
-Terraform・CI・スクリプトには、管理者がSettings画面の「API Tokens」で発行するAPIトークンを`Authorization: Bearer`で送ります。トークンは発行時に一度だけ表示され、Serverはハッシュだけを保存します。権限は発行時に選んだロール（`viewer` / `user` / `admin`）に従います。有効期限を付け、不要になったら失効させてください。HTTPSで公開したServerにだけ送ります。プロキシ認証中もAPIトークンは有効で、プロキシが設定する身元headerには依存しません。プロキシでは`Authorization: Bearer`付きのrequestをSSOへ転送せずServerへ通してください。
+Terraform・CI・スクリプトには、管理者がSettings画面の「API Tokens」で発行するAPIトークンを`Authorization: Bearer`で送ります。トークンは発行時に一度だけ表示され、Serverはハッシュだけを保存します。権限は発行時に選んだロール（`viewer` / `user` / `admin`）に従います。有効期限を付け、不要になったら失効させてください。HTTPSで公開したServerにだけ送ります。パスワード変更が失効させるのはSessionだけで、APIトークンは残ります。漏えいが疑われるときはトークンを個別に失効させてください。
+
+プロキシ認証中もAPIトークンは有効で、プロキシが設定する身元headerには依存しません。APIトークンのrequestがSSOのログインへ転送されないよう、プロキシの認証を通さない経路を用意します。その経路でも、clientが送った身元header（設定したuser・email・roleのheader。既定では`X-Auth-Request-User`と`X-Auth-Request-Email`）を必ず削除してください。削除しない経路では、APIトークンでない`Authorization`と偽の身元headerを付けたrequestが、その身元として受け入れられます。
 
 ## 開発時のAPI操作
 
