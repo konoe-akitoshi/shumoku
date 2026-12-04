@@ -1,20 +1,22 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { type NetworkModel, writeNetworkModel } from '@shumoku/core'
 import { type Zippable, zipSync } from 'fflate'
 import { type AssetEntry, assetStore, serializeEntity } from '../state/assets.svelte'
-import type { NetedProject, Product, Scene } from '../types'
+import { NETED_FORMAT_VERSION, type Product, type Scene } from '../types'
 
-// Zip writer for `.neted` projects (format v1).
+// Zip writer for `.neted` projects (format v6).
 //
 // Layout:
 //   manifest.json     { format, version, name, settings, sceneIds }
-//   diagram.json      NetworkGraph
+//   network.yaml      the configuration, as the network YAML writes it
+//   drawing.json      its drawing: looks, icons and order
 //   products.json     Product[]
 //   scenes/<id>.json  Scene
 //   assets/<hash>.<ext>
 //
-// Image fields (Scene.background.src, Product.icon, Node.spec.icon)
+// Image fields (Scene.background.src, Product.icon, a drawn node's icon)
 // hold runtime URLs in state. `toSerializedRef()` turns blob URLs
 // back into `asset:<hash>.<ext>` so the JSON is content-addressed,
 // then the writer pulls each referenced asset out of `assetStore`
@@ -22,7 +24,7 @@ import type { NetedProject, Product, Scene } from '../types'
 
 interface Manifest {
   format: 'neted'
-  version: 1
+  version: typeof NETED_FORMAT_VERSION
   name: string
   settings?: Record<string, unknown>
   /** Order of scenes (the on-disk filenames are id-based, this preserves UI ordering). */
@@ -61,7 +63,7 @@ function collectAssetHashes(value: unknown, out: Set<string>): void {
 export interface WriteProjectInput {
   name: string
   settings?: Record<string, unknown>
-  diagram: NetedProject['diagram']
+  model: NetworkModel
   products: Product[]
   scenes: Scene[]
   /**
@@ -83,21 +85,22 @@ export interface WriteProjectInput {
  * for already-serialized values.
  */
 export async function writeProjectZip(input: WriteProjectInput): Promise<Blob> {
-  const diagram = serializeEntity(input.diagram)
+  const { config, drawing } = serializeEntity(input.model)
   const products = input.products.map((p) => serializeEntity(p))
   const scenes = input.scenes.map((s) => serializeEntity(s))
 
   // Find every `asset:` ref across all serialized JSON, then embed
   // only the assets that are actually referenced. Orphaned blobs
   // (e.g. since-undone uploads still in the AssetStore) stay out.
+  // The configuration holds none: an icon is the drawing's.
   const used = new Set<string>()
-  collectAssetHashes(diagram, used)
+  collectAssetHashes(drawing, used)
   collectAssetHashes(products, used)
   for (const s of scenes) collectAssetHashes(s, used)
 
   const manifest: Manifest = {
     format: 'neted',
-    version: 1,
+    version: NETED_FORMAT_VERSION,
     name: input.name,
     settings: input.settings,
     sceneIds: scenes.map((s) => s.id),
@@ -106,7 +109,8 @@ export async function writeProjectZip(input: WriteProjectInput): Promise<Blob> {
 
   const zipInput: Zippable = {
     'manifest.json': jsonBytes(manifest),
-    'diagram.json': jsonBytes(diagram),
+    'network.yaml': new TextEncoder().encode(writeNetworkModel({ config })),
+    'drawing.json': jsonBytes(drawing ?? {}),
     'products.json': jsonBytes(products),
   }
   for (const s of scenes) {

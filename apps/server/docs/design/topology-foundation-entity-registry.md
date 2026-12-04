@@ -62,7 +62,7 @@ CREATE TABLE entity_identity_key (
   entity_id   TEXT NOT NULL REFERENCES entity_registry(id),
   kind        TEXT NOT NULL,
   parent_id   TEXT,                 -- port キーは親スコープで一意
-  key         TEXT NOT NULL,        -- 'chassisId'|'mgmtIp'|'sysName'|'ifName'|'mac'|'vendor:netbox-device-id'|'manual:<srcId>'
+  key         TEXT NOT NULL,        -- 'chassisId'|'address'|'sysName'|'name'|'mac'|'vendorId:netbox-device-id'|'manual:<srcId>'
   value       TEXT NOT NULL,        -- 正規化済み
   UNIQUE (topology_id, kind, parent_id, key, value)
 );
@@ -73,8 +73,11 @@ CREATE TABLE entity_alias (
 );
 ```
 
+- キーの名前は設定のフィールド名に揃える（node の `address` / `chassisId` / `sysName` / `mac`、
+  port の `name` / `mac`、ソース自身の id は取り込みと同じ `vendorId:<ns>`）。2026-11 までの
+  `mgmtIp` / `ifName` / `vendor:<ns>` は migration 042 で書き換えた。
 - identity キーの優先順位・正規化は identity ドキュメント §2.3 / §3 に従う
-  （node: chassisId > mgmtIp > sysName、port: ifName > mac > ifIndex）。
+  （node: chassisId > address > sysName、port: name > mac > ifIndex）。
 - link の identity は端点 port entity の正準ペア `sort(portA, portB)`。
   端点が安定なら link は自動的に安定する（独自キー不要）。
 - Manual 要素は editor 発番 id が既に永続なので `manual:<sourceId>` キーで登録する。
@@ -142,23 +145,31 @@ Rebuild は**観測データ（derived）を消す**操作であり、
   **partial スキャン**は retire カウントに入れない（#567 — partial は「不在の証明」にならない）。
 - **ifName リネーム** → mac/ifIndex の補助キーで拾えなければ孤児化し、mapping ページの
   「Orphaned mappings」から再割当て/破棄（実装どおり）。
-- **値の正規化** = `normalizeKeyValue`（entity-registry.ts）: mgmtIp/mac/sysName は
-  trim+lowercase、chassisId/ifName/vendor:* は trim のみ。書き手は registry の1箇所。
+- **値の正規化** = `normalizeKeyValue`（entity-registry.ts）: address/mac/sysName は
+  trim+lowercase、chassisId/name/vendorId:* は trim のみ。書き手は registry の1箇所。
 - **マルチトポロジ** = topology_id スコープ維持（意識的な限界 — §6）。
 
 ## 5. 実装で確定・追加した設計（当初設計との差分）
 
 ### 5.1 照合は段階式 + 拒否権（#570/#573 — 当初のフラット OR を置換）
-- キー階級: node は STRONG（chassisId / vendor:* / manual:*）> MUTABLE（mgmtIp / sysName）、
-  port は ifName / manual:* > mac > ifIndex（ifName・mac が無いときのみ収集）。
+- キー階級: node は STRONG（chassisId / vendorId:* / manual:*）> MUTABLE（address / sysName）、
+  port は name / manual:* > mac > ifIndex（name・mac が無いときのみ収集。今は収集しない）。
 - 階級を降順に照合し、最初に候補が出た階級で停止。**強キー拒否権**: 候補と観測が同じ
   STRONG 名前空間で異なる値を持てば別機材として除外。**相互整合**: MUTABLE 階級では
-  両側に sysName があれば一致必須（IP 再利用ガード）。mgmtIp の食い違いは拒否でなく置換で扱う。
-- **単値キーのソース別置換**: 同一ソースが mgmtIp/sysName（port は ifIndex）の別値を報告
+  両側に sysName があれば一致必須（IP 再利用ガード）。address の食い違いは拒否でなく置換で扱う。
+- **単値キーのソース別置換**: 同一ソースが address/sysName（port は ifIndex）の別値を報告
   したら旧行を削除して置換（stale-IP の磁石を殺す）。`entity_identity_key.source_id`
   （migration 029）がこの帰属を持つ。
-- **merge ガード**: 自動 merge は「全候補が STRONG キーを共有」or「≥2 階級一致」のみ。
-  弱キー1本の複数一致は最良候補に adopt + `[Registry] ambiguous match` 警告（merge-review の証跡）。
+- **共有 MAC**: 1 観測の中で複数 port が報告する mac は port のキーにしない（機器のシャーシ MAC を多くの
+  interface で返す機器があるため）。
+- **報告しなくなったキー**: `status === 'ok'` の観測だけが、そのソースが報告しなくなった node のキーを消す。
+- **merge ガード**: 自動 merge は「全候補が STRONG キーを共有」or「≥2 個の独立したキーが一致」のみ。
+  node のキーは 1 つずつが独立した証拠（アドレス・sysName・MAC は別々に設定され、別々に見つかる）なので、
+  address と sysName の両方が一致すれば 2 つと数える（以前は同じ MUTABLE 階級として 1 つに数え、片方の
+  ソースが不在の間に別々に作られた 1 台の 2 エンティティが、後でいくら証拠を共有しても統合されなかった）。
+  port は階級で数える。弱キー1本の複数一致は最良候補に adopt + `[Registry] ambiguous match` 警告。
+- **強キー段の取り込み**: STRONG 段で候補が出ても、MUTABLE キーで観測と 2 つ以上一致するエンティティは候補に
+  加える（強キーの届かない同一機器を merge ガードに掛けるため。停止すると永久に別ノードのまま残る）。
 
 ### 5.2 ID 露出の非対称（意図的）
 node.id / link.id は entity id（ULID）だが、**port.id はインタフェース名のまま**
@@ -167,7 +178,7 @@ interface フォールバックが「port id = ifName」を前提にする意味
 ULID 化すると壊れる。K8s の name/uid 分離と同型。
 
 ### 5.3 registration は post-ingest 契約の読み戻し（構造的に強制）
-`adoptOrMintForGraph` は graph 引数を持たない — `buildGraph()` で ingest 済み契約を読み戻す。
+`adoptOrMintForGraph` は graph 引数を持たない — `buildNetwork()` で ingest 済み契約（`SourceNetwork`）を読み戻す。
 NetBox 型ソースは raw graph に ports[] を持たず（リンク端点文字列からスタブ合成）、
 raw graph を渡す実装はポート/リンク entity を全滅させる（実際に起きた）。
 引数を無くすことで呼び出し側が壊せない形にした。

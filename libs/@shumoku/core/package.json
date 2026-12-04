@@ -1,6 +1,6 @@
 {
   "name": "@shumoku/core",
-  "version": "0.4.2",
+  "version": "0.6.1",
   "description": "Core library for shumoku network topology visualization",
   "license": "AGPL-3.0-only",
   "author": "konoe-akitoshi",
@@ -33,18 +33,6 @@
       "types": "./dist/models/index.d.ts",
       "import": "./dist/models/index.js"
     },
-    "./parser": {
-      "types": "./dist/parser/index.d.ts",
-      "import": "./dist/parser/index.js"
-    },
-    "./parser/node": {
-      "types": "./dist/parser/node.d.ts",
-      "import": "./dist/parser/node.js"
-    },
-    "./layout": {
-      "types": "./dist/layout/index.d.ts",
-      "import": "./dist/layout/index.js"
-    },
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
@@ -66,7 +54,6 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "test": "vitest --passWithNoTests",
-    "test:performance": "vitest run --config vitest.performance.config.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write ."

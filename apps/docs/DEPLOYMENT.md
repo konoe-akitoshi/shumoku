@@ -104,9 +104,18 @@ the current `main` checkout as `latest`.
 
 ## Cloudflare Pages
 
-Only the unprefixed `/` entry runs a Pages Function (`functions/index.ts` at the
-repository root). `public/_routes.json` restricts invocation to that route; localized
-documents, search and assets remain static. Do not add a blanket `/*` invocation.
+One Pages Function (`functions/[[path]].ts` at the repository root) runs for the home page
+and for the unprefixed form of each top-level section (`/library/yaml`, `/server`). It sends
+the visitor to their language with a 307 when the page exists there, and leaves an unknown
+path a 404; it looks the localized page up first, so it never redirects to a 404. A URL that
+names its language (`/en/...`, `/ja/...`) is never redirected: Google advises against moving
+a reader from one language version to another, and its crawler names no language, so it
+reads the English page behind an unprefixed link.
+
+`scripts/write-routes.ts` writes `dist/_routes.json` from the built sections, so only those
+paths invoke the Function; localized documents, search and assets remain static. Do not add
+a blanket `/*` invocation. `404.astro` builds the top-level `404.html`: without it Pages
+answers an unknown path with the root `index.html` and status 200.
 The static root page is a browser-language fallback for local Astro previews or
 Pages fail-open behavior, with explicit language links when JavaScript is disabled.
 

@@ -10,7 +10,7 @@
  * may be linked by another, so a per-source evaluation would wrongly drop it.
  */
 
-import type { NetworkGraph } from '@shumoku/core'
+import { type NetworkGraph, type NetworkModel, toNetworkGraph } from '@shumoku/core'
 
 /**
  * Drop every node that has no incident link (degree 0).
@@ -40,4 +40,21 @@ export function filterDisconnected(graph: NetworkGraph): NetworkGraph {
 
   if (nodes.length === graph.nodes.length) return graph
   return { ...graph, nodes }
+}
+
+/**
+ * The model as the display shows it: without its disconnected nodes when the project's drawing
+ * asks to hide them (`drawing.settings.hideDisconnected`), else the model itself. What a bake
+ * keeps is the whole merged model; this is applied where a picture of it is made (the scene, the
+ * graph the web UI reads), so features that read the model (the device list, what a device read
+ * reads) still see a device that is hidden only because nothing is known to link to it yet.
+ */
+export function shownModel(model: NetworkModel): NetworkModel {
+  if (model.drawing?.settings?.hideDisconnected !== true) return model
+  const kept = new Set(filterDisconnected(toNetworkGraph(model)).nodes.map((n) => n.id))
+  if (kept.size === model.config.nodes.length) return model
+  return {
+    ...model,
+    config: { ...model.config, nodes: model.config.nodes.filter((n) => kept.has(n.id)) },
+  }
 }

@@ -50,20 +50,29 @@ describe('migration chain (001-014)', () => {
     expect(cols).toContain('mapping_json')
   })
 
-  test('topology_resolved_graph has the artifact columns', () => {
+  test('topology_resolved_graph keeps the model, its record and its scene (041)', () => {
     const cols = columns('topology_resolved_graph')
-    for (const c of ['graph_json', 'layout_json', 'built_revision', 'resolver_version']) {
+    for (const c of [
+      'model_json',
+      'record_json',
+      'scene_json',
+      'built_revision',
+      'resolver_version',
+    ]) {
       expect(cols).toContain(c)
+    }
+    for (const c of ['graph_json', 'layout_json', 'icon_dimensions_json']) {
+      expect(cols).not.toContain(c)
     }
   })
 
-  test('topology_data_sources has per-source composition-mode columns (018)', () => {
+  test('topology_data_sources has no per-source composition columns (020, 040)', () => {
     const cols = columns('topology_data_sources')
-    for (const c of ['node_contribution', 'link_contribution']) {
-      expect(cols).toContain(c)
+    // scope_role was retired (020) and the per-source modes (040): scope and the merge method
+    // are topology-level decisions now.
+    for (const c of ['scope_role', 'node_contribution', 'link_contribution']) {
+      expect(cols).not.toContain(c)
     }
-    // scope_role was retired (020): scope is a topology-level decision now.
-    expect(cols).not.toContain('scope_role')
   })
 
   test('topologies has topology-level scope columns (020)', () => {

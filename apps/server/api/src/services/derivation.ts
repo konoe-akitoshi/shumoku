@@ -36,7 +36,7 @@ function deriveWorkerUrl(): URL {
   return new URL('./derive-worker.ts', import.meta.url)
 }
 
-export type DeriveStage = 'resolve' | 'icons' | 'layout'
+export type DeriveStage = 'resolve' | 'layout'
 
 interface DeriveJob {
   promise: Promise<void>
@@ -117,6 +117,18 @@ export function kickDerivation(topologyId: string, svc: TopologyService): Promis
         return
       }
       if (msg.type === 'result') {
+        // the drawing is whole but for what it names; say so where an operator looks
+        const issues = msg.scene.issues ?? []
+        if (issues.length > 0) {
+          const end = (e: { node: string; port?: string }) =>
+            e.port ? `${e.node}:${e.port}` : e.node
+          const what = issues.map((i) =>
+            'link' in i ? `${i.code} ${end(i.link.from)}–${end(i.link.to)}` : `${i.code} ${i.id}`,
+          )
+          console.warn(
+            `[derivation] ${topologyId}: drawn with ${issues.length} issue(s): ${what.join(', ')}`,
+          )
+        }
         try {
           svc.completeDerivation(topologyId, startedRevision, msg)
         } catch (err) {

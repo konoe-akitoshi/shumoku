@@ -59,12 +59,25 @@ export interface DataSource {
   failCount: number
   createdAt: number
   updatedAt: number
+  /** This source's own polling intervals; absent: the server-wide defaults (Settings). */
+  polling?: PollingOverride
+}
+
+/**
+ * A data source's own polling intervals (ms), over the server-wide defaults. `alertsMs: 0`
+ * stops collecting its alerts.
+ */
+export interface PollingOverride {
+  alertsMs?: number
+  metricsMs?: number
 }
 
 export interface DataSourceInput {
   name: string
   type: DataSourceType
   configJson: string
+  /** `{}` clears the override. */
+  polling?: PollingOverride
 }
 
 /**
@@ -160,10 +173,6 @@ export interface TopologyDataSource {
   lastSyncedAt?: number
   priority: number
   optionsJson?: string
-  /** How this source's nodes participate. Default 'scoop'. */
-  nodeContribution: NodeContribution
-  /** How this source's links participate. Default 'add'. */
-  linkContribution: LinkContribution
   createdAt: number
   updatedAt: number
   // Joined data
@@ -176,8 +185,6 @@ export interface TopologyDataSourceInput {
   syncMode?: SyncMode
   priority?: number
   optionsJson?: string
-  nodeContribution?: NodeContribution
-  linkContribution?: LinkContribution
 }
 
 export interface Dashboard {
@@ -198,28 +205,21 @@ export interface DashboardInput {
 // WebSocket Message Types
 // ============================================
 
-export interface MetricsMessage {
-  type: 'metrics'
-  data: MetricsData
-}
+/**
+ * What the Server sends a `/ws` client, each about one topology the client watches: its live
+ * metrics, its composition revision (it was drawn again) and its mapping version (a bandwidth or
+ * binding changed). The last two are what a shared view reads off its SSE stream too.
+ */
+export type LiveMessage =
+  | { type: 'metrics'; topology: string; data: MetricsData }
+  | { type: 'revision'; topology: string; revision: number }
+  | { type: 'mappingVersion'; topology: string; version: number }
+  | { type: 'error'; topology: string; error: string }
 
-export interface SubscribeMessage {
-  type: 'subscribe'
-  topology: string
-}
-
-export interface SetIntervalMessage {
-  type: 'setInterval'
-  interval: number
-}
-
-export interface FilterMessage {
-  type: 'filter'
-  nodes?: string[]
-  links?: string[]
-}
-
-export type ClientMessage = SubscribeMessage | SetIntervalMessage | FilterMessage
+/** What a `/ws` client asks: to watch a topology, or to stop. One socket watches any number. */
+export type ClientMessage =
+  | { type: 'subscribe'; topology: string }
+  | { type: 'unsubscribe'; topology: string }
 
 // ============================================
 // Client State
@@ -227,9 +227,4 @@ export type ClientMessage = SubscribeMessage | SetIntervalMessage | FilterMessag
 
 export interface ClientState {
   principal: AuthPrincipal
-  subscribedTopology: string | null
-  filter: {
-    nodes: string[]
-    links: string[]
-  }
 }

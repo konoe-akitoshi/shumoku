@@ -1,13 +1,14 @@
 <script lang="ts">
   import type { LinkOverlayContext } from '@shumoku/renderer'
-  import { bezierOffsetPath, polylineOffsetPath } from '@shumoku/renderer'
+  import { polylineOffsetPath } from '@shumoku/renderer'
   import {
     bpsToDurationMs,
     computeLaneGeometry,
-    DOWN_COLOR,
     flowLevel,
-    getUtilizationColor,
     type LinkFlowMetrics,
+    statusColor,
+    utilizationColor,
+    utilizationFlowColor,
     utilizationToDurationMs,
   } from '$lib/weathermap'
 
@@ -34,14 +35,18 @@
   // Three variables, three channels (see weathermap conventions: color =
   // utilization, particle frequency/speed = throughput intensity, motion =
   // direction):
-  //   - COLOR encodes UTILISATION (congestion): green → amber → red.
+  //   - COLOR encodes UTILISATION (congestion): green → amber → red. The link is
+  //     drawn in the step's colour, which keeps its contrast in either theme; the
+  //     flow streams in the step's lighter `flow` tone over it (see colors.ts).
   //   - MOTION direction encodes FLOW direction (in vs out flow opposite ways;
   //     lane position reinforces it).
   //   - PARTICLE DENSITY + SPEED + brightness encode THROUGHPUT (bps): busier
   //     links stream denser, faster and brighter.
-  const inColor = $derived(down ? DOWN_COLOR : getUtilizationColor(inUtil))
-  const outColor = $derived(down ? DOWN_COLOR : getUtilizationColor(outUtil))
-  const baseColor = $derived(down ? DOWN_COLOR : getUtilizationColor(Math.max(inUtil, outUtil)))
+  const inColor = $derived(utilizationFlowColor(inUtil))
+  const outColor = $derived(utilizationFlowColor(outUtil))
+  const peak = $derived(Math.max(inUtil, outUtil))
+  const baseColor = $derived(down ? statusColor('down') : utilizationColor(peak))
+  const combinedFlowColor = $derived(utilizationFlowColor(peak))
   // Throughput intensity 0..1 (log-scaled bps, utilization fallback) — drives
   // density + brightness. Speed comes from the existing duration mapping.
   const inLevel = $derived(flowLevel(metrics?.inBps ?? 0, inUtil))
@@ -57,19 +62,12 @@
       : utilizationToDurationMs(outUtil),
   )
 
-  // Lane geometry is computed analytically from port positions/sides, so we
-  // don't need a mounted SVGPathElement. When port data is missing (degenerate
-  // / non-port edges) we collapse to a single centered lane — see template.
-  const hasPorts = $derived(!!(context.fromPort && context.toPort))
-  const canSplit = $derived(hasPorts && geom.canSplit)
+  // Lane geometry is computed analytically from the wire's polyline and corner radii, so we
+  // don't need a mounted SVGPathElement. A wire too thin to split collapses to a single
+  // centered lane — see template.
+  const canSplit = $derived(context.routePoints.length >= 2 && geom.canSplit)
   function lanePath(signedOffset: number): string {
-    if (context.routePoints && context.routePoints.length >= 2) {
-      return polylineOffsetPath(context.routePoints, signedOffset)
-    }
-    if (hasPorts && context.fromPort && context.toPort) {
-      return bezierOffsetPath(context.fromPort, context.toPort, signedOffset)
-    }
-    return context.pathD
+    return polylineOffsetPath(context.routePoints, context.radii, signedOffset)
   }
 
   // Particle stream geometry. Dot size is a small fraction of the lane; the GAP
@@ -91,6 +89,7 @@
       dir: 'in' as const,
       d: lanePath(geom.laneOffset),
       color: inColor,
+      link: utilizationColor(inUtil),
       duration: inDuration,
       level: inLevel,
       stream: stream(geom.laneWidth, inLevel),
@@ -99,6 +98,7 @@
       dir: 'out' as const,
       d: lanePath(-geom.laneOffset),
       color: outColor,
+      link: utilizationColor(outUtil),
       duration: outDuration,
       level: outLevel,
       stream: stream(geom.laneWidth, outLevel),
@@ -141,6 +141,7 @@
         data-direction={lane.dir}
         d={lane.d}
         style:--wm-color={lane.color}
+        style:--wm-link-color={lane.link}
         style:--wm-width={String(geom.laneWidth)}
         style:--wm-dot={String(lane.stream.dot)}
         style:--wm-gap={String(lane.stream.gap)}
@@ -151,12 +152,13 @@
       />
     {/each}
   {:else}
-    <!-- Port-less or too-thin edge: one centered stream fills the line. -->
+    <!-- Too-thin wire: one centered stream fills the line. -->
     <path
       class="wm-flow"
       data-direction="out"
       d={context.pathD}
-      style:--wm-color={baseColor}
+      style:--wm-color={combinedFlowColor}
+      style:--wm-link-color={baseColor}
       style:--wm-width={String(geom.combinedWidth)}
       style:--wm-dot={String(combinedStream.dot)}
       style:--wm-gap={String(combinedStream.gap)}
@@ -210,26 +212,29 @@
     display: none;
   }
 
+  /* The link in the utilization colour, opaque: the colour is the reading, and
+         it keeps its contrast only at full strength (colors.ts). */
   :global(.wm-active > path.link) {
     stroke: var(--wm-base-color, currentColor);
-    opacity: 0.55;
+    opacity: 1;
     transition:
       stroke 200ms ease,
       opacity 200ms ease;
   }
 
   /* Down: no stream; the base link itself is the indicator — solid red dashed
-         line, full opacity. */
+         line. */
   :global(.wm-active.wm-down > path.link) {
-    opacity: 1;
     stroke-dasharray: 8 4;
   }
 
   @media (prefers-reduced-motion: reduce) {
+    /* No motion: each lane shows its own direction's utilization, solid. */
     .wm-flow {
       animation: none !important;
+      stroke: var(--wm-link-color, var(--wm-color, currentColor));
       stroke-dasharray: none;
-      opacity: 0.6;
+      opacity: 1 !important;
     }
   }
 </style>

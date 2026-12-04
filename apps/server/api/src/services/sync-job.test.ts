@@ -71,3 +71,14 @@ describe('planSyncSteps', () => {
     expect(steps.map((s) => s.key)).toEqual(['fetch:broken', 'merge', 'derive'])
   })
 })
+
+describe('resolvePullableSourceIds', () => {
+  it('pulls the SNMP source like any source, so a sync and a Rebuild read the devices again', async () => {
+    const { resolvePullableSourceIds } = await import('./sync-plan.js')
+    const { SnmpPlugin } = await import('../plugins/snmp-plugin.js')
+    const pullable = await resolvePullableSourceIds([named('snmp-1', 'SNMP')], {
+      getPlugin: async () => new SnmpPlugin(),
+    })
+    expect(pullable.has('snmp-1')).toBe(true)
+  })
+})
