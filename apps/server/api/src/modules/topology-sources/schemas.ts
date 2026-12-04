@@ -1,10 +1,6 @@
 import { z } from '@hono/zod-openapi'
 import { DataSourceSchema } from '../data-sources/schemas.js'
-import {
-  NetworkGraphSchema,
-  ObservationSchema,
-  TopologySourceParamsSchema,
-} from '../topology-observations/schemas.js'
+import { ObservationSchema, TopologySourceParamsSchema } from '../topology-observations/schemas.js'
 
 export { TopologySourceParamsSchema }
 
@@ -26,8 +22,6 @@ export const TopologyDataSourceSchema = z
     lastSyncedAt: z.number().int().optional(),
     priority: z.number().int(),
     optionsJson: z.string().optional(),
-    nodeContribution: z.enum(['scoop', 'anchor']),
-    linkContribution: z.enum(['add', 'update']),
     createdAt: z.number().int(),
     updatedAt: z.number().int(),
     dataSource: DataSourceSchema.optional(),
@@ -40,8 +34,6 @@ const ExistingSourceInputSchema = z.object({
   syncMode: z.enum(['manual', 'on_view', 'webhook']).optional(),
   priority: z.number().int().optional(),
   optionsJson: z.string().optional(),
-  nodeContribution: z.enum(['scoop', 'anchor']).optional(),
-  linkContribution: z.enum(['add', 'update']).optional(),
 })
 
 export const AddTopologySourceSchema = z
@@ -77,10 +69,6 @@ export const SourceAttachmentParamsSchema = TopologySourcesParamsSchema.extend({
     .openapi({ param: { name: 'sourceId', in: 'path' } }),
 })
 
-export const ProbeTopologySourceSchema = z.object({
-  seeds: z.array(z.string().min(1)).min(1),
-})
-
 export const TopologySourceSuccessSchema = z
   .object({ success: z.literal(true) })
   .openapi('TopologySourceSuccess')
@@ -88,8 +76,6 @@ export const TopologySourceSuccessSchema = z
 export const ClearTopologySourceResultSchema = TopologySourceSuccessSchema.extend({
   deleted: z.number().int(),
 })
-
-export const ProbeTopologySourceResultSchema = z.object({ observation: ObservationSchema })
 
 export const SyncTopologySourceResultSchema = z
   .object({
@@ -99,7 +85,7 @@ export const SyncTopologySourceResultSchema = z
       statusMessage: z.string().optional(),
       capturedAt: z.number().int(),
       warnings: z.array(z.string()).optional(),
-      graph: NetworkGraphSchema.nullable(),
+      source: z.unknown(),
     }),
   })
   .openapi('SyncTopologySourceResult')

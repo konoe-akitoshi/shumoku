@@ -1,10 +1,22 @@
 <script lang="ts">
-  import { type LinkEndpoint, newId } from '@shumoku/core'
-  import { attachCamera } from '@shumoku/renderer'
+  import {
+    type Drawing,
+    type Node,
+    type NodeSpec,
+    newId,
+    type Subgraph,
+  } from '@shumoku/core'
+  import {
+    attachCamera,
+    attachSpaceMouse,
+    type Box,
+    type Camera,
+    layoutNetwork,
+  } from '@shumoku/renderer'
   import ShumokuRenderer from '@shumoku/renderer/components/ShumokuRenderer.svelte'
-  import { renderGraphToSvg } from '@shumoku/renderer-svg'
+  import { renderNetworkSvg } from '@shumoku/renderer-svg'
+  import { untrack } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
-  import { page } from '$app/stores'
   import { clearActionContext, provideActionContext } from '$lib/actions/context-provider.svelte'
   import type { ActionContext, CameraHandle, RendererHandle } from '$lib/actions/types'
   import CanvasContextMenu from '$lib/components/CanvasContextMenu.svelte'
@@ -19,6 +31,8 @@
   import { diagramState, editorState } from '$lib/context.svelte'
   import { clipboard } from '$lib/state/clipboard.svelte'
   import { detailPanel } from '$lib/state/detail-panel.svelte'
+  import { readDrop } from '$lib/state/order-hints'
+  import { viewPrefs } from '$lib/state/view-prefs.svelte'
   import { preventBrowserZoom } from '$lib/utils/prevent-browser-zoom'
 
   preventBrowserZoom()
@@ -30,16 +44,20 @@
   let renderer: ShumokuRenderer | undefined = $state()
   let rendererSvg: SVGSVGElement | null = $state(null)
 
-  // Camera handle for the action registry — diagram's d3-zoom doesn't
-  // expose `fitAll`/`zoomIn`/`zoomOut` directly, so wrap its primitives.
+  // Camera handle for the action registry: `fitAll` / `zoomIn` / `zoomOut` wrap the camera's
+  // primitives.
   let cameraHandle = $state<CameraHandle | null>(null)
 
-  // Editor camera: auto-detects mouse (wheel → zoom) vs trackpad
-  // (two-finger → pan). Pinch always zooms. Alt+left or middle-click
-  // drags the viewport.
+  // Editor camera: a plain wheel does `viewPrefs.wheelBehavior` (scroll by default); pinch and
+  // Ctrl/⌘ + wheel zoom; Alt + wheel swaps them. Space + drag, middle drag and Alt + drag pan; in
+  // view mode a plain left drag pans too (edit mode keeps it for marquee and element drag).
+  let camera = $state.raw<Camera | null>(null)
+  const leftDrag = () => (editorState.mode === 'view' ? 'pan' : 'none')
   $effect(() => {
     if (!rendererSvg) return
-    const c = attachCamera(rendererSvg)
+    const c = attachCamera(rendererSvg, { leftDrag: untrack(leftDrag) })
+    camera = c
+    const detachSpaceMouse = attachSpaceMouse(c)
     cameraHandle = {
       // `reset()` returns to the SVG viewBox (= layout bounds), which
       // is exactly "fit everything" since the renderer sizes the
@@ -50,21 +68,43 @@
       reset: () => c.reset(),
     }
     return () => {
+      detachSpaceMouse()
       c.detach()
+      camera = null
       cameraHandle = null
     }
   })
-
-  // Sync URL → state. `?focus=<id>` drives Hierarchy drilldown so a
-  // reload restores the same view. The diagram route never holds a
-  // scene; if a scene was active from a previous /scene navigation,
-  // clear it.
   $effect(() => {
-    const focus = $page.url.searchParams.get('focus')
-    const focusId = focus || null
-    if (diagramState.currentSheetId !== focusId) {
-      diagramState.switchSheet(focusId)
-    }
+    camera?.setLeftDrag(leftDrag())
+  })
+  $effect(() => {
+    camera?.setWheelBehavior(viewPrefs.wheelBehavior)
+  })
+
+  // The drawing of the diagram: the model as it stands now, laid out by the engine, which reads
+  // the order a drag left in `drawing.order` itself. The scene is what is shown; the arrangement
+  // (frames, rows, order, no coordinate) is what the next drop is read against. Drawn after a
+  // short pause so a run of edits draws once; the whole network is drawn on one page.
+  let drawing = $state.raw<Drawing | undefined>(undefined)
+  const scene = $derived(drawing?.scene)
+  /** The order hints the engine could not honour, by frame: shown so a stale intent is seen. */
+  const unmet = $derived(Object.values(drawing?.arrangement.unmet ?? {}).flat().length)
+  $effect(() => {
+    if (diagramState.status === 'Loading...') return
+    const model = diagramState.currentModel()
+    const timer = setTimeout(() => {
+      try {
+        drawing = layoutNetwork(model)
+      } catch (err) {
+        console.error('[diagram] drawing failed:', err)
+      }
+    }, 30)
+    return () => clearTimeout(timer)
+  })
+
+  // The diagram route never holds a scene; if a scene was active from a previous /scene
+  // navigation, clear it.
+  $effect(() => {
     if (diagramState.currentSceneId !== null) {
       diagramState.setCurrentScene(null)
     }
@@ -81,15 +121,14 @@
   // reassigns with a fresh SvelteSet.
   //
   // `selection` (typed) is `$derived` from `selectionIds` plus the
-  // diagramState lookup maps — single source of truth, no callback
-  // mirror to drift out of sync. The classifier mirrors the
-  // renderer's: edges > ports > subgraphs > nodes (default).
+  // the scene — single source of truth, no callback mirror to drift out of sync. The classifier
+  // mirrors the renderer's: edges > ports > subgraphs > nodes (default).
   type SelType = ActionContext['selection']['types'][number]
   let selectionIds = $state<SvelteSet<string>>(new SvelteSet())
   function classifyId(id: string): SelType {
-    if (diagramState.edges.has(id)) return 'edge'
-    if (diagramState.ports.has(id)) return 'port'
-    if (diagramState.subgraphs.has(id)) return 'subgraph'
+    if (scene?.wires.some((w) => w.link.id === id)) return 'edge'
+    if (scene?.ports?.some((p) => p.id === id)) return 'port'
+    if (scene?.groups.some((g) => g.group.id === id)) return 'subgraph'
     return 'node'
   }
   const selection = $derived.by<{ ids: string[]; types: SelType[] }>(() => {
@@ -110,8 +149,8 @@
       ? {
           getElementInfo: (id: string) => renderer?.getElementInfo(id) ?? null,
           screenToSvg: (x: number, y: number) => renderer?.screenToSvg(x, y),
-          addNewNode: (init) => renderer?.addNewNode(init),
-          addNewSubgraph: (init) => renderer?.addNewSubgraph(init),
+          addNewNode: (init) => addNode(init),
+          addNewSubgraph: (init) => addGroup(init),
           viewportCenter: () => {
             if (!rendererSvg) return undefined
             const r = rendererSvg.getBoundingClientRect()
@@ -138,7 +177,60 @@
     provideActionContext(actionCtx)
     return clearActionContext
   })
+  // =========================================================================
+  // Adding elements. The engine places them: a new node or group goes into the selected group,
+  // and the diagram is drawn again.
+  // =========================================================================
+
+  /** The group the new element goes into: the selected one, if any. */
+  function selectedGroup(): string | undefined {
+    return [...selectionIds].find((id) => diagramState.subgraphs.has(id))
+  }
+
+  function addNode(init: { id: string; label?: string; spec?: NodeSpec }) {
+    const node: Node = {
+      id: init.id,
+      label: init.label ?? 'New Node',
+      spec: init.spec,
+      parent: selectedGroup(),
+    }
+    diagramState.nodes.set(node.id, node)
+    selectionIds = new SvelteSet([node.id])
+  }
+
+  function addGroup(init: { id: string; label?: string }) {
+    const parent = selectedGroup()
+    const group: Subgraph = {
+      id: init.id,
+      label: init.label ?? 'New Group',
+      parent,
+    }
+    diagramState.subgraphs.set(group.id, group)
+    selectionIds = new SvelteSet([group.id])
+  }
+
+  /**
+   * A node or group was dropped: read against the last solved arrangement, it is a change of
+   * group, of order among its siblings, both, or nothing, in which case nothing is written.
+   */
+  function handleDrop(drop: { id: string; type: 'node' | 'subgraph'; box: Box }) {
+    if (!drawing) return
+    const change = readDrop(
+      drawing.arrangement,
+      drawing.scene,
+      diagramState.model.drawing?.order,
+      drop,
+    )
+    if (change) diagramState.applyDrop(drop.id, drop.type, change)
+  }
+
   let labelEdit = $state<{ portId: string; label: string; x: number; y: number } | null>(null)
+
+  /** A scene port's id is `node/port`; the diagram's own ports are keyed `node:port`. */
+  function diagramPortId(sceneId: string): string {
+    const port = scene?.ports?.find((p) => p.id === sceneId)
+    return port ? `${port.nodeId}:${sceneId.slice(port.nodeId.length + 1)}` : sceneId
+  }
   let codePanelOpen = $state(false)
 
   // =========================================================================
@@ -150,13 +242,10 @@
       detailPanel.show({ id, type: 'node' })
     } else if (rawType === 'edge') {
       // Edge → find corresponding Link
-      const edge = diagramState.edges.get(id)
-      if (edge?.link?.id) {
-        detailPanel.show({ id: edge.link.id, type: 'link' })
-      }
+      detailPanel.show({ id, type: 'link' })
     } else if (rawType === 'port') {
       // Port → open parent Node
-      const port = diagramState.ports.get(id)
+      const port = scene?.ports?.find((p) => p.id === id)
       if (port) {
         detailPanel.show({ id: port.nodeId, type: 'node' })
       }
@@ -180,13 +269,15 @@
   }
 
   function handleExportJson() {
-    const graph = diagramState.exportGraph()
-    downloadFile(JSON.stringify(graph, null, 2), 'diagram.json', 'application/json')
+    downloadFile(
+      JSON.stringify(diagramState.exportModel(), null, 2),
+      'diagram.json',
+      'application/json',
+    )
   }
 
   async function handleExportSvg() {
-    const graph = diagramState.exportGraph()
-    const svg = await renderGraphToSvg(graph)
+    const svg = await renderNetworkSvg(diagramState.currentModel())
     downloadFile(svg, 'diagram.svg', 'image/svg+xml')
   }
 </script>
@@ -204,8 +295,8 @@
       data-print-canvas
       class="absolute inset-0"
       ondblclick={() => {
-        if (selected) openDetail(selected.id, selected.type)
-      }}
+    if (selected) openDetail(selected.id, selected.type)
+  }}
     >
       <!-- Mount the renderer for any non-loading status, regardless of
            node count. The legacy `nodes.size > 0 || status !== 'Loading...'`
@@ -222,31 +313,14 @@
           bind:this={renderer}
           bind:svgElement={rendererSvg}
           preventContextMenuDefault={false}
-          bind:nodes={diagramState.activeView.nodes}
-          bind:ports={diagramState.activeView.ports}
-          bind:edges={diagramState.activeView.edges}
-          bind:subgraphs={diagramState.activeView.subgraphs}
-          bind:bounds={diagramState.activeView.bounds}
-          bind:links={diagramState.activeView.links}
+          {scene}
           bind:selection={selectionIds}
+          ondrop={handleDrop}
           theme={editorState.theme}
-          mode={diagramState.currentSheetId === null ? editorState.mode : 'view'}
-          hideNode={(n) => !!n.termination}
-          ondragstart={() => diagramState.beginTx('Move node')}
-          ondragend={() => diagramState.endTx()}
-          onchange={() => {}}
-          onlabeledit={(portId: string, label: string, screenX: number, screenY: number) => { labelEdit = { portId, label, x: screenX, y: screenY } }}
-          onnodeadd={(_id: string) => {
-            // The renderer mutated diagram.nodes directly (via $bindable)
-            // before emitting this event — invalidate cached sheets now.
-            diagramState.invalidateSheetCache()
-          }}
-          oncreatelink={(from: LinkEndpoint, to: LinkEndpoint) => {
-            diagramState.addLink({ id: newId('link'), from, to })
-          }}
-          onportmove={(nodeId: string, portId: string, side: 'top' | 'bottom' | 'left' | 'right') => {
-            diagramState.setPortPlacement(nodeId, portId, { side })
-          }}
+          mode={editorState.mode}
+          onlabeledit={(portId: string, label: string, screenX: number, screenY: number) => {
+    labelEdit = { portId: diagramPortId(portId), label, x: screenX, y: screenY }
+  }}
         />
       {:else}
         <div class="flex items-center justify-center h-full text-neutral-400 dark:text-neutral-500">
@@ -271,9 +345,11 @@
     <SideToolbar
       mode={editorState.mode}
       isDark={editorState.isDark}
-      onmodechange={(m) => { editorState.mode = m }}
-      onaddnode={(spec) => renderer?.addNewNode({ id: newId('node'), ...(spec ? { spec } : {}) })}
-      onaddsubgraph={() => renderer?.addNewSubgraph({ id: newId('sg') })}
+      onmodechange={(m) => {
+    editorState.mode = m
+  }}
+      onaddnode={(spec) => addNode({ id: newId('node'), ...(spec ? { spec } : {}) })}
+      onaddsubgraph={() => addGroup({ id: newId('sg') })}
       onthemetoggle={() => editorState.toggleTheme()}
     />
   </div>
@@ -285,6 +361,7 @@
       stats={diagramState.stats}
       {selected}
       selectionCount={selection.ids.length}
+      {unmet}
     />
   </div>
 
@@ -305,10 +382,11 @@
       x={labelEdit.x}
       y={labelEdit.y}
       oncommit={(portId, value) => {
-        diagramState.updatePortLabel(portId, value)
-        renderer?.commitLabel(portId, value)
-      }}
-      onclose={() => { labelEdit = null }}
+    diagramState.updatePortLabel(portId, value)
+  }}
+      onclose={() => {
+    labelEdit = null
+  }}
     />
   {/if}
 

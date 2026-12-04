@@ -18,7 +18,8 @@
  * operator can point a credential at them and the deep-read can take over.
  */
 
-import { buildIdentity, type NetworkGraph, type Node } from '@shumoku/core'
+import type { inputModel, NodeObservation, SourceNetwork } from '@shumoku/core'
+import { deviceAttributes } from '@shumoku/core/plugin-kit'
 import { type NeighborEntry, readNeighborCache } from './arp.js'
 import { expandTargets } from './cidr.js'
 import { probeReachable, type ReachabilityResult } from './reachability.js'
@@ -44,7 +45,7 @@ export interface DiscoverInput {
 }
 
 export interface DiscoverResult {
-  graph: NetworkGraph
+  source: SourceNetwork
   warnings: string[]
   stats: {
     expanded: number
@@ -54,7 +55,7 @@ export interface DiscoverResult {
 }
 
 /**
- * Sweep the targets and return a graph of notice nodes — one per reachable,
+ * Sweep the targets and return a network of notice nodes — one per reachable,
  * MAC-identified host. No links: relationships need a credentialed read (LLDP),
  * which is the deep-read's job.
  */
@@ -90,7 +91,7 @@ export async function discover(input: DiscoverInput): Promise<DiscoverResult> {
     for (const [ip, entry] of await readNeighborCache()) neighbors.set(ip, entry)
   }
 
-  const noticeNodes: Node[] = []
+  const noticeNodes: NoticeNode[] = []
   let clientsSkipped = 0
   let refusedOnlySkipped = 0
   // Only the addresses we were ASKED to scan produce nodes. The neighbour cache
@@ -113,8 +114,8 @@ export async function discover(input: DiscoverInput): Promise<DiscoverResult> {
       // Routed segment: ARP is link-local, so there is no MAC to harvest. A
       // COMPLETED TCP handshake (`via` set) is still solid existence evidence —
       // a real service answered on a management port. The node carries only its
-      // address; the credentialed deep-read supplies the real identity
-      // (chassis MAC) and the resolver merges the two by mgmtIp.
+      // address; the credentialed deep-read supplies the chassis MAC and the
+      // resolver merges the two by address.
       noticeNodes.push(noticeNode(address, probe.via, input.sourceId, null))
     } else if (probe) {
       // Refused-only (RST, no MAC): proves *something* answered at the IP, but
@@ -145,7 +146,12 @@ export async function discover(input: DiscoverInput): Promise<DiscoverResult> {
   }
 
   return {
-    graph: { version: '1.0', nodes: noticeNodes, links: [] },
+    source: {
+      network: { nodes: noticeNodes.map((n) => n.node), links: [] },
+      observation: {
+        nodes: Object.fromEntries(noticeNodes.map((n) => [n.node.id, n.observation])),
+      },
+    },
     warnings,
     stats: { expanded: expanded.length, notice: noticeNodes.length },
   }
@@ -153,7 +159,7 @@ export async function discover(input: DiscoverInput): Promise<DiscoverResult> {
 
 function emptyResult(warnings: string[]): DiscoverResult {
   return {
-    graph: { version: '1.0', nodes: [], links: [] },
+    source: { network: { nodes: [], links: [] } },
     warnings,
     stats: { expanded: 0, notice: 0 },
   }
@@ -161,27 +167,36 @@ function emptyResult(warnings: string[]): DiscoverResult {
 
 /**
  * Build a "notice" node — a reachable host we have not read. On-link hosts
- * carry address + MAC (the MAC merges them onto whatever another source knows
- * the device by — a controller's LLDP chassis MAC, a prior deep-read). Routed
- * hosts (`neighbor` null) carry only their address; the deep-read supplies the
- * chassis identity later. `metadata.syncState='notice'` drives the UI badge.
+ * carry `address` + `mac` on the node (the MAC merges them onto whatever
+ * another source knows the device by — a controller's LLDP chassis MAC, a
+ * prior deep-read). Routed hosts (`neighbor` null) carry only their `address`;
+ * the deep-read supplies the chassis id later. `metadata.syncState='notice'`
+ * drives the UI badge.
  */
-function noticeNode(
+export function noticeNode(
   address: string,
   via: number | undefined,
   sourceId: string,
   neighbor: NeighborEntry | null,
-): Node {
+): NoticeNode {
   return {
-    id: `${sourceId}:node:${address}`,
-    label: address,
-    identity: buildIdentity({ mgmtIp: address, ...(neighbor ? { mac: neighbor.mac } : {}) }) ?? {
-      mgmtIp: address,
+    node: {
+      id: `${sourceId}:node:${address}`,
+      label: address,
+      ...deviceAttributes({ address, mac: neighbor?.mac }),
     },
-    metadata: {
-      syncState: 'notice',
-      ...(via !== undefined ? { reachableVia: via } : {}),
+    observation: {
+      metadata: {
+        syncState: 'notice',
+        ...(via !== undefined ? { reachableVia: via } : {}),
+      },
+      provenance: { source: sourceId, observedAt: Date.now() },
     },
-    provenance: { source: sourceId, observedAt: Date.now() },
   }
+}
+
+/** A notice node: its configuration (with the attributes it is recognized by) and observation. */
+export interface NoticeNode {
+  node: inputModel.Node
+  observation: NodeObservation & { metadata: Record<string, unknown> }
 }

@@ -3,9 +3,17 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import type { MetricsBindingAttachment, NetworkGraph } from '../models/types.js'
-import { resolve, type SnapshotEntry } from './index.js'
-import { deriveMappingFromGraph, metricsBindingOf } from './metrics-binding.js'
+import type { MetricsBindingAttachment } from '../models/types.js'
+import { deriveMapping, metricsBindingOf } from './metrics-binding.js'
+import {
+  type ObservedGraph as NetworkGraph,
+  observationOf,
+  resolve,
+  type SnapshotEntry,
+} from './observed-graph.test-support.js'
+
+/** The mapping of a graph of the old shape: its bindings are its observation record's. */
+const deriveMappingFromGraph = (graph: NetworkGraph) => deriveMapping(graph, observationOf(graph))
 
 const nodeBinding = (sourceId: string, hostId: string): MetricsBindingAttachment => ({
   kind: 'metrics-binding',
@@ -120,7 +128,6 @@ describe('resolve folds metrics-binding by identity (re-sync follow)', () => {
         {
           id: 'intrinsic-1',
           label: '',
-          shape: 'rect',
           identity: { mgmtIp: '10.0.0.1' },
           attachments: [nodeBinding('zbx', '42')],
         },
@@ -133,9 +140,7 @@ describe('resolve folds metrics-binding by identity (re-sync follow)', () => {
       status: 'ok',
       graph: {
         version: '1.0',
-        nodes: [
-          { id: 'discovered:7', label: 'R1', shape: 'rect', identity: { mgmtIp: '10.0.0.1' } },
-        ],
+        nodes: [{ id: 'discovered:7', label: 'R1', identity: { mgmtIp: '10.0.0.1' } }],
         links: [],
       },
     }
@@ -153,7 +158,6 @@ describe('resolve folds metrics-binding by identity (re-sync follow)', () => {
         {
           id: 'intrinsic-1',
           label: '',
-          shape: 'rect',
           identity: { mgmtIp: '10.0.0.1' },
           ports: [
             {
@@ -179,7 +183,6 @@ describe('resolve folds metrics-binding by identity (re-sync follow)', () => {
           {
             id: 'discovered:7',
             label: 'R1',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.1' },
             ports: [
               {
@@ -217,7 +220,6 @@ describe('resolve folds metrics-binding by identity (re-sync follow)', () => {
         {
           id: 'intrinsic-a',
           label: '',
-          shape: 'rect',
           identity: { mgmtIp: '10.0.0.1' },
           ports: [
             {
@@ -242,7 +244,6 @@ describe('resolve folds metrics-binding by identity (re-sync follow)', () => {
           {
             id: 'discovered:1',
             label: 'A',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.1' },
             ports: [
               {
@@ -256,7 +257,6 @@ describe('resolve folds metrics-binding by identity (re-sync follow)', () => {
           {
             id: 'discovered:2',
             label: 'B',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.2' },
             ports: [{ id: 'obs-port-b', label: 'Gi0/2', connectors: ['rj45'] }],
           },

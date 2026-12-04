@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { newId } from '@shumoku/core'
+import { connectSpaceMouse, spaceMouseOffer } from '@shumoku/renderer'
 import {
   ArrowsClockwise,
   ArrowUUpLeft,
@@ -90,7 +91,6 @@ const builtinActions: Action[] = [
       const productId = info.kind === 'node' ? diagramState.nodes.get(id)?.productId : undefined
       clipboard.set({
         label: Array.isArray(info.label) ? info.label.join(', ') : info.label,
-        shape: info.kind === 'node' ? info.shape : undefined,
         spec: info.kind === 'node' ? info.spec : undefined,
         productId,
         elementKind: info.kind,
@@ -120,7 +120,6 @@ const builtinActions: Action[] = [
           id: pastedId,
           label: entry.label,
           spec: entry.spec,
-          shape: entry.shape,
           position: pos,
         })
         if (entry.productId) diagramState.bindNodeToProduct(pastedId, entry.productId)
@@ -155,7 +154,6 @@ const builtinActions: Action[] = [
           id: dupId,
           label,
           spec: info.spec,
-          shape: info.shape,
         })
         if (productId) diagramState.bindNodeToProduct(dupId, productId)
       }
@@ -226,6 +224,16 @@ const builtinActions: Action[] = [
     run: (ctx) => ctx.camera?.zoomOut(),
   },
   {
+    id: 'view.connectSpaceMouse',
+    label: 'Connect SpaceMouse',
+    group: 'view',
+    enabled: () => spaceMouseOffer() !== 'none',
+    run: async () => {
+      const problem = await connectSpaceMouse()
+      if (problem) window.alert(problem)
+    },
+  },
+  {
     id: 'view.resetZoom',
     label: 'Reset zoom',
     group: 'view',
@@ -274,8 +282,8 @@ const builtinActions: Action[] = [
       // selected node is nested somewhere. Subgraphs are excluded from
       // the choices only if every selected node already lives there.
       const parents = new Set(nodeIds.map((id) => diagramState.nodes.get(id)?.parent))
-      const move = async (target: string | undefined) => {
-        for (const id of nodeIds) await diagramState.moveNodeToGroup(id, target)
+      const move = (target: string | undefined) => {
+        for (const id of nodeIds) diagramState.moveNodeToGroup(id, target)
       }
       const items = [
         {

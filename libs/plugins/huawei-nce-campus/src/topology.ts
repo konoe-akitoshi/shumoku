@@ -4,13 +4,13 @@
  *
  * Links come from Link Management (`/rest/openapi/network/link` — one paged
  * call naming both endpoints by device UUID) when it returns any, falling back
- * to each device's LLDP neighbor table otherwise. Identity stamping lets
- * shumoku's composition merge these nodes with other sources (NetBox, Zabbix)
- * by MAC / management IP.
+ * to each device's LLDP neighbor table otherwise. The device attributes written
+ * on each node (`address`, `mac`, `chassisId`, `sysName`) let shumoku's
+ * composition merge these nodes with other sources (NetBox, Zabbix).
  */
 
-import type { Link, NetworkGraph, Node, Subgraph } from '@shumoku/core'
-import { buildIdentity, DeviceType } from '@shumoku/core'
+import type { DeviceAttributes, inputModel, SourceNetwork } from '@shumoku/core'
+import { DeviceType, deviceAttributes, rateFromBps, vendorIdsOf } from '@shumoku/core'
 import type { NceDevice, NceLldpNeighbor, NceNetworkLink } from './types.js'
 
 /**
@@ -24,6 +24,31 @@ export function linkCapacityBps(link: Pick<NceNetworkLink, 'speed'>): number | u
   const mbps = Number.parseFloat(link.speed ?? '')
   if (!Number.isFinite(mbps) || mbps <= 0) return undefined
   return mbps * 1_000_000
+}
+
+type ObservedNode = NonNullable<NonNullable<SourceNetwork['observation']>['nodes']>[string]
+
+/**
+ * A node while it is still being collected: peers gain ports and a product as links are read,
+ * and an attribute several nodes share is dropped once all are known.
+ */
+interface MutableNode {
+  id: string
+  label: string
+  type: DeviceType
+  product?: string
+  group?: string
+  /** The attributes the device is recognized by, as the configuration node writes them. */
+  attributes: DeviceAttributes
+  /** NCE's own ids for the node, for its observation. */
+  vendorIds?: Record<string, string>
+}
+
+/** `vendor/model`, `vendor` alone, or `?/model` when only the model is known. */
+function productOf(vendor: string | undefined, model: string | undefined): string | undefined {
+  if (vendor && model) return `${vendor}/${model}`
+  if (vendor) return vendor
+  return model ? `?/${model}` : undefined
 }
 
 /** Node id for a device, derived from its NCE UUID. */
@@ -95,10 +120,12 @@ export function buildTopology(
   devices: NceDevice[],
   networkLinks: NceNetworkLink[],
   neighborsByDeviceId: Map<string, NceLldpNeighbor[]>,
-): NetworkGraph {
-  const nodes: Node[] = []
-  const links: Link[] = []
-  const subgraphs: Subgraph[] = []
+): SourceNetwork {
+  // Devices and peers in the order they are found; peers are also kept by key.
+  const nodes = new Map<string, MutableNode>()
+  const links: inputModel.Link[] = []
+  const sites: inputModel.Group[] = []
+  const observedSites: Record<string, { identity: { name: string } }> = {}
   const emittedSite = new Set<string>()
 
   // Neighbor entries identify peers by MAC and a self-reported system name —
@@ -121,11 +148,8 @@ export function buildTopology(
     if (!emittedSite.has(d.siteId)) {
       emittedSite.add(d.siteId)
       const label = d.siteName || d.siteId
-      subgraphs.push({
-        id: siteSubgraphId(d.siteId),
-        label,
-        identity: { name: label },
-      })
+      sites.push({ id: siteSubgraphId(d.siteId), label })
+      observedSites[siteSubgraphId(d.siteId)] = { identity: { name: label } }
     }
     return siteSubgraphId(d.siteId)
   }
@@ -155,32 +179,24 @@ export function buildTopology(
   const siteOfDevice = new Map<string, string>()
   for (const d of devices) {
     if (!d.id) continue
-    const parent = ensureSite(d)
-    if (parent) siteOfDevice.set(d.id, parent)
+    const group = ensureSite(d)
+    if (group) siteOfDevice.set(d.id, group)
     // The NCE device `name` is operator-editable (a display string), so it
     // stays out of sysName. MAC + management IP are the stable machine keys;
     // the ESN and NCE UUID ride along as vendor ids.
-    const identity = buildIdentity({
-      mgmtIp: d.manageIp || deviceIp.get(d.id) || d.ip,
-      mac: d.mac,
-      vendorIds: {
-        'nce-device-id': d.id,
-        ...(d.esn ? { 'nce-esn': d.esn } : {}),
-      },
-    })
-    nodes.push({
-      id: deviceNodeId(d.id),
-      label: [d.name || d.id],
-      ...(parent ? { parent } : {}),
-      ...(identity ? { identity } : {}),
-      spec: {
-        kind: 'hardware',
-        type: mapDeviceType(d.deviceType),
-        vendor: 'huawei',
-        ...(d.neType || d.deviceModel
-          ? { model: (d.neType || d.deviceModel || '').toLowerCase() }
-          : {}),
-      },
+    const id = deviceNodeId(d.id)
+    const model = d.neType || d.deviceModel
+    nodes.set(id, {
+      id,
+      label: d.name || d.id,
+      type: mapDeviceType(d.deviceType),
+      product: productOf('huawei', model?.toLowerCase()),
+      group,
+      attributes: deviceAttributes({
+        address: d.manageIp || deviceIp.get(d.id) || d.ip,
+        mac: d.mac,
+      }),
+      vendorIds: vendorIdsOf({ 'nce-device-id': d.id, 'nce-esn': d.esn }),
     })
   }
 
@@ -191,34 +207,35 @@ export function buildTopology(
   // A peer NCE reports a link to but does not manage — a WLAN-only tenant's
   // uplink switches, or the controller's own `VirtualDevice` placeholder.
   // Emitting them is the point: the AP↔switch edge is the topology NCE knows
-  // that a wired source doesn't, and identity lets composition merge the real
-  // ones onto the NetBox/Zabbix node instead of duplicating them.
+  // that a wired source doesn't, and the device attributes let composition
+  // merge the real ones onto the NetBox/Zabbix node instead of duplicating them.
   //
-  // Parent each into the site of the device that reported it. Emitting site
-  // subgraphs makes this source's scope closed, and the resolver drops
-  // in-scope-source nodes belonging to none of its regions — an unparented
+  // Group each into the site of the device that reported it. Emitting site
+  // groups makes this source's scope closed, and the resolver drops
+  // in-scope-source nodes belonging to none of its regions — an ungrouped
   // peer would be discarded along with its link.
-  const peerNodes = new Map<string, Node>()
+  const peerIds = new Map<string, string>()
   const ensurePeerNode = (
     key: string,
     label: string,
     reportedBy: string,
-    identity: Parameters<typeof buildIdentity>[0],
+    attributes: Parameters<typeof deviceAttributes>[0],
+    vendorIds: Record<string, string> | undefined,
     type: DeviceType,
-  ): Node => {
-    const existing = peerNodes.get(key)
+  ): string => {
+    const existing = peerIds.get(key)
     if (existing) return existing
-    const parent = siteOfDevice.get(reportedBy)
-    const node: Node = {
-      id: neighborNodeId(key),
-      label: [label],
-      ...(parent ? { parent } : {}),
-      identity: buildIdentity(identity),
-      spec: { kind: 'hardware', type },
-    }
-    peerNodes.set(key, node)
-    nodes.push(node)
-    return node
+    const id = neighborNodeId(key)
+    nodes.set(id, {
+      id,
+      label,
+      type,
+      group: siteOfDevice.get(reportedBy),
+      attributes: deviceAttributes(attributes),
+      vendorIds,
+    })
+    peerIds.set(key, id)
+    return id
   }
 
   /**
@@ -230,14 +247,13 @@ export function buildTopology(
    * lines into one badge. Give each link its own anchor instead, keyed by the
    * device that reported it — unique per link and stable across syncs, unlike
    * core's `ensurePorts`, whose anonymous ids are regenerated every time and
-   * would churn the port entities. The label stays empty because we genuinely
-   * do not know this port's name.
+   * would churn the port entities. The anchor is a port written on the peer with
+   * an empty label, since we genuinely do not know this port's real name.
    */
-  const anchorOnPeer = (peer: Node, reportedBy: string): string => {
+  const anchors = new Map<string, string[]>()
+  const anchorOnPeer = (peerId: string, reportedBy: string): string => {
     const id = `uplink:${reportedBy}`
-    if (!peer.ports?.some((p) => p.id === id)) {
-      peer.ports = [...(peer.ports ?? []), { id, label: '', connectors: [] }]
-    }
+    anchors.set(peerId, [...(anchors.get(peerId) ?? []), id])
     return id
   }
 
@@ -266,6 +282,23 @@ export function buildTopology(
     if (match?.remoteMac) peerMac.set(l.znedn, match.remoteMac)
   }
 
+  const addLink = (
+    key: string,
+    from: { node: string; port: string },
+    to: { node: string; port: string },
+    capacity?: number,
+  ): void => {
+    const id = `nce-link:${key}`
+    links.push({
+      id,
+      endpoints: [
+        { node: from.node, ...(from.port ? { port: from.port } : {}) },
+        { node: to.node, ...(to.port ? { port: to.port } : {}) },
+      ],
+      ...(capacity !== undefined ? { speed: rateFromBps(capacity) } : {}),
+    })
+  }
+
   // Preferred link source: Link Management (`/rest/openapi/network/link`).
   // One call, and both ends carry the managed device's UUID plus a port name —
   // the topology API needs a per-site walk and still leaves ports null on some
@@ -286,15 +319,15 @@ export function buildTopology(
           aId,
           {
             // 0.0.0.0 is the controller's placeholder for "no address".
-            mgmtIp: l.zneip && l.zneip !== '0.0.0.0' ? l.zneip : undefined,
+            address: l.zneip && l.zneip !== '0.0.0.0' ? l.zneip : undefined,
             chassisId: peerMac.get(zId),
             mac: peerMac.get(zId),
             sysName: l.znename,
-            vendorIds: { 'nce-device-id': zId },
           },
+          vendorIdsOf({ 'nce-device-id': zId }),
           DeviceType.L2Switch,
         )
-    const toNode = peer ? peer.id : deviceNodeId(zId)
+    const toNode = peer ?? deviceNodeId(zId)
     const aPort = realPortName(l.aportname, l.aportdn)
     const namedZPort = realPortName(l.zportname, l.zportdn)
     const zPort = namedZPort || (peer ? anchorOnPeer(peer, aId) : '')
@@ -303,19 +336,12 @@ export function buildTopology(
     const key = a < b ? `${a}~${b}` : `${b}~${a}`
     if (emittedLink.has(key)) continue
     emittedLink.add(key)
-    const capacity = linkCapacityBps(l)
-    links.push({
-      id: `nce-link:${key}`,
-      from: { node: fromNode, port: aPort },
-      to: { node: toNode, port: zPort },
-      arrow: 'none',
-      ...(capacity !== undefined ? { rateBps: capacity } : {}),
-    })
+    addLink(key, { node: fromNode, port: aPort }, { node: toNode, port: zPort }, linkCapacityBps(l))
   }
 
   // Fallback: LLDP neighbor tables. Both ends report the same physical wire, so
   // a canonical endpoint-sorted key collapses the A→B / B→A duplicates.
-  const ensureLldpPeer = (n: NceLldpNeighbor, discoveredBy: string): Node | undefined => {
+  const ensureLldpPeer = (n: NceLldpNeighbor, discoveredBy: string): string | undefined => {
     const key = n.remoteMac ? normalizeMac(n.remoteMac) : n.sysName?.toLowerCase()
     if (!key) return undefined // nothing identifying — an edge to it can't merge
     return ensurePeerNode(
@@ -329,6 +355,7 @@ export function buildTopology(
         // even when Huawei switches report their ESN there.
         sysName: n.sysName,
       },
+      undefined,
       mapNeighborType(n),
     )
   }
@@ -342,7 +369,7 @@ export function buildTopology(
         if (managed?.id === deviceId) continue // self-report; not a wire
         const peer = managed?.id ? undefined : ensureLldpPeer(n, deviceId)
         if (!managed?.id && !peer) continue
-        const toNode = managed?.id ? deviceNodeId(managed.id) : (peer?.id ?? '')
+        const toNode = managed?.id ? deviceNodeId(managed.id) : (peer ?? '')
         // Same anchor rule as above: an unnamed far end gets its own anchor so
         // several neighbours of one peer don't pile onto a single point.
         const zPort = n.remoteIfName || (peer ? anchorOnPeer(peer, deviceId) : '')
@@ -351,19 +378,14 @@ export function buildTopology(
         const key = a < b ? `${a}~${b}` : `${b}~${a}`
         if (emittedLink.has(key)) continue
         emittedLink.add(key)
-        links.push({
-          id: `nce-link:${key}`,
-          from: { node: fromNode, port: n.localIfName },
-          to: { node: toNode, port: zPort },
-          arrow: 'none',
-        })
+        addLink(key, { node: fromNode, port: n.localIfName }, { node: toNode, port: zPort })
       }
     }
   }
 
   // Huawei answers the LLDP system-name query with the switch *model*, so every
   // peer in a tenant reports `IS230-10TP-AC(V1)`. That string is a model, and it
-  // belongs in `spec.model` where the catalog and the renderer can use it —
+  // belongs in the node's product where the catalog and the renderer can use it —
   // being a model is also why it cannot be an identity key, since sixteen
   // switches would claim the same one. Non-uniqueness is what gives it away: a
   // real system name is unique to its device.
@@ -374,48 +396,72 @@ export function buildTopology(
   // does. A source that learns an address contributes a better label through
   // the normal field merge.
   const reportedNameCount = new Map<string, number>()
-  for (const node of peerNodes.values()) {
-    const name = node.identity?.sysName
+  for (const id of peerIds.values()) {
+    const name = nodes.get(id)?.attributes.sysName
     if (name) reportedNameCount.set(name, (reportedNameCount.get(name) ?? 0) + 1)
   }
-  for (const node of peerNodes.values()) {
-    const name = node.identity?.sysName
-    if (!name || (reportedNameCount.get(name) ?? 0) < 2) continue
-    // Peers are always emitted as hardware; only that variant carries a model.
-    if (node.spec?.kind === 'hardware' && !node.spec.model) {
-      node.spec = { ...node.spec, model: name.toLowerCase() }
-    }
+  for (const id of peerIds.values()) {
+    const node = nodes.get(id)
+    const name = node?.attributes.sysName
+    if (!node || !name || (reportedNameCount.get(name) ?? 0) < 2) continue
+    if (!node.product) node.product = productOf(undefined, name.toLowerCase())
   }
 
-  // A key value shared by several nodes identifies none of them, and a
-  // colliding key is worse than a missing one: it tells the resolver to merge
-  // nodes that are not the same device. Two NCE fields collide in practice —
-  // every switch of one family reports its *model* as the LLDP system name (a
-  // live tenant had sixteen switches all calling themselves
+  // An attribute value shared by several nodes identifies none of them, and a
+  // colliding attribute is worse than a missing one: it tells the resolver to
+  // merge nodes that are not the same device. Two NCE fields collide in
+  // practice — every switch of one family reports its *model* as the LLDP
+  // system name (a live tenant had sixteen switches all calling themselves
   // `IS230-10TP-AC(V1)`), and behind NAT the device list hands every AP on the
   // site the same public address. Each is dropped wherever it repeats; the
   // value survives as the node's label, which is where a display string
-  // belongs. A node whose only key collides keeps it, since a node with no key
-  // at all would fail the identity contract outright.
-  for (const key of ['sysName', 'mgmtIp'] as const) {
+  // belongs. A node whose only attribute collides keeps it, since a node with
+  // nothing to recognize it by at all would fail the identity contract outright.
+  for (const key of ['sysName', 'address'] as const) {
     const count = new Map<string, number>()
-    for (const node of nodes) {
-      const value = node.identity?.[key]
+    for (const node of nodes.values()) {
+      const value = node.attributes[key]
       if (value) count.set(value, (count.get(value) ?? 0) + 1)
     }
-    for (const node of nodes) {
-      const value = node.identity?.[key]
+    for (const node of nodes.values()) {
+      const value = node.attributes[key]
       if (!value || (count.get(value) ?? 0) < 2) continue
-      const rebuilt = buildIdentity({ ...node.identity, [key]: undefined })
-      if (rebuilt) node.identity = rebuilt
+      const { [key]: _dropped, ...rest } = node.attributes
+      if (Object.keys(rest).length > 0 || node.vendorIds) node.attributes = rest
     }
   }
 
   return {
-    version: '1.0.0',
-    name: 'Huawei NCE-Campus',
-    nodes,
-    links,
-    ...(subgraphs.length > 0 ? { subgraphs } : {}),
+    network: {
+      name: 'Huawei NCE-Campus',
+      nodes: [...nodes.values()].map((node) => toInputNode(node, anchors.get(node.id))),
+      links,
+      ...(sites.length > 0 ? { groups: sites } : {}),
+    },
+    observation: {
+      nodes: Object.fromEntries(
+        [...nodes.values()].map((node): [string, ObservedNode] => [node.id, toObservedNode(node)]),
+      ),
+      ...(sites.length > 0 ? { groups: observedSites } : {}),
+    },
+  }
+}
+
+/** Each anchor is a port with no name shown and no known connector. */
+function toInputNode(node: MutableNode, anchors: readonly string[] = []): inputModel.Node {
+  return {
+    id: node.id,
+    label: node.label,
+    type: node.type,
+    ...(node.product ? { product: node.product } : {}),
+    ...(node.group ? { group: node.group } : {}),
+    ...node.attributes,
+    ...(anchors.length > 0 ? { ports: anchors.map((name) => ({ name, label: '' })) } : {}),
+  }
+}
+
+function toObservedNode(node: MutableNode): ObservedNode {
+  return {
+    ...(node.vendorIds ? { vendorIds: node.vendorIds } : {}),
   }
 }

@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/shumoku.svg)](https://www.npmjs.com/package/shumoku)
 
-The all-in-one package for [Shumoku](https://github.com/konoe-akitoshi/shumoku) — network topology visualization for Markdown and the web. Re-exports [`@shumoku/core`](../@shumoku/core) (models, parser, layout, themes) plus the HTML renderer, so most apps only need this one dependency.
+The all-in-one package for [Shumoku](https://github.com/konoe-akitoshi/shumoku) — network topology visualization for Markdown and the web. Re-exports [`@shumoku/core`](../@shumoku/core) (models, YAML reader, drawing engine, themes) plus the HTML and SVG renderers (PNG is separate: [`@shumoku/renderer-png`](../@shumoku/renderer-png)), so most apps only need this one dependency.
 
 ## Install
 
@@ -13,18 +13,19 @@ npm install shumoku
 ## Quick start
 
 ```typescript
-import { YamlParser, renderGraphToHtml } from 'shumoku'
+import { readNetworkModel, renderGraphToHtml, toNetworkGraph } from 'shumoku'
 
-const { graph } = new YamlParser().parse(`
+const graph = toNetworkGraph(
+  readNetworkModel(`
 name: Edge
 nodes:
-  - { id: rt-01, type: router, vendor: yamaha }
+  - { id: rt-01, type: router, product: Yamaha }
   - { id: sw-01, type: l3-switch }
 links:
-  - from: { node: rt-01, port: lan1 }
-    to:   { node: sw-01, port: ge-0/0/0 }
-    bandwidth: 10G
-`)
+  - endpoints: [{ node: rt-01, port: lan1 }, { node: sw-01, port: ge-0/0/0 }]
+    speed: 10G
+`),
+)
 
 // Interactive HTML (pan / zoom / tooltips)
 const html = await renderGraphToHtml(graph, { title: 'Edge', toolbar: true })
@@ -32,9 +33,9 @@ const html = await renderGraphToHtml(graph, { title: 'Edge', toolbar: true })
 
 ## What you get
 
-- **Everything in `@shumoku/core`** — `YamlParser`, `HierarchicalParser`, `computeNetworkLayout`, models, `lightTheme` / `darkTheme`, the plugin kit, and plugin types.
-- **HTML rendering** — `renderGraphToHtml`, `renderHtml`, hierarchical variants, `initInteractive`, and the `INTERACTIVE_IIFE` bundle for embedding.
-- **Legacy SVG access** — the synchronous `svg.render(graph, layout)` namespace retained for `LayoutResult` compatibility. Prefer the dedicated canonical SVG API below for new code.
+- **Everything in `@shumoku/core`** — `readNetworkModel`, `toNetworkGraph`, `drawNetwork`, `layoutDrawing`, models, `lightTheme` / `darkTheme`, the plugin kit, and plugin types.
+- **HTML rendering** — `renderGraphToHtml`, `renderHtml`, `renderSceneHtml`, `initInteractive`, and the `INTERACTIVE_IIFE` bundle for embedding.
+- **SVG rendering** — `renderNetworkSvg`, `renderSceneSvg`, `drawNetworkScene` and `renderGraphToSvg`.
 
 Need standalone SVG or PNG output? Depend on the dedicated renderers directly:
 

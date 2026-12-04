@@ -17,13 +17,15 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { NetworkGraph } from '@shumoku/core'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { TopologyService } from '../../src/services/topology.ts'
 import {
   attachSource,
   getDatabase,
+  graphToSource,
   insertDataSource,
+  type ObservedGraph as NetworkGraph,
+  parsedGraph,
   setupTempDb,
   type TempDb,
   timestamp,
@@ -46,7 +48,6 @@ const graphWith = (...nodeIds: string[]): NetworkGraph =>
     nodes: nodeIds.map((id) => ({
       id,
       label: id,
-      shape: 'rect',
       identity: { sysName: id },
     })),
     links: [],
@@ -55,7 +56,11 @@ const graphWith = (...nodeIds: string[]): NetworkGraph =>
 const sysNames = async (topoId: string): Promise<string[]> => {
   svc.clearCacheEntry(topoId)
   const parsed = await svc.getParsed(topoId)
-  return (parsed?.graph.nodes.map((n) => n.identity?.sysName).filter(Boolean) as string[]) ?? []
+  return (
+    (parsedGraph(parsed)
+      .nodes.map((n) => n.identity?.sysName)
+      .filter(Boolean) as string[]) ?? []
+  )
 }
 
 const contribCount = (topoId: string, sourceId: string): number => {
@@ -85,7 +90,7 @@ describe('Stage 3: observed graph materializes into the contribution store', () 
       sourceId: nb,
       capturedAt: timestamp(),
       status: 'ok',
-      graph: graphWith('nb-A', 'nb-B'),
+      source: graphToSource(graphWith('nb-A', 'nb-B')),
     })
 
     expect(contribCount(topo.id, nb)).toBe(1)
@@ -103,14 +108,14 @@ describe('Stage 3: observed graph materializes into the contribution store', () 
       sourceId: nb,
       capturedAt: timestamp(),
       status: 'ok',
-      graph: graphWith('good-1'),
+      source: graphToSource(graphWith('good-1')),
     })
     await obs.record({
       topologyId: topo.id,
       sourceId: nb,
       capturedAt: timestamp(),
       status: 'failed',
-      graph: null,
+      source: null,
     })
 
     // The contribution still holds the last-good node; the audit log has 2 rows.
@@ -129,7 +134,7 @@ describe('Stage 3: observed graph materializes into the contribution store', () 
       sourceId: nb,
       capturedAt: timestamp(),
       status: 'ok',
-      graph: graphWith('will-vanish'),
+      source: graphToSource(graphWith('will-vanish')),
     })
     expect(await sysNames(topo.id)).toContain('will-vanish')
 
@@ -138,7 +143,7 @@ describe('Stage 3: observed graph materializes into the contribution store', () 
       sourceId: nb,
       capturedAt: timestamp(),
       status: 'empty',
-      graph: graphWith(),
+      source: graphToSource(graphWith()),
     })
     expect(await sysNames(topo.id)).not.toContain('will-vanish')
   })
@@ -152,7 +157,7 @@ describe('Stage 3: observed graph materializes into the contribution store', () 
       sourceId: nb,
       capturedAt: timestamp(),
       status: 'ok',
-      graph: graphWith('detach-node'),
+      source: graphToSource(graphWith('detach-node')),
     })
     expect(contribCount(topo.id, nb)).toBe(1)
 
@@ -185,25 +190,25 @@ describe('Stage 3: observed graph materializes into the contribution store', () 
       sourceId: lo,
       capturedAt: timestamp(),
       status: 'ok',
-      graph: loGraph,
+      source: graphToSource(loGraph),
     })
     await obs.record({
       topologyId: topo.id,
       sourceId: hi,
       capturedAt: timestamp(),
       status: 'ok',
-      graph: hiGraph,
+      source: graphToSource(hiGraph),
     })
 
     svc.clearCacheEntry(topo.id)
     const parsed = await svc.getParsed(topo.id)
-    const shared = parsed?.graph.nodes.find((n) => n.identity?.sysName === 'shared')
+    const shared = parsedGraph(parsed).nodes.find((n) => n.identity?.sysName === 'shared')
     expect(shared?.label).toBe('from-hi')
   })
 
   test('the project overlay (fed as authored) is not double-counted as an observed snapshot', async () => {
     const topo = await svc.create({ name: 'manual' })
-    await svc.writeProjectOverlay(topo.id, graphWith('authored'))
+    await svc.writeProjectOverlay(topo.id, graphToSource(graphWith('authored')))
 
     // The overlay is the project-owned contribution: a single NULL-attachment row,
     // and NO data source is created.
@@ -229,7 +234,7 @@ describe('Stage 3: observed graph materializes into the contribution store', () 
       sourceId: nb,
       capturedAt: 2000,
       status: 'ok',
-      graph: graphWith('newer'),
+      source: graphToSource(graphWith('newer')),
     })
     // ...then a delayed older scan arrives. It must NOT overwrite the newer graph.
     await obs.record({
@@ -237,7 +242,7 @@ describe('Stage 3: observed graph materializes into the contribution store', () 
       sourceId: nb,
       capturedAt: 1000,
       status: 'ok',
-      graph: graphWith('older'),
+      source: graphToSource(graphWith('older')),
     })
 
     const names = await sysNames(topo.id)
@@ -257,7 +262,7 @@ describe('Stage 3: observed graph materializes into the contribution store', () 
       sourceId: ds,
       capturedAt: timestamp(),
       status: 'ok',
-      graph: graphWith('dual-node'),
+      source: graphToSource(graphWith('dual-node')),
     })
     expect(contribCount(topo.id, ds)).toBe(1)
 
@@ -303,7 +308,7 @@ describe('Stage 3: observed graph materializes into the contribution store', () 
         topo.id,
         nb,
         syncedAt,
-        JSON.stringify(graphWith('legacy-node')),
+        JSON.stringify(graphToSource(graphWith('legacy-node'))),
         syncedAt,
       )
     expect(contribCount(topo.id, nb)).toBe(0)
@@ -326,7 +331,7 @@ describe('Stage 3: observed graph materializes into the contribution store', () 
            (id, topology_id, source_id, captured_at, status, graph_json, node_count, link_count, port_count, created_at)
          VALUES (?, ?, ?, 1000, 'ok', ?, 1, 0, 0, 1000)`,
       )
-      .run('obs_presync_1', topo.id, nb, JSON.stringify(graphWith('ghost')))
+      .run('obs_presync_1', topo.id, nb, JSON.stringify(graphToSource(graphWith('ghost'))))
     // The first sync FAILS — it still stamps lastSyncedAt but writes no contribution.
     getDatabase()
       .query(
@@ -351,7 +356,14 @@ describe('Stage 3: observed graph materializes into the contribution store', () 
            (id, topology_id, source_id, captured_at, status, graph_json, node_count, link_count, port_count, created_at)
          VALUES (?, ?, ?, ?, 'ok', ?, 1, 0, 0, ?)`,
       )
-      .run('obs_stale_1', topo.id, nb, 1234, JSON.stringify(graphWith('stale-node')), timestamp())
+      .run(
+        'obs_stale_1',
+        topo.id,
+        nb,
+        1234,
+        JSON.stringify(graphToSource(graphWith('stale-node'))),
+        timestamp(),
+      )
 
     // No Sync yet → no contribution backfilled → the stale node must NOT appear.
     expect(await sysNames(topo.id)).not.toContain('stale-node')

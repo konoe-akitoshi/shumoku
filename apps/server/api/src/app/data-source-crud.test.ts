@@ -19,7 +19,7 @@ function dataSource(overrides: Partial<DataSource> = {}): DataSource {
 function createDependencies() {
   const source = dataSource()
   const store = {
-    list: vi.fn(() => [source, dataSource({ id: 'internal', type: 'deep-read' })]),
+    list: vi.fn(() => [source, dataSource({ id: 'snmp-1', type: 'snmp' })]),
     get: vi.fn((id: string) => (id === source.id ? source : null)),
     create: vi.fn(async () => source),
     update: vi.fn(async () => source),
@@ -30,11 +30,11 @@ function createDependencies() {
 }
 
 describe('data source CRUD application service', () => {
-  it('hides internal sources and invalidates topology caches on writes', async () => {
+  it('lists every source, the SNMP one too, and invalidates topology caches on writes', async () => {
     const { store, topologyCache } = createDependencies()
     const service = createDataSourceCrudService(store, topologyCache)
 
-    expect(service.list().map((source) => source.id)).toEqual(['source-1'])
+    expect(service.list().map((source) => source.id)).toEqual(['source-1', 'snmp-1'])
     await service.update('source-1', { name: 'Updated' })
     service.delete('source-1')
 

@@ -181,16 +181,16 @@
     onupdate?.({ vlan: numbers.length > 0 ? numbers : undefined })
   }
 
+  // The wire's width is Scene data: the override shown and edited here is the current scene's.
+  const scene = $derived(diagramState.currentScene)
   const wireScale = $derived.by(() => {
-    const v = link.metadata?.wireScale
+    const v = scene && link.id ? scene.wires?.find((w) => w.linkId === link.id)?.wireScale : null
     return typeof v === 'number' && v > 0 ? v : null
   })
 
   function setWireScale(value: number | null) {
-    const next = { ...(link.metadata ?? {}) }
-    if (value === null) delete next.wireScale
-    else next.wireScale = value
-    onupdate?.({ metadata: Object.keys(next).length > 0 ? next : undefined })
+    if (!scene || !link.id) return
+    diagramState.setWireScaleInScene(scene.id, link.id, value ?? undefined)
   }
 
   const inputClass =
@@ -218,9 +218,8 @@
   const referenceStandard = $derived(endpointStandard(link.from) ?? endpointStandard(link.to))
   const gradeOptions = $derived(cableGradesForStandard(referenceStandard))
 
-  const typeOptions = ['solid', 'dashed', 'thick', 'double', 'invisible']
+  const typeOptions = ['', 'dashed', 'dotted']
   const redundancyOptions = ['', 'ha', 'vc', 'vss', 'vpc', 'mlag', 'stack']
-  const arrowOptions = ['none', 'forward', 'back', 'both']
 </script>
 
 <!-- From endpoint -->
@@ -266,10 +265,10 @@
     <dd class="flex-1 min-w-0">
       <ValidationCell
         issues={[
-          ...issuesForTarget(issues, { kind: 'endpoint', side: 'source', field: 'plug.cage' }),
-          ...issuesForTarget(issues, { kind: 'endpoint', side: 'source', field: 'plug.module' }),
-          ...issuesForTarget(issues, { kind: 'port', side: 'source', field: 'poe' }),
-        ]}
+    ...issuesForTarget(issues, { kind: 'endpoint', side: 'source', field: 'plug.cage' }),
+    ...issuesForTarget(issues, { kind: 'endpoint', side: 'source', field: 'plug.module' }),
+    ...issuesForTarget(issues, { kind: 'port', side: 'source', field: 'poe' }),
+  ]}
       >
         {#if editing}
           <EndpointModulePicker
@@ -312,7 +311,9 @@
           value={from.ip}
           placeholder="IP address"
           onblur={(e) => updateEndpointField('from', 'ip', (e.target as HTMLInputElement).value)}
-          onkeydown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+          onkeydown={(e) => {
+    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+  }}
         >
       {:else}
         <span class={valueClass}>{from.ip || '—'}</span>
@@ -364,10 +365,10 @@
     <dd class="flex-1 min-w-0">
       <ValidationCell
         issues={[
-          ...issuesForTarget(issues, { kind: 'endpoint', side: 'target', field: 'plug.cage' }),
-          ...issuesForTarget(issues, { kind: 'endpoint', side: 'target', field: 'plug.module' }),
-          ...issuesForTarget(issues, { kind: 'port', side: 'target', field: 'poe' }),
-        ]}
+    ...issuesForTarget(issues, { kind: 'endpoint', side: 'target', field: 'plug.cage' }),
+    ...issuesForTarget(issues, { kind: 'endpoint', side: 'target', field: 'plug.module' }),
+    ...issuesForTarget(issues, { kind: 'port', side: 'target', field: 'poe' }),
+  ]}
       >
         {#if editing}
           <EndpointModulePicker
@@ -410,7 +411,9 @@
           value={to.ip}
           placeholder="IP address"
           onblur={(e) => updateEndpointField('to', 'ip', (e.target as HTMLInputElement).value)}
-          onkeydown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+          onkeydown={(e) => {
+    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+  }}
         >
       {:else}
         <span class={valueClass}>{to.ip || '—'}</span>
@@ -427,9 +430,9 @@
     <dd>
       <ValidationCell
         issues={[
-          ...issuesForTarget(issues, { kind: 'cable', field: 'medium' }),
-          ...issuesForTarget(issues, { kind: 'cable', field: 'category' }),
-        ]}
+    ...issuesForTarget(issues, { kind: 'cable', field: 'medium' }),
+    ...issuesForTarget(issues, { kind: 'cable', field: 'category' }),
+  ]}
       >
         {#if editing && gradeOptions.length > 0}
           <select
@@ -483,7 +486,9 @@
       fromConnectors={fromPort?.connectors}
       toConnectors={toPort?.connectors}
     />
-    {#if link.from.plug?.module?.standard && link.to.plug?.module?.standard && link.from.plug?.module?.standard !== link.to.plug?.module?.standard}
+    {#if link.from.plug?.module?.standard &&
+    link.to.plug?.module?.standard &&
+    link.from.plug?.module?.standard !== link.to.plug?.module?.standard}
       <div class="mt-1 text-[10px] text-amber-600">
         ⚠ Asymmetric: {link.from.plug?.module?.standard} ↔ {link.to.plug?.module?.standard}
       </div>
@@ -505,8 +510,8 @@
           placeholder="e.g. 10, 20, 30"
           onblur={(e) => handleVlanBlur((e.target as HTMLInputElement).value)}
           onkeydown={(e) => {
-            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-          }}
+    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+  }}
         >
       {:else}
         <span class={valueClass}>{vlanDisplay || '—'}</span>
@@ -525,8 +530,8 @@
           placeholder="Label"
           onblur={(e) => onupdate?.({ label: (e.target as HTMLInputElement).value || undefined })}
           onkeydown={(e) => {
-            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-          }}
+    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+  }}
         >
       {:else}
         <span class={valueClass}>{labelDisplay || '—'}</span>
@@ -540,14 +545,14 @@
       {#if editing}
         <select
           class={selectClass}
-          value={link.type ?? 'solid'}
+          value={link.type ?? ''}
           onchange={(e) =>
-            onupdate?.({
-              type: ((e.target as HTMLSelectElement).value || undefined) as Link['type'],
-            })}
+    onupdate?.({
+      type: ((e.target as HTMLSelectElement).value || undefined) as Link['type'],
+    })}
         >
           {#each typeOptions as t}
-            <option value={t}>{t}</option>
+            <option value={t}>{t || 'solid'}</option>
           {/each}
         </select>
       {:else}
@@ -564,9 +569,9 @@
           class={selectClass}
           value={link.redundancy ?? ''}
           onchange={(e) =>
-            onupdate?.({
-              redundancy: ((e.target as HTMLSelectElement).value || undefined) as Link['redundancy'],
-            })}
+    onupdate?.({
+      redundancy: ((e.target as HTMLSelectElement).value || undefined) as Link['redundancy'],
+    })}
         >
           {#each redundancyOptions as r}
             <option value={r}>{r || '—'}</option>
@@ -578,60 +583,42 @@
     </dd>
   </div>
 
-  <div class="flex items-center justify-between">
-    <dt class={labelClass}>Arrow</dt>
-    <dd>
-      {#if editing}
-        <select
-          class={selectClass}
-          value={link.arrow ?? 'none'}
-          onchange={(e) =>
-            onupdate?.({ arrow: (e.target as HTMLSelectElement).value as Link['arrow'] })}
-        >
-          {#each arrowOptions as a}
-            <option value={a}>{a}</option>
-          {/each}
-        </select>
-      {:else}
-        <span class={valueClass}>{link.arrow ?? 'none'}</span>
-      {/if}
-    </dd>
-  </div>
-
-  <!-- Per-wire stroke override. Falls back to Scene.display.wireScale. -->
-  <div class="grid grid-cols-[80px_1fr] items-center gap-2">
-    <dt class={labelClass}>Wire scale</dt>
-    <dd class="flex items-center gap-1">
-      {#if editing}
-        <input
-          type="number"
-          step="0.1"
-          min="0.1"
-          max="10"
-          class={inputClass}
-          placeholder="(scene default)"
-          value={wireScale ?? ''}
-          oninput={(e) => {
-            const raw = (e.target as HTMLInputElement).value.trim()
-            if (raw === '') setWireScale(null)
-            else {
-              const n = Number(raw)
-              if (Number.isFinite(n) && n > 0) setWireScale(n)
-            }
-          }}
-        >
-        {#if wireScale !== null}
-          <button
-            type="button"
-            class="text-[10px] text-muted-foreground hover:text-neutral-700 dark:hover:text-neutral-300"
-            onclick={() => setWireScale(null)}
+  <!-- Per-wire stroke override in the current scene. Falls back to Scene.display.wireScale. -->
+  {#if scene && link.id}
+    <div class="grid grid-cols-[80px_1fr] items-center gap-2">
+      <dt class={labelClass}>Wire scale</dt>
+      <dd class="flex items-center gap-1">
+        {#if editing}
+          <input
+            type="number"
+            step="0.1"
+            min="0.1"
+            max="10"
+            class={inputClass}
+            placeholder="(scene default)"
+            value={wireScale ?? ''}
+            oninput={(e) => {
+    const raw = (e.target as HTMLInputElement).value.trim()
+    if (raw === '') setWireScale(null)
+    else {
+      const n = Number(raw)
+      if (Number.isFinite(n) && n > 0) setWireScale(n)
+    }
+  }}
           >
-            clear
-          </button>
+          {#if wireScale !== null}
+            <button
+              type="button"
+              class="text-[10px] text-muted-foreground hover:text-neutral-700 dark:hover:text-neutral-300"
+              onclick={() => setWireScale(null)}
+            >
+              clear
+            </button>
+          {/if}
+        {:else}
+          <span class={valueClass}>{wireScale != null ? `${wireScale}×` : '(scene default)'}</span>
         {/if}
-      {:else}
-        <span class={valueClass}>{wireScale != null ? `${wireScale}×` : '(scene default)'}</span>
-      {/if}
-    </dd>
-  </div>
+      </dd>
+    </div>
+  {/if}
 </dl>

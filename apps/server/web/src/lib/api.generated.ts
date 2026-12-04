@@ -121,23 +121,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/share/topologies/{token}/graph": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get shared topology graph */
-        get: operations["getShareTopologiesByTokenGraph"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/share/topologies/{token}/view": {
         parameters: {
             query?: never;
@@ -145,7 +128,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get shared topology graph and layout */
+        /** Get shared topology graph and the server-baked drawing */
         get: operations["getShareTopologiesByTokenView"];
         put?: never;
         post?: never;
@@ -223,15 +206,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/share/dashboards/{token}/topologies/{id}/graph": {
+    "/share/dashboards/{token}/topologies/{id}/view": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get a shared dashboard topology graph */
-        get: operations["getShareDashboardsByTokenTopologiesByIdGraph"];
+        /** Get a shared dashboard topology graph and the server-baked drawing */
+        get: operations["getShareDashboardsByTokenTopologiesByIdView"];
         put?: never;
         post?: never;
         delete?: never;
@@ -492,6 +475,40 @@ export interface paths {
         get: operations["getDatasourcesByIdAlerts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/datasources/{id}/alerts/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the Server's collection of a data source's alerts goes */
+        get: operations["getDatasourcesByIdAlertsCollection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/datasources/{id}/alerts/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Collect a data source's alerts now */
+        post: operations["postDatasourcesByIdAlertsRefresh"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1086,25 +1103,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get parsed topology and layout */
+        /** Get parsed topology and node positions */
         get: operations["getTopologiesByIdParsed"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/topologies/{id}/graph": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get the resolved topology graph */
-        get: operations["getTopologiesByIdGraph"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1120,7 +1120,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get graph and server-baked layout */
+        /** Get graph and the server-baked drawing */
         get: operations["getTopologiesByIdView"];
         put?: never;
         post?: never;
@@ -1253,23 +1253,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/topologies/{topologyId}/sources/{sourceId}/probe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Deep-read selected source targets */
-        post: operations["postTopologiesByTopologyIdSourcesBySourceIdProbe"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/topologies/{topologyId}/sources/{sourceId}/sync": {
         parameters: {
             query?: never;
@@ -1380,14 +1363,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get effective per-node discovery policy */
-        get: operations["getTopologiesByIdDiscoveryPolicy"];
+        get?: never;
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Update topology or node discovery policy */
+        /** Rename or remove an attachment on a discovered node */
         patch: operations["patchTopologiesByIdDiscoveryPolicy"];
         trace?: never;
     };
@@ -1407,6 +1389,111 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/topologies/{id}/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List devices with their credential and last read outcome, and the credentials the topology uses */
+        get: operations["getTopologiesByIdDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Assign a credential to, or enable/disable, many devices */
+        patch: operations["patchTopologiesByIdDevices"];
+        trace?: never;
+    };
+    "/topologies/{id}/devices/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read devices now; devices without a credential are tried with each credential the topology uses first */
+        post: operations["postTopologiesByIdDevicesRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/topologies/{id}/devices/readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take every device reading out of the topology; credentials and which devices they read are kept */
+        delete: operations["deleteTopologiesByIdDevicesReadings"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List credentials and the topologies that use them */
+        get: operations["getCredentials"];
+        put?: never;
+        /** Create a credential, or link an identical existing one to the topologies */
+        post: operations["postCredentials"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/credentials/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Probe a sample of a topology's devices with a credential; stores nothing */
+        post: operations["postCredentialsTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/credentials/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a credential; its devices become un-assigned */
+        delete: operations["deleteCredentialsById"];
+        options?: never;
+        head?: never;
+        /** Rename a credential, change its parameters, or set the topologies that use it */
+        patch: operations["patchCredentialsById"];
         trace?: never;
     };
     "/webhooks/{type}/{id}": {
@@ -1455,6 +1542,41 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List API tokens */
+        get: operations["getAdminApiTokens"];
+        put?: never;
+        /** Issue an API token; its secret is returned once */
+        post: operations["postAdminApiTokens"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api-tokens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke an API token */
+        delete: operations["deleteAdminApiTokensById"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1549,6 +1671,10 @@ export interface components {
                     mgmtIp?: string;
                     chassisId?: string;
                     sysName?: string;
+                    mac?: string;
+                    vendorIds?: {
+                        [key: string]: string;
+                    };
                 } & {
                     [key: string]: unknown;
                 };
@@ -1588,10 +1714,14 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        TopologyGraph: {
+        TopologyView: {
             id: string;
             name: string;
             graph: components["schemas"]["NetworkGraph"];
+            record?: components["schemas"]["ResolvedRecord"];
+            scene?: {
+                [key: string]: unknown;
+            };
             stale: boolean;
         };
         NetworkGraph: {
@@ -1612,20 +1742,48 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        TopologyView: {
-            id: string;
-            name: string;
-            graph: components["schemas"]["NetworkGraph"];
-            resolved?: {
-                [key: string]: unknown;
+        ResolvedRecord: {
+            nodes: {
+                [key: string]: {
+                    attributes: {
+                        address?: string;
+                        addresses?: string[];
+                        chassisId?: string;
+                        sysName?: string;
+                        mac?: string;
+                    };
+                    provenance?: {
+                        source: string;
+                        /** @enum {string} */
+                        state?: "confirmed" | "intrinsic-only" | "discovered-only" | "conflicting";
+                        observedAt?: number;
+                    };
+                    vendorIds?: {
+                        [key: string]: string;
+                    };
+                    metadata?: {
+                        [key: string]: unknown;
+                    };
+                };
             };
-            stale: boolean;
+            links: {
+                [key: string]: {
+                    provenance?: {
+                        source: string;
+                        /** @enum {string} */
+                        state?: "confirmed" | "intrinsic-only" | "discovered-only" | "conflicting";
+                        observedAt?: number;
+                    };
+                    recordedPorts?: [
+                        string | null,
+                        string | null
+                    ];
+                };
+            };
         };
         TopologyRender: {
             id: string;
             name: string;
-            /** @enum {boolean} */
-            hierarchical: false;
             svg: string;
             css: string;
             viewBox: {
@@ -1634,28 +1792,6 @@ export interface components {
                 width: number;
                 height: number;
             };
-            nodeCount: number;
-            edgeCount: number;
-        } | {
-            id: string;
-            name: string;
-            /** @enum {boolean} */
-            hierarchical: true;
-            sheets: {
-                [key: string]: {
-                    svg: string;
-                    css: string;
-                    viewBox: {
-                        x: number;
-                        y: number;
-                        width: number;
-                        height: number;
-                    };
-                    label: string;
-                    parentId: string | null;
-                };
-            };
-            rootSheetId: string;
             nodeCount: number;
             edgeCount: number;
         };
@@ -1762,6 +1898,11 @@ export interface components {
             failCount: number;
             createdAt: number;
             updatedAt: number;
+            polling?: components["schemas"]["PollingOverride"];
+        };
+        PollingOverride: {
+            alertsMs?: number;
+            metricsMs?: number;
         };
         ConfigOptionsResult: {
             options: {
@@ -1887,6 +2028,15 @@ export interface components {
                 [key: string]: string;
             };
         };
+        AlertCollection: {
+            /** @enum {string} */
+            state: "ok" | "failing" | "never" | "off";
+            lastSuccessAt: number | null;
+            lastAttemptAt: number | null;
+            lastError: string | null;
+            failCount: number;
+            openCount: number;
+        };
         NativeApiResult: {
             result?: unknown;
         };
@@ -1906,7 +2056,7 @@ export interface components {
             status: "ok" | "partial" | "failed" | "empty";
             statusMessage?: string;
             capturedAt: number;
-            graph: {
+            source: {
                 [key: string]: unknown;
             } | null;
             warnings?: string[];
@@ -1919,9 +2069,7 @@ export interface components {
             /** @enum {string} */
             status: "ok" | "partial" | "failed" | "empty";
             statusMessage?: string;
-            graph: {
-                [key: string]: unknown;
-            } | null;
+            source?: unknown;
             nodeCount: number;
             linkCount: number;
             portCount: number;
@@ -2044,11 +2192,13 @@ export interface components {
             name: string;
             type: string;
             configJson: string;
+            polling?: components["schemas"]["PollingOverride"];
         };
         UpdateDataSource: {
             name?: string;
             type?: string;
             configJson?: string;
+            polling?: components["schemas"]["PollingOverride"];
         };
         DeleteDataSourceResult: {
             /** @enum {boolean} */
@@ -2094,21 +2244,37 @@ export interface components {
             success: true;
         };
         LatestTopologySnapshot: {
-            graph: components["schemas"]["NetworkGraph"] & (Record<string, never> | null);
+            source?: unknown;
             capturedAt: number | null;
             /** @enum {string} */
             status?: "ok" | "partial" | "failed" | "empty";
             observationId?: string;
+        };
+        SourceNetwork: {
+            network: {
+                nodes: {
+                    [key: string]: unknown;
+                }[];
+                links: {
+                    [key: string]: unknown;
+                }[];
+            } & {
+                [key: string]: unknown;
+            };
+            observation?: {
+                [key: string]: unknown;
+            };
+            drawing?: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
         };
         ResolvedTopology: {
             graph: components["schemas"]["NetworkGraph"];
             snapshotCount: number;
         };
         TopologyDisplaySettings: {
-            /** @enum {string} */
-            edgeStyle: "polyline" | "orthogonal" | "splines" | "straight";
-            /** @enum {string} */
-            splineMode: "sloppy" | "conservative" | "conservative_soft";
             hideDisconnected: boolean;
         };
         OkResult: {
@@ -2116,10 +2282,6 @@ export interface components {
             ok: true;
         };
         UpdateTopologyDisplaySettings: {
-            /** @enum {string} */
-            edgeStyle?: "polyline" | "orthogonal" | "splines" | "straight";
-            /** @enum {string} */
-            splineMode?: "sloppy" | "conservative" | "conservative_soft";
             hideDisconnected?: boolean;
         };
         MetricsMapping: {
@@ -2145,6 +2307,7 @@ export interface components {
             id: string;
             name: string;
             graph: components["schemas"]["NetworkGraph"];
+            record: components["schemas"]["ResolvedRecord"];
             layout: {
                 nodes: {
                     [key: string]: {
@@ -2192,6 +2355,7 @@ export interface components {
             };
             /** @enum {string} */
             compositionMode: "additive" | "enrichment";
+            autoScopeSourceIds: string[];
         };
         TopologyDataSource: {
             id: string;
@@ -2205,10 +2369,6 @@ export interface components {
             lastSyncedAt?: number;
             priority: number;
             optionsJson?: string;
-            /** @enum {string} */
-            nodeContribution: "scoop" | "anchor";
-            /** @enum {string} */
-            linkContribution: "add" | "update";
             createdAt: number;
             updatedAt: number;
             dataSource?: components["schemas"]["DataSource"];
@@ -2221,10 +2381,6 @@ export interface components {
             syncMode?: "manual" | "on_view" | "webhook";
             priority?: number;
             optionsJson?: string;
-            /** @enum {string} */
-            nodeContribution?: "scoop" | "anchor";
-            /** @enum {string} */
-            linkContribution?: "add" | "update";
         } | {
             /** @enum {string} */
             type: "manual";
@@ -2239,10 +2395,6 @@ export interface components {
             syncMode?: "manual" | "on_view" | "webhook";
             priority?: number;
             optionsJson?: string;
-            /** @enum {string} */
-            nodeContribution?: "scoop" | "anchor";
-            /** @enum {string} */
-            linkContribution?: "add" | "update";
         };
         TopologySourceSuccess: {
             /** @enum {boolean} */
@@ -2256,7 +2408,7 @@ export interface components {
                 statusMessage?: string;
                 capturedAt: number;
                 warnings?: string[];
-                graph: components["schemas"]["NetworkGraph"] & (Record<string, never> | null);
+                source?: unknown;
             };
         };
         StartedTopologySyncJobResult: {
@@ -2291,59 +2443,172 @@ export interface components {
             /** @enum {boolean} */
             success: true;
         };
-        DiscoveryPolicy: {
-            topologyDefault: null;
-            runtimeDefault: {
+        Devices: {
+            methods: {
+                id: string;
+                label: string;
+                fields: {
+                    key: string;
+                    label: string;
+                    secret: boolean;
+                    required: boolean;
+                    placeholder?: string;
+                }[];
+            }[];
+            credentials: components["schemas"]["TopologyCredential"][];
+            devices: components["schemas"]["Device"][];
+        };
+        TopologyCredential: {
+            id: string;
+            name: string;
+            method: string;
+            params: {
+                [key: string]: string;
+            };
+            secretsSet: string[];
+            usage: {
+                ok: number;
+                partial: number;
+                failed: number;
+                pending: number;
+            };
+            lastOkAt?: number;
+        };
+        Device: {
+            id: string;
+            label: string;
+            mgmtIp?: string;
+            sysName?: string;
+            chassisId?: string;
+            vendor?: string;
+            model?: string;
+            credentialId?: string;
+            enabled: boolean;
+            /** @enum {string} */
+            state: "lost" | "partial" | "unconfirmed" | "pending" | "ok" | "silent" | "no-address" | "disabled";
+            lastReadAt?: number;
+            /** @enum {string} */
+            lastStatus?: "ok" | "partial" | "failed";
+            lastError?: string;
+            triedAt?: number;
+            /** @enum {string} */
+            assignedBy?: "probe";
+        };
+        AssignDevices: {
+            entityIds: string[];
+            credentialId?: string | null;
+            enabled?: boolean;
+        };
+        ReadDevicesResult: {
+            plan: {
+                toTry: number;
+                credentials: number;
+                retryLost: number;
+                requests: number;
+                toRead: number;
+            };
+            trial: {
+                tried: number;
+                matched: number;
+                silent: number;
+            };
+            observation?: unknown;
+            outcomes: {
+                entityId: string;
                 /** @enum {string} */
-                mode: "auto" | "observe" | "disabled";
-                intervalMs: number;
+                status: "ok" | "partial" | "failed";
+                error?: string;
+            }[];
+        };
+        ReadDevices: {
+            entityIds?: string[];
+            dryRun?: boolean;
+        };
+        ClearReadingsResult: {
+            deleted: number;
+        };
+        Credentials: {
+            methods: {
+                id: string;
+                label: string;
+                fields: {
+                    key: string;
+                    label: string;
+                    secret: boolean;
+                    required: boolean;
+                    placeholder?: string;
+                }[];
+            }[];
+            credentials: components["schemas"]["Credential"][];
+        };
+        Credential: {
+            id: string;
+            name: string;
+            method: string;
+            params: {
+                [key: string]: string;
             };
-            nodes: {
-                [key: string]: {
-                    /** @enum {string} */
-                    mode: "auto" | "observe" | "disabled";
-                    intervalMs: number;
-                    community?: string;
-                    source: {
-                        /** @enum {string} */
-                        mode: "node" | "subgraph" | "topology" | "default";
-                        /** @enum {string} */
-                        intervalMs: "node" | "subgraph" | "topology" | "default";
-                        /** @enum {string} */
-                        community: "node" | "subgraph" | "topology" | "default";
-                    };
+            secretsSet: string[];
+            createdAt: number;
+            updatedAt: number;
+            secretChangedAt: number;
+            topologies: {
+                id: string;
+                name: string;
+                usage: {
+                    ok: number;
+                    partial: number;
+                    failed: number;
+                    pending: number;
                 };
+                silent: number;
+            }[];
+        };
+        CreateCredentialResult: {
+            linkedExisting: boolean;
+            credential: components["schemas"]["Credential"];
+        };
+        CreateCredential: {
+            name?: string;
+            method: string;
+            params: {
+                [key: string]: unknown;
             };
-            configs: {
-                [key: string]: ({
-                    /** @enum {string} */
-                    kind: "access";
-                    /** @enum {string} */
-                    protocol: "snmp";
-                    community?: string;
-                } | {
-                    /** @enum {string} */
-                    kind: "policy";
-                    /** @enum {string} */
-                    mode?: "auto" | "observe" | "disabled";
-                    intervalMs?: number;
-                })[];
+            topologyIds: string[];
+        };
+        TestCredentialResult: {
+            sent: number;
+            answered: number;
+            silent: number;
+        };
+        TestCredential: {
+            topologyId: string;
+            method: string;
+            params?: {
+                [key: string]: unknown;
             };
-            subgraphs: {
-                [key: string]: ({
-                    /** @enum {string} */
-                    kind: "access";
-                    /** @enum {string} */
-                    protocol: "snmp";
-                    community?: string;
-                } | {
-                    /** @enum {string} */
-                    kind: "policy";
-                    /** @enum {string} */
-                    mode?: "auto" | "observe" | "disabled";
-                    intervalMs?: number;
-                })[];
+            credentialId?: string;
+            entityIds?: string[];
+        };
+        UpdateCredentialResult: {
+            credential: components["schemas"]["Credential"];
+            effect: {
+                topologyId: string;
+                name: string;
+                devices: number;
+                retrySilent: number;
+            }[];
+        };
+        UpdateCredential: {
+            name?: string;
+            params?: {
+                [key: string]: unknown;
             };
+            topologyIds?: string[];
+        };
+        DeleteCredentialResult: {
+            unassigned: number;
+            topologies: number;
         };
         WebhookResult: {
             /** @enum {boolean} */
@@ -2373,6 +2638,34 @@ export interface components {
             publishedAt?: string;
             checkedAt?: string;
             error?: string;
+        };
+        ApiTokens: {
+            tokens: components["schemas"]["ApiToken"][];
+        };
+        ApiToken: {
+            id: string;
+            name: string;
+            /** @description First characters of the secret, for recognition */
+            prefix: string;
+            /** @enum {string} */
+            role: "viewer" | "user" | "admin";
+            /** @description Subject of the principal that issued it */
+            createdBy: string;
+            createdAt: number;
+            expiresAt: number | null;
+            lastUsedAt: number | null;
+        };
+        CreateApiTokenResult: {
+            /** @description The secret. Shown only in this response. */
+            token: string;
+            apiToken: components["schemas"]["ApiToken"];
+        };
+        CreateApiToken: {
+            name: string;
+            /** @enum {string} */
+            role: "viewer" | "user" | "admin";
+            /** @description Expiry as epoch milliseconds; omitted or null never expires */
+            expiresAt?: number | null;
         };
         AdminStatus: {
             /** @enum {string} */
@@ -2634,64 +2927,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TopologyContext"];
-                };
-            };
-            /** @description Shared resource unavailable */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Shared resource unavailable */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Shared resource unavailable */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Shared resource unavailable */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getShareTopologiesByTokenGraph: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                token: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Shared topology graph */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TopologyGraph"];
                 };
             };
             /** @description Shared resource unavailable */
@@ -3005,7 +3240,7 @@ export interface operations {
             };
         };
     };
-    getShareDashboardsByTokenTopologiesByIdGraph: {
+    getShareDashboardsByTokenTopologiesByIdView: {
         parameters: {
             query?: never;
             header?: never;
@@ -3017,13 +3252,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Topology graph */
+            /** @description Topology view */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TopologyGraph"];
+                    "application/json": components["schemas"]["TopologyView"];
                 };
             };
             /** @description Shared resource unavailable */
@@ -3697,6 +3932,86 @@ export interface operations {
             };
             /** @description The upstream data source request failed */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getDatasourcesByIdAlertsCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Collection state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertCollection"];
+                };
+            };
+            /** @description Authentication is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The data source does not report alerts */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postDatasourcesByIdAlertsRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Collection state after the poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertCollection"];
+                };
+            };
+            /** @description Authentication is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The data source does not report alerts */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5147,7 +5462,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    graph: components["schemas"]["NetworkGraph"];
+                    source: components["schemas"]["SourceNetwork"];
                     /**
                      * @default ok
                      * @enum {string}
@@ -6137,6 +6452,7 @@ export interface operations {
                         matched: number;
                         total: number;
                         skipped: number;
+                        unstored: number;
                     };
                 };
             };
@@ -6198,80 +6514,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Get parsed topology and layout */
+            /** @description Get parsed topology and node positions */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ParsedTopology"];
-                };
-            };
-            /** @description The initial topology derivation is still running */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TopologyDeriving"];
-                };
-            };
-            /** @description Topology operation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Topology operation failed */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Topology operation failed */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Topology operation failed */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getTopologiesByIdGraph: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Get the resolved topology graph */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TopologyGraph"];
                 };
             };
             /** @description The initial topology derivation is still running */
@@ -6332,7 +6581,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Get graph and server-baked layout */
+            /** @description Get graph and the server-baked drawing */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6459,7 +6708,6 @@ export interface operations {
         parameters: {
             query: {
                 format: "svg" | "png" | "html";
-                sheet?: string;
                 scale?: number;
             };
             header?: never;
@@ -6797,10 +7045,6 @@ export interface operations {
                         syncMode?: "manual" | "on_view" | "webhook";
                         priority?: number;
                         optionsJson?: string;
-                        /** @enum {string} */
-                        nodeContribution?: "scoop" | "anchor";
-                        /** @enum {string} */
-                        linkContribution?: "add" | "update";
                     }[];
                 };
             };
@@ -7059,73 +7303,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TopologySourceSuccess"] & {
                         deleted: number;
-                    };
-                };
-            };
-            /** @description The request did not match the API contract */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Resource not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Source already attached */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Operation failed */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postTopologiesByTopologyIdSourcesBySourceIdProbe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                topologyId: string;
-                sourceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    seeds: string[];
-                };
-            };
-        };
-        responses: {
-            /** @description Probe observation */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        observation: components["schemas"]["TopologyObservation"];
                     };
                 };
             };
@@ -7538,37 +7715,6 @@ export interface operations {
             };
         };
     };
-    getTopologiesByIdDiscoveryPolicy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Discovery policy */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DiscoveryPolicy"];
-                };
-            };
-            /** @description Topology or node not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
     patchTopologiesByIdDiscoveryPolicy: {
         parameters: {
             query?: never;
@@ -7581,49 +7727,22 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @enum {string} */
-                    scope: "topology" | "node";
-                    id?: string;
-                    attachments?: ({
-                        /** @enum {string} */
-                        kind: "access";
-                        /** @enum {string} */
-                        protocol: "snmp";
-                        community?: string;
-                    } | {
-                        /** @enum {string} */
-                        kind: "policy";
-                        /** @enum {string} */
-                        mode?: "auto" | "observe" | "disabled";
-                        intervalMs?: number;
-                    })[] | null;
+                    id: string;
                     label?: string | null;
                     suppressedAttachments?: string[] | null;
                 };
             };
         };
         responses: {
-            /** @description Effective policy after update */
+            /** @description Node updated */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        effective: {
-                            /** @enum {string} */
-                            mode: "auto" | "observe" | "disabled";
-                            intervalMs: number;
-                            community?: string;
-                            source: {
-                                /** @enum {string} */
-                                mode: "node" | "subgraph" | "topology" | "default";
-                                /** @enum {string} */
-                                intervalMs: "node" | "subgraph" | "topology" | "default";
-                                /** @enum {string} */
-                                community: "node" | "subgraph" | "topology" | "default";
-                            };
-                        };
+                        /** @enum {boolean} */
+                        success: true;
                     };
                 };
             };
@@ -7773,6 +7892,554 @@ export interface operations {
             };
         };
     };
+    getTopologiesByIdDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Devices"];
+                };
+            };
+            /** @description The request did not match the API contract */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Topology or credential not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Device operation failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    patchTopologiesByIdDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignDevices"];
+            };
+        };
+        responses: {
+            /** @description Devices updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        updated: number;
+                        skipped: string[];
+                    };
+                };
+            };
+            /** @description The request did not match the API contract */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Topology or credential not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Device operation failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postTopologiesByIdDevicesRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReadDevices"];
+            };
+        };
+        responses: {
+            /** @description Read outcome per device */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadDevicesResult"];
+                };
+            };
+            /** @description The request did not match the API contract */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Topology or credential not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Device operation failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteTopologiesByIdDevicesReadings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many stored snapshots went */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearReadingsResult"];
+                };
+            };
+            /** @description The request did not match the API contract */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Topology or credential not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Device operation failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Credentials */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Credentials"];
+                };
+            };
+            /** @description The request did not match the API contract */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Credential or topology not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict, e.g. a credential with this name already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Credential operation failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCredential"];
+            };
+        };
+        responses: {
+            /** @description An identical credential existed; the topologies were linked to it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateCredentialResult"];
+                };
+            };
+            /** @description Credential created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateCredentialResult"];
+                };
+            };
+            /** @description The request did not match the API contract */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Credential or topology not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict, e.g. a credential with this name already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Credential operation failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postCredentialsTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestCredential"];
+            };
+        };
+        responses: {
+            /** @description How many probes were sent and answered */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestCredentialResult"];
+                };
+            };
+            /** @description The request did not match the API contract */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Credential or topology not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict, e.g. a credential with this name already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Credential operation failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteCredentialsById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Credential deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteCredentialResult"];
+                };
+            };
+            /** @description The request did not match the API contract */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Credential or topology not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict, e.g. a credential with this name already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Credential operation failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    patchCredentialsById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCredential"];
+            };
+        };
+        responses: {
+            /** @description Credential updated, with what the change touches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateCredentialResult"];
+                };
+            };
+            /** @description The request did not match the API contract */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Credential or topology not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict, e.g. a credential with this name already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Credential operation failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     postWebhooksByTypeById: {
         parameters: {
             query?: {
@@ -7892,6 +8559,120 @@ export interface operations {
             };
             /** @description Authentication is required */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getAdminApiTokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description API tokens, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTokens"];
+                };
+            };
+            /** @description Authentication is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postAdminApiTokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApiToken"];
+            };
+        };
+        responses: {
+            /** @description API token issued */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateApiTokenResult"];
+                };
+            };
+            /** @description The request did not match the API contract */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Authentication is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteAdminApiTokensById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description API token revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                    };
+                };
+            };
+            /** @description Authentication is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description API token not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

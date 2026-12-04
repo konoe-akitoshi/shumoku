@@ -1,34 +1,34 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { Link, LinkPresentation, Node, Subgraph, SubgraphPresentation } from '@shumoku/core'
+import { encodeNodeRow } from './node-row'
+import { encodeLinkRow, encodeSubgraphRow } from './style-rows'
+
 // IndexedDB low-level layer.
 //
-// Schema (v2) is normalized so each entity is its own row, keyed by
-// [projectId, id]. This shape maps 1:1 to a future Supabase
-// (Postgres) schema where every entity table has a `project_id`
-// foreign key — when we migrate, the only structural change is
-// "replace IDB ops with PostgREST/RPC calls", not the schema itself.
-//
 // Stores:
-//   projects   keyPath: 'id'
-//   nodes      keyPath: ['projectId', 'id']
-//   subgraphs  keyPath: ['projectId', 'id']
-//   links      keyPath: ['projectId', 'id']
-//   products   keyPath: ['projectId', 'id']
-//   scenes     keyPath: ['projectId', 'id']
+//   projects   keyPath: 'id'          project metadata
+//   documents  keyPath: 'projectId'   the project: its network model, products and scenes
 //   assets     keyPath: ['projectId', 'hash']
 //
-// All entity stores carry a `projectId` index so per-project loads
-// are a single ranged getAll.
+// A project is kept in the shape its file has: the network model (the
+// configuration and its drawing), with the products and scenes beside it.
+// A document that still carries the observation and design layers is
+// brought to that shape when the project is next opened (projects-store.ts).
 //
-// Format v1 = zip-blob-per-row (gone). v2 = normalized rows.
-// No in-place migration: v1 rows are abandoned on upgrade.
+// DB v1 = zip-blob-per-row (gone), v2-v6 = one row per graph entity,
+// v7 = one document per project. Rows of v2-v6 stay in their entity
+// stores until the project is next opened, which moves them into its
+// document (see projects-store.ts); v2-v5 rows are first brought to the
+// v6 encoding in place here.
 
 const DB_NAME = 'shumoku'
-const DB_VERSION = 3
+const DB_VERSION = 7
 
 export const STORES = {
   projects: 'projects',
+  documents: 'documents',
   nodes: 'nodes',
   subgraphs: 'subgraphs',
   links: 'links',
@@ -38,8 +38,9 @@ export const STORES = {
   assets: 'assets',
 } as const
 
-export type EntityStore = Exclude<keyof typeof STORES, 'projects' | 'assets'>
+export type EntityStore = Exclude<keyof typeof STORES, 'projects' | 'documents' | 'assets'>
 
+/** Stores of the one-row-per-entity layout (v2-v6), read only to move a project into its document. */
 export const ENTITY_STORES: EntityStore[] = [
   'nodes',
   'subgraphs',
@@ -89,6 +90,62 @@ export function openDb(): Promise<IDBDatabase> {
         const assets = db.createObjectStore(STORES.assets, { keyPath: ['projectId', 'hash'] })
         assets.createIndex('projectId', 'projectId')
       }
+      if (!db.objectStoreNames.contains(STORES.documents)) {
+        db.createObjectStore(STORES.documents, { keyPath: 'projectId' })
+      }
+      // Move cached geometry and entity appearance out of the structural payload atomically.
+      // The row key and object stores stay the same; no project is discarded.
+      if (oldVersion >= 2 && oldVersion < 6 && req.transaction) {
+        for (const kind of ['nodes', 'links', 'subgraphs'] as const) {
+          const cursorRequest = req.transaction.objectStore(STORES[kind]).openCursor()
+          cursorRequest.onsuccess = () => {
+            const cursor = cursorRequest.result
+            if (!cursor) return
+            try {
+              if (kind === 'nodes') {
+                const row = cursor.value as {
+                  projectId: string
+                  id: string
+                  data: Node
+                  presentation?: { nodeId: string }
+                }
+                if (row.presentation && row.presentation.nodeId !== row.id)
+                  throw new Error('Invalid cached node presentation ID')
+                // Nothing an older row kept beside the facts is drawn any more: its position, size,
+                // shape, style and port placements are dropped.
+                cursor.update(encodeNodeRow(row.projectId, row.id, row.data))
+              } else if (kind === 'links') {
+                const row = cursor.value as {
+                  projectId: string
+                  id: string
+                  data: Link
+                  presentation?: LinkPresentation
+                }
+                if (row.presentation && row.presentation.linkId !== row.id)
+                  throw new Error('Invalid cached link presentation ID')
+                // A link's look is the drawing's: an older row's style is dropped.
+                cursor.update(encodeLinkRow(row.projectId, row.id, row.data))
+              } else {
+                const row = cursor.value as {
+                  projectId: string
+                  id: string
+                  data: Subgraph
+                  presentation?: SubgraphPresentation
+                }
+                if (row.presentation && row.presentation.subgraphId !== row.id)
+                  throw new Error('Invalid cached subgraph presentation ID')
+                const { subgraphId: _subgraphId, ...overrides } = row.presentation ?? {}
+                cursor.update(
+                  encodeSubgraphRow(row.projectId, row.id, { ...row.data, ...overrides }),
+                )
+              }
+              cursor.continue()
+            } catch {
+              req.transaction?.abort()
+            }
+          }
+        }
+      }
     }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
@@ -112,12 +169,23 @@ export async function withTxn<T>(
 ): Promise<T> {
   const db = await openDb()
   const txn = db.transaction(stores, mode)
-  const result = await Promise.resolve(fn(txn))
-  return new Promise<T>((resolve, reject) => {
-    txn.oncomplete = () => resolve(result)
+  const completion = new Promise<void>((resolve, reject) => {
+    txn.oncomplete = () => resolve()
     txn.onerror = () => reject(txn.error)
-    txn.onabort = () => reject(txn.error)
+    txn.onabort = () => reject(txn.error ?? new DOMException('Transaction aborted', 'AbortError'))
   })
+  try {
+    const [result] = await Promise.all([fn(txn), completion])
+    return result
+  } catch (error) {
+    try {
+      txn.abort()
+    } catch {
+      // A failed request may already have aborted the transaction.
+    }
+    await completion.catch(() => {})
+    throw error
+  }
 }
 
 /** All rows in a store filtered by projectId (uses the index). */
