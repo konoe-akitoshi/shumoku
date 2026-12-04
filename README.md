@@ -1,17 +1,13 @@
 <div align="center">
 
-<img src="assets/logos/logo-symbol.svg" alt="Shumoku" width="120" height="120">
+<img src="assets/logos/logo-symbol.svg" alt="" width="88" height="88">
 
 # Shumoku
 
 ### Network diagrams that don't drift away from reality.
 
-Shumoku generates readable network topology maps from structured network data.
-
-Network diagrams should not be static drawings that slowly become outdated.
-They should be reproducible, updateable, and grounded in a source of truth.
-
-Shumoku turns YAML, NetBox, LLDP, SNMP, and other topology data into diagrams that reflect how the network actually exists.
+Shumoku draws your network from NetBox, Zabbix, SNMP/LLDP or YAML,
+and shows live traffic and alerts on the same map. Self-hosted and open source.
 
 [![npm version](https://img.shields.io/npm/v/shumoku.svg)](https://www.npmjs.com/package/shumoku)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](./LICENSE)
@@ -20,136 +16,109 @@ Shumoku turns YAML, NetBox, LLDP, SNMP, and other topology data into diagrams th
 [![Discord](https://img.shields.io/discord/1476527182669938720?logo=discord&logoColor=white&label=Discord)](https://discord.gg/dyYbEsDZYr)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow?logo=buy-me-a-coffee&logoColor=white)](https://buymeacoffee.com/akitoshi)
 
-[**Try the playground**](https://www.shumoku.dev/) &nbsp;·&nbsp; [**Documentation**](https://www.shumoku.dev/ja/docs/server) &nbsp;·&nbsp; [**Discord**](https://discord.gg/dyYbEsDZYr)
+[**Docs**](https://docs.shumoku.dev/server) &nbsp;·&nbsp; [**Playground**](https://www.shumoku.dev/playground) &nbsp;·&nbsp; [**Roadmap**](ROADMAP.md) &nbsp;·&nbsp; [**Blog**](https://www.shumoku.dev/blog) &nbsp;·&nbsp; [**Discord**](https://discord.gg/dyYbEsDZYr)
 
 </div>
 
-> [!NOTE]
-> 製作者が janog58 NOC に参加中です。導入支援・技術サポートはお気軽にご相談ください。
-> &ensp;📧&ensp;[contact@shumoku.dev](mailto:contact@shumoku.dev) &ensp;·&ensp; 𝕏&ensp;[@shumoku_dev](https://x.com/shumoku_dev)
+<img src="assets/readme/hero.gif" alt="The map draws itself from the data, traffic starts to flow, three alerts fire and the view moves to the devices they name" width="100%">
 
-<div align="center">
+## Try it
+
+```bash
+# a random admin password, kept in .shumoku/admin-password
+install -d -m 700 .shumoku && openssl rand -base64 32 > .shumoku/admin-password
+docker run -d --name shumoku -p 8080:8080 -v shumoku-data:/data \
+  -v "$PWD/.shumoku/admin-password:/run/secrets/shumoku_admin_password:ro" \
+  -e SHUMOKU_BOOTSTRAP_ADMIN_PASSWORD_FILE=/run/secrets/shumoku_admin_password \
+  -e DEMO_MODE=true \
+  ghcr.io/konoe-akitoshi/shumoku:latest
+```
+
+Open `http://localhost:8080`, sign in with the password in `.shumoku/admin-password`, and open **Sample Network**.
+Remove `-e DEMO_MODE=true` to start with an empty server, then add your own sources. Compose, Kubernetes (Helm) and systemd are in the
+[Server Setup Guide](apps/server/README.md).
+
+No Docker at hand? Draw a network from YAML in the [Playground](https://www.shumoku.dev/playground).
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/server-dark.png"><img src="assets/readme/server-light.png" width="100%" alt="Shumoku Server 0.3.0 showing the sample network with live traffic"></picture>
+
+## What you get
 
 <table>
 <tr>
-<td align="center" width="50%">
-
-<!-- TODO(hero): swap this still for an ~8s animated GIF — the live weathermap recoloring links by load, or a pan/zoom + tooltip demo. Drop the file in assets/ and update the src below. -->
-<img src="assets/screenshots/topology.png" alt="Live weathermap — traffic utilization overlaid on the topology" width="100%">
-
-<em>Live weathermap — real-time traffic overlaid on the topology</em>
-
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/traffic-dark.png"><img src="assets/readme/traffic-light.png" width="100%" alt="Server 0.3.0: links colored by traffic load"></picture>
+<p align="center"><strong>Traffic on the links</strong><br><sub>Each link is colored by its load, from Zabbix, Prometheus and other sources.</sub></p>
 </td>
-<td align="center" width="50%">
-
-<img src="assets/screenshots/dashboard.png" alt="NOC dashboard in production at JANOG57" width="100%">
-
-<em>Dashboard in production — JANOG57 NOC Live</em>
-
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/alerts-dark.png"><img src="assets/readme/alerts-light.png" width="100%" alt="A Server 0.3.0 dashboard: three new alerts in the list, and the map moved to the three devices they name, outlined in red"></picture>
+<p align="center"><strong>Alerts on the map</strong><br><sub>On a dashboard, the devices an alert names are outlined in the severity color, and the map can follow new alerts to them.</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/widths-dark.png"><img src="assets/readme/widths-light.png" width="100%" alt="Links from 100M to 100G drawn at four widths, each end labeled with its interface name"></picture>
+<p align="center"><strong>Drawn the way you would draw it</strong><br><sub>Faster links are drawn wider, ports carry the device's own interface names, redundant pairs stand side by side.</sub></p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/same-diagram-dark.png"><img src="assets/readme/same-diagram-light.png" width="100%" alt="The same network with and without its internet node, drawn in the same shape"></picture>
+<p align="center"><strong>The same network, the same diagram</strong><br><sub>Upstream is on top, with or without an internet node. There are no coordinates to maintain.</sub></p>
 </td>
 </tr>
 </table>
 
-</div>
+Also in the Server: dashboards that combine maps and metric widgets, and read-only share links.
 
-## Philosophy
+## Where the data comes from
 
-> **Networks need maps, too.** &emsp;*ネットワークにも、地図が必要だ。*
-
-Network diagrams are one of the most important tools in network operations. But in many environments they are still drawn by hand, updated manually, and slowly drift away from the real network.
-
-Shumoku starts from three principles.
-
-### 1. A diagram should be readable
-
-A topology map should make the structure of the network understandable at a glance — the relationships, layers, paths, and points of failure.
-
-### 2. A diagram should be trustworthy
-
-A diagram is only useful when it reflects reality. Shumoku generates diagrams from structured data — YAML, NetBox, LLDP, SNMP — instead of relying on manual drawing alone.
-
-### 3. A diagram should be updateable
-
-Networks change. Diagrams should be regenerated, reviewed, and maintained as part of the operational workflow.
-
-Shumoku treats network diagrams not as static pictures, but as **generated views of the network** — close to the source of truth, and easy to keep that way.
-
-→ Read the full [design philosophy](docs/PHILOSOPHY.md).
-
-## What's in the box
-
-At its core, Shumoku is a **topology generation engine** — it turns structured network data into a readable diagram. Around that core, it ships ready-to-use apps:
-
-| | | |
-|---|---|---|
-| 📦 **Library + CLI** | The core engine — turn a network YAML into SVG / HTML / PNG, in Node or the browser | [`libs/shumoku`](libs/shumoku) |
-| ✏️ **Editor** | Visual topology designer built on the engine — lay out devices, modules, and cables; derive a bill of materials | [`apps/editor`](apps/editor) |
-| 🖥️ **Server** | Topology-based monitoring built on the engine — overlay live metrics and alerts on the map, build dashboards, share read-only links | [`apps/server`](apps/server) |
-
-## Features
-
-- **Live weathermap** — Overlay real-time traffic utilization on links, color-coded by load
-- **Alert visualization** — Show active alerts from Zabbix, Prometheus, and Grafana on topology
-- **Auto-generate from NetBox** — Pull devices and cables from NetBox to build topology automatically
-- **Network discovery** — Seed-crawl SNMP + LLDP to discover topology with no inventory at all
-- **Interactive dashboards** — Pan and zoom the whole network, drawn on one page, in the browser
-- **900+ vendor icons** — Yamaha, Aruba, AWS, Juniper, and more — rendered at correct aspect ratios
-- **Shareable links** — Publish topology views with a share token — no login required
-
-## Server
-
-The server is the full platform: a Bun + Hono API with an SQLite store and a SvelteKit web UI. Run it from the **published Docker image**, or build from source.
-
-See the **[Server Setup Guide](apps/server/README.md)** for Docker, Kubernetes (Helm), systemd, and manual deployment.
-
-```bash
-# Published Docker image (quickest)
-install -d -m 700 .shumoku
-openssl rand -base64 32 > .shumoku/admin-password
-chmod 600 .shumoku/admin-password
-docker run -d -p 8080:8080 -v shumoku-data:/data \
-  -v "$PWD/.shumoku/admin-password:/run/secrets/shumoku_admin_password:ro" \
-  -e SHUMOKU_BOOTSTRAP_ADMIN_PASSWORD_FILE=/run/secrets/shumoku_admin_password \
-  ghcr.io/konoe-akitoshi/shumoku:latest
-# → http://localhost:8080   (add `-e DEMO_MODE=true` to preload a sample network)
-
-# Docker Compose with an exact production version
-cd apps/server && SHUMOKU_VERSION=0.1.1 docker compose up -d
-
-# Development from source (API :8080 + web UI :5173)
-bun run dev:server     # from the repo root
-```
-
-What you can do:
-
-1. **Create topologies** — Upload YAML files or write them in the built-in editor
-2. **Connect data sources** — Link Zabbix, Prometheus, or NetBox to pull live metrics
-3. **Monitor in real-time** — See node status and link utilization update live over WebSocket
-4. **Build dashboards** — Combine multiple topologies and metric widgets into custom views
-5. **Share** — Generate public links for read-only access without authentication
-
-## Editor
-
-The [Editor](https://editor.shumoku.dev/) is hosted on Vercel independently from
-the Server. Branches and pull requests receive isolated Preview deployments;
-merging to `main` updates Production. The running version, deployment channel,
-and commit are shown on the Editor home screen.
-
-### Integrations
-
-| Source | What it pulls |
+| Source | What Shumoku reads |
 |---|---|
-| **Zabbix** | Traffic metrics, host status, LLDP topology, and alerts via JSON-RPC |
-| **Prometheus** | SNMP / node-exporter metrics for link utilization, hosts, and Alertmanager alerts |
-| **NetBox** | Topology and hosts auto-discovered from DCIM / IPAM |
-| **Grafana** | Alerts via webhook or Alertmanager |
-| **Aruba Instant On** | Access points, switches, and site alerts from the cloud portal |
-| **Network scan** | Topology discovered by SNMP + LLDP seed-crawl, no inventory required |
-| **REST API** | Render topologies and fetch metrics programmatically from your own tools |
+| **NetBox** | Devices, cables end to end, virtual chassis, clusters, VLANs and prefixes |
+| **Zabbix** | Hosts, LLDP neighbor links, traffic and alerts |
+| **SNMP / LLDP** | Interfaces and LLDP neighbors, read from the devices |
+| **Prometheus** | Link traffic (SNMP / node exporter), hosts and Alertmanager alerts |
+| **Grafana** | Alerts, by webhook or Alertmanager |
+| **Arista CV-CUE · Huawei NCE-Campus · New Relic** | Devices, links, metrics and alerts from each service |
+| **Aruba Instant On** | Devices, metrics and alerts |
+| **YAML** | A network written by hand, in the [YAML format](https://docs.shumoku.dev/library/yaml) |
 
-See **[Plugin Authoring](docs/plugin-authoring.md)** to write your own data source.
+Several sources can describe one network. Shumoku matches the devices across them and draws one map.
 
-## YAML format
+Reading a subnet to find devices on its own is on the [roadmap](ROADMAP.md); today a device is registered, or comes from one of the sources above.
+To add a source of your own, see [Plugin Authoring](docs/plugin-authoring.md).
+
+## In the field
+
+<p align="center"><img src="assets/screenshots/dashboard.png" alt="Shumoku on the JANOG57 NOC live stream" width="640"></p>
+
+Shumoku ran in the NOC of JANOG57, a meeting of the Japan Network Operators' Group, on the live stream above
+(an earlier version of the drawing), and at Inter BEE 2026. More on the [blog](https://www.shumoku.dev/blog).
+
+## Why
+
+> **Networks need maps, too.** &emsp;<span lang="ja">ネットワークにも、地図を。</span>
+
+A network diagram is drawn by hand, updated by hand, and slowly drifts away from the network. Shumoku treats the
+diagram as a generated view of the network: it is drawn from the data, and drawn again when the data changes.
+It still has to read like a diagram an engineer drew, so the layout is the part we work on most.
+
+Read the full [design philosophy](docs/PHILOSOPHY.md).
+
+## For developers
+
+The drawing engine is also a library, a CLI and an editor.
+
+The layout is not force-directed and not ELK. Ranks, left-to-right order and wire routes are decided from the
+network's relations first, and coordinates are solved once at the end, so the same network gives the same drawing.
+See [Architecture](docs/ARCHITECTURE.md).
+
+| Product | What it does | Path |
+|---|---|---|
+| **Server** | Maps with live traffic and alerts, dashboards, share links | [`apps/server`](apps/server) |
+| **Library + CLI** | A network YAML to SVG / HTML in Node or the browser, PNG in Node | [`libs/shumoku`](libs/shumoku) |
+| **Editor** | Design a network visually and derive a bill of materials: [editor.shumoku.dev](https://editor.shumoku.dev/) | [`apps/editor`](apps/editor) |
+
+### YAML
 
 ```yaml
 name: Simple Network
@@ -177,13 +146,9 @@ links:
     speed: 10G
 ```
 
-The theme is not set in the YAML: choose it with `--theme dark` on the CLI, or `renderNetworkSvg(model, { theme })` in code.
-
-## Library
+### Library
 
 The rendering engine is also published to npm as standalone packages.
-
-![Sample network diagram](assets/screenshots/topology.png)
 
 ```bash
 npm install shumoku
@@ -216,8 +181,6 @@ npx @shumoku/cli render network.yaml -f html -o diagram.html
 npx @shumoku/cli render network.yaml -f png -o diagram.png --scale 3
 ```
 
-**[Playground](https://www.shumoku.dev/)** | **[YAML Reference](https://docs.shumoku.dev/en/library/yaml)**
-
 <details>
 <summary>Packages</summary>
 
@@ -233,59 +196,23 @@ npx @shumoku/cli render network.yaml -f png -o diagram.png --scale 3
 | [`@shumoku/plugin-sdk`](libs/@shumoku/plugin-sdk) | `libs/@shumoku/plugin-sdk` | HTTP client + pagination for data-source plugins |
 | [`@shumoku/cli`](apps/cli) | `apps/cli` | `shumoku render` command-line tool |
 
-Data-source plugins live in [`libs/plugins`](libs/plugins): `zabbix`, `prometheus`, `netbox`, `grafana`, `aruba-instant-on`, `network-scan`.
+Data-source plugins live in [`libs/plugins`](libs/plugins): `zabbix`, `prometheus`, `netbox`, `grafana`, `aruba-instant-on`, `arista-cv-cue`, `huawei-nce-campus`, `newrelic`, `network-scan`.
 
 </details>
 
-## Repository layout
+### Contributing
 
-```
-apps/
-  server/   Real-time monitoring platform — Bun + Hono API, SvelteKit web UI
-  editor/   Visual topology designer — SvelteKit + xyflow
-  cli/      Render YAML → SVG / HTML / PNG
-  docs/     Documentation site (Astro)
-libs/
-  shumoku            All-in-one npm package
-  @shumoku/*         Core engine, renderers, catalog, plugin SDK
-  plugins/*          Data-source integrations
-docs/                Architecture, plugin authoring
-examples/            Sample YAML networks + a sample plugin
-```
-
-Each top-level directory has its own index: [`apps/`](apps/README.md) · [`libs/`](libs/README.md) · [`examples/`](examples/README.md).
+Setup, tests and pull requests are in [CONTRIBUTING.md](CONTRIBUTING.md). The repository is a Bun workspaces +
+Turborepo monorepo; each top-level directory has an index: [`apps/`](apps/README.md) · [`libs/`](libs/README.md) ·
+[`examples/`](examples/README.md).
 
 ## Documentation
 
-- [Server Guide](https://www.shumoku.dev/ja/docs/server) — Setup, data sources, dashboards
-- [YAML Reference](https://docs.shumoku.dev/en/library/yaml) — Full YAML syntax
-- [Vendor Icons](https://www.shumoku.dev/docs/npm/vendor-icons) — Available icons
-- [Playground](https://www.shumoku.dev/) — Try without installation
+- [Server Guide](https://docs.shumoku.dev/server) — Setup, data sources, dashboards
+- [YAML Reference](https://docs.shumoku.dev/library/yaml) — Full YAML syntax
+- [Roadmap](ROADMAP.md) — What is being worked on, and what comes later
 - [Architecture](docs/ARCHITECTURE.md) — Monorepo overview, load pipeline, drawing engine
 - [Plugin Authoring](docs/plugin-authoring.md) — Writing a `DataSourcePlugin`: capability mixins, data shapes, severity mapping
-
-## Development
-
-```bash
-git clone https://github.com/konoe-akitoshi/shumoku.git
-cd shumoku
-bun install
-bun run build      # build all libraries (excludes the server app)
-bun run dev        # run everything in dev mode
-```
-
-Common scripts: `bun run test`, `bun run lint`, `bun run typecheck`, `bun run format`.
-This is a [Bun](https://bun.sh) workspaces + [Turborepo](https://turbo.build) monorepo — see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Star History
-
-<a href="https://www.star-history.com/#konoe-akitoshi/shumoku&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=konoe-akitoshi/shumoku&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=konoe-akitoshi/shumoku&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=konoe-akitoshi/shumoku&type=date&legend=top-left" />
- </picture>
-</a>
 
 ## Community & governance
 
@@ -295,7 +222,8 @@ Contributions are welcome under the AGPL-3.0 license.
 - [Contributing](CONTRIBUTING.md) — dev setup, pull requests, DCO sign-off
 - [Governance](GOVERNANCE.md) — roles, decision-making, releases
 - [Support](SUPPORT.md) — community help on GitHub · [Commercial support](COMMERCIAL_SUPPORT.md) — paid implementation / integration services
-- [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Brand guidelines](TRADEMARK.md) · [Name & logo story](docs/ORIGIN.md) (日本語)
+- [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Brand guidelines](TRADEMARK.md) · [Name & logo story](docs/ORIGIN.md) (Japanese)
+- News: [@shumoku_dev](https://x.com/shumoku_dev) on X · [Blog](https://www.shumoku.dev/blog)
 
 ## License
 

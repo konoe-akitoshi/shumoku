@@ -5,39 +5,39 @@ commitment or a delivery schedule** — priorities and timing change as we learn
 For *how* roadmap decisions are made (and how partners/enterprise requests are
 handled), see [GOVERNANCE.md](GOVERNANCE.md#roadmap).
 
-Last updated: <!-- TODO: YYYY-MM -->
+Last updated: 2026-12
 
 ## Themes
 
-What the project is broadly trying to achieve. <!-- TODO: confirm / edit -->
-
-- **Trustworthy diagrams** — keep generated topology close to the source of truth.
-- **Live operations** — overlay real-time metrics and alerts on the map.
-- **Easy adoption** — smooth setup for NetBox, Zabbix, Prometheus, and friends.
+- **Trustworthy diagrams**: keep the generated map close to the source of truth, and show where the record and the
+  network disagree.
+- **Live operations**: traffic and alerts on the same map.
+- **Easy adoption**: a short path from an empty server to your own network on the map.
 
 ## Now (in progress)
 
-<!-- TODO: list what's actively being worked on. Link issues/PRs where useful. -->
-
-- _e.g._ … <!-- #123 -->
+- **Server 0.3.1**: when the record (for example NetBox) and an observation (LLDP) name different ports for one
+  cable, draw one line and mark the disagreement, instead of two lines
+  ([#968](https://github.com/konoe-akitoshi/shumoku/pull/968),
+  [#969](https://github.com/konoe-akitoshi/shumoku/pull/969)).
 
 ## Next (near-term)
 
-<!-- TODO: the next things we intend to pick up. -->
-
-- _e.g._ …
+- **SNMP on a schedule**: devices are read over SNMP when a person asks today; reading them on the polling
+  schedule comes next.
 
 ## Later / exploring
 
-<!-- TODO: ideas under consideration, not yet scheduled. -->
-
-- _e.g._ …
+- **Network scan**: give Shumoku a subnet and let it find the devices and their LLDP neighbors, so a network with
+  no inventory and no monitoring system can still be drawn. Today a device is registered by hand or comes from a
+  source such as NetBox or Zabbix.
+- **OIDC login** for the Server ([#712](https://github.com/konoe-akitoshi/shumoku/issues/712)).
 
 ## Recently shipped
 
-<!-- TODO (optional): a short list of notable things already delivered, for context. -->
-
-- _e.g._ …
+- **Server 0.3.0** (2026-11-30): a new drawing engine, a new YAML format, a rewritten NetBox plugin, SNMP as an
+  ordinary source, and alert polling moved to the server.
+  [Release notes](https://github.com/konoe-akitoshi/shumoku/releases/tag/server-v0.3.0).
 
 ## How to influence the roadmap
 
