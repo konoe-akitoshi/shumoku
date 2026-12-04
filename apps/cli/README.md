@@ -61,7 +61,7 @@ shumoku render network.yaml --theme dark -o diagram.svg
 cat network.yaml | shumoku render - -o diagram.svg
 ```
 
-See the [YAML Reference](https://docs.shumoku.dev/en/library/yaml) for the input format. For programmatic rendering, use the [`shumoku`](../../libs/shumoku) library directly.
+See the [YAML Reference](https://docs.shumoku.dev/library/yaml) for the input format. For programmatic rendering, use the [`shumoku`](../../libs/shumoku) library directly.
 
 ## License
 

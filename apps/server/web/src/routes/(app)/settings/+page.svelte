@@ -14,7 +14,7 @@
   function documentationUrl(info: SystemInfo | null): string {
     const version = info?.build.version ?? 'next'
     const routeVersion = /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(version) ? version : 'next'
-    return `https://docs.shumoku.dev/en/server/${routeVersion}`
+    return `https://docs.shumoku.dev/server/${routeVersion}`
   }
   let systemError = ''
   let checkingUpdates = false
