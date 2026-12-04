@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { type AxisInput, solveAxis } from '../axis.js'
+import { type AxisInput, CycleError, midpoint, packEarly, packLate, solveAxis } from '../axis.js'
 import { frameIn, frameKey, hasFrame, splitSide, varKey } from '../keys.js'
-import { must } from '../must.js'
+import { InvariantError, must } from '../must.js'
+import { gapsOf, marginsOf } from '../ports.js'
 import { type FrameId, ROOT } from '../problem.js'
 import type { Var } from '../tracks.js'
 import type { Plan } from './plan.js'
@@ -102,7 +103,9 @@ export function axisOf(
   let sealed = false
   const alloc = (name: string) => {
     if (sealed)
-      throw new Error(`the ${axis} axis was asked for an unknown it has not numbered: ${name}`)
+      throw new InvariantError(
+        `the ${axis} axis was asked for an unknown it has not numbered: ${name}`,
+      )
     names.push(name)
     return names.length - 1
   }
@@ -197,7 +200,10 @@ export function axisOf(
   }
 }
 
-/** The ports on the edges: in the order the tracks gave, a slot apart, a half slot from the corners. */
+/**
+ * The ports on the edges: in the order the tracks gave, as far apart as their names ask (a slot
+ * for their lines at least), clear of the corners.
+ */
 export function portChain(
   plan: Pick<Plan, 'tracks' | 'problem'>,
   axis: Axis,
@@ -210,18 +216,20 @@ export function portChain(
     const horizontal = side === 'top' || side === 'bottom'
     if (horizontal !== (along === 'x')) continue
     const slot = must(plan.problem.slots, box, 'slot of box')
+    const layout = plan.problem.portSides?.get(k)
     const lo = axis.lowRef(box)
     const hi = axis.highRef(box)
     const first = list[0]
     const last = list[list.length - 1]
     if (first === undefined || last === undefined) continue
-    sep.push(after(lo, axis.at({ kind: 'port', id: first }), slot / 2))
-    for (const [i, id] of list.entries()) {
-      const next = list[i + 1]
-      if (next !== undefined)
-        sep.push(after(axis.at({ kind: 'port', id }), axis.at({ kind: 'port', id: next }), slot))
+    const { lead, trail } = marginsOf(layout, slot)
+    sep.push(after(lo, axis.at({ kind: 'port', id: first }), lead))
+    for (const g of gapsOf(layout, slot, list.length)) {
+      const [a, b] = [list[g.from], list[g.to]]
+      if (a !== undefined && b !== undefined)
+        sep.push(after(axis.at({ kind: 'port', id: a }), axis.at({ kind: 'port', id: b }), g.d))
     }
-    sep.push(after(axis.at({ kind: 'port', id: last }), hi, slot / 2))
+    sep.push(after(axis.at({ kind: 'port', id: last }), hi, trail))
   }
   return { sep, equal: [], pair: [] }
 }
@@ -237,7 +245,10 @@ export const frameSpans = (plan: Pick<Plan, 'problem'>, axis: Axis) =>
 
 /**
  * Solves an axis in two passes: packed as tight as the frames allow, then the frames held at
- * those widths while `extra` pulls the rest into line.
+ * those widths while `extra` pulls the rest into line. What nothing pulls stays where the second
+ * pass starts: `from: 'middle'` starts it half way between everything packed early and
+ * everything packed late (the balance of Brandes and Koepf's left and right alignments), so a
+ * box with room stands in the middle of it, not at the edge the packing began from.
  */
 export function solveCompact(
   plan: Pick<Plan, 'tolerance'>,
@@ -245,31 +256,53 @@ export function solveCompact(
   spans: { lo: number; hi: number }[],
   extra: AxisInput['pair'],
   more: { sep?: Sep[]; equal?: Sep[] } = {},
+  from: 'early' | 'middle' = 'early',
 ): Float64Array {
   const sep = [...sys.sep, ...(more.sep ?? [])]
   const equal = [...sys.equal, ...(more.equal ?? [])]
-  const compact = solveAxis({
-    n: sys.n,
-    sep,
-    equal,
-    pull: [],
-    pair: spans.map((s) => ({ i: s.lo, j: s.hi, w: 1, d: 0 })),
-    tolerance: plan.tolerance,
-  })
+  const compact = named(sys, sep, () =>
+    solveAxis({
+      n: sys.n,
+      sep,
+      equal,
+      pull: [],
+      pair: spans.map((s) => ({ i: s.lo, j: s.hi, w: 1, d: 0 })),
+      tolerance: plan.tolerance,
+    }),
+  )
   const caps = spans.map((s) => ({
     i: s.hi,
     j: s.lo,
     d: (compact[s.lo] ?? 0) - (compact[s.hi] ?? 0),
   }))
-  return solveAxis({
-    n: sys.n,
-    sep: [...sep, ...caps],
-    equal,
-    pull: [],
-    pair: extra,
-    tolerance: plan.tolerance,
-    start: compact,
+  const capped = [...sep, ...caps]
+  return named(sys, capped, () => {
+    const held = { n: sys.n, sep: capped, equal, pull: [], pair: [], tolerance: plan.tolerance }
+    return solveAxis({
+      ...held,
+      pair: extra,
+      start: from === 'middle' ? midpoint(packEarly(held), packLate(held)) : compact,
+    })
   })
+}
+
+/** Solves, and names the unknowns of a ring of separations no values satisfy. */
+function named(sys: Sys, sep: readonly Sep[], solve: () => Float64Array): Float64Array {
+  try {
+    return solve()
+  } catch (e) {
+    if (!(e instanceof CycleError)) throw e
+    const unknowns = new Set<string>()
+    for (const k of e.seps) {
+      const s = sep[k]
+      if (!s) continue
+      for (const v of [s.i, s.j]) {
+        const name = sys.names[v]
+        if (name !== undefined) unknowns.add(name)
+      }
+    }
+    throw new CycleError(e.seps, e.excess, [...unknowns])
+  }
 }
 
 /** How many separations a solution leaves short of their distance. */

@@ -334,15 +334,9 @@ export const sampleNetworkDrawing: DrawingLayer = {
     },
     'rt-ha': {
       label: 'Keepalive',
-      style: {
-        minLength: 300,
-      },
     },
     'fw-ha': {
       label: 'HA Sync',
-      style: {
-        minLength: 300,
-      },
     },
     'core-dist': {
       label: '40G LACP',
@@ -356,57 +350,11 @@ export const sampleNetworkDrawing: DrawingLayer = {
   },
   groups: {
     cloud: {
-      style: {
-        fill: 'accent-blue',
-        strokeDasharray: '5 5',
-      },
       spec: {
         kind: 'service',
         vendor: 'aws',
         service: 'vpc',
         resource: 'virtual-private-cloud-vpc',
-      },
-    },
-    perimeter: {
-      style: {
-        fill: 'accent-red',
-      },
-    },
-    dmz: {
-      style: {
-        fill: 'accent-amber',
-      },
-    },
-    campus: {
-      style: {
-        fill: 'surface-2',
-      },
-    },
-    edge: {
-      style: {
-        fill: 'surface-2',
-      },
-    },
-    security: {
-      style: {
-        fill: 'accent-red',
-      },
-    },
-    noc: {
-      style: {
-        fill: 'accent-blue',
-      },
-    },
-    'building-a': {
-      direction: 'TB',
-      style: {
-        fill: 'accent-green',
-      },
-    },
-    'building-b': {
-      direction: 'TB',
-      style: {
-        fill: 'accent-amber',
       },
     },
   },

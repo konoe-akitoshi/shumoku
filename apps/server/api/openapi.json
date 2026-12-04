@@ -22,8 +22,8 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "256-bit development token",
-        "description": "Loopback-only development automation credential"
+        "bearerFormat": "shmk_ API token",
+        "description": "API token issued by an administrator (`shmk_…`), or the loopback-only development credential"
       },
       "webhookHeader": {
         "type": "apiKey",
@@ -260,6 +260,15 @@
                     },
                     "sysName": {
                       "type": "string"
+                    },
+                    "mac": {
+                      "type": "string"
+                    },
+                    "vendorIds": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
                     }
                   },
                   "additionalProperties": {}
@@ -392,7 +401,7 @@
           "metrics"
         ]
       },
-      "TopologyGraph": {
+      "TopologyView": {
         "type": "object",
         "properties": {
           "id": {
@@ -403,6 +412,13 @@
           },
           "graph": {
             "$ref": "#/components/schemas/NetworkGraph"
+          },
+          "record": {
+            "$ref": "#/components/schemas/ResolvedRecord"
+          },
+          "scene": {
+            "type": "object",
+            "additionalProperties": {}
           },
           "stale": {
             "type": "boolean"
@@ -456,31 +472,128 @@
         ],
         "additionalProperties": {}
       },
-      "TopologyView": {
+      "ResolvedRecord": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "graph": {
-            "$ref": "#/components/schemas/NetworkGraph"
-          },
-          "scene": {
+          "nodes": {
             "type": "object",
-            "additionalProperties": {}
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "attributes": {
+                  "type": "object",
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "addresses": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "chassisId": {
+                      "type": "string"
+                    },
+                    "sysName": {
+                      "type": "string"
+                    },
+                    "mac": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "provenance": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "confirmed",
+                        "intrinsic-only",
+                        "discovered-only",
+                        "conflicting"
+                      ]
+                    },
+                    "observedAt": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "source"
+                  ]
+                },
+                "vendorIds": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "metadata": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "attributes"
+              ]
+            }
           },
-          "stale": {
-            "type": "boolean"
+          "links": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "provenance": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "confirmed",
+                        "intrinsic-only",
+                        "discovered-only",
+                        "conflicting"
+                      ]
+                    },
+                    "observedAt": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "source"
+                  ]
+                },
+                "recordedPorts": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "required": [
-          "id",
-          "name",
-          "graph",
-          "stale"
+          "nodes",
+          "links"
         ]
       },
       "TopologyRender": {
@@ -947,6 +1060,9 @@
           },
           "updatedAt": {
             "type": "integer"
+          },
+          "polling": {
+            "$ref": "#/components/schemas/PollingOverride"
           }
         },
         "required": [
@@ -959,6 +1075,19 @@
           "createdAt",
           "updatedAt"
         ]
+      },
+      "PollingOverride": {
+        "type": "object",
+        "properties": {
+          "alertsMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "metricsMs": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
       },
       "ConfigOptionsResult": {
         "type": "object",
@@ -1410,6 +1539,52 @@
           "startTime",
           "status",
           "source"
+        ]
+      },
+      "AlertCollection": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "failing",
+              "never",
+              "off"
+            ]
+          },
+          "lastSuccessAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastAttemptAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failCount": {
+            "type": "number"
+          },
+          "openCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "state",
+          "lastSuccessAt",
+          "lastAttemptAt",
+          "lastError",
+          "failCount",
+          "openCount"
         ]
       },
       "NativeApiResult": {
@@ -1958,6 +2133,9 @@
           "configJson": {
             "type": "string",
             "minLength": 1
+          },
+          "polling": {
+            "$ref": "#/components/schemas/PollingOverride"
           }
         },
         "required": [
@@ -1980,6 +2158,9 @@
           "configJson": {
             "type": "string",
             "minLength": 1
+          },
+          "polling": {
+            "$ref": "#/components/schemas/PollingOverride"
           }
         }
       },
@@ -2206,10 +2387,6 @@
             "type": "object",
             "additionalProperties": {}
           },
-          "design": {
-            "type": "object",
-            "additionalProperties": {}
-          },
           "drawing": {
             "type": "object",
             "additionalProperties": {}
@@ -2335,6 +2512,9 @@
           "graph": {
             "$ref": "#/components/schemas/NetworkGraph"
           },
+          "record": {
+            "$ref": "#/components/schemas/ResolvedRecord"
+          },
           "layout": {
             "type": "object",
             "properties": {
@@ -2404,6 +2584,7 @@
           "id",
           "name",
           "graph",
+          "record",
           "layout",
           "metrics",
           "stale"
@@ -2500,12 +2681,19 @@
               "additive",
               "enrichment"
             ]
+          },
+          "autoScopeSourceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "scopeMode",
           "scope",
-          "compositionMode"
+          "compositionMode",
+          "autoScopeSourceIds"
         ]
       },
       "TopologyDataSource": {
@@ -2547,20 +2735,6 @@
           "optionsJson": {
             "type": "string"
           },
-          "nodeContribution": {
-            "type": "string",
-            "enum": [
-              "scoop",
-              "anchor"
-            ]
-          },
-          "linkContribution": {
-            "type": "string",
-            "enum": [
-              "add",
-              "update"
-            ]
-          },
           "createdAt": {
             "type": "integer"
           },
@@ -2578,8 +2752,6 @@
           "purpose",
           "syncMode",
           "priority",
-          "nodeContribution",
-          "linkContribution",
           "createdAt",
           "updatedAt"
         ]
@@ -2613,20 +2785,6 @@
               },
               "optionsJson": {
                 "type": "string"
-              },
-              "nodeContribution": {
-                "type": "string",
-                "enum": [
-                  "scoop",
-                  "anchor"
-                ]
-              },
-              "linkContribution": {
-                "type": "string",
-                "enum": [
-                  "add",
-                  "update"
-                ]
               }
             },
             "required": [
@@ -2674,20 +2832,6 @@
           },
           "optionsJson": {
             "type": "string"
-          },
-          "nodeContribution": {
-            "type": "string",
-            "enum": [
-              "scoop",
-              "anchor"
-            ]
-          },
-          "linkContribution": {
-            "type": "string",
-            "enum": [
-              "add",
-              "update"
-            ]
           }
         }
       },
@@ -2883,225 +3027,688 @@
           "success"
         ]
       },
-      "DiscoveryPolicy": {
+      "Devices": {
         "type": "object",
         "properties": {
-          "topologyDefault": {
-            "type": "null"
-          },
-          "runtimeDefault": {
-            "type": "object",
-            "properties": {
-              "mode": {
-                "type": "string",
-                "enum": [
-                  "auto",
-                  "observe",
-                  "disabled"
-                ]
-              },
-              "intervalMs": {
-                "type": "number",
-                "minimum": 0
-              }
-            },
-            "required": [
-              "mode",
-              "intervalMs"
-            ]
-          },
-          "nodes": {
-            "type": "object",
-            "additionalProperties": {
+          "methods": {
+            "type": "array",
+            "items": {
               "type": "object",
               "properties": {
-                "mode": {
-                  "type": "string",
-                  "enum": [
-                    "auto",
-                    "observe",
-                    "disabled"
-                  ]
-                },
-                "intervalMs": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "community": {
+                "id": {
                   "type": "string"
                 },
-                "source": {
-                  "type": "object",
-                  "properties": {
-                    "mode": {
-                      "type": "string",
-                      "enum": [
-                        "node",
-                        "subgraph",
-                        "topology",
-                        "default"
-                      ]
+                "label": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "secret": {
+                        "type": "boolean"
+                      },
+                      "required": {
+                        "type": "boolean"
+                      },
+                      "placeholder": {
+                        "type": "string"
+                      }
                     },
-                    "intervalMs": {
-                      "type": "string",
-                      "enum": [
-                        "node",
-                        "subgraph",
-                        "topology",
-                        "default"
-                      ]
-                    },
-                    "community": {
-                      "type": "string",
-                      "enum": [
-                        "node",
-                        "subgraph",
-                        "topology",
-                        "default"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "mode",
-                    "intervalMs",
-                    "community"
-                  ]
+                    "required": [
+                      "key",
+                      "label",
+                      "secret",
+                      "required"
+                    ]
+                  }
                 }
               },
               "required": [
-                "mode",
-                "intervalMs",
-                "source"
+                "id",
+                "label",
+                "fields"
               ]
             }
           },
-          "configs": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": [
-                          "access"
-                        ]
-                      },
-                      "protocol": {
-                        "type": "string",
-                        "enum": [
-                          "snmp"
-                        ]
-                      },
-                      "community": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "kind",
-                      "protocol"
-                    ]
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": [
-                          "policy"
-                        ]
-                      },
-                      "mode": {
-                        "type": "string",
-                        "enum": [
-                          "auto",
-                          "observe",
-                          "disabled"
-                        ]
-                      },
-                      "intervalMs": {
-                        "type": "number",
-                        "minimum": 0
-                      }
-                    },
-                    "required": [
-                      "kind"
-                    ]
-                  }
-                ]
-              }
+          "credentials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopologyCredential"
             }
           },
-          "subgraphs": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": [
-                          "access"
-                        ]
-                      },
-                      "protocol": {
-                        "type": "string",
-                        "enum": [
-                          "snmp"
-                        ]
-                      },
-                      "community": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "kind",
-                      "protocol"
-                    ]
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": [
-                          "policy"
-                        ]
-                      },
-                      "mode": {
-                        "type": "string",
-                        "enum": [
-                          "auto",
-                          "observe",
-                          "disabled"
-                        ]
-                      },
-                      "intervalMs": {
-                        "type": "number",
-                        "minimum": 0
-                      }
-                    },
-                    "required": [
-                      "kind"
-                    ]
-                  }
-                ]
-              }
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Device"
             }
           }
         },
         "required": [
-          "topologyDefault",
-          "runtimeDefault",
-          "nodes",
-          "configs",
-          "subgraphs"
+          "methods",
+          "credentials",
+          "devices"
+        ]
+      },
+      "TopologyCredential": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "secretsSet": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "usage": {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "partial": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "ok",
+              "partial",
+              "failed",
+              "pending"
+            ]
+          },
+          "lastOkAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "method",
+          "params",
+          "secretsSet",
+          "usage"
+        ]
+      },
+      "Device": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "mgmtIp": {
+            "type": "string"
+          },
+          "sysName": {
+            "type": "string"
+          },
+          "chassisId": {
+            "type": "string"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "credentialId": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "lost",
+              "partial",
+              "unconfirmed",
+              "pending",
+              "ok",
+              "silent",
+              "no-address",
+              "disabled"
+            ]
+          },
+          "lastReadAt": {
+            "type": "number"
+          },
+          "lastStatus": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "partial",
+              "failed"
+            ]
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "triedAt": {
+            "type": "number"
+          },
+          "assignedBy": {
+            "type": "string",
+            "enum": [
+              "probe"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "enabled",
+          "state"
+        ]
+      },
+      "AssignDevices": {
+        "type": "object",
+        "properties": {
+          "entityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "credentialId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "entityIds"
+        ]
+      },
+      "ReadDevicesResult": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "object",
+            "properties": {
+              "toTry": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "credentials": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryLost": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "toRead": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "toTry",
+              "credentials",
+              "retryLost",
+              "requests",
+              "toRead"
+            ]
+          },
+          "trial": {
+            "type": "object",
+            "properties": {
+              "tried": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "matched": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "silent": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "tried",
+              "matched",
+              "silent"
+            ]
+          },
+          "observation": {},
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "entityId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "partial",
+                    "failed"
+                  ]
+                },
+                "error": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "entityId",
+                "status"
+              ]
+            }
+          }
+        },
+        "required": [
+          "plan",
+          "trial",
+          "outcomes"
+        ]
+      },
+      "ReadDevices": {
+        "type": "object",
+        "properties": {
+          "entityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "dryRun": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ClearReadingsResult": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted"
+        ]
+      },
+      "Credentials": {
+        "type": "object",
+        "properties": {
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "secret": {
+                        "type": "boolean"
+                      },
+                      "required": {
+                        "type": "boolean"
+                      },
+                      "placeholder": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "label",
+                      "secret",
+                      "required"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "fields"
+              ]
+            }
+          },
+          "credentials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Credential"
+            }
+          }
+        },
+        "required": [
+          "methods",
+          "credentials"
+        ]
+      },
+      "Credential": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "secretsSet": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "number"
+          },
+          "secretChangedAt": {
+            "type": "number"
+          },
+          "topologies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "usage": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "partial": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "failed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pending": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "partial",
+                    "failed",
+                    "pending"
+                  ]
+                },
+                "silent": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "usage",
+                "silent"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "method",
+          "params",
+          "secretsSet",
+          "createdAt",
+          "updatedAt",
+          "secretChangedAt",
+          "topologies"
+        ]
+      },
+      "CreateCredentialResult": {
+        "type": "object",
+        "properties": {
+          "linkedExisting": {
+            "type": "boolean"
+          },
+          "credential": {
+            "$ref": "#/components/schemas/Credential"
+          }
+        },
+        "required": [
+          "linkedExisting",
+          "credential"
+        ]
+      },
+      "CreateCredential": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "minLength": 1
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "topologyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "method",
+          "params",
+          "topologyIds"
+        ]
+      },
+      "TestCredentialResult": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "answered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "silent": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "sent",
+          "answered",
+          "silent"
+        ]
+      },
+      "TestCredential": {
+        "type": "object",
+        "properties": {
+          "topologyId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "method": {
+            "type": "string",
+            "minLength": 1
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "credentialId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "topologyId",
+          "method"
+        ]
+      },
+      "UpdateCredentialResult": {
+        "type": "object",
+        "properties": {
+          "credential": {
+            "$ref": "#/components/schemas/Credential"
+          },
+          "effect": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "topologyId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "devices": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "retrySilent": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "topologyId",
+                "name",
+                "devices",
+                "retrySilent"
+              ]
+            }
+          }
+        },
+        "required": [
+          "credential",
+          "effect"
+        ]
+      },
+      "UpdateCredential": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "topologyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "DeleteCredentialResult": {
+        "type": "object",
+        "properties": {
+          "unassigned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "topologies": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "unassigned",
+          "topologies"
         ]
       },
       "WebhookResult": {
@@ -3215,6 +3822,118 @@
         "required": [
           "status",
           "currentVersion"
+        ]
+      },
+      "ApiTokens": {
+        "type": "object",
+        "properties": {
+          "tokens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiToken"
+            }
+          }
+        },
+        "required": [
+          "tokens"
+        ]
+      },
+      "ApiToken": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string",
+            "description": "First characters of the secret, for recognition"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "user",
+              "admin"
+            ]
+          },
+          "createdBy": {
+            "type": "string",
+            "description": "Subject of the principal that issued it"
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "expiresAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastUsedAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "role",
+          "createdBy",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt"
+        ]
+      },
+      "CreateApiTokenResult": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The secret. Shown only in this response."
+          },
+          "apiToken": {
+            "$ref": "#/components/schemas/ApiToken"
+          }
+        },
+        "required": [
+          "token",
+          "apiToken"
+        ]
+      },
+      "CreateApiToken": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "user",
+              "admin"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "description": "Expiry as epoch milliseconds; omitted or null never expires"
+          }
+        },
+        "required": [
+          "name",
+          "role"
         ]
       },
       "AdminStatus": {
@@ -3690,78 +4409,6 @@
         "operationId": "getShareTopologiesByToken"
       }
     },
-    "/share/topologies/{token}/graph": {
-      "get": {
-        "tags": [
-          "Public Shares"
-        ],
-        "summary": "Get shared topology graph",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "token",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Shared topology graph",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TopologyGraph"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Shared resource unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Shared resource unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Shared resource unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Shared resource unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "getShareTopologiesByTokenGraph"
-      }
-    },
     "/share/topologies/{token}/view": {
       "get": {
         "tags": [
@@ -4112,12 +4759,12 @@
         "operationId": "getShareDashboardsByTokenTopologiesById"
       }
     },
-    "/share/dashboards/{token}/topologies/{id}/graph": {
+    "/share/dashboards/{token}/topologies/{id}/view": {
       "get": {
         "tags": [
           "Public Shares"
         ],
-        "summary": "Get a shared dashboard topology graph",
+        "summary": "Get a shared dashboard topology graph and the server-baked drawing",
         "parameters": [
           {
             "schema": {
@@ -4140,11 +4787,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Topology graph",
+            "description": "Topology view",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TopologyGraph"
+                  "$ref": "#/components/schemas/TopologyView"
                 }
               }
             }
@@ -4190,7 +4837,7 @@
             }
           }
         },
-        "operationId": "getShareDashboardsByTokenTopologiesByIdGraph"
+        "operationId": "getShareDashboardsByTokenTopologiesByIdView"
       }
     },
     "/share/dashboards/{token}/topologies/{id}/context": {
@@ -5236,6 +5883,126 @@
           }
         },
         "operationId": "getDatasourcesByIdAlerts"
+      }
+    },
+    "/datasources/{id}/alerts/collection": {
+      "get": {
+        "tags": [
+          "Data Sources"
+        ],
+        "summary": "How the Server's collection of a data source's alerts goes",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Collection state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertCollection"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The data source does not report alerts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getDatasourcesByIdAlertsCollection"
+      }
+    },
+    "/datasources/{id}/alerts/refresh": {
+      "post": {
+        "tags": [
+          "Data Sources"
+        ],
+        "summary": "Collect a data source's alerts now",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Collection state after the poll",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertCollection"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The data source does not report alerts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postDatasourcesByIdAlertsRefresh"
       }
     },
     "/datasources/{id}/_native": {
@@ -8998,12 +9765,16 @@
                     },
                     "skipped": {
                       "type": "integer"
+                    },
+                    "unstored": {
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "matched",
                     "total",
-                    "skipped"
+                    "skipped",
+                    "unstored"
                   ]
                 }
               }
@@ -9151,96 +9922,6 @@
           }
         },
         "operationId": "getTopologiesByIdParsed"
-      }
-    },
-    "/topologies/{id}/graph": {
-      "get": {
-        "tags": [
-          "Topologies"
-        ],
-        "summary": "Get the resolved topology graph",
-        "security": [
-          {
-            "sessionCookie": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Get the resolved topology graph",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TopologyGraph"
-                }
-              }
-            }
-          },
-          "202": {
-            "description": "The initial topology derivation is still running",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TopologyDeriving"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Topology operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Topology operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Topology operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Topology operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "getTopologiesByIdGraph"
       }
     },
     "/topologies/{id}/view": {
@@ -10120,20 +10801,6 @@
                         },
                         "optionsJson": {
                           "type": "string"
-                        },
-                        "nodeContribution": {
-                          "type": "string",
-                          "enum": [
-                            "scoop",
-                            "anchor"
-                          ]
-                        },
-                        "linkContribution": {
-                          "type": "string",
-                          "enum": [
-                            "add",
-                            "update"
-                          ]
                         }
                       },
                       "required": [
@@ -10496,126 +11163,6 @@
           }
         },
         "operationId": "postTopologiesByTopologyIdSourcesBySourceIdClear"
-      }
-    },
-    "/topologies/{topologyId}/sources/{sourceId}/probe": {
-      "post": {
-        "tags": [
-          "Topology Sources"
-        ],
-        "summary": "Deep-read selected source targets",
-        "security": [
-          {
-            "sessionCookie": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "topologyId",
-            "in": "path"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "sourceId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "seeds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1
-                    },
-                    "minItems": 1
-                  }
-                },
-                "required": [
-                  "seeds"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Probe observation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "observation": {
-                      "$ref": "#/components/schemas/TopologyObservation"
-                    }
-                  },
-                  "required": [
-                    "observation"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request did not match the API contract",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Source already attached",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "postTopologiesByTopologyIdSourcesBySourceIdProbe"
       }
     },
     "/topologies/{topologyId}/sources/{sourceId}/sync": {
@@ -11146,59 +11693,11 @@
       }
     },
     "/topologies/{id}/discovery-policy": {
-      "get": {
-        "tags": [
-          "Discovery Policy"
-        ],
-        "summary": "Get effective per-node discovery policy",
-        "security": [
-          {
-            "sessionCookie": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Discovery policy",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DiscoveryPolicy"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Topology or node not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "getTopologiesByIdDiscoveryPolicy"
-      },
       "patch": {
         "tags": [
           "Discovery Policy"
         ],
-        "summary": "Update topology or node discovery policy",
+        "summary": "Rename or remove an attachment on a discovered node",
         "security": [
           {
             "sessionCookie": []
@@ -11225,76 +11724,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "scope": {
-                    "type": "string",
-                    "enum": [
-                      "topology",
-                      "node"
-                    ]
-                  },
                   "id": {
                     "type": "string",
                     "minLength": 1
-                  },
-                  "attachments": {
-                    "type": [
-                      "array",
-                      "null"
-                    ],
-                    "items": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "type": "string",
-                              "enum": [
-                                "access"
-                              ]
-                            },
-                            "protocol": {
-                              "type": "string",
-                              "enum": [
-                                "snmp"
-                              ]
-                            },
-                            "community": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "protocol"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "type": "string",
-                              "enum": [
-                                "policy"
-                              ]
-                            },
-                            "mode": {
-                              "type": "string",
-                              "enum": [
-                                "auto",
-                                "observe",
-                                "disabled"
-                              ]
-                            },
-                            "intervalMs": {
-                              "type": "number",
-                              "minimum": 0
-                            }
-                          },
-                          "required": [
-                            "kind"
-                          ]
-                        }
-                      ]
-                    }
                   },
                   "label": {
                     "type": [
@@ -11313,7 +11745,7 @@
                   }
                 },
                 "required": [
-                  "scope"
+                  "id"
                 ]
               }
             }
@@ -11321,77 +11753,21 @@
         },
         "responses": {
           "200": {
-            "description": "Effective policy after update",
+            "description": "Node updated",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "effective": {
-                      "type": "object",
-                      "properties": {
-                        "mode": {
-                          "type": "string",
-                          "enum": [
-                            "auto",
-                            "observe",
-                            "disabled"
-                          ]
-                        },
-                        "intervalMs": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "community": {
-                          "type": "string"
-                        },
-                        "source": {
-                          "type": "object",
-                          "properties": {
-                            "mode": {
-                              "type": "string",
-                              "enum": [
-                                "node",
-                                "subgraph",
-                                "topology",
-                                "default"
-                              ]
-                            },
-                            "intervalMs": {
-                              "type": "string",
-                              "enum": [
-                                "node",
-                                "subgraph",
-                                "topology",
-                                "default"
-                              ]
-                            },
-                            "community": {
-                              "type": "string",
-                              "enum": [
-                                "node",
-                                "subgraph",
-                                "topology",
-                                "default"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "mode",
-                            "intervalMs",
-                            "community"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "mode",
-                        "intervalMs",
-                        "source"
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
                       ]
                     }
                   },
                   "required": [
-                    "effective"
+                    "success"
                   ]
                 }
               }
@@ -11657,6 +12033,763 @@
         "operationId": "deleteTopologiesByIdDiscoveryPolicyExclusions"
       }
     },
+    "/topologies/{id}/devices": {
+      "get": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "List devices with their credential and last read outcome, and the credentials the topology uses",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Devices"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Topology or credential not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Device operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getTopologiesByIdDevices"
+      },
+      "patch": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Assign a credential to, or enable/disable, many devices",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignDevices"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Devices updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "updated": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "updated",
+                    "skipped"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Topology or credential not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Device operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "patchTopologiesByIdDevices"
+      }
+    },
+    "/topologies/{id}/devices/read": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Read devices now; devices without a credential are tried with each credential the topology uses first",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadDevices"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read outcome per device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadDevicesResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Topology or credential not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Device operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postTopologiesByIdDevicesRead"
+      }
+    },
+    "/topologies/{id}/devices/readings": {
+      "delete": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Take every device reading out of the topology; credentials and which devices they read are kept",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many stored snapshots went",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearReadingsResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Topology or credential not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Device operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "deleteTopologiesByIdDevicesReadings"
+      }
+    },
+    "/credentials": {
+      "get": {
+        "tags": [
+          "Credentials"
+        ],
+        "summary": "List credentials and the topologies that use them",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Credentials"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Credential or topology not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict, e.g. a credential with this name already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Credential operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getCredentials"
+      },
+      "post": {
+        "tags": [
+          "Credentials"
+        ],
+        "summary": "Create a credential, or link an identical existing one to the topologies",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCredential"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "An identical credential existed; the topologies were linked to it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateCredentialResult"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Credential created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateCredentialResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Credential or topology not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict, e.g. a credential with this name already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Credential operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postCredentials"
+      }
+    },
+    "/credentials/test": {
+      "post": {
+        "tags": [
+          "Credentials"
+        ],
+        "summary": "Probe a sample of a topology's devices with a credential; stores nothing",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestCredential"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many probes were sent and answered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestCredentialResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Credential or topology not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict, e.g. a credential with this name already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Credential operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postCredentialsTest"
+      }
+    },
+    "/credentials/{id}": {
+      "patch": {
+        "tags": [
+          "Credentials"
+        ],
+        "summary": "Rename a credential, change its parameters, or set the topologies that use it",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCredential"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Credential updated, with what the change touches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateCredentialResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Credential or topology not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict, e.g. a credential with this name already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Credential operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "patchCredentialsById"
+      },
+      "delete": {
+        "tags": [
+          "Credentials"
+        ],
+        "summary": "Delete a credential; its devices become un-assigned",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Credential deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteCredentialResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Credential or topology not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict, e.g. a credential with this name already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Credential operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "deleteCredentialsById"
+      }
+    },
     "/webhooks/{type}/{id}": {
       "post": {
         "tags": [
@@ -11857,6 +12990,173 @@
           }
         },
         "operationId": "getSystem"
+      }
+    },
+    "/admin/api-tokens": {
+      "get": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "List API tokens",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API tokens, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiTokens"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getAdminApiTokens"
+      },
+      "post": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "Issue an API token; its secret is returned once",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiToken"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "API token issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateApiTokenResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postAdminApiTokens"
+      }
+    },
+    "/admin/api-tokens/{id}": {
+      "delete": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "Revoke an API token",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API token revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "API token not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "deleteAdminApiTokensById"
       }
     },
     "/admin/status": {

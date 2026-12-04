@@ -1,10 +1,11 @@
-import type {
-  Attachment,
-  DataSourcePlugin,
-  Host,
-  ObservationLayer,
-  SourceNetwork,
-  TopologyCapable,
+import {
+  type Attachment,
+  buildIdentity,
+  type DataSourcePlugin,
+  type Host,
+  type ObservationLayer,
+  type SourceNetwork,
+  type TopologyCapable,
 } from '@shumoku/core'
 import { hasHostsCapability, hasMetricsCapability } from '../plugins/types.js'
 
@@ -27,19 +28,25 @@ export function bindSourceHosts(
     const host = matches.length === 1 ? matches[0] : undefined
     if (!host) continue
     const entry = observed[node.id] ?? {}
-    // Every port the source names, in the observation or the design layer.
-    const designed = source.design?.nodes?.[node.id]?.ports
-    const names = new Set([...Object.keys(entry.ports ?? {}), ...Object.keys(designed ?? {})])
+    // Every port the source names: written on the node, or seen in its observation.
+    const written = new Map(node.ports?.map((p) => [p.name, p]))
+    const names = new Set([...written.keys(), ...Object.keys(entry.ports ?? {})])
     const ports = Object.fromEntries(
       [...names].map((name) => {
         const port = entry.ports?.[name] ?? {}
-        const interfaceName = port.identity?.ifName ?? designed?.[name]?.interfaceName
-        if (!interfaceName || boundTo(port.attachments, sourceId)) return [name, port]
+        if (boundTo(port.attachments, sourceId)) return [name, port]
+        // The port's name is its interface name; the binding keys on it (plus the port's MAC
+        // and the source's ifIndex, so a provider-side rename still re-resolves).
+        const interfaceIdentity = buildIdentity({
+          ifName: name,
+          mac: written.get(name)?.mac,
+          ifIndex: port.ifIndex,
+        })
         const binding: Attachment = {
           kind: 'metrics-binding',
           sourceId,
-          interfaceName,
-          ...(port.identity && { interfaceIdentity: port.identity }),
+          interfaceName: written.get(name)?.interfaceName ?? name,
+          ...(interfaceIdentity && { interfaceIdentity }),
         }
         return [name, { ...port, attachments: [...(port.attachments ?? []), binding] }]
       }),

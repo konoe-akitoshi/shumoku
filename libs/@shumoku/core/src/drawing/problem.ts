@@ -10,7 +10,9 @@ import { compare, joinKey, sorted } from '../structure/keys.js'
 import type { NodeId, Structure, Vertex } from '../structure/types.js'
 import { slotOf } from './ground.js'
 import { drawnInPlace, hostBox, hostingOf, poolFrameId, poolsByPlace } from './hosting.js'
-import type { Box, Insets, Metrics, Size } from './metrics.js'
+import type { SideKey } from './keys.js'
+import type { Box, Insets, Metrics, PortSideLayout, Size } from './metrics.js'
+import { tierOfType } from './tiers.js'
 
 /**
  * The drawing layout's input, in the layout's own terms: boxes inside frames, and the order,
@@ -61,6 +63,8 @@ export interface NodeItem extends ItemBase {
 /** A redundancy set folded into one outline round its members. */
 export interface UnitItem extends ItemBase {
   kind: 'unit'
+  /** The redundancy set it folds, by the id the configuration gives it. */
+  set: string
   /** Their order is the order layer's to decide. */
   members: { node: Node; size: Size; guests?: Guest[]; heading?: number }[]
   /** What the unit is written as on its outline, such as ha or mlag. */
@@ -110,7 +114,7 @@ export type Line = LineBase &
   )
 
 /** `lower` stands below `upper`. */
-interface Above {
+export interface Above {
   upper: ItemId
   lower: ItemId
 }
@@ -120,7 +124,7 @@ export interface Level {
   b: ItemId
 }
 /** A node that sits on a host, drawn beside it. */
-interface Satellite {
+export interface Satellite {
   item: ItemId
   partner: ItemId
   why: 'host'
@@ -133,10 +137,16 @@ export interface Problem {
   items: Item[]
   lines: Line[]
   /**
-   * The room one port takes along the edge of each box, by `boxKey`: from the names written
-   * beside its ports and the widest line that ends there. Known before any line is routed.
+   * The room one port's line takes along the edge of each box, by `boxKey`: the widest line that
+   * ends there with the white off its neighbour. Known before any line is routed.
    */
   slots: Map<string, number>
+  /**
+   * How the names of the ports are shown and what room they take, for each edge that has ports.
+   * Known once the ports are in order along their edges (`needsOf`), so the problem read from the
+   * network has none.
+   */
+  portSides?: ReadonlyMap<SideKey, PortSideLayout>
   above: Above[]
   level: Level[]
   satellites: Satellite[]
@@ -162,7 +172,7 @@ export function readProblem(
   network: input.Network,
   structure: Structure,
   metrics: Metrics,
-  layers: Omit<NetworkModel, 'config'> = {},
+  layers: Pick<NetworkModel, 'drawing'> = {},
 ): Problem {
   // A routing domain has no node in the graph and the lines to it are left out, so it is given a
   // cloud node and its lines end there. The structure is read from the original network.
@@ -345,6 +355,7 @@ export function readProblem(
     items.push({
       id: unitId(id),
       kind: 'unit',
+      set: id,
       frame,
       size: { width, height },
       members,
@@ -442,8 +453,29 @@ export function readProblem(
   // ---- above and level, physical first so that a virtual direction that contradicts it is the
   // one dropped
   const aboveSeen = new Map<string, Above>()
-  const dropped: Above[] = []
   const levelSeen = new Map<string, Level>()
+  const typeWritten = new Map(network.nodes.map((n) => [n.id, n.type]))
+  const tierOfItem = new Map(items.map((i) => [i.id, tierOf(i, typeWritten)]))
+  const isUnit = new Set(items.flatMap((i) => (i.kind === 'unit' ? [i.id] : [])))
+  /**
+   * Of two ends the structure finds as far from the boundary, the one that stands above: the one
+   * of the nearer tier (`TIERS`). Where the types tell them no apart (one tier, or a type missing),
+   * they are each other's equals and stand side by side, except a redundancy set and what is
+   * cabled to it: the set's members already stand side by side in a row, which leaves no side to
+   * meet anything else by but the row's two ends, so what is cabled to it at its own height (the
+   * switch its members all use, say) stands above it, and of two sets cabled to each other the
+   * first by id. A virtual line (a tunnel to a branch) is not held so; one to a member between two
+   * others finds no way and is named in the drawing's issues.
+   */
+  const aboveOf = (a: ItemId, b: ItemId, cabled: boolean): Above | undefined => {
+    const [ta, tb] = [tierOfItem.get(a), tierOfItem.get(b)]
+    if (ta !== undefined && tb !== undefined && ta !== tb)
+      return ta < tb ? { upper: a, lower: b } : { upper: b, lower: a }
+    if (!cabled || (!isUnit.has(a) && !isUnit.has(b))) return undefined
+    const aFirst = isUnit.has(a) === isUnit.has(b) ? compare(a, b) <= 0 : isUnit.has(b)
+    return aFirst ? { upper: a, lower: b } : { upper: b, lower: a }
+  }
+  const dropped: Above[] = []
   const planes = [...structure.planes].sort(
     (a, b) => compare(a.side, b.side) || compare(a.plane, b.plane),
   )
@@ -456,15 +488,28 @@ export function readProblem(
       if (aboveSeen.has(joinKey([edge.lower, edge.upper]))) dropped.push(edge)
       else aboveSeen.set(joinKey([edge.upper, edge.lower]), edge)
     }
+    // Two ends as far from the boundary are not equals for that: the hop count ties by chance
+    // (a triangle always has one such side). Where what the ends are tells which is nearer the way
+    // out (`aboveOf`), the line runs down from it; only ends the types do not tell apart stand
+    // side by side.
     for (const [a, b] of plane.even) {
       const ia = vertexItem(a)
       const ib = vertexItem(b)
       if (ia === ib) continue
-      const [x, y] = compare(ia, ib) <= 0 ? [ia, ib] : [ib, ia]
-      levelSeen.set(joinKey([x, y]), { a: x, b: y })
+      const edge = aboveOf(ia, ib, plane.side === 'physical')
+      if (edge === undefined) {
+        const [x, y] = compare(ia, ib) <= 0 ? [ia, ib] : [ib, ia]
+        levelSeen.set(joinKey([x, y]), { a: x, b: y })
+        continue
+      }
+      if (aboveSeen.has(joinKey([edge.lower, edge.upper]))) dropped.push(edge)
+      else aboveSeen.set(joinKey([edge.upper, edge.lower]), edge)
     }
   }
-  const levels = [...levelSeen.values()].sort((p, q) => compare(p.a, q.a) || compare(p.b, q.b))
+  // a direction one plane gives outranks a tie another plane leaves (a cable over a tunnel)
+  const levels = [...levelSeen.values()]
+    .filter(({ a, b }) => !aboveSeen.has(joinKey([a, b])) && !aboveSeen.has(joinKey([b, a])))
+    .sort((p, q) => compare(p.a, q.a) || compare(p.b, q.b))
   const aboveAll = [...aboveSeen.values()].sort(
     (p, q) => compare(p.upper, q.upper) || compare(p.lower, q.lower),
   )
@@ -506,6 +551,18 @@ export function readProblem(
     inner,
     boundary: structure.boundary.map(vertexItem),
   }
+}
+
+/**
+ * An item's tier (`TIERS`), from the type written on its nodes, which they must share; `undefined`
+ * where none is written or they differ, or for an item that is no device.
+ */
+function tierOf(item: Item, written: ReadonlyMap<NodeId, string | undefined>): number | undefined {
+  const nodes =
+    item.kind === 'unit' ? item.members.map((m) => m.node) : item.kind === 'card' ? [item.node] : []
+  const tiers = new Set(nodes.map((n) => tierOfType(written.get(n.id))))
+  const [only] = tiers
+  return tiers.size === 1 ? only : undefined
 }
 
 /**
@@ -607,17 +664,12 @@ export function linesById(problem: Pick<Problem, 'lines'>): ReadonlyMap<string, 
 export const boxKey = (end: End): string => end.node ?? end.item
 
 function slotsOf(lines: readonly Line[], metrics: Metrics): Map<string, number> {
-  const at = new Map<string, { labels: Set<string | undefined>; lines: Line[] }>()
+  const at = new Map<string, Line[]>()
   for (const line of lines) {
     if (line.role === 'inside') continue
-    for (const end of [line.a, line.b]) {
-      const here = at.get(boxKey(end)) ?? { labels: new Set<string | undefined>(), lines: [] }
-      here.labels.add(end.port)
-      here.lines.push(line)
-      at.set(boxKey(end), here)
-    }
+    for (const end of [line.a, line.b]) at.set(boxKey(end), [...(at.get(boxKey(end)) ?? []), line])
   }
-  return new Map([...at].map(([box, here]) => [box, slotOf(metrics, [...here.labels], here.lines)]))
+  return new Map([...at].map(([box, here]) => [box, slotOf(metrics, here)]))
 }
 
 /**

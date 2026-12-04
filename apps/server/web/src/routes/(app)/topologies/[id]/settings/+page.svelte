@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { WheelChoice } from '@shumoku/renderer'
   /**
    * Settings — display preferences + danger zone for a topology.
    *
@@ -20,11 +21,8 @@
   import { api } from '$lib/api'
   import { Button } from '$lib/components/ui/button'
   import {
-    displaySettings,
-    liveUpdatesEnabled,
-    metricsConnected,
-    showNodeStatus,
-    showTrafficFlow,
+    liveConnection,
+    preferences,
     topologies,
   } from '$lib/stores'
   import { useTopologyCtx } from '../_context.svelte'
@@ -152,13 +150,32 @@
 
       <hr class="border-theme-border">
 
+      <label class="flex items-center justify-between gap-4">
+        <div>
+          <p class="text-sm text-theme-text">Mouse Wheel</p>
+          <p class="text-xs text-theme-text-muted">
+            Scroll moves the diagram (as on a trackpad); Ctrl/⌘ + wheel and pinch zoom either way. Dashboard widgets leave the wheel to the page. Saved in this browser.
+          </p>
+        </div>
+        <select
+          class="px-2 py-1 bg-theme-bg-canvas border border-theme-border rounded text-sm text-theme-text"
+          value={preferences.wheelBehavior}
+          onchange={(e) => (preferences.wheelBehavior = e.currentTarget.value as WheelChoice)}
+        >
+          <option value="pan">Scroll</option>
+          <option value="zoom">Zoom</option>
+        </select>
+      </label>
+
+      <hr class="border-theme-border">
+
       <div class="flex items-center justify-between">
         <div>
           <p class="text-sm text-theme-text">Connection Status</p>
           <p class="text-xs text-theme-text-muted">Real-time data stream</p>
         </div>
         <div class="flex items-center gap-2">
-          {#if $metricsConnected}
+          {#if liveConnection.connected}
             <span class="w-2 h-2 bg-success rounded-full animate-pulse"></span>
             <span class="text-xs text-success font-medium">Live</span>
           {:else}
@@ -176,13 +193,13 @@
         <input
           type="checkbox"
           class="toggle"
-          checked={$liveUpdatesEnabled}
-          onchange={(e) => displaySettings.setLiveUpdates(e.currentTarget.checked)}
+          checked={preferences.liveUpdates}
+          onchange={(e) => (preferences.liveUpdates = e.currentTarget.checked)}
         >
       </label>
 
       <label
-        class="flex items-center justify-between cursor-pointer {!$liveUpdatesEnabled ? 'opacity-50' : ''}"
+        class="flex items-center justify-between cursor-pointer {!preferences.liveUpdates ? 'opacity-50' : ''}"
       >
         <div>
           <p class="text-sm text-theme-text">Traffic Flow</p>
@@ -191,14 +208,14 @@
         <input
           type="checkbox"
           class="toggle"
-          checked={$showTrafficFlow}
-          disabled={!$liveUpdatesEnabled}
-          onchange={(e) => displaySettings.setShowTrafficFlow(e.currentTarget.checked)}
+          checked={preferences.showTrafficFlow}
+          disabled={!preferences.liveUpdates}
+          onchange={(e) => (preferences.showTrafficFlow = e.currentTarget.checked)}
         >
       </label>
 
       <label
-        class="flex items-center justify-between cursor-pointer {!$liveUpdatesEnabled ? 'opacity-50' : ''}"
+        class="flex items-center justify-between cursor-pointer {!preferences.liveUpdates ? 'opacity-50' : ''}"
       >
         <div>
           <p class="text-sm text-theme-text">Node Status</p>
@@ -207,9 +224,9 @@
         <input
           type="checkbox"
           class="toggle"
-          checked={$showNodeStatus}
-          disabled={!$liveUpdatesEnabled}
-          onchange={(e) => displaySettings.setShowNodeStatus(e.currentTarget.checked)}
+          checked={preferences.showNodeStatus}
+          disabled={!preferences.liveUpdates}
+          onchange={(e) => (preferences.showNodeStatus = e.currentTarget.checked)}
         >
       </label>
     </div>

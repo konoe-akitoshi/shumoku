@@ -22,15 +22,15 @@ afterAll(() => db_.teardown())
 
 /**
  * Normalize for the round-trip contract: sort object keys (key order is irrelevant), keep array
- * order, treat **empty collection ≡ absent**, and drop the derived `provenance` / `fieldSources`
- * (stamped by resolve, never stored) — the documented codec equivalences.
+ * order, treat **empty collection ≡ absent**, and drop the derived `provenance` (stamped by
+ * resolve, never stored) — the documented codec equivalences.
  */
 function canon(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(canon)
   if (v && typeof v === 'object') {
     const out: Record<string, unknown> = {}
     for (const k of Object.keys(v as Record<string, unknown>).sort()) {
-      if (k === 'provenance' || k === 'fieldSources') continue
+      if (k === 'provenance') continue
       const cv = canon((v as Record<string, unknown>)[k])
       if (Array.isArray(cv) && cv.length === 0) continue // empty ≡ absent
       if (cv && typeof cv === 'object' && !Array.isArray(cv) && Object.keys(cv).length === 0)
@@ -43,8 +43,10 @@ function canon(v: unknown): unknown {
 }
 
 let seq = 0
+let lastRoundTripId = ''
 function roundTrip(source: SourceNetwork): SourceNetwork {
   const id = `t_rt_${seq++}`
+  lastRoundTripId = id
   getDatabase()
     .query('INSERT INTO topologies (id, name, created_at, updated_at) VALUES (?, ?, 0, 0)')
     .run(id, id)
@@ -61,7 +63,7 @@ describe('contribution codec — round-trip', () => {
     expectLossless({ network: { name: 'min', nodes: [], links: [] } })
   })
 
-  test('nodes with config fields, observation identity/attachments/suppressions/metadata', () => {
+  test('nodes with config fields and attributes, observation vendor ids/attachments/suppressions/metadata', () => {
     expectLossless({
       network: {
         name: 'rich',
@@ -72,25 +74,25 @@ describe('contribution codec — round-trip', () => {
             label: 'Switch 1',
             type: 'switch',
             product: 'cisco/c9300',
+            productId: 'prod-1',
             software: 'ios-xe',
             address: '10.0.0.1',
+            chassisId: 'aa:bb',
+            sysName: 'sw1',
             asn: 65001,
             description: 'core',
             assumed: true,
           },
-          { id: 'host1', host: 'sw1', members: ['u1', 'u2'] },
+          { id: 'vm1', type: 'virtual-machine', platform: 'esxi', host: 'sw1' },
+          { id: 'svc1', product: 'aws', service: 'lambda', resource: 'function' },
+          { id: 'host1', address: '10.0.0.2', host: 'sw1', members: ['u1', 'u2'] },
         ],
         links: [],
       },
       observation: {
         nodes: {
           sw1: {
-            identity: {
-              mgmtIp: '10.0.0.1',
-              chassisId: 'aa:bb',
-              sysName: 'sw1',
-              vendorIds: { 'netbox-device-id': '42' },
-            },
+            vendorIds: { 'netbox-device-id': '42' },
             attachments: [
               { kind: 'access', protocol: 'snmp', community: 'public', version: '2c' },
               { kind: 'policy', mode: 'auto', intervalMs: 60000 },
@@ -99,21 +101,17 @@ describe('contribution codec — round-trip', () => {
             metadata: { rack: '3', hostId: 'h-1' },
           },
           host1: {
-            identity: { mgmtIp: '10.0.0.2' },
             attachments: [
               { kind: 'metrics-binding', sourceId: 'zbx', hostId: 'h-1', hostName: 'host1' },
             ],
           },
         },
       },
-      design: { nodes: { sw1: { productId: 'prod-1' } } },
       drawing: {
         nodes: {
           sw1: {
             shape: 'rect',
             style: { fill: '#eee', strokeWidth: 2 },
-            position: { x: 10, y: 20 },
-            size: { width: 100, height: 60 },
             icon: 'https://example.com/sw.svg',
           },
         },
@@ -121,17 +119,36 @@ describe('contribution codec — round-trip', () => {
     } as SourceNetwork)
   })
 
-  test('ports in the observation, design and drawing layers', () => {
-    // Every port carries a port-identity key so the round-trip stays strictly lossless (an
-    // identity-less port gains `identity.ifName` — covered by the dedicated test below).
+  test('ports written on the node and seen in the observation', () => {
+    // A port is keyed by its name; a port only a link end names builds back as an entry of the
+    // observation's `ports` — covered by the dedicated test below.
     expectLossless({
-      network: { nodes: [{ id: 'sw1' }], links: [] },
+      network: {
+        nodes: [
+          {
+            id: 'sw1',
+            ports: [
+              {
+                name: 'Gi1/0/1',
+                interfaceName: 'GigabitEthernet1/0/1',
+                role: 'uplink',
+                speed: '1g',
+                connectors: ['rj45'],
+                poe: true,
+                notes: 'to core',
+              },
+              { name: 'Gi1/0/3', label: 'Gi 3' },
+            ],
+          },
+        ],
+        links: [],
+      },
       observation: {
         nodes: {
           sw1: {
             ports: {
               'Gi1/0/1': {
-                identity: { ifName: 'Gi1/0/1', ifIndex: 10001 },
+                ifIndex: 10001,
                 attachments: [
                   {
                     kind: 'metrics-binding',
@@ -142,32 +159,11 @@ describe('contribution codec — round-trip', () => {
                 ],
                 suppressedAttachments: ['access:snmp'],
               },
-              'Gi1/0/2': { identity: { mac: '00:11:22:33:44:55' } },
-              'Gi1/0/3': { identity: { ifName: 'Gi1/0/3' } },
+              'Gi1/0/2': {},
+              'Gi1/0/3': {},
             },
           },
         },
-      },
-      design: {
-        nodes: {
-          sw1: {
-            ports: {
-              'Gi1/0/1': {
-                label: 'Gi1/0/1',
-                interfaceName: 'GigabitEthernet1/0/1',
-                role: 'uplink',
-                speed: '1g',
-                connectors: [{ type: 'rj45' }],
-                poe: true,
-                notes: 'to core',
-              },
-              'Gi1/0/3': { label: 'Gi1/0/3', connectors: [] },
-            },
-          },
-        },
-      },
-      drawing: {
-        nodes: { sw1: { ports: { 'Gi1/0/1': { placement: { side: 'top', order: 1 } } } } },
       },
     } as SourceNetwork)
   })
@@ -190,23 +186,19 @@ describe('contribution codec — round-trip', () => {
           child: { attachments: [{ kind: 'policy', mode: 'disabled' }] },
           root: {
             identity: { name: 'backbone', keys: { 'zabbix-hostgroup': '98' } },
-            membership: [
-              { attr: 'subnet', value: '10.0.0.0/24' },
-              { attr: 'metadata', key: 'site', value: 'tokyo' },
-            ],
           },
         },
       },
       drawing: {
         groups: {
-          root: { direction: 'TB', style: { fill: '#fafafa' } },
+          root: { style: { fill: '#fafafa' } },
           child: { spec: { kind: 'hardware', type: 'switch' } },
         },
       },
     } as SourceNetwork)
   })
 
-  test('links between nodes with observation, design (via, bends, ends) and drawing', () => {
+  test('links between nodes with plugs, cable, via, observation and drawing', () => {
     expectLossless({
       network: {
         nodes: [{ id: 'a' }, { id: 'b' }],
@@ -214,51 +206,42 @@ describe('contribution codec — round-trip', () => {
           {
             id: 'l1',
             endpoints: [
-              { node: 'a', port: 'a-1' },
+              { node: 'a', port: 'a-1', plug: { cage: 'lc', module: { standard: '10GBASE-SR' } } },
               { node: 'b', port: 'b-1' },
             ],
             speed: '10G',
             bandwidth: '1G',
-            cable: 'cat6',
+            cable: { type: 'om4', productId: 'cab-1' },
             length: '3m',
+            via: ['eps1', 'out1'],
             description: 'trunk',
             connection: 'c1',
             segments: ['vlan10'],
             virtual: true,
           },
           // a link with no id carries no layers
-          { endpoints: [{ node: 'a', port: 'a-2' }, { node: 'b' }] },
+          { endpoints: [{ node: 'a', port: 'a-2' }, { node: 'b' }], cable: 'cat6' },
         ],
         segments: [{ id: 'vlan10', vlan: 10 }],
         connections: [{ id: 'c1', label: 'VPN' }],
+        terminations: [
+          { id: 'eps1', label: 'EPS', role: 'eps' },
+          { id: 'out1', role: 'outlet', autoFor: 'l1:eps1' },
+        ],
       },
       observation: {
         nodes: {
           a: {
             ports: {
-              'a-1': { identity: { ifName: 'a-1' } },
-              'a-2': { identity: { ifName: 'a-2' } },
+              'a-1': {},
+              'a-2': {},
             },
           },
-          b: { ports: { 'b-1': { identity: { ifName: 'b-1' } } } },
+          b: { ports: { 'b-1': {} } },
         },
         links: { l1: { presence: 'anchor', metadata: { found: 'lldp' } } },
       },
-      design: {
-        links: {
-          l1: {
-            via: ['eps1', 'out1'],
-            bends: [{ id: 'bd1', x: 1, y: 2, afterIndex: -1 }],
-            ends: [{ plug: { connector: 'lc', module: 'sfp+' } }, {}],
-            cableProductId: 'cab-1',
-          },
-        },
-        terminations: [
-          { id: 'eps1', label: 'EPS', role: 'eps', position: { x: 1, y: 2 } },
-          { id: 'out1', label: 'Outlet', role: 'outlet' },
-        ],
-      },
-      drawing: { links: { l1: { label: 'trunk', type: 'solid', arrow: 'forward' } } },
+      drawing: { links: { l1: { label: 'trunk', type: 'dashed' } } },
     } as SourceNetwork)
   })
 
@@ -280,7 +263,6 @@ describe('contribution codec — round-trip', () => {
         routingDomains: [{ id: 'vpc', label: 'VPC', prefix: '10.0.0.0/16' }],
       },
       observation: { links: { 'l-seg': { metadata: { src: 'x' } } } },
-      design: { links: { 'l-seg': { bends: [{ id: 'b', x: 0, y: 0, afterIndex: -1 }] } } },
       drawing: { links: { 'l-seg': { label: 'users' } } },
     } as SourceNetwork)
   })
@@ -306,23 +288,26 @@ describe('contribution codec — round-trip', () => {
         exclusions: [{ mgmtIp: '10.9.9.9' }, { chassisId: 'dead:beef', sysName: 'old' }],
         attachments: [{ kind: 'access', protocol: 'snmp', community: 'topo-default' }],
       },
-      drawing: { settings: { theme: 'dark', direction: 'LR' } },
+      drawing: { settings: { theme: 'dark', direction: 'LR' }, order: { '': ['b', 'a'] } },
     } as SourceNetwork)
   })
 
   test('presence anchor round-trips (NULL column); scoop default is absent', () => {
     expectLossless({
-      network: { nodes: [{ id: 'a1' }, { id: 'n2', label: 'N2' }], links: [] },
+      network: {
+        nodes: [
+          { id: 'a1', address: '10.0.0.1' },
+          { id: 'n2', label: 'N2', address: '10.0.0.2' },
+        ],
+        links: [],
+      },
       observation: {
         nodes: {
           // anchor: binding-only node, no presence claim.
           a1: {
             presence: 'anchor',
-            identity: { mgmtIp: '10.0.0.1' },
             attachments: [{ kind: 'metrics-binding', sourceId: 'zbx', hostId: '7' }],
           },
-          // scoop is the default → rebuilt WITHOUT a presence field.
-          n2: { identity: { mgmtIp: '10.0.0.2' } },
         },
       },
     } as SourceNetwork)
@@ -344,8 +329,8 @@ describe('contribution codec — round-trip', () => {
       },
       observation: {
         nodes: {
-          'sw-a': { ports: { eth0: { identity: { ifName: 'eth0' } } } },
-          'sw-b': { ports: { eth0: { identity: { ifName: 'eth0' } } } },
+          'sw-a': { ports: { eth0: {} } },
+          'sw-b': { ports: { eth0: {} } },
         },
       },
     })
@@ -360,7 +345,6 @@ describe('contribution codec — round-trip', () => {
         segments: [],
       },
       observation: { nodes: { n1: { attachments: [], ports: {} } }, exclusions: [] },
-      design: { terminations: [] },
     })
     expect(canon(out)).toEqual(
       canon({
@@ -373,57 +357,65 @@ describe('contribution codec — round-trip', () => {
     )
   })
 
-  test('provenance / fieldSources are derived, not stored', () => {
+  test('provenance is derived, not stored', () => {
     const out = roundTrip({
       network: {
-        nodes: [{ id: 'n1' }],
+        nodes: [{ id: 'n1', sysName: 'n1' }],
         links: [{ id: 'l', endpoints: [{ node: 'n1' }, { node: 'n1' }] }],
       },
       observation: {
-        nodes: {
-          n1: {
-            identity: { sysName: 'n1' },
-            provenance: { source: 's', observedAt: 1 },
-            fieldSources: { label: 's' },
-          },
-        },
+        nodes: { n1: { provenance: { source: 's', observedAt: 1 } } },
         links: { l: { provenance: { source: 's', observedAt: 1 } } },
       },
     } as SourceNetwork)
-    expect(out.observation?.nodes?.['n1']?.identity).toEqual({ sysName: 'n1' })
+    expect(out.network.nodes[0]?.sysName).toBe('n1')
     expect(JSON.stringify(out)).not.toContain('provenance')
-    expect(JSON.stringify(out)).not.toContain('fieldSources')
   })
 })
 
-describe('contribution codec — port identity', () => {
-  test('identity-less ports gain ifName=<name>; ports with a port key keep it (no dup)', () => {
+describe('contribution codec — what a port is recognized by', () => {
+  test('a port is keyed by its name; its mac rides on the configuration, ifIndex in the observation', () => {
     const out = roundTrip({
-      network: { nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], links: [] },
+      network: {
+        nodes: [
+          { id: 'a' },
+          { id: 'b' },
+          { id: 'c', ports: [{ name: 'p3', mac: '00:11:22:33:44:55' }] },
+        ],
+        links: [],
+      },
       observation: {
         nodes: {
-          // Port with NO identity → stamped with ifName=<name>.
           a: { ports: { 'ge-0/0/1': {} } },
-          // Port already carrying ifName (e.g. Zabbix) → untouched, no duplication.
-          b: { ports: { p2: { identity: { ifName: 'Gi0/2', ifIndex: 3 } } } },
-          // Port carrying only a mac (a port key, but no ifName) → NOT stamped.
-          c: { ports: { p3: { identity: { mac: '00:11:22:33:44:55' } } } },
+          b: { ports: { 'Gi0/2': { ifIndex: 3 } } },
         },
       },
     })
     const portOf = (id: string, name: string) => out.observation?.nodes?.[id]?.ports?.[name]
-    expect(portOf('a', 'ge-0/0/1')?.identity?.ifName).toBe('ge-0/0/1')
-    expect(portOf('b', 'p2')?.identity).toEqual({ ifName: 'Gi0/2', ifIndex: 3 })
-    expect(portOf('c', 'p3')?.identity).toEqual({ mac: '00:11:22:33:44:55' })
+    expect(portOf('a', 'ge-0/0/1')).toEqual({})
+    expect(portOf('b', 'Gi0/2')).toEqual({ ifIndex: 3 })
+    expect(out.network.nodes[2]?.ports).toEqual([{ name: 'p3', mac: '00:11:22:33:44:55' }])
+    expect(portOf('c', 'p3')).toEqual({})
+    const keyRows = getDatabase()
+      .query(
+        'SELECT key_type, key_value FROM contribution_identity WHERE topology_id = ? ORDER BY key_type, key_value',
+      )
+      .all(lastRoundTripId) as { key_type: string; key_value: string }[]
+    expect(keyRows).toEqual([
+      { key_type: 'ifIndex', key_value: '3' },
+      { key_type: 'mac', key_value: '00:11:22:33:44:55' },
+      { key_type: 'name', key_value: 'Gi0/2' },
+      { key_type: 'name', key_value: 'ge-0/0/1' },
+      { key_type: 'name', key_value: 'p3' },
+    ])
   })
 
-  test('a port only a design layer describes is stored, with ifName stamped', () => {
+  test('a port only the configuration describes is stored and named in the observation', () => {
     const out = roundTrip({
-      network: { nodes: [{ id: 'a' }], links: [] },
-      design: { nodes: { a: { ports: { eth0: { label: 'eth0', connectors: [] } } } } },
+      network: { nodes: [{ id: 'a', ports: [{ name: 'eth0', speed: '1G' }] }], links: [] },
     })
-    expect(out.design?.nodes?.['a']?.ports?.['eth0']?.label).toBe('eth0')
-    expect(out.observation?.nodes?.['a']?.ports?.['eth0']?.identity?.ifName).toBe('eth0')
+    expect(out.network.nodes[0]?.ports).toEqual([{ name: 'eth0', speed: '1G' }])
+    expect(out.observation?.nodes?.['a']?.ports?.['eth0']).toEqual({})
   })
 
   test('ingest tolerates undeclared ports and dangling-node links', () => {
@@ -442,8 +434,8 @@ describe('contribution codec — port identity', () => {
       (l) => 'node' in l.endpoints[0] && l.endpoints[0].port === 'ge-0/0/1',
     )
     expect(toStub?.endpoints[1]).toEqual({ node: 'b' })
-    // The undeclared port is stored as an empty port carrying its name as ifName — a metrics
-    // binding needs this to anchor (issue #548).
-    expect(out.observation?.nodes?.['a']?.ports?.['ge-0/0/1']?.identity?.ifName).toBe('ge-0/0/1')
+    // The undeclared port is stored as an empty port keyed by its name — a metrics binding
+    // needs this to anchor (issue #548).
+    expect(out.observation?.nodes?.['a']?.ports?.['ge-0/0/1']).toEqual({})
   })
 })

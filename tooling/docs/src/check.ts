@@ -183,7 +183,12 @@ for (const htmlFile of htmlFiles) {
     if (!href || href.startsWith('#')) continue
     const url = new URL(href, 'https://docs.shumoku.dev')
     if (url.origin !== 'https://docs.shumoku.dev') continue
-    if (!(await resolvesInDist(decodeURIComponent(url.pathname)))) {
+    const pathname = decodeURIComponent(url.pathname)
+    // An unprefixed path is redirected to the reader's language (functions/[[path]].ts).
+    const resolves =
+      (await resolvesInDist(pathname)) ||
+      (!/^\/(en|ja)(\/|$)/.test(pathname) && (await resolvesInDist(`/en${pathname}`)))
+    if (!resolves) {
       failures.push(
         `${path.relative(repositoryRoot, htmlFile)}: unresolved internal link ${url.pathname}`,
       )

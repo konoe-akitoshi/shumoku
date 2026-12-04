@@ -2,11 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { NetworkGraph } from '@shumoku/core'
 import { ingestNetwork } from '../../src/services/contribution-store.ts'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { TopologyService } from '../../src/services/topology.ts'
-import { getDatabase, setupTempDb, sourceOf, type TempDb } from './helper.ts'
+import {
+  getDatabase,
+  graphToSource,
+  type ObservedGraph as NetworkGraph,
+  parsedGraph,
+  setupTempDb,
+  type TempDb,
+} from './helper.ts'
 
 let db_: TempDb
 let svc: TopologyService
@@ -20,7 +26,7 @@ const g = (nodeId: string): NetworkGraph =>
   ({
     version: '1',
     name: 'manual',
-    nodes: [{ id: nodeId, label: nodeId, shape: 'rect', identity: { mgmtIp: '10.0.0.1' } }],
+    nodes: [{ id: nodeId, label: nodeId, identity: { mgmtIp: '10.0.0.1' } }],
     links: [],
   }) as NetworkGraph
 
@@ -32,7 +38,7 @@ describe('project overlay = the project-owned contribution (attachment_id NULL)'
 
   test('writeProjectOverlay stores a NULL-attachment contribution and creates NO data source', async () => {
     const topo = await svc.create({ name: 'm2' })
-    await svc.writeProjectOverlay(topo.id, sourceOf(g('a')))
+    await svc.writeProjectOverlay(topo.id, graphToSource(g('a')))
 
     // No Manual (or any) data source is spawned by curation.
     const dsCount = (
@@ -54,13 +60,13 @@ describe('project overlay = the project-owned contribution (attachment_id NULL)'
 
     expect(svc.readProjectOverlay(topo.id)?.network.nodes?.[0]?.id).toBe('a')
     const parsed = await svc.getParsed(topo.id)
-    expect(parsed?.graph.nodes.some((n) => n.identity?.mgmtIp === '10.0.0.1')).toBe(true)
+    expect(parsedGraph(parsed).nodes.some((n) => n.identity?.mgmtIp === '10.0.0.1')).toBe(true)
   })
 
   test('latest write wins on re-save (overlay is replaced), still exactly one overlay row', async () => {
     const topo = await svc.create({ name: 'm3' })
-    await svc.writeProjectOverlay(topo.id, sourceOf(g('first')))
-    await svc.writeProjectOverlay(topo.id, sourceOf(g('second')))
+    await svc.writeProjectOverlay(topo.id, graphToSource(g('first')))
+    await svc.writeProjectOverlay(topo.id, graphToSource(g('second')))
     expect(svc.readProjectOverlay(topo.id)?.network.nodes?.[0]?.id).toBe('second')
     const count = (
       getDatabase()
@@ -74,7 +80,13 @@ describe('project overlay = the project-owned contribution (attachment_id NULL)'
 
   test('a legacy NULL-intrinsic contribution IS the overlay slot (readable as the overlay)', async () => {
     const topo = await svc.create({ name: 'mig2' })
-    ingestNetwork(topo.id, 'intrinsic', sourceOf(g('older')), { attachmentId: null }, getDatabase())
+    ingestNetwork(
+      topo.id,
+      'intrinsic',
+      graphToSource(g('older')),
+      { attachmentId: null },
+      getDatabase(),
+    )
     expect(svc.readProjectOverlay(topo.id)?.network.nodes?.[0]?.id).toBe('older')
   })
 })
@@ -91,7 +103,7 @@ describe('Manual = an explicitly-added, ordinary hand-drawn source (same save pa
       sourceId: dataSourceId,
       capturedAt: 1,
       status: 'ok',
-      source: sourceOf(g('hand')),
+      source: graphToSource(g('hand')),
     })
 
     // Its contribution is a normal source row: attachment_id SET (no NULL overlay).
@@ -105,6 +117,6 @@ describe('Manual = an explicitly-added, ordinary hand-drawn source (same save pa
 
     // It folds into the resolved graph as an ordinary source.
     const parsed = await svc.getParsed(topo.id)
-    expect(parsed?.graph.nodes.some((n) => n.identity?.mgmtIp === '10.0.0.1')).toBe(true)
+    expect(parsedGraph(parsed).nodes.some((n) => n.identity?.mgmtIp === '10.0.0.1')).toBe(true)
   })
 })

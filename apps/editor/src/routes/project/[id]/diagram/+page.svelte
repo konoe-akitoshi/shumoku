@@ -1,8 +1,21 @@
 <script lang="ts">
-  import { type Node, type NodeShape, type NodeSpec, newId, type Subgraph } from '@shumoku/core'
-  import { attachCamera, type Box, drawNetworkScene, type Scene } from '@shumoku/renderer'
+  import {
+    type Drawing,
+    type Node,
+    type NodeSpec,
+    newId,
+    type Subgraph,
+  } from '@shumoku/core'
+  import {
+    attachCamera,
+    attachSpaceMouse,
+    type Box,
+    type Camera,
+    layoutNetwork,
+  } from '@shumoku/renderer'
   import ShumokuRenderer from '@shumoku/renderer/components/ShumokuRenderer.svelte'
   import { renderNetworkSvg } from '@shumoku/renderer-svg'
+  import { untrack } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import { clearActionContext, provideActionContext } from '$lib/actions/context-provider.svelte'
   import type { ActionContext, CameraHandle, RendererHandle } from '$lib/actions/types'
@@ -19,6 +32,7 @@
   import { clipboard } from '$lib/state/clipboard.svelte'
   import { detailPanel } from '$lib/state/detail-panel.svelte'
   import { readDrop } from '$lib/state/order-hints'
+  import { viewPrefs } from '$lib/state/view-prefs.svelte'
   import { preventBrowserZoom } from '$lib/utils/prevent-browser-zoom'
 
   preventBrowserZoom()
@@ -30,16 +44,20 @@
   let renderer: ShumokuRenderer | undefined = $state()
   let rendererSvg: SVGSVGElement | null = $state(null)
 
-  // Camera handle for the action registry — diagram's d3-zoom doesn't
-  // expose `fitAll`/`zoomIn`/`zoomOut` directly, so wrap its primitives.
+  // Camera handle for the action registry: `fitAll` / `zoomIn` / `zoomOut` wrap the camera's
+  // primitives.
   let cameraHandle = $state<CameraHandle | null>(null)
 
-  // Editor camera: auto-detects mouse (wheel → zoom) vs trackpad
-  // (two-finger → pan). Pinch always zooms. Alt+left or middle-click
-  // drags the viewport.
+  // Editor camera: a plain wheel does `viewPrefs.wheelBehavior` (scroll by default); pinch and
+  // Ctrl/⌘ + wheel zoom; Alt + wheel swaps them. Space + drag, middle drag and Alt + drag pan; in
+  // view mode a plain left drag pans too (edit mode keeps it for marquee and element drag).
+  let camera = $state.raw<Camera | null>(null)
+  const leftDrag = () => (editorState.mode === 'view' ? 'pan' : 'none')
   $effect(() => {
     if (!rendererSvg) return
-    const c = attachCamera(rendererSvg)
+    const c = attachCamera(rendererSvg, { leftDrag: untrack(leftDrag) })
+    camera = c
+    const detachSpaceMouse = attachSpaceMouse(c)
     cameraHandle = {
       // `reset()` returns to the SVG viewBox (= layout bounds), which
       // is exactly "fit everything" since the renderer sizes the
@@ -50,22 +68,33 @@
       reset: () => c.reset(),
     }
     return () => {
+      detachSpaceMouse()
       c.detach()
+      camera = null
       cameraHandle = null
     }
   })
+  $effect(() => {
+    camera?.setLeftDrag(leftDrag())
+  })
+  $effect(() => {
+    camera?.setWheelBehavior(viewPrefs.wheelBehavior)
+  })
 
-  // The drawing of the diagram: the model as it stands now, drawn by the engine. Drawn after a
-  // short pause so a run of edits draws once; sheets removed in the engine swap, the whole
-  // network is drawn on one page.
-  let scene = $state.raw<Scene | undefined>(undefined)
+  // The drawing of the diagram: the model as it stands now, laid out by the engine, which reads
+  // the order a drag left in `drawing.order` itself. The scene is what is shown; the arrangement
+  // (frames, rows, order, no coordinate) is what the next drop is read against. Drawn after a
+  // short pause so a run of edits draws once; the whole network is drawn on one page.
+  let drawing = $state.raw<Drawing | undefined>(undefined)
+  const scene = $derived(drawing?.scene)
+  /** The order hints the engine could not honour, by frame: shown so a stale intent is seen. */
+  const unmet = $derived(Object.values(drawing?.arrangement.unmet ?? {}).flat().length)
   $effect(() => {
     if (diagramState.status === 'Loading...') return
     const model = diagramState.currentModel()
-    const hints = diagramState.drawHints
     const timer = setTimeout(() => {
       try {
-        scene = drawNetworkScene(model, { hints })
+        drawing = layoutNetwork(model)
       } catch (err) {
         console.error('[diagram] drawing failed:', err)
       }
@@ -153,36 +182,16 @@
   // and the diagram is drawn again.
   // =========================================================================
 
-  const ACCENT_TOKENS = [
-    'accent-blue',
-    'accent-green',
-    'accent-red',
-    'accent-amber',
-    'accent-purple',
-  ] as const
-
   /** The group the new element goes into: the selected one, if any. */
   function selectedGroup(): string | undefined {
     return [...selectionIds].find((id) => diagramState.subgraphs.has(id))
   }
 
-  /** An accent not used by a sibling group, so adjacent groups differ in colour. */
-  function pickAccentToken(parent?: string): string {
-    const used = new Set<string>()
-    for (const sg of diagramState.subgraphs.values()) {
-      if (sg.parent === parent && sg.style?.fill) used.add(sg.style.fill)
-    }
-    const fresh = ACCENT_TOKENS.filter((t) => !used.has(t))
-    const pool = fresh.length > 0 ? fresh : ACCENT_TOKENS
-    return pool[Math.floor(Math.random() * pool.length)] ?? ACCENT_TOKENS[0]
-  }
-
-  function addNode(init: { id: string; label?: string; shape?: NodeShape; spec?: NodeSpec }) {
+  function addNode(init: { id: string; label?: string; spec?: NodeSpec }) {
     const node: Node = {
       id: init.id,
       label: init.label ?? 'New Node',
       spec: init.spec,
-      shape: init.shape ?? 'rounded',
       parent: selectedGroup(),
     }
     diagramState.nodes.set(node.id, node)
@@ -195,20 +204,24 @@
       id: init.id,
       label: init.label ?? 'New Group',
       parent,
-      style: { fill: pickAccentToken(parent) },
     }
     diagramState.subgraphs.set(group.id, group)
     selectionIds = new SvelteSet([group.id])
   }
 
-  /** A node or group was dropped: its group and place among its siblings are read from where. */
+  /**
+   * A node or group was dropped: read against the last solved arrangement, it is a change of
+   * group, of order among its siblings, both, or nothing, in which case nothing is written.
+   */
   function handleDrop(drop: { id: string; type: 'node' | 'subgraph'; box: Box }) {
-    if (!scene) return
-    diagramState.applyDrop(
-      drop.id,
-      drop.type,
-      readDrop(scene, diagramState.model.drawing?.order, drop),
+    if (!drawing) return
+    const change = readDrop(
+      drawing.arrangement,
+      drawing.scene,
+      diagramState.model.drawing?.order,
+      drop,
     )
+    if (change) diagramState.applyDrop(drop.id, drop.type, change)
   }
 
   let labelEdit = $state<{ portId: string; label: string; x: number; y: number } | null>(null)
@@ -305,7 +318,6 @@
           ondrop={handleDrop}
           theme={editorState.theme}
           mode={editorState.mode}
-          hideNode={(n) => !!n.termination}
           onlabeledit={(portId: string, label: string, screenX: number, screenY: number) => {
     labelEdit = { portId: diagramPortId(portId), label, x: screenX, y: screenY }
   }}
@@ -349,6 +361,7 @@
       stats={diagramState.stats}
       {selected}
       selectionCount={selection.ids.length}
+      {unmet}
     />
   </div>
 

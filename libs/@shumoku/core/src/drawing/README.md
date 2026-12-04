@@ -6,29 +6,58 @@ moving a drawing by accident. The code carries the detail; this links to it.
 
 ## The entry
 
-`drawNetwork(model, { metrics, hints })` in [draw.ts](draw.ts) turns a `NetworkModel` into a
-`Scene` (boxes, groups, wires, ports, hulls).
+`layoutNetwork(model, { metrics })` in [draw.ts](draw.ts) turns a `NetworkModel` into a
+`Drawing`: a `Scene` (boxes, groups, wires, ports, hulls) and the `Arrangement` it was solved
+from. `drawNetwork` is the same, keeping only the scene.
 
 - `metrics` is a **function** of the model, `(model) => Metrics`. The renderer kit supplies it;
   tests use `testMetrics` in [testing/support.ts](testing/support.ts). Every length the engine
   uses comes from `Metrics` (see [kin.ts](kin.ts) for spacing); do not write pixels in a stage.
-- `hints.siblings` (the left-to-right order a person dragged siblings into, by frame) is honoured
-  where the drawing is free to choose. `drawNetwork` does **not** read `drawing.order` itself:
-  the Editor reads it from the model and passes hints, and the Server passes none.
+- `drawing.order` (the left-to-right order a person dragged siblings into, by frame) is read by
+  `layoutNetwork` itself and passed down as `hints.siblings`, so every caller, the Editor and the
+  Server alike, draws one model the same way. The order is sparse: only the children it names are
+  held in that order; the rest are placed around them. A name the drawing has no child for is
+  ignored; one the structure places otherwise is listed in `Arrangement.unmet`.
+
+### The arrangement
+
+```
+configuration → structure → relative placement (frames, rows, order) + a person's intent → coordinates
+```
+
+[arrangement.ts](arrangement.ts) reads the relative placement off the stages once they have run,
+and decides nothing itself: for each frame, its children left to right (`layers.siblings`), each
+with the rows it holds (`ranks.span`) and whether an order is its to take (not a free item or a
+satellite). Children are named by the ids the configuration uses: a node, a redundancy set (with
+its `members`), a segment, a routing domain, a group. This is what the Editor reads a drop
+against: the slots are the gaps between these children in these rows, and a drag writes back only
+the frame (a configuration edit) and the order (an intent), never a coordinate.
+
+Inside **layers**, `pinned` ([layers/start.ts](layers/start.ts)) realises an order: the named
+children already in the hinted order (the longest such run) stay where they are, and each of the
+rest is put just after the child the hint names before it. `sweep` lays it over every pass and
+`sift` never moves a named child, so the hint is kept there and nowhere else.
 
 `boundaryOf(model)` decides what the drawing measures "up" from, in this order, and the first
 that gives anything wins, except that the guess in step 4 is always added for the parts left over:
 
 1. `drawing.settings.boundary` (no YAML field or UI sets it today; only code that builds the
    model);
-2. `external` / `cloud` nodes and the routing domains that links reach, which the input itself
-   says lie outside;
-3. the structure's candidates (a node with both a cable and a virtual link), only where the input
-   names nothing outside: a source such as NetBox gives many virtual links (tunnels, VM
-   interfaces, L2VPNs), and those must not outrank the transit and exchange it also names;
-4. for each part of the network that none of these reaches, a guessed upstream
-   ([upstream.ts](upstream.ts)): the type ladder (router before switch before AP), then the
-   fastest link, then the centre of the part.
+2. `internet` / `external` / `cloud` nodes and the routing domains that links reach, which the
+   input itself says lie outside;
+3. for each part the cables join that none of these reaches, one guessed top
+   ([upstream.ts](upstream.ts)): the first rung of the type ladder present (router before
+   firewall before switch before AP), else the fastest link, else every node; of those, the most
+   central. A node with both a cable and a virtual link is not a top: hypervisors, switches with a
+   logical uplink and routers with a tunnel all are.
+
+Up and down are then measured from the top. Two linked items as far from it are put one above
+the other by device tier (`TIERS` in [tiers.ts](tiers.ts)): the hop count ties by chance (any
+triangle has such a side), so only a pair the types do not tell apart is `level` and stands side
+by side. A level pair puts its two items in one class of one height, so a direction between two
+items of one class closes a loop and is dropped (`acyclic`): a router and a switch both level with
+an untyped node stand on one row. Every group is a frame of the one drawing, spanning the rows it
+holds; nothing is solved on its own and set in afterwards.
 
 ## Hosting
 
@@ -62,6 +91,7 @@ row) is made once, in the middle of it, and nothing before depends on it.
 | problem ([problem.ts](problem.ts)) | items, frames, lines, levels, satellites: the engine's own input terms | network, structure, metrics, model layers |
 | ranks ([ranks.ts](ranks.ts)) | the rank (row) of every item | problem, hints |
 | layers ([layers.ts](layers.ts), [layers/](layers/)) | left-to-right order of every row | problem, ranks, sibling hints |
+| arrangement ([arrangement.ts](arrangement.ts)) | nothing: names what ranks and layers decided, by id, for the Editor and the hints' `unmet` | problem, ranks, layers, hints |
 | corridors ([corridors.ts](corridors.ts)) | the free space as a graph (cells, columns, sides, doors), no coordinates | problem, layers |
 | routes ([routes.ts](routes.ts)) | each line's walk through the doors: fewest frames it has no business in, then corners, then steps | corridors |
 | tracks ([tracks.ts](tracks.ts)) | order of runs in each column, ports on each side, by index | routes, layers |
@@ -81,7 +111,9 @@ order into rows with places.
 Inside **geometry**: `plan` collects what the axes read; `system` makes each axis (its unknowns,
 numbered up front, and what frames ask of them); `widths` and `x` lay the horizontal separations,
 make frames as narrow as they can be, and let `align` (Brandes and Koepf) straighten lines where
-the ledger of equalities allows; [lane-order.ts](lane-order.ts) then orders the runs along each
+the ledger of equalities allows (a box with the middle of what it hands over to, and a fan head
+(`headsOf`, a box over two or more ends of the flow) over the middle of its fan, its uplink pulled
+only weakly); [lane-order.ts](lane-order.ts) then orders the runs along each
 row from the solved widths; `y` lays flows, **rank bands**, the runs between what lies over and
 under them, and ports; [geometry/audit.ts](geometry/audit.ts) counts the crossings that were
 drawn against what the stages counted. Both axes are solved by [axis.ts](axis.ts).
@@ -112,6 +144,24 @@ drawn against what the stages counted. Both axes are solved by [axis.ts](axis.ts
   network listed in another order draws the same. A source such as Zabbix or NetBox returns its
   links in whatever order its API gives, and a sync must not redraw the diagram for that. A new
   stage that enumerates something keeps to this; `invariance.test.ts` checks it.
+
+## When something cannot be drawn
+
+Two kinds of failure, two channels:
+
+- **The input asks for what cannot be drawn.** The drawing draws the rest and names what it left
+  out in `Scene.issues` (`DrawingIssue`), by a code a viewer can show and a test can pin:
+  `no-route` (the corridors give a line no way, [routes.ts](routes.ts)), `constraint-cycle` (a
+  line still closes a ring of separations after levels were let go, lines bent and bundles turned;
+  its line is left out, `placeBending` in [layout.ts](layout.ts)), `unknown-boundary` (the
+  drawing layer names a boundary that is nothing on a line, [draw.ts](draw.ts)). The Server logs
+  them with each bake.
+- **The engine fails.** A stage misses what an earlier one made, or reaches a branch it cannot
+  (`must`, `assertNever` in [must.ts](must.ts)): it throws `InvariantError`, so the fault is found
+  rather than drawn round. Never turn one into an issue.
+
+A fixed network that draws with an issue fails `golden.test.ts`: a fallback taken is a change to
+look at, not a drawing to accept.
 
 ## Changing it safely
 

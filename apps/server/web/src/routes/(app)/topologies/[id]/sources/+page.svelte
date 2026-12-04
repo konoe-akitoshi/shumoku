@@ -245,7 +245,8 @@
   //   Additive   = every source adds nodes + links (union)
   //   Enrichment = sources only enrich existing nodes/links, assert nothing new
   // Boundary = whose regions close the world (Topology.scopeMode).
-  //   Auto   = the highest-priority topology source's regions are the boundary
+  //   Auto   = the regions of the highest-priority topology source that has regions are the
+  //            boundary (a source with none, such as the device read, draws no boundary)
   //   Closed = one named source's regions are, whatever the priorities say
   //   Open   = no source closes it; every source's findings survive the merge
   // Separate from the Scope filters below, which decide what a source ingests.
@@ -276,10 +277,25 @@
       })
   }
 
-  /** The source Auto would choose: highest priority among topology sources. */
-  let autoScopeSourceId = $derived(
-    [...topologySources].sort((a, b) => b.priority - a.priority)[0]?.dataSourceId,
-  )
+  /**
+   * The source Auto would choose, as the server bakes it: the highest-priority source that holds
+   * regions. Only the server knows which sources hold regions, so it is asked, again whenever
+   * the attached sources change.
+   */
+  let autoScopeSourceIds = $state<string[]>([])
+  $effect(() => {
+    const topologyId = ctx.topologyId
+    void ctx.currentSources
+    api.topologies.composition
+      .get(topologyId)
+      .then((res) => {
+        autoScopeSourceIds = res.autoScopeSourceIds
+      })
+      .catch(() => {
+        autoScopeSourceIds = []
+      })
+  })
+  let autoScopeSourceId = $derived(autoScopeSourceIds[0])
 
   function setCompositionMode(mode: CompositionMode) {
     if (ctx.topology) ctx.topology = { ...ctx.topology, compositionMode: mode }
@@ -582,27 +598,22 @@
     return Math.min(100, Math.round(((settled + running) / total) * 100))
   })
 
-  /** Rebuild = blank, then re-sync. Delete every re-fetchable source's observed
-   *  data and the cached layout, then run a normal Sync all. On the blank slate
-   *  every fetch is entirely "new", so the no-change gate passes naturally and
-   *  the layout re-derives — no force needed. Reuses the sync job + progress
-   *  modal. (Hand-edited Manual sources and the curation overlay are kept —
-   *  neither can be re-fetched from an upstream.) */
+  /** Rebuild = re-fetch every re-fetchable source and draw again, even if nothing changed.
+   *  Nothing is deleted first: a source whose fetch fails keeps what it had. Reuses the
+   *  sync job + progress modal. (Hand-edited Manual sources and the curation overlay are not
+   *  re-fetched — neither has an upstream. The SNMP source reads its devices again.) */
   async function handleRebuild() {
     const ok = confirm(
-      'Rebuild blanks this topology — deletes the observed data of every ' +
-        're-fetchable source and the cached layout — then re-syncs from scratch ' +
-        'and re-derives the diagram. Hand-edited Manual data is kept. ' +
-        'This cannot be undone. Continue?',
+      'Rebuild re-fetches every re-fetchable source and re-derives the diagram, even if ' +
+        'nothing changed. A source that fails to fetch keeps its last data. Hand-edited ' +
+        'Manual data is kept as it is. If the SNMP source is attached, its devices are read ' +
+        'again over SNMP. Continue?',
     )
     if (!ok) return
     localError = ''
     try {
       const res = await api.topologies.sources.rebuild(ctx.topologyId)
       attachSyncJob(res.job)
-      // Blanked server-side already — show the empty diagram while the re-sync
-      // repopulates it (the visible "white-out → rebuild").
-      ctx.bumpRevision()
     } catch (e) {
       // 409 = a job is already running — attach to it instead of failing.
       const status = (e as { status?: number }).status
@@ -785,8 +796,8 @@
             {:else if (ctx.topology?.scopeMode ?? 'auto') === 'closed'}
               only devices inside that source’s regions are kept, whatever the priorities
             {:else}
-              the top-priority source’s regions define the boundary; devices outside them are
-              dropped
+              the regions of the top-priority source that has regions define the boundary;
+              devices outside them are dropped
             {/if}
           </span>
         </div>

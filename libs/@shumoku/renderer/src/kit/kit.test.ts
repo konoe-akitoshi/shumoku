@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { DeviceType, type Link, lightTheme, lineColors, type Node } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
 import { groupInsets } from './group-look.js'
-import { captionSize, createKit, nodeSize, portLabelSize, portSlot } from './measure.js'
+import { captionSize, createKit, nodeSize, portLabelSize } from './measure.js'
 import type { Scene } from './scene.js'
 import { renderScene } from './static.js'
 import { type Base, dashOf, resolveTokens } from './tokens.js'
@@ -33,8 +33,6 @@ const nodes: Record<string, Node> = {
       { kind: 'note', label: 'Extra2', value: 'hidden two' },
     ],
   },
-  circle: { id: 'circle', label: 'cloud', shape: 'circle' },
-  diamond: { id: 'diamond', label: 'decision', shape: 'diamond' },
 }
 
 const linked: Link = {
@@ -50,7 +48,6 @@ function measures(base?: Partial<Base>) {
   return {
     nodes: Object.values(nodes).map((node) => nodeSize(node, kit)),
     port: portLabelSize('Gi1/0/24', kit),
-    slot: portSlot(10 * kit.tokens.em, kit.tokens),
     insets: groupInsets({ id: 'g', label: 'G' }, kit.tokens),
     caption: captionSize(linked, kit),
   }
@@ -134,7 +131,7 @@ describe('measures', () => {
     expect(nodeSize(nodes['rows'] as Node, kit).height).toBeGreaterThan(minHeight)
   })
 
-  it('sizes a port label and floors the slot', () => {
+  it('sizes a port label', () => {
     const kit = createKit()
     expect(portLabelSize('', kit)).toBeUndefined()
     const box = portLabelSize('Gi1/0/24', kit)
@@ -142,8 +139,6 @@ describe('measures', () => {
     expect(box?.width).toBeCloseTo(
       kit.text.width('Gi1/0/24', 'portLabel') + kit.tokens.port.labelPadding,
     )
-    expect(portSlot(0, kit.tokens)).toBe(kit.tokens.port.minSlot)
-    expect(portSlot(1000, kit.tokens)).toBe(1000 + kit.tokens.port.labelGap)
   })
 
   it('keeps a band for the label above a group', () => {
@@ -201,7 +196,11 @@ describe('renderScene', () => {
       { node: b, box: { x: 300, y: 100, width: 80, height: 60 } },
     ],
     groups: [
-      { group: { id: 'g1', label: 'Rack' }, box: { x: 60, y: 50, width: 360, height: 160 } },
+      {
+        group: { id: 'g1', label: 'Rack' },
+        box: { x: 60, y: 50, width: 360, height: 160 },
+        depth: 0,
+      },
     ],
     wires: [
       {
@@ -313,7 +312,7 @@ describe('renderScene', () => {
     expect(chamfer).toMatch(/^M 0 0 L 95\.85\d* 0 A 10 10 0 0 1 /)
   })
 
-  it('colours a wire by what the user wrote, else by its VLAN, else by the theme', () => {
+  it('colours a wire by its VLAN, else by the theme', () => {
     const colourOf = (link: Link): string | undefined => {
       const out = renderScene({
         ...scene,
@@ -323,7 +322,6 @@ describe('renderScene', () => {
       return /stroke="([^"]+)"/.exec(out.slice(from))?.[1]
     }
     const vlan = [10]
-    expect(colourOf({ ...physical, vlan, style: { stroke: '#123456' } })).toBe('#123456')
     const [first] = lineColors(lightTheme.colors.lineTone, 1) ?? []
     expect(colourOf({ ...physical, vlan })).toBe(first)
     expect(colourOf(physical)).not.toBe(first)

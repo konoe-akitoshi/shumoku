@@ -1,4 +1,3 @@
-import { fetchSourceTopology } from './source-topology.js'
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
@@ -24,15 +23,15 @@ import { fetchSourceTopology } from './source-topology.js'
  * instantiated ad hoc, job identity must not be.
  */
 
-import type { SourceNetwork } from '@shumoku/core'
-import { parseSyncOptions } from '../plugins/sync-options.js'
-import { canPullTopology, hasAutoscanCapability, hasTopologyCapability } from '../plugins/types.js'
 import type { TopologyDataSource } from '../types.js'
 import type { DataSourceService } from './datasource.js'
 import { cancelDerivation, derivationStatus } from './derivation.js'
 import type { ObservationsService } from './observations.js'
 import { planSyncSteps, type SyncJobStep } from './sync-plan.js'
-import { resolveCredentialsForAutoscan, resolveSeedsForAutoscan } from './sync-scheduler.js'
+
+export { resolvePullableSourceIds } from './sync-plan.js'
+
+import { fetchFromSource, resolveSeedsForAutoscan } from './source-fetch.js'
 import type { TopologyService } from './topology.js'
 import type { TopologySourcesService } from './topology-sources.js'
 
@@ -90,37 +89,20 @@ export function cancelSyncJob(topologyId: string): SyncJob | null {
 }
 
 /**
- * Which of `sources` a sync can pull from (autoscan or topology capability).
- * Resolved up front because loading a plugin is async, while `startSyncJob`
- * must stay synchronous: its running-job check and registration can't have
- * an await between them, or two concurrent starts would both get through.
- * An unloadable plugin counts as pullable, so its load error surfaces on the
- * fetch step instead of silently downgrading the source to stored.
- */
-export async function resolvePullableSourceIds(
-  sources: readonly TopologyDataSource[],
-  dataSourceService: Pick<DataSourceService, 'getPlugin'>,
-): Promise<ReadonlySet<string>> {
-  const checks = await Promise.all(
-    sources.map(async ({ dataSourceId }) => {
-      const plugin = await dataSourceService.getPlugin(dataSourceId).catch(() => null)
-      return { dataSourceId, pullable: !plugin || canPullTopology(plugin) }
-    }),
-  )
-  return new Set(checks.filter((check) => check.pullable).map((check) => check.dataSourceId))
-}
-
-/**
  * Start a Sync-all job. Returns null when no topology sources are attached;
  * throws nothing — per-source failures land in the step states. No-op
  * (returns the running job) when one is already in flight. `pullable` comes
  * from `resolvePullableSourceIds`.
+ *
+ * `rebuild` stores every fetched source again and draws again even when nothing changed. It
+ * deletes nothing first: a source whose fetch fails keeps what it had, as in any sync.
  */
 export function startSyncJob(
   topologyId: string,
   sources: TopologyDataSource[],
   pullable: ReadonlySet<string>,
   deps: SyncJobDeps,
+  options: { rebuild?: boolean } = {},
 ): SyncJob | null {
   const existing = jobs.get(topologyId)
   if (existing && existing.state === 'running') return existing
@@ -147,7 +129,7 @@ export function startSyncJob(
     cancelRequested: false,
   }
   jobs.set(topologyId, job)
-  void runSyncJob(job, pull, deps)
+  void runSyncJob(job, pull, deps, options.rebuild === true)
   return job
 }
 
@@ -155,6 +137,7 @@ async function runSyncJob(
   job: SyncJob,
   sources: TopologyDataSource[],
   deps: SyncJobDeps,
+  rebuild: boolean,
 ): Promise<void> {
   const { topologyId } = job
   let anyChanged = false
@@ -168,30 +151,16 @@ async function runSyncJob(
         const plugin = await deps.dataSourceService.getPlugin(source.dataSourceId)
         if (!plugin) throw new Error('Data source not found / plugin failed to load')
 
-        const capturedAt = Date.now()
-        let observed: SourceNetwork | null = null
-        let status: 'ok' | 'partial' | 'failed' | 'empty' = 'ok'
-        let statusMessage: string | undefined
-
-        if (hasAutoscanCapability(plugin)) {
-          const credentials = await resolveCredentialsForAutoscan(topologyId, deps.topologyService)
-          // Seed from what the topology already knows, so a device another
-          // source identified gets read even though nobody listed it as a
-          // target. An empty list leaves the plugin on its own config.
-          const seeds = resolveSeedsForAutoscan(topologyId)
-          const snapshot = await plugin.scan({ seeds, credentials })
-          observed = snapshot.source
-          status = snapshot.status
-          statusMessage = snapshot.statusMessage
-        } else if (hasTopologyCapability(plugin)) {
-          const opts = parseSyncOptions(plugin.type, source.optionsJson)
-          observed = await fetchSourceTopology(plugin, source.dataSourceId, opts)
-          status = observed.network.nodes.length > 0 ? 'ok' : 'empty'
-        } else {
-          throw new Error(
-            `Plugin ${plugin.type} cannot supply topology (no autoscan or topology capability)`,
-          )
-        }
+        const startedAt = Date.now()
+        // Seed from what the topology already knows, so a device another source identified gets
+        // read even though nobody listed it as a target. An empty list leaves a scanner on its
+        // own config.
+        const fetched = await fetchFromSource(topologyId, source, plugin, deps, {
+          seeds: resolveSeedsForAutoscan(topologyId),
+        })
+        const observed = fetched.source
+        const { status, statusMessage } = fetched
+        const capturedAt = fetched.capturedAt ?? startedAt
 
         // Cancelled while the fetch was in flight → discard, record nothing.
         if (job.cancelRequested) {
@@ -206,6 +175,7 @@ async function runSyncJob(
           status,
           statusMessage,
           source: observed,
+          force: rebuild,
         })
         if (recorded.contributionChanged) anyChanged = true
         deps.observationsService.updateHysteresis(
@@ -253,7 +223,7 @@ async function runSyncJob(
   // No-change gate: every source re-scanned to the same structural content →
   // the diagram cannot have changed, so skip the invalidation AND the
   // multi-minute layout re-bake entirely.
-  if (!anyChanged) {
+  if (!anyChanged && !(rebuild && fetchesOk())) {
     skipBake('No changes since last sync')
     finish(job, fetchesOk() ? 'done' : 'failed')
     return

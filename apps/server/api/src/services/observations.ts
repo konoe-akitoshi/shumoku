@@ -87,6 +87,11 @@ export interface RecordObservationInput {
   statusMessage?: string
   /** What the source observed, as it sent it. Validated before it may replace canonical state. */
   source: unknown
+  /**
+   * Store it again even when it is what is stored already (a Rebuild): the contribution's rows
+   * are rewritten and `contributionChanged` is true, so the drawing is made again.
+   */
+  force?: boolean
 }
 
 interface ObservationRow {
@@ -283,7 +288,12 @@ export class ObservationsService {
     // No-change gate: identical structural content → only refresh the
     // freshness columns; the decomposed rows are already correct, and the
     // caller can skip the revision bump (no re-resolve, no re-layout).
-    if (existing && existing.content_hash != null && existing.content_hash === contentHash) {
+    if (
+      !input.force &&
+      existing &&
+      existing.content_hash != null &&
+      existing.content_hash === contentHash
+    ) {
       this.db
         .query(
           'UPDATE contribution_source SET last_status = ?, last_ok_at = ? WHERE topology_id = ? AND source_id = ?',
@@ -296,7 +306,9 @@ export class ObservationsService {
       // must be re-established. The mapping now keys off these entities, so a
       // missing one would silently orphan a live binding.
       const syncNowNoChange = timestamp()
-      adoptOrMintForGraph(input.topologyId, input.sourceId, this.db, syncNowNoChange)
+      adoptOrMintForGraph(input.topologyId, input.sourceId, this.db, syncNowNoChange, {
+        complete: input.status === 'ok',
+      })
       // Fix 2 (#547): skip the retire pass for partial scans. A partial enumeration
       // proves nothing about absence — only a COMPLETE scan (status === 'ok') that
       // did NOT report an entity is evidence the entity is gone. Running retire on a
@@ -322,7 +334,9 @@ export class ObservationsService {
     // Registers from the post-ingest contribution rows (NOT `source`) so ports
     // synthesized from link endpoints get entities too — see adoptOrMintForGraph.
     const syncNow = timestamp()
-    adoptOrMintForGraph(input.topologyId, input.sourceId, this.db, syncNow)
+    adoptOrMintForGraph(input.topologyId, input.sourceId, this.db, syncNow, {
+      complete: input.status === 'ok',
+    })
     // Fix 2 (#547): skip the retire pass for partial scans (see the no-change
     // path above for the full rationale). A partial enumeration proves nothing
     // about absence; only a complete scan missing an entity may retire it.

@@ -35,7 +35,7 @@ flowchart LR
   end
 
   subgraph CORE[@shumoku/core]
-    NM[NetworkModel<br/>config + layers]
+    NM[NetworkModel<br/>config + drawing]
     DN[drawNetwork<br/>structure, ranks, order,<br/>routes, coordinates]
     SC[Scene<br/>boxes, wires, ports, hulls]
   end
@@ -48,7 +48,7 @@ flowchart LR
 
   YT -->|readNetworkModel| NM
   ZIP --> NM
-  SRC -->|resolveNetwork| NM
+  SRC -->|resolveNetwork → model + observation| NM
   UI -->|applyGraphEdits| NM
   NM --> DN --> SC
   SC --> KIT
@@ -75,9 +75,12 @@ flowchart LR
 ## Drawing (core + renderer)
 
 ```text
-NetworkModel ─ drawNetwork(model, { metrics, hints? }) ─► Scene
-                 deriveStages(config, { boundary })     boxes / groups / wires / ports / hulls
-                 layoutDrawing(config, structure, metrics, layers)
+NetworkModel ─ layoutNetwork(model, { metrics }) ─► Drawing { scene, arrangement }
+                 deriveStages(config, { boundary })     scene: boxes / groups / wires / ports / hulls
+                 layoutParts(config, structure, metrics, { layers, hints: { siblings: drawing.order } })
+                                                        arrangement: frames, rows, order by id
+
+configuration → structure → relative placement (frames, rows, order) + a person's intent → coordinates
 ```
 
 - `metrics` is a function, `(model) => Metrics`: the lengths the drawing
@@ -90,23 +93,34 @@ NetworkModel ─ drawNetwork(model, { metrics, hints? }) ─► Scene
   order; an earlier step wins:
   1. `drawing.settings.boundary`. No YAML field or UI sets it today; only code that
      builds the `NetworkModel` can.
-  2. The structure's candidates: nodes that have both a cable and a virtual
-     link (`structure/orientation.ts`).
-  3. Nodes of type `external` or `cloud`, and the routing domains that links
-     reach. `type: internet` is not among them.
-  4. For each connected part of the network that none of 1-3 reaches, a
-     guessed upstream (`drawing/upstream.ts`): by node type (router /
+  2. Nodes of type `internet`, `external` or `cloud`, and the routing domains
+     that links reach.
+  3. For each part the cables join that neither reaches, one guessed top
+     (`drawing/upstream.ts`): the first device tier present (router, then
      firewall / vpn / cpe, then l3-switch / load-balancer, then l2-switch,
-     then access-point), else the node(s) ending the fastest link, else the
-     graph centre. This applies per part, also when other parts have a
-     boundary. A lone node gets nothing.
-- `hints` carry what a person dragged into place: `hints.siblings`, the order
-  of siblings, keyed by group id (`ROOT_FRAME`, `''`, for the top level). The
-  engine honours them (`layout.ts`). `drawNetwork` does not read
-  `drawing.order` itself: the caller converts it. The editor does
-  (`apps/editor/src/lib/context.svelte.ts`); the server bake passes none
-  (`apps/server/api/src/services/derive-worker.ts`), so the server's drawing
-  ignores `drawing.order`.
+     then access-point; `drawing/tiers.ts`), else the node(s) ending the
+     fastest cable, else every node; of those the most central, then the
+     one(s) with the most links. This applies per part, also when other parts
+     have a boundary. A lone node gets nothing. A node with both a cable and a
+     virtual link is not taken as a top.
+- Two linked items as far from the boundary are put one above the other by
+  device tier; only a pair the tiers do not tell apart is level, side by side.
+  Every group is a frame of the one drawing; none is solved on its own.
+- The **arrangement** (`drawing/arrangement.ts`) is the relative placement the
+  stages settled on, named so a person's intent has something to speak about:
+  for each frame (group id; `ROOT_FRAME`, `''`, for the top level) its children
+  left to right, each with the rows it holds, by the ids the configuration uses
+  (a node, a redundancy set with its members, a segment, a routing domain, a
+  group). It decides nothing and holds no coordinate.
+- A person's intent is `drawing.order`: by frame, a sparse list of ids whose
+  relative order was chosen. `layoutNetwork` reads it from the model itself, so
+  the editor and the server bake (`apps/server/api/src/services/derive.ts`)
+  draw one model the same way. The engine holds the named children in that
+  order and places the rest; a name the drawing has no child for is ignored
+  (and kept, so it returns with what it names); one the structure places
+  otherwise, such as a free item or a child of another frame, is reported in
+  `Arrangement.unmet`. Structure wins over intent, intent over crossing
+  reduction.
 
 Sheets (one page per group, with `file` / `pins`) were dropped: nested groups
 are drawn on one page. Revisit as a view (a sub-scene cut out of a group)
@@ -127,11 +141,13 @@ flowchart LR
   M[NetworkModel] -->|toNetworkGraph| G[diagram maps<br/>nodes / subgraphs / links]
   G -->|panel edits, commit| G
   G -->|applyGraphEdits| M
-  M -->|currentModel| D[drawNetworkScene]
+  M -->|currentModel| D[layoutNetwork]
   D --> S[Scene]
+  D --> A[Arrangement]
   S --> R[ShumokuRenderer]
   R -->|ondrop| H[readDrop]
-  H -->|parent + order| M
+  A --> H
+  H -->|what changed: parent, order| M
 ```
 
 - A **commit** snapshots the model for undo, runs the edit, and writes what
@@ -142,12 +158,18 @@ flowchart LR
   applied) through `drawNetworkScene` after a short pause, and hands the
   Scene to `ShumokuRenderer`.
 - **Drag** (edit mode): `ShumokuRenderer` reports where a node or group was
-  dropped (`ondrop`). `readDrop` (`state/order-hints.ts`) reads two things
-  from it: the group frame the element's centre landed in (this is
-  `config.group`, edited through the graph) and its place among the
-  siblings of that frame, left to right. The order is stored as
-  `drawing.order` (`{ [groupId | ROOT_FRAME]: id[] }`). Coordinates are
-  never stored. "Auto-arrange" drops the hints.
+  dropped (`ondrop`). `readDrop` (`state/order-hints.ts`) reads it against the
+  last solved `Arrangement` and the scene's boxes, the one place a pointer
+  becomes a place in the drawing: the frame the element's centre landed in,
+  the row of that frame nearest to it, and the two children of that row it
+  fell between. It returns only what changed: the group (`config.group`, a
+  configuration edit, made through the graph) and the order of the new frame
+  (`drawing.order`, merged into the frame's existing list with the moved id
+  and its two neighbours, by the engine's own frame order, never by x). A drop
+  in the original slot returns nothing and leaves no undo step; a free item or
+  a node beside its host takes no order. Coordinates are never stored.
+  "Auto-arrange" drops every order. The status badge counts the hints the
+  structure overrode (`Arrangement.unmet`).
 - Load: every input ends in `loadProject`, which resets state once and
   applies the project (`applyProject`: sanitize, product fix-ups, legacy
   scene migrations), then writes the result back into the model.
@@ -159,10 +181,12 @@ flowchart LR
 
 ## Server
 
-The bake (`apps/server/api/src/services/derive-worker.ts`) resolves the
-sources into a model, draws it with `drawNetworkScene` in a worker, and
-stores `{ scene }`; `RESOLVER_VERSION` must be bumped when the resolve or
-drawing algorithm changes. The mapping (metrics bindings, bandwidth
+The bake (`apps/server/api/src/services/derive.ts`, run in a worker by
+`derive-worker.ts`) resolves the sources into a model, draws it with
+`drawNetworkScene`, and stores `{ scene }`; `RESOLVER_VERSION` must be bumped
+when the resolve or drawing algorithm changes. `resolveNetwork` carries the
+project's `drawing.order` into the merged model, and the engine reads it, so
+the server's picture of a model is the editor's. The mapping (metrics bindings, bandwidth
 overrides) is not part of the baked artifact: it is read on every request and
 put on the graph's and the scene's links when served.
 
@@ -259,10 +283,25 @@ flowchart TB
   same SVG.
 - **Apps don't cross-depend** — editor doesn't import from docs, etc.
 
-The **canonical data shape** is `NetworkModel` (the configuration as the YAML
-writes it, plus the observation / design / drawing layers). `NetworkGraph` is a
-display projection (`toNetworkGraph`) that the panels edit and the drawing
-reads its nodes and links from; it is not an input format.
+The **canonical data shape** is `NetworkModel`: `config`, the configuration
+data in the YAML's shape (nodes with their ports and library products and the
+attributes a device is recognized by — `address`, `sysName`, `chassisId`, `mac`,
+a port's `mac` —, links with their plugs, cable and `via`, groups, segments,
+terminations), and `drawing`, how it is drawn (looks, icons, `order`). Nothing
+else rides in it: coordinates are the Scene's (the drawing engine's, or the
+Editor's floor-plan scenes), and what each source said beyond the configuration
+(provenance, attachments, a source's own `vendorIds`, a port's `ifIndex`) is the
+merge's input and record (`SourceNetwork.observation` in, `ObservationLayer` out
+of `resolveNetwork`), kept beside the model by the Server. The merge matches
+nodes on the configuration's attributes and the sources' own ids. Every source,
+the project's own configuration included, is a `SourceNetwork` of the same
+shape; the merge orders them, nothing more. `NetworkGraph` is a display
+projection (`toNetworkGraph(model)`) that the panels edit and the drawing reads
+its nodes and links from; it carries nothing of the record and is not an input
+format. The Server keeps the record and the registry's entity ids beside the
+baked graph, keyed by the ids the graph is served with
+(`apps/server/api/src/services/resolved-record.ts`), and its features read
+identity there, never off the graph.
 
 ### Plugin contract
 
@@ -307,13 +346,8 @@ flowchart LR
     AC[attachCamera<br/>utility<br/>opt-in]
   end
 
-  subgraph WG[wheel-gestures]
-    START[isStart marker]
-    MOM[isMomentum marker]
-  end
-
-  subgraph D3[d3-zoom]
-    ST[__zoom state]
+  subgraph CORE[camera core]
+    VIEW["view {x, y, z}"]
     TRF[transform on g.viewport]
   end
 
@@ -325,10 +359,8 @@ flowchart LR
   end
 
   SVG -.- AC
-  AC --> WG
-  AC --> D3
-  D3 --> TRF
-  WG --> AC
+  AC --> VIEW
+  VIEW --> TRF
 
   EDT --> AC
   WID --> AC
@@ -342,10 +374,8 @@ flowchart LR
 import { attachCamera } from '@shumoku/renderer'
 
 const camera = attachCamera(svgEl, {
-  scaleExtent: [0.2, 10],           // zoom bounds
-  panFilter: (e) => e.altKey,       // which pointer-down events pan
-  wheelZoomSensitivity: 1.0015,     // mouse tick feel
-  pinchZoomSensitivity: 1.01,       // trackpad pinch feel
+  wheelBehavior: 'pan',             // 'pan' | 'zoom' | 'cooperative' (plain wheel)
+  leftDrag: 'none',                 // 'pan' lets a plain left drag pan (a viewer)
 })
 camera.zoomBy(1.5)
 camera.panToNode('device-42')
@@ -357,72 +387,46 @@ The renderer always emits a `<g class="viewport">` as its zoom target;
 `attachCamera` throws if that element isn't present. Apps that want
 **no** camera simply don't call `attachCamera`.
 
-### UX policy (Figma / Miro style)
+### UX policy (Figma / tldraw / Visio style)
 
 | Input | Result |
 |---|---|
-| Mouse wheel (plain) | zoom at cursor |
-| Mouse ctrl+wheel | zoom at cursor (explicit) |
-| Trackpad two-finger | pan (with natural momentum) |
+| Wheel or trackpad two-finger (plain) | pan (`wheelBehavior: 'zoom'` makes a plain wheel zoom) |
+| Ctrl/⌘ + wheel | zoom at cursor |
 | Trackpad pinch | zoom at cursor (browser synthesises `ctrlKey=true`) |
-| Middle-click drag / Alt+left-drag | pan (via `panFilter`) |
+| Plain wheel in a dashboard widget | scrolls the page; the diagram says "Ctrl + scroll to zoom" |
+| Middle-click drag / Alt+left-drag / Space+left-drag | pan |
 | Node / group drag (edit mode) | reported as a drop; becomes order hints (handled in `ShumokuRenderer`) |
 
-### Why we need three layers (d3-zoom + wheel-gestures + sticky detection)
+### How it works
 
-Each layer solves a problem the others can't:
+A small core of its own (no d3-zoom, no wheel-gestures); the design is in
+`docs/camera-redesign.md`.
 
-1. **d3-zoom** owns the transform state (`svg.__zoom`). It's a stable
-   base: attaching to the svg once and routing all transform changes
-   through `zoomBehavior` keeps state consistent regardless of whether
-   a change came from a wheel event, imperative `zoomBy`, or external
-   `panToNode` call. A previous version bypassed d3-zoom by writing
-   `transform=` directly on the viewport — d3-zoom's state went stale
-   and the next gesture jumped to wherever d3-zoom last remembered.
-
-2. **wheel-gestures** classifies each event as "user input", "momentum
-   tail", or "gesture start". We use two specific signals:
-   - `state.isStart` — the first event of a gesture. That's when we
-     decide "mouse or trackpad" and stick with the verdict. Per-event
-     classification doesn't work because Chrome's smooth-scrolling
-     makes mouse wheel ticks indistinguishable from trackpad scrolls
-     frame-by-frame (both can emit fractional deltaY with varying
-     magnitudes).
-   - `state.isMomentum` — OS-generated inertia events that continue
-     after the user's fingers have lifted. Critically, these often
-     drop `ctrlKey` partway through a pinch's decay. Skipping momentum
-     for zoom prevents phantom pans after a pinch; keeping it for
-     pan preserves the natural trackpad feel.
-
-3. **Sticky device detection** (inside `attachCamera`) runs at
-   `isStart` only, using `deltaMode`, presence of `deltaX`, and
-   magnitude of `deltaY` as signals. Once picked — `mouse` or
-   `trackpad` — the whole gesture uses that mode, so mid-flight
-   event ambiguity can't flip the verdict.
-
-### Coordinate-system discipline
-
-The renderer's SVG uses a `viewBox` sized to the layout bounds with
-`width="100%"` — so one viewBox user-space unit is NOT one CSS pixel.
-d3-zoom's transform is applied as an SVG `transform=` attribute on
-the viewport group, which is interpreted in user-space. The wheel
-event's `clientX/Y` is in screen pixels. Passing the cursor to
-d3-zoom directly drifts the zoom focus by the viewBox scale factor.
-
-`attachCamera` converts cursor to user-space via
-`svg.getScreenCTM().inverse()` and declares `zoom.extent` in user-space
-too, so d3-zoom's internal math and the applied transform agree.
+- **One view** `{ x, y, z }` in the container's CSS px (`camera-view.ts`). The viewBox is
+  read only when the transform is written, so a pan follows the finger 1:1 whatever the
+  drawing's size, and a redraw with a new viewBox keeps showing the same place (a fitted
+  view stays fitted).
+- **One writer**: inputs only queue what they ask for; one animation frame folds it in,
+  writes `g.viewport`'s `transform` once, and stops when nothing moves.
+- **Wheel** (`camera-wheel.ts`): no device is guessed (browsers cannot tell a mouse from a
+  trackpad, and on X11 Chrome or legacy Windows touchpads they do not know either). A plain
+  wheel does what `wheelBehavior` says: `pan` (default, as Figma / tldraw / Visio / draw.io),
+  `zoom`, or `cooperative` (left to the page, for a dashboard widget, with a "Ctrl + scroll to
+  zoom" hint). Ctrl/⌘ + wheel and pinch always zoom; Alt + wheel swaps scroll and zoom.
+- **Continuous inputs** (a SpaceMouse) add a velocity with `addMotion`.
 
 ### Consumer summary
 
-- **editor** — `attachCamera(svg)` with defaults (Miro/Figma UX).
+- **editor** — `attachCamera(svg, { leftDrag })`: left drag pans in view mode, and is the
+  marquee / element drag in edit mode. A SpaceMouse drives it through `addMotion`.
 - **docs/editor** — same, attached after the WebComponent's
   `customElements.whenDefined('shumoku-renderer')` resolves.
 - **server/web TopologyViewer** — takes `camera?: CameraOptions | false`
   as a prop; passes through to `attachCamera`. Widget, detail page
-  and share page all use this.
+  and share page all use this; the detail and share pages pan with a plain left drag.
 - **CLI / PNG / SSR** — don't mount a Svelte component, so never see
-  `attachCamera`. d3-zoom isn't loaded at all in those paths.
+  `attachCamera`.
 
 ---
 
@@ -433,6 +437,13 @@ too, so d3-zoom's internal math and the applied transform agree.
 Sheets are removed: the drawing engine has no sheet or pin concept, so
 nested groups are drawn together on one page and the viewer, the HTML export,
 the server and the editor no longer navigate between sheets. Revisit as a view (a
-sub-scene cut out of a group) when large networks need it. The order hints a
-drag leaves (`drawing.order`) are honoured only where the caller passes them
-as `hints.siblings` (the editor does; the server bake does not).
+sub-scene cut out of a group) when large networks need it.
+
+### Row intent
+
+A drag records the frame and the order within a row; a drop in another row of
+the same frame is read as an order against that row's neighbours, and the row
+itself stays the structure's. An intent about rows ("below Y", "level with Y")
+is not stored yet. If it is added, it should be relative to other ids, solved
+once without it and turned into a `Hints.rank` floor, never an absolute rank
+number (see `apps/editor/docs/design/arrangement.md`).

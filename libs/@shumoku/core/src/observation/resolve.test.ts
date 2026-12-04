@@ -3,8 +3,12 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import type { NetworkGraph } from '../models/types.js'
-import { nodeIdentityQuality, portIdentityQuality, resolve, type SnapshotEntry } from './index.js'
+import { nodeIdentityQuality, portIdentityQuality } from './index.js'
+import {
+  type ObservedGraph as NetworkGraph,
+  resolve,
+  type SnapshotEntry,
+} from './observed-graph.test-support.js'
 
 /**
  * resolve() behavior. Covers the four end-state cases (confirmed /
@@ -15,8 +19,8 @@ import { nodeIdentityQuality, portIdentityQuality, resolve, type SnapshotEntry }
  */
 describe('resolve()', () => {
   describe('identity quality', () => {
-    it('node: chassisId + mgmtIp = stable', () => {
-      expect(nodeIdentityQuality({ chassisId: 'a', mgmtIp: '10.0.0.1' })).toBe('stable')
+    it('node: chassisId + address = stable', () => {
+      expect(nodeIdentityQuality({ chassisId: 'a', address: '10.0.0.1' })).toBe('stable')
     })
     it('node: chassisId alone = weak', () => {
       expect(nodeIdentityQuality({ chassisId: 'a' })).toBe('weak')
@@ -24,11 +28,11 @@ describe('resolve()', () => {
     it('node: undefined identity = unbound', () => {
       expect(nodeIdentityQuality(undefined)).toBe('unbound')
     })
-    it('port: ifName + ifIndex = stable', () => {
-      expect(portIdentityQuality({ ifName: 'Gi0/1', ifIndex: 1 })).toBe('stable')
+    it('port: name + ifIndex = stable', () => {
+      expect(portIdentityQuality({ name: 'Gi0/1', ifIndex: 1 })).toBe('stable')
     })
     it('port: ifIndex alone = weak', () => {
-      expect(portIdentityQuality({ ifIndex: 1 })).toBe('weak')
+      expect(portIdentityQuality({ name: '', ifIndex: 1 })).toBe('weak')
     })
   })
 
@@ -60,7 +64,6 @@ describe('resolve()', () => {
           {
             id: 'n1',
             label: 'R1',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.1' },
           },
         ],
@@ -309,7 +312,6 @@ describe('resolve()', () => {
             {
               id: 'sn1',
               label: 'core',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.2', chassisId: 'aa' },
             },
           ],
@@ -334,7 +336,6 @@ describe('resolve()', () => {
           {
             id: 'discovered:0',
             label: 'adopted',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.99' },
           },
         ],
@@ -346,8 +347,8 @@ describe('resolve()', () => {
         graph: {
           ...emptyGraph(),
           nodes: [
-            { id: 'a', label: 'a', shape: 'rect', identity: { mgmtIp: '10.0.0.1' } },
-            { id: 'b', label: 'b', shape: 'rect', identity: { mgmtIp: '10.0.0.2' } },
+            { id: 'a', label: 'a', identity: { mgmtIp: '10.0.0.1' } },
+            { id: 'b', label: 'b', identity: { mgmtIp: '10.0.0.2' } },
           ],
         },
       }
@@ -367,7 +368,6 @@ describe('resolve()', () => {
           {
             id: 'intrinsic-r1',
             label: 'R1',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.1' },
           },
         ],
@@ -382,7 +382,6 @@ describe('resolve()', () => {
             {
               id: 'snmp-r1',
               label: 'R1',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.1', chassisId: 'aa:bb' },
             },
           ],
@@ -414,7 +413,6 @@ describe('resolve()', () => {
           {
             id: 'discovered:0',
             label: 'sw-core',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.5' },
             metadata: { readVia: 'snmp', syncState: 'synced' },
             ports: [{ id: 'p1', label: 'Gi0/1', connectors: [], identity: { ifName: 'Gi0/1' } }],
@@ -466,7 +464,6 @@ describe('resolve()', () => {
             {
               id: 'discovered:0',
               label: 'sw-core',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.5' },
               metadata: { readVia: 'snmp' },
               attachments: [{ kind: 'access', protocol: 'snmp', community: 'public' }],
@@ -504,7 +501,6 @@ describe('resolve()', () => {
             {
               id: 'discovered:0',
               label: 'sw-core',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.5' },
               attachments: [{ kind: 'access', protocol: 'snmp', community: 'public' }],
             },
@@ -554,7 +550,6 @@ describe('resolve()', () => {
             {
               id: 'discovered:0',
               label: 'sw-core-renamed',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.5' },
             },
           ],
@@ -642,8 +637,8 @@ describe('resolve()', () => {
         graph: {
           ...emptyGraph(),
           nodes: [
-            { id: 'a', label: 'a', shape: 'rect', identity: { mgmtIp: '10.0.0.1' } },
-            { id: 'b', label: 'b', shape: 'rect', identity: { mgmtIp: '10.0.0.2' } },
+            { id: 'a', label: 'a', identity: { mgmtIp: '10.0.0.1' } },
+            { id: 'b', label: 'b', identity: { mgmtIp: '10.0.0.2' } },
           ],
           links: [
             {
@@ -728,7 +723,6 @@ describe('resolve()', () => {
           {
             id: 'n1',
             label: 'R1',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.1' },
           },
         ],
@@ -750,8 +744,8 @@ describe('resolve()', () => {
       const intrinsic: NetworkGraph = {
         ...emptyGraph(),
         nodes: [
-          { id: 'a', label: 'A', shape: 'rect' },
-          { id: 'b', label: 'B', shape: 'rect' },
+          { id: 'a', label: 'A' },
+          { id: 'b', label: 'B' },
         ],
         links: [{ from: { node: 'a', port: 'p1' }, to: { node: 'b', port: 'p2' } }],
       }
@@ -780,7 +774,6 @@ describe('resolve()', () => {
             {
               id: 'nb-1',
               label: 'hi-name',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.1' },
               spec: { kind: 'hardware', model: 'modelHi' },
               // hi has NO ports — that field must fall through to lo.
@@ -799,7 +792,6 @@ describe('resolve()', () => {
             {
               id: 'scan-1',
               label: 'lo-name',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.1' },
               spec: { kind: 'hardware', model: 'modelLo' },
               ports: [{ id: 'p1', label: 'Gi0/1', connectors: [], identity: { ifName: 'Gi0/1' } }],
@@ -813,7 +805,6 @@ describe('resolve()', () => {
       // higher priority (netbox:1) wins the fields it holds
       expect(stringOf(n?.label)).toBe('hi-name')
       expect(n?.spec?.kind === 'hardware' ? n.spec.model : undefined).toBe('modelHi')
-      expect(n?.fieldSources?.['label']).toBe('netbox:1')
       // ports fall through to the only source that holds them
       expect(n?.ports).toHaveLength(1)
       expect(n?.ports?.[0]?.identity?.ifName).toBe('Gi0/1')
@@ -831,7 +822,6 @@ describe('resolve()', () => {
             {
               id: 'scan-1',
               label: 'observed-name',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.1' },
               spec: { kind: 'hardware', model: 'observed-model' },
               ports: [{ id: 'p1', label: 'Gi0/1', connectors: [], identity: { ifName: 'Gi0/1' } }],
@@ -852,7 +842,6 @@ describe('resolve()', () => {
       const n = resolve(intrinsic, [lo]).nodes[0]
       // human wins label (it holds one) — "human wins" = "+Infinity priority"
       expect(stringOf(n?.label)).toBe('HUMAN-RENAME')
-      expect(n?.fieldSources?.['label']).toBe('intrinsic')
       // human held no spec/ports → observed still flows through
       expect(n?.spec?.kind === 'hardware' ? n.spec.model : undefined).toBe('observed-model')
       expect(n?.ports).toHaveLength(1)
@@ -870,7 +859,7 @@ describe('resolve()', () => {
         graph: {
           ...emptyGraph(),
           nodes: [
-            { id: 'nb-1', label: '', shape: 'rect', identity: { mgmtIp: '10.0.0.1' } }, // empty name
+            { id: 'nb-1', label: '', identity: { mgmtIp: '10.0.0.1' } }, // empty name
           ],
         },
       }
@@ -881,15 +870,12 @@ describe('resolve()', () => {
         priority: 5,
         graph: {
           ...emptyGraph(),
-          nodes: [
-            { id: 'scan-1', label: 'real-name', shape: 'rect', identity: { mgmtIp: '10.0.0.1' } },
-          ],
+          nodes: [{ id: 'scan-1', label: 'real-name', identity: { mgmtIp: '10.0.0.1' } }],
         },
       }
       const n = resolve(emptyGraph(), [hi, lo]).nodes[0]
       // hi's empty label makes no claim → lo's real value wins despite lower priority
       expect(stringOf(n?.label)).toBe('real-name')
-      expect(n?.fieldSources?.['label']).toBe('network-scan:1')
     })
 
     it('a high-priority empty-array label yields too', () => {
@@ -900,7 +886,7 @@ describe('resolve()', () => {
         priority: 10,
         graph: {
           ...emptyGraph(),
-          nodes: [{ id: 'nb-1', label: [], shape: 'rect', identity: { mgmtIp: '10.0.0.1' } }],
+          nodes: [{ id: 'nb-1', label: [], identity: { mgmtIp: '10.0.0.1' } }],
         },
       }
       const lo: SnapshotEntry = {
@@ -910,9 +896,7 @@ describe('resolve()', () => {
         priority: 5,
         graph: {
           ...emptyGraph(),
-          nodes: [
-            { id: 'scan-1', label: 'visible', shape: 'rect', identity: { mgmtIp: '10.0.0.1' } },
-          ],
+          nodes: [{ id: 'scan-1', label: 'visible', identity: { mgmtIp: '10.0.0.1' } }],
         },
       }
       const n = resolve(emptyGraph(), [hi, lo]).nodes[0]
@@ -932,7 +916,6 @@ describe('resolve()', () => {
             {
               id: 'discovered:0',
               label: 'sw-core',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.5' },
               metadata: { readVia: 'snmp' },
               ports: [{ id: 'p1', label: 'Gi0/1', connectors: [], identity: { ifName: 'Gi0/1' } }],
@@ -957,7 +940,6 @@ describe('resolve()', () => {
       const n = resolve(intrinsic, [observed]).nodes[0]
       // observed name shows through; the human made no label claim
       expect(stringOf(n?.label)).toBe('sw-core')
-      expect(n?.fieldSources?.['label']).toBe('network-scan:1')
       // observed facts survive
       expect(n?.metadata?.['readVia']).toBe('snmp')
       expect(n?.ports).toHaveLength(1)
@@ -981,7 +963,6 @@ describe('resolve()', () => {
             {
               id: 'discovered:0',
               label: 'sw-core',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.5' },
               attachments: [{ kind: 'access', protocol: 'snmp', community: 'public' }],
             },
@@ -1019,7 +1000,6 @@ describe('resolve()', () => {
             {
               id: 'discovered:0',
               label: 'sw-core',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.5' },
               attachments: [{ kind: 'access', protocol: 'snmp', community: 'public' }],
             },
@@ -1065,7 +1045,6 @@ describe('resolve()', () => {
           {
             id: 'discovered:0',
             label: 'scan-name',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.5' },
             attachments: [{ kind: 'access', protocol: 'snmp', community: 'public' }],
           },
@@ -1098,7 +1077,6 @@ describe('resolve()', () => {
       const n = resolve(withHuman, [observed]).nodes[0]
       expect(stringOf(n?.label)).toBe('MY-NAME')
       expect(communityOf(n)).toBe('private')
-      expect(n?.fieldSources?.['label']).toBe('intrinsic')
     })
 
     it('dropping the human contribution returns the node to the observed name + community', () => {
@@ -1106,7 +1084,6 @@ describe('resolve()', () => {
       const n = resolve(emptyGraph(), [observed]).nodes[0]
       expect(stringOf(n?.label)).toBe('scan-name') // observed name surfaces
       expect(communityOf(n)).toBe('public') // observed community surfaces
-      expect(n?.fieldSources?.['label']).toBe('network-scan:1')
       // the surviving community is observed-derived → read-only in the UI
       const acc = (n?.attachments ?? []).find((a) => a.kind === 'access' && a.protocol === 'snmp')
       expect(acc?.provenance?.source).toBe('network-scan:1')
@@ -1128,7 +1105,7 @@ describe('resolve()', () => {
         priority: 100,
         graph: {
           ...emptyGraph(),
-          nodes: [{ id: 'a', label: 'A', shape: 'rect', identity: { mgmtIp: '10.0.0.1' } }],
+          nodes: [{ id: 'a', label: 'A', identity: { mgmtIp: '10.0.0.1' } }],
         },
       }
       const lo: SnapshotEntry = {
@@ -1139,9 +1116,9 @@ describe('resolve()', () => {
         graph: {
           ...emptyGraph(),
           nodes: [
-            { id: 'a2', label: 'A', shape: 'rect', identity: { mgmtIp: '10.0.0.1' } },
+            { id: 'a2', label: 'A', identity: { mgmtIp: '10.0.0.1' } },
             // B is held ONLY by the low-priority source.
-            { id: 'b', label: 'B', shape: 'rect', identity: { mgmtIp: '10.0.0.2' } },
+            { id: 'b', label: 'B', identity: { mgmtIp: '10.0.0.2' } },
           ],
         },
       }
@@ -1171,7 +1148,7 @@ describe('resolve()', () => {
         priority: 100,
         graph: {
           ...emptyGraph(),
-          nodes: [{ id: 'x', label: 'X', shape: 'rect', identity: { mgmtIp: '10.0.0.1' } }],
+          nodes: [{ id: 'x', label: 'X', identity: { mgmtIp: '10.0.0.1' } }],
         },
       }
       const out = resolve(intrinsic, [other])
@@ -1190,7 +1167,7 @@ describe('resolve()', () => {
         priority: 5,
         graph: {
           ...emptyGraph(),
-          nodes: [{ id: 'y', label: 'Y', shape: 'rect', identity: { mgmtIp: '10.0.0.2' } }],
+          nodes: [{ id: 'y', label: 'Y', identity: { mgmtIp: '10.0.0.2' } }],
         },
       }
       // observed-only → device .1 is gone (retracted) when nobody carries it.
@@ -1235,7 +1212,6 @@ describe('resolve()', () => {
             {
               id: 'nb',
               label: 'sw',
-              shape: 'rect',
               identity: { chassisId: 'cc' },
               // same port by ifName, but no connectors observed here
               ports: [
@@ -1256,7 +1232,6 @@ describe('resolve()', () => {
             {
               id: 'scan',
               label: 'sw',
-              shape: 'rect',
               identity: { chassisId: 'cc' },
               ports: [
                 { id: 'p-lo', label: 'Gi0/1', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } },
@@ -1290,7 +1265,6 @@ describe('resolve()', () => {
           {
             id: 'discovered:0',
             label: 'sw-core',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.5' },
             attachments: [
               { kind: 'access', protocol: 'snmp', community: 'public' },
@@ -1347,7 +1321,6 @@ describe('resolve()', () => {
             {
               id: 'nb',
               label: 'sw',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.5' },
               suppressedAttachments: ['access:snmp'],
             },
@@ -1383,7 +1356,6 @@ describe('resolve()', () => {
           {
             id: 'nb',
             label: 'NB-NAME',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.1' },
             spec: { kind: 'hardware', model: 'C9300' },
           },
@@ -1401,7 +1373,6 @@ describe('resolve()', () => {
           {
             id: 'scan',
             label: 'scan-name',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.1', chassisId: 'cc' },
             ports: [
               { id: 'p', label: 'Gi0/1', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } },
@@ -1421,7 +1392,6 @@ describe('resolve()', () => {
       expect(out.nodes).toHaveLength(1) // one thing, not three
       const n = out.nodes[0]
       expect(stringOf(n?.label)).toBe('MY-NAME') // human won the one field it touched
-      expect(n?.fieldSources?.['label']).toBe('intrinsic')
       // untouched fields flow through from whoever holds them (priority order)
       expect(n?.spec?.kind === 'hardware' ? n.spec.model : undefined).toBe('C9300') // NetBox (10)
       expect(n?.ports?.[0]?.identity?.ifName).toBe('Gi0/1') // scan
@@ -1482,9 +1452,7 @@ describe('resolve()', () => {
         status: 'ok',
         graph: {
           ...emptyGraph(),
-          nodes: [
-            { id: 'discovered:0', label: 'sw', shape: 'rect', identity: { mgmtIp: '10.0.0.7' } },
-          ],
+          nodes: [{ id: 'discovered:0', label: 'sw', identity: { mgmtIp: '10.0.0.7' } }],
         },
       }
       const human: NetworkGraph = {
@@ -1517,7 +1485,6 @@ describe('resolve()', () => {
             {
               id: 'n1',
               label: 'web',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.1' },
               parent: 'sg-2',
             },
@@ -1567,7 +1534,6 @@ describe('resolve()', () => {
             {
               id: 'a',
               label: 'a',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.1' },
               parent: 'sg-2',
             },
@@ -1585,7 +1551,6 @@ describe('resolve()', () => {
             {
               id: 'b',
               label: 'b',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.2' },
               parent: 'sg-2',
             },
@@ -1634,7 +1599,6 @@ describe('resolve()', () => {
           {
             id: 'r1',
             label: 'R1',
-            shape: 'rect',
             identity: { mgmtIp: '10.0.0.1' },
             parent: 'intrinsic-sg',
           },
@@ -1651,7 +1615,6 @@ describe('resolve()', () => {
             {
               id: 'x',
               label: 'R1',
-              shape: 'rect',
               identity: { mgmtIp: '10.0.0.1' },
               parent: 'sg-2',
             },
@@ -1698,7 +1661,7 @@ describe('resolve()', () => {
     })
   })
 
-  describe('regions (identity merge + membership)', () => {
+  describe('regions (identity merge)', () => {
     it('merges same-identity subgraphs from two sources into one region', () => {
       const a: SnapshotEntry = {
         sourceId: 'src-a',
@@ -1736,57 +1699,6 @@ describe('resolve()', () => {
       const parents = new Set(out.nodes.map((n) => n.parent))
       expect(parents.size).toBe(1)
       expect(parents.has(region?.id)).toBe(true)
-    })
-
-    it('assigns a parentless node to a region by subnet membership', () => {
-      const intrinsic: NetworkGraph = {
-        ...emptyGraph(),
-        subgraphs: [
-          { id: 'dc', label: 'DC', membership: [{ attr: 'subnet', value: '10.0.0.0/24' }] },
-        ],
-      }
-      const snap: SnapshotEntry = {
-        sourceId: 'src',
-        capturedAt: 1000,
-        status: 'ok',
-        graph: {
-          ...emptyGraph(),
-          nodes: [
-            { id: 'in', label: 'in', identity: { mgmtIp: '10.0.0.5' } },
-            { id: 'out', label: 'out', identity: { mgmtIp: '10.9.0.5' } },
-          ],
-        },
-      }
-      const out = resolve(intrinsic, [snap])
-      expect(out.nodes.find((n) => n.label === 'in')?.parent).toBe('dc')
-      expect(out.nodes.find((n) => n.label === 'out')?.parent).toBeUndefined()
-    })
-
-    it('assigns by name-regex membership; explicit parent is never overridden', () => {
-      const intrinsic: NetworkGraph = {
-        ...emptyGraph(),
-        subgraphs: [
-          { id: 'routers', label: 'Routers', membership: [{ attr: 'name', value: '^mx' }] },
-          { id: 'kept', label: 'Kept' },
-        ],
-      }
-      const snap: SnapshotEntry = {
-        sourceId: 'src',
-        capturedAt: 1000,
-        status: 'ok',
-        graph: {
-          ...emptyGraph(),
-          nodes: [
-            { id: 'm', label: 'mx99', identity: { mgmtIp: '10.0.0.1' } },
-            // already parented (to a namespaced source group) → criteria must not touch it
-            { id: 'p', label: 'mx88', identity: { mgmtIp: '10.0.0.2' }, parent: 'own' },
-          ],
-          subgraphs: [{ id: 'own', label: 'Own' }],
-        },
-      }
-      const out = resolve(intrinsic, [snap])
-      expect(out.nodes.find((n) => n.label === 'mx99')?.parent).toBe('routers')
-      expect(out.nodes.find((n) => n.label === 'mx88')?.parent).toBe('src:own')
     })
   })
 
@@ -1852,9 +1764,8 @@ describe('resolve()', () => {
 
     it('a scope-marked region confines a lower source to it', () => {
       // A's region is marked scope:'closed' (the caller's scope policy stamps this;
-      // resolve is pure mechanism). B (priority 0) is confined: its node that
-      // matches A's region membership is kept (fills the scope), the out-of-range
-      // one is dropped. A's own node is always kept.
+      // resolve is pure mechanism). B (priority 0) is confined: a node of its that is in
+      // no closed region is dropped. A's own node is always kept.
       const scoping: SnapshotEntry = {
         sourceId: 'A',
         capturedAt: 1,
@@ -1863,14 +1774,7 @@ describe('resolve()', () => {
         graph: {
           ...emptyGraph(),
           nodes: [{ id: 'a1', label: 'in-region', identity: { mgmtIp: '10.0.0.1' }, parent: 'g' }],
-          subgraphs: [
-            {
-              id: 'g',
-              label: 'Region',
-              scope: 'closed',
-              membership: [{ attr: 'subnet', value: '10.0.0.0/24' }],
-            },
-          ],
+          subgraphs: [{ id: 'g', label: 'Region', scope: 'closed' }],
         },
       }
       const additive: SnapshotEntry = {
@@ -1881,13 +1785,23 @@ describe('resolve()', () => {
         graph: {
           ...emptyGraph(),
           nodes: [
-            { id: 'b1', label: 'fills-region', identity: { mgmtIp: '10.0.0.9' } }, // matches subnet
-            { id: 'b2', label: 'out', identity: { mgmtIp: '10.9.0.9' } }, // outside → dropped
+            { id: 'b1', label: 'in-region-too', identity: { mgmtIp: '10.0.0.9' }, parent: 'g' },
+            { id: 'b2', label: 'out', identity: { mgmtIp: '10.9.0.9' } }, // no region → dropped
           ],
+          subgraphs: [{ id: 'g', label: 'Region', identity: { name: 'region' } }],
         },
       }
-      const out = resolve(emptyGraph(), [scoping, additive])
-      expect(out.nodes.map((n) => n.label).sort()).toEqual(['fills-region', 'in-region'])
+      const scopingWithIdentity: SnapshotEntry = {
+        ...scoping,
+        graph: {
+          ...scoping.graph,
+          nodes: scoping.graph?.nodes ?? [],
+          links: [],
+          subgraphs: [{ id: 'g', label: 'Region', scope: 'closed', identity: { name: 'region' } }],
+        },
+      }
+      const out = resolve(emptyGraph(), [scopingWithIdentity, additive])
+      expect(out.nodes.map((n) => n.label).sort()).toEqual(['in-region', 'in-region-too'])
     })
 
     it('scope is region-centric: the scope source’s own out-of-region nodes drop', () => {
@@ -2441,7 +2355,6 @@ function makeSnap(sourceId: string, capturedAt: number, nodes: MakeSnapNode[]): 
       nodes: nodes.map((n) => ({
         id: n.id,
         label: n.label,
-        shape: 'rect',
         identity: n.identity,
         ports: n.ports?.map((p) => ({
           id: p.id,

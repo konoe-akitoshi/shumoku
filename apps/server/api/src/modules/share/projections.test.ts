@@ -6,53 +6,116 @@ import type { DataSourceService } from '../../services/datasource.js'
 import type { ParsedTopology, TopologyService } from '../../services/topology.js'
 import type { Topology } from '../../types.js'
 import {
+  publicDashboardLayout,
   publicGraph,
   publicScene,
   publicTopologyContext,
   publicTopologyGraph,
 } from './projections.js'
 
-// Fictional data-source id; it must not appear anywhere in a share response.
-const SECRET = 'ds-secret-source-0042'
-const provenance = { source: SECRET, state: 'confirmed' as const, observedAt: 1 }
-const fieldSources = { label: SECRET, 'spec.model': SECRET }
+describe('public dashboard layout', () => {
+  it('keeps how a widget shows what it reads, and drops every other key', () => {
+    const layout = {
+      columns: 12,
+      rowHeight: 100,
+      margin: 8,
+      secret: 'dropped',
+      widgets: [
+        {
+          id: 'w1',
+          type: 'alerts',
+          position: { x: 0, y: 0, w: 4, h: 4 },
+          config: {
+            dataSourceId: 'ds1',
+            title: 'Alerts',
+            maxItems: 5,
+            autoRefresh: 10,
+            showResolved: true,
+            staleAfterHours: 12,
+            query: 'internal',
+          },
+        },
+        {
+          id: 'w2',
+          type: 'device-status',
+          position: { x: 4, y: 0, w: 4, h: 3 },
+          config: { topologyId: 't1', showDetail: true },
+        },
+      ],
+    }
+    expect(JSON.parse(publicDashboardLayout(JSON.stringify(layout)))).toEqual({
+      columns: 12,
+      rowHeight: 100,
+      margin: 8,
+      widgets: [
+        {
+          id: 'w1',
+          type: 'alerts',
+          position: { x: 0, y: 0, w: 4, h: 4 },
+          config: {
+            dataSourceId: 'ds1',
+            title: 'Alerts',
+            maxItems: 5,
+            autoRefresh: 10,
+            showResolved: true,
+            staleAfterHours: 12,
+          },
+        },
+        {
+          id: 'w2',
+          type: 'device-status',
+          position: { x: 4, y: 0, w: 4, h: 3 },
+          config: { topologyId: 't1', showDetail: true },
+        },
+      ],
+    })
+  })
 
-const node = (id: string): Node => ({
-  id,
-  label: id,
-  provenance,
-  fieldSources,
-  identity: { sysName: `${SECRET}-sys` },
-  ports: [{ id: `${id}-p1`, label: 'p1', provenance, identity: { ifName: 'p1' } }],
+  it('shows nothing for a layout it cannot read', () => {
+    expect(publicDashboardLayout('not json')).toBe('{"widgets":[]}')
+  })
 })
-const link: Link = {
+
+// Fictional data-source id. The drawn graph no longer carries provenance, but a graph an older
+// artifact hands in may: it must not appear anywhere in a share response.
+const SECRET = 'ds-secret-source-0042'
+const provenance = { source: SECRET, state: 'confirmed', observedAt: 1 }
+
+const node = (id: string) =>
+  ({
+    id,
+    label: id,
+    provenance,
+    ports: [{ id: `${id}-p1`, label: 'p1', provenance }],
+  }) as unknown as Node
+const link = {
   id: 'l1',
   from: { node: 'a', port: 'a-p1' },
   to: { node: 'b', port: 'b-p1' },
   provenance,
-}
-const subgraph: Subgraph = { id: 'sg1', label: 'Zone', provenance }
+} as unknown as Link
+const subgraph = { id: 'sg1', label: 'Zone', provenance } as unknown as Subgraph
 
-const graph: NetworkGraph = {
+const graph = {
   name: 'Example',
   nodes: [node('a'), node('b')],
   links: [link],
   subgraphs: [subgraph],
-}
+} as unknown as NetworkGraph
 const box = { x: 0, y: 0, width: 10, height: 10 }
-const scene: DrawingScene = {
+const scene = {
   nodes: graph.nodes.map((n) => ({ node: n, box })),
   groups: [{ group: subgraph, box }],
   wires: [{ link, points: [], radii: [], stroke: 1, label: { x: 0, y: 0 } }],
   inner: [{ link, host: 'a' }],
   bounds: box,
-}
+} as unknown as DrawingScene
 const metrics: MetricsData = { nodes: {}, links: {}, timestamp: 1 }
-const parsed: ParsedTopology = { id: 't1', name: 'Example', graph, scene, metrics }
+const parsed = { id: 't1', name: 'Example', graph, scene, metrics } as unknown as ParsedTopology
 const topology = { id: 't1', name: 'Example' } as Topology
 
 describe('share projections', () => {
-  it('drop provenance and fieldSources from the graph and scene', () => {
+  it('drop provenance from the graph and scene, inner links and context subgraphs included', () => {
     const outputs = [
       publicGraph(graph),
       publicScene(scene),
@@ -62,19 +125,13 @@ describe('share projections', () => {
     for (const output of outputs) expect(JSON.stringify(output)).not.toContain(SECRET)
   })
 
-  it('do not mutate their input', () => {
-    publicGraph(graph)
-    publicScene(scene)
-    expect(graph.nodes[0]?.provenance).toBe(provenance)
-    expect(scene.inner?.[0]?.link.provenance).toBe(provenance)
-  })
-
   it('keep what the shared viewer draws', () => {
     const out = publicGraph(graph)
     expect(out.nodes.map((n) => n.id)).toEqual(['a', 'b'])
     expect(out.nodes[0]?.ports?.[0]?.id).toBe('a-p1')
     expect(out.links[0]?.from.node).toBe('a')
     expect(out.subgraphs?.[0]?.label).toBe('Zone')
+    expect(publicScene(scene).inner?.[0]?.host).toBe('a')
   })
 })
 

@@ -14,9 +14,9 @@ import { ObservationsService } from '../../src/services/observations.ts'
 import {
   attachSource,
   getDatabase,
+  graphToSource,
   insertDataSource,
   setupTempDb,
-  sourceOf,
   type TempDb,
 } from './helper.ts'
 
@@ -41,7 +41,6 @@ const graphWith = (observedAt: number, ...nodeIds: string[]): NetworkGraph =>
     nodes: nodeIds.map((id) => ({
       id,
       label: id,
-      shape: 'rect',
       identity: { sysName: id },
       provenance: { source: 's', observedAt },
     })),
@@ -58,7 +57,7 @@ test('identical re-scan (fresh observedAt) does NOT change the contribution', as
     sourceId: ds,
     capturedAt: 1000,
     status: 'ok',
-    source: sourceOf(graphWith(1000, 'a', 'b')),
+    source: graphToSource(graphWith(1000, 'a', 'b')),
   })
   expect(first.contributionChanged).toBe(true)
 
@@ -68,7 +67,7 @@ test('identical re-scan (fresh observedAt) does NOT change the contribution', as
     sourceId: ds,
     capturedAt: 2000,
     status: 'ok',
-    source: sourceOf(graphWith(2000, 'a', 'b')),
+    source: graphToSource(graphWith(2000, 'a', 'b')),
   })
   expect(second.contributionChanged).toBe(false)
 
@@ -89,14 +88,14 @@ test('a structural change DOES change the contribution', async () => {
     sourceId: ds,
     capturedAt: 1000,
     status: 'ok',
-    source: sourceOf(graphWith(1000, 'a')),
+    source: graphToSource(graphWith(1000, 'a')),
   })
   const changed = await obs.record({
     topologyId: 't_gate_2',
     sourceId: ds,
     capturedAt: 2000,
     status: 'ok',
-    source: sourceOf(graphWith(2000, 'a', 'b')),
+    source: graphToSource(graphWith(2000, 'a', 'b')),
   })
   expect(changed.contributionChanged).toBe(true)
 })
@@ -121,7 +120,7 @@ test('failed scans and unattached sources never report a change', async () => {
     sourceId: unattached,
     capturedAt: 1000,
     status: 'ok',
-    source: sourceOf(graphWith(1000, 'x')),
+    source: graphToSource(graphWith(1000, 'x')),
   })
   expect(noAttach.contributionChanged).toBe(false)
 })

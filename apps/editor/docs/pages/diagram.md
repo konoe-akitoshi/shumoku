@@ -1,6 +1,6 @@
 # Diagram ページ
 
-トポロジー編集の正本。`NetworkModel` から描いた `NetworkGraph` を編集するキャンバス。データ構造の前提は [`../design/data-model.md`](../design/data-model.md)。配置は座標を持たず、描画エンジン（`drawNetwork`）が毎回引き直す。ドラッグは並び順のヒント（`drawing.order`）と所属グループとして残る。シートは廃止した（履歴: [`../design/sheet-model.md`](../design/sheet-model.md)）。
+トポロジー編集の正本。`NetworkModel` から描いた `NetworkGraph` を編集するキャンバス。データ構造の前提は [`../design/data-model.md`](../design/data-model.md)。配置は座標を持たず、描画エンジン（`layoutNetwork`）が毎回引き直す。ドラッグは直前の配置（Arrangement）に対して読み、変わったものだけ、所属グループ（構成）と枠内の疎な並び順（`drawing.order`）として残す（設計: [`../design/arrangement.md`](../design/arrangement.md)）。シートは廃止した（履歴: [`../design/sheet-model.md`](../design/sheet-model.md)）。
 
 ## 基本操作
 
@@ -10,8 +10,18 @@ Diagram は `ShumokuRenderer` による論理トポロジー編集画面。平�
 - **Information** で選択した対象の詳細を開く。製品の紐付けは [Materials](./materials.md) も参照。
 - **Auto-arrange** で自動配置する。手動位置を変更する操作なので、必要なら Undo で戻す。
 - **Move to group** で選択したノードの所属グループを変更する。
-- マウスホイールはズーム、トラックパッドの二本指操作はパン、ピンチはズーム。
-  Alt＋左ドラッグ、または中ボタンドラッグでもパンできる。
+- ホイールとトラックパッドの二本指操作は図をスクロール（パン）、ピンチと Ctrl/⌘＋ホイールはカーソル位置へズーム。
+  Shift＋ホイールは横スクロール、Alt＋ホイールはスクロールとズームの逆。マウスかトラックパッドかは推測しない
+  （ブラウザでは確実に区別できないため）。Settings の「Mouse wheel」を Zoom にすると、素のホイールでズームする。
+- Space＋ドラッグ、中ボタンドラッグ、Alt＋左ドラッグでパンできる。View モードでは左ドラッグでもパンする
+  （Edit モードの左ドラッグは範囲選択と要素の移動）。
+- 編集して図が描き直されても、見ている場所は動かない。
+- SpaceMouse（Chrome / Edge、WebHID）はマウスと併用するカメラ。コマンドパレットの **Connect SpaceMouse** で
+  一度つなぐと、次からは自動でつながる。キャップを横に押すとパン、引き上げる / 押し込むとズーム（ズームの中心は
+  カーソル、図の外なら画面の中心）、Fit ボタンで全体表示、Shift ボタンを押している間はゆっくり動く
+  （ボタンは SpaceMouse Pro 系・SpaceExplorer・2 ボタンの機種に対応。他の機種はキャップだけ）。HTTPS か localhost で開く必要がある。
+  3DxWare が動いていると入力が届かない（終了する）。Linux では hidraw の udev rule が要る（spacenavd と併用できる。ルールはサーバーの Topologies のドキュメントと同じ）。
+  軸の向きは `localStorage['shumoku.spacemouse.invert'] = 'x,y,z'` で反転できる（実機での確認待ち）。
 - **Export → JSON / SVG / Print** で図を出力する。プロジェクト全体の保存は
   [Settings の Export](./projects.md) を使う。
 

@@ -50,7 +50,8 @@ export function rememberLanguage(locale: Locale): void {
   }
 }
 
-export function languageRedirect(request: Request): Response {
+/** Redirect an unprefixed path (the home page by default) to the visitor's language. */
+export function languageRedirect(request: Request, path = ''): Response {
   const locale = preferredLanguage(
     request.headers.get('accept-language'),
     request.headers.get('cookie'),
@@ -59,9 +60,33 @@ export function languageRedirect(request: Request): Response {
   return new Response(null, {
     status: 307,
     headers: {
-      location: `/${locale}${url.search}`,
+      location: `/${locale}${path}${url.search}`,
       'cache-control': 'private, no-store',
       vary: 'Accept-Language, Cookie',
     },
   })
+}
+
+/** Whether a path already names its language; such a URL is never redirected. */
+export function hasLocalePrefix(pathname: string): boolean {
+  return /^\/(en|ja)(\/|$)/.test(pathname)
+}
+
+type Assets = { fetch(request: Request): Promise<Response> }
+
+/**
+ * An unprefixed deep link (`/library/yaml`): the file itself when one exists at that path, else a
+ * redirect to the visitor's language when the page exists there, else the site's 404. The
+ * localized page is looked up before redirecting, so an unknown path is never sent on to a 404.
+ */
+export async function unprefixedPage(request: Request, assets: Assets): Promise<Response> {
+  const direct = await assets.fetch(request)
+  const url = new URL(request.url)
+  if (direct.status !== 404 || hasLocalePrefix(url.pathname)) return direct
+  const path = url.pathname.replace(/\/+$/, '')
+  if (!path) return direct
+  const redirect = languageRedirect(request, path)
+  const target = new URL(redirect.headers.get('location') ?? '/', url)
+  const found = await assets.fetch(new Request(target, { method: 'HEAD' }))
+  return found.ok ? redirect : direct
 }

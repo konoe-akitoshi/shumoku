@@ -4,12 +4,12 @@ exports[`the drawing of fixed networks > examples/device-status.yaml 1`] = `
 {
   "bounds": {
     "height": 318,
-    "width": 540,
+    "width": 594.7080182610944,
     "x": 0,
     "y": 0,
   },
   "groups": 3,
-  "hash": "5c35f48e13e6df81",
+  "hash": "e584951e89ca79b1",
   "nodes": 8,
   "wires": 4,
 }
@@ -18,13 +18,13 @@ exports[`the drawing of fixed networks > examples/device-status.yaml 1`] = `
 exports[`the drawing of fixed networks > examples/enterprise-ogp.yaml 1`] = `
 {
   "bounds": {
-    "height": 596,
-    "width": 460,
+    "height": 706,
+    "width": 562.7080442254756,
     "x": 0,
     "y": 0,
   },
   "groups": 7,
-  "hash": "d75186a98643fd49",
+  "hash": "e521d41f88cc9b00",
   "nodes": 14,
   "wires": 12,
 }
@@ -33,13 +33,13 @@ exports[`the drawing of fixed networks > examples/enterprise-ogp.yaml 1`] = `
 exports[`the drawing of fixed networks > examples/full-featured.yaml 1`] = `
 {
   "bounds": {
-    "height": 655,
-    "width": 2000,
+    "height": 672,
+    "width": 1004,
     "x": 0,
     "y": 0,
   },
   "groups": 4,
-  "hash": "a273247e69189ae7",
+  "hash": "c4a5ba7f86ad905d",
   "nodes": 20,
   "wires": 22,
 }
@@ -49,12 +49,12 @@ exports[`the drawing of fixed networks > examples/getting-started.yaml 1`] = `
 {
   "bounds": {
     "height": 104,
-    "width": 100,
+    "width": 100.32150205761317,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "59026c14dae5f305",
+  "hash": "68763f16e966022e",
   "nodes": 2,
   "wires": 1,
 }
@@ -69,7 +69,7 @@ exports[`the drawing of fixed networks > examples/location-based.yaml 1`] = `
     "y": 0,
   },
   "groups": 7,
-  "hash": "b8386b4eb404d874",
+  "hash": "913dd8796b1c2d7a",
   "nodes": 10,
   "wires": 14,
 }
@@ -78,13 +78,13 @@ exports[`the drawing of fixed networks > examples/location-based.yaml 1`] = `
 exports[`the drawing of fixed networks > examples/netbox-enhanced.yaml 1`] = `
 {
   "bounds": {
-    "height": 224,
+    "height": 220,
     "width": 614,
     "x": 0,
     "y": 0,
   },
   "groups": 3,
-  "hash": "7923c4f88ca59980",
+  "hash": "3ff1a4a8b26d1597",
   "nodes": 10,
   "wires": 10,
 }
@@ -93,13 +93,13 @@ exports[`the drawing of fixed networks > examples/netbox-enhanced.yaml 1`] = `
 exports[`the drawing of fixed networks > examples/prefix-subgraph.yaml 1`] = `
 {
   "bounds": {
-    "height": 542,
-    "width": 700,
+    "height": 536,
+    "width": 700.0000000000001,
     "x": 0,
     "y": 0,
   },
   "groups": 4,
-  "hash": "2bb5ab34ff9ed5b2",
+  "hash": "27d595769c5555bb",
   "nodes": 13,
   "wires": 12,
 }
@@ -154,12 +154,12 @@ exports[`the drawing of fixed networks > fixtures/as-border.yaml 1`] = `
 {
   "bounds": {
     "height": 230,
-    "width": 520,
+    "width": 390,
     "x": 0,
     "y": 0,
   },
   "groups": 1,
-  "hash": "88f4335cb9d58ec1",
+  "hash": "43d5f91664f5a721",
   "nodes": 6,
   "wires": 3,
 }
@@ -168,13 +168,13 @@ exports[`the drawing of fixed networks > fixtures/as-border.yaml 1`] = `
 exports[`the drawing of fixed networks > fixtures/cable-types.yaml 1`] = `
 {
   "bounds": {
-    "height": 108,
+    "height": 104,
     "width": 230,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "c84919039e286258",
+  "hash": "2d0d45e4fb8bdc06",
   "nodes": 3,
   "wires": 2,
 }
@@ -189,7 +189,7 @@ exports[`the drawing of fixed networks > fixtures/cloud-vpc.yaml 1`] = `
     "y": 0,
   },
   "groups": 3,
-  "hash": "77674c65c116ac3e",
+  "hash": "bb8d6b9283c7a910",
   "nodes": 7,
   "wires": 3,
 }
@@ -213,13 +213,13 @@ exports[`the drawing of fixed networks > fixtures/host-product-and-software.yaml
 exports[`the drawing of fixed networks > fixtures/l3-adjacency-through-segment.yaml 1`] = `
 {
   "bounds": {
-    "height": 108,
+    "height": 104,
     "width": 230,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "eea3f9e459b6c1ab",
+  "hash": "9eb79bf9e9cc3e37",
   "nodes": 3,
   "wires": 2,
 }
@@ -264,7 +264,7 @@ exports[`the drawing of fixed networks > fixtures/link-virtual.yaml 1`] = `
     "y": 0,
   },
   "groups": 0,
-  "hash": "bfbbbf84968937da",
+  "hash": "f9f5a2b3182369f8",
   "nodes": 2,
   "wires": 1,
 }
@@ -279,7 +279,7 @@ exports[`the drawing of fixed networks > fixtures/link-vlans-unchecked.yaml 1`] 
     "y": 0,
   },
   "groups": 0,
-  "hash": "b7e074aead196be2",
+  "hash": "3e2de7f2999132ad",
   "nodes": 2,
   "wires": 1,
 }
@@ -304,12 +304,12 @@ exports[`the drawing of fixed networks > fixtures/node-unconfirmed.yaml 1`] = `
 {
   "bounds": {
     "height": 104,
-    "width": 100,
+    "width": 100.32150205761317,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "8cac95eb5bab9a97",
+  "hash": "9c65a9423676838b",
   "nodes": 2,
   "wires": 1,
 }
@@ -324,7 +324,7 @@ exports[`the drawing of fixed networks > fixtures/parallel-tunnels.yaml 1`] = `
     "y": 0,
   },
   "groups": 0,
-  "hash": "9bb5e9297bcfef7f",
+  "hash": "91025d52bfb24f51",
   "nodes": 2,
   "wires": 2,
 }
@@ -339,7 +339,7 @@ exports[`the drawing of fixed networks > fixtures/places-nested.yaml 1`] = `
     "y": 0,
   },
   "groups": 2,
-  "hash": "87ccec5f0477e3d2",
+  "hash": "c28fdd9b63d4a4f5",
   "nodes": 2,
   "wires": 0,
 }
@@ -363,13 +363,13 @@ exports[`the drawing of fixed networks > fixtures/product-maker-unknown.yaml 1`]
 exports[`the drawing of fixed networks > fixtures/rate-contracted.yaml 1`] = `
 {
   "bounds": {
-    "height": 124,
+    "height": 104,
     "width": 230,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "6ba077406f90ea3d",
+  "hash": "02cf612f773a582d",
   "nodes": 3,
   "wires": 3,
 }
@@ -399,7 +399,7 @@ exports[`the drawing of fixed networks > fixtures/redundancy-pair-with-interconn
     "y": 0,
   },
   "groups": 0,
-  "hash": "392f06dd181378a4",
+  "hash": "7ccbe635c453d99f",
   "nodes": 2,
   "wires": 1,
 }
@@ -424,12 +424,12 @@ exports[`the drawing of fixed networks > fixtures/segment-dual-stack.yaml 1`] = 
 {
   "bounds": {
     "height": 104,
-    "width": 230,
+    "width": 250,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "a8072e6d64dcdb1f",
+  "hash": "6f26740a43160af3",
   "nodes": 4,
   "wires": 3,
 }
@@ -459,7 +459,7 @@ exports[`the drawing of fixed networks > fixtures/shared-segment-no-vlan.yaml 1`
     "y": 0,
   },
   "groups": 0,
-  "hash": "85443eed1c4f5f67",
+  "hash": "921f2cd06220430d",
   "nodes": 2,
   "wires": 1,
 }
@@ -468,13 +468,13 @@ exports[`the drawing of fixed networks > fixtures/shared-segment-no-vlan.yaml 1`
 exports[`the drawing of fixed networks > fixtures/shownet-external.yaml 1`] = `
 {
   "bounds": {
-    "height": 290,
-    "width": 1514,
+    "height": 224,
+    "width": 1494,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "83dea2621b65d0b2",
+  "hash": "6bb2bc14a3af6133",
   "nodes": 22,
   "wires": 20,
 }
@@ -489,7 +489,7 @@ exports[`the drawing of fixed networks > fixtures/trunk-address-per-vlan.yaml 1`
     "y": 0,
   },
   "groups": 0,
-  "hash": "967de96c8646cfb4",
+  "hash": "5bc40fbb294d8b91",
   "nodes": 2,
   "wires": 1,
 }
@@ -519,7 +519,7 @@ exports[`the drawing of fixed networks > fixtures/vm-on-cluster-host-unknown.yam
     "y": 0,
   },
   "groups": 1,
-  "hash": "8b84f5f4eb7b72e6",
+  "hash": "4c04aff62ed365d4",
   "nodes": 4,
   "wires": 0,
 }
@@ -549,7 +549,7 @@ exports[`the drawing of fixed networks > fixtures/vrf.yaml 1`] = `
     "y": 0,
   },
   "groups": 0,
-  "hash": "4f5870e4ce445888",
+  "hash": "cb4adfa7b5cd1676",
   "nodes": 2,
   "wires": 1,
 }
@@ -558,13 +558,13 @@ exports[`the drawing of fixed networks > fixtures/vrf.yaml 1`] = `
 exports[`the drawing of fixed networks > generated:30 1`] = `
 {
   "bounds": {
-    "height": 592,
+    "height": 520,
     "width": 2050,
     "x": 0,
     "y": 0,
   },
   "groups": 1,
-  "hash": "518079e5fc42e691",
+  "hash": "7354849794eb3a25",
   "nodes": 30,
   "wires": 39,
 }
@@ -573,13 +573,13 @@ exports[`the drawing of fixed networks > generated:30 1`] = `
 exports[`the drawing of fixed networks > generated:60 1`] = `
 {
   "bounds": {
-    "height": 826,
-    "width": 4260,
+    "height": 774,
+    "width": 4260.000000000001,
     "x": 0,
     "y": 0,
   },
   "groups": 2,
-  "hash": "5dd866046ab71a9e",
+  "hash": "9c24f1296cc0f488",
   "nodes": 60,
   "wires": 79,
 }
@@ -588,13 +588,13 @@ exports[`the drawing of fixed networks > generated:60 1`] = `
 exports[`the drawing of fixed networks > random:1 1`] = `
 {
   "bounds": {
-    "height": 216,
-    "width": 620,
+    "height": 192,
+    "width": 620.0045224071312,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "3f24c4916e60c34f",
+  "hash": "ffab714b8b554db4",
   "nodes": 9,
   "wires": 9,
 }
@@ -603,13 +603,13 @@ exports[`the drawing of fixed networks > random:1 1`] = `
 exports[`the drawing of fixed networks > random:2 1`] = `
 {
   "bounds": {
-    "height": 332,
-    "width": 1270,
+    "height": 280,
+    "width": 1203.9266088214654,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "b11fbd9f73fb28ed",
+  "hash": "53db9aeac8f521e9",
   "nodes": 16,
   "wires": 16,
 }
@@ -618,13 +618,13 @@ exports[`the drawing of fixed networks > random:2 1`] = `
 exports[`the drawing of fixed networks > random:3 1`] = `
 {
   "bounds": {
-    "height": 300,
+    "height": 260,
     "width": 750,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "a14f4773d3d3c1a6",
+  "hash": "e73735ea5a6ebc7f",
   "nodes": 11,
   "wires": 11,
 }
@@ -633,13 +633,13 @@ exports[`the drawing of fixed networks > random:3 1`] = `
 exports[`the drawing of fixed networks > random:4 1`] = `
 {
   "bounds": {
-    "height": 314,
-    "width": 1400,
+    "height": 268,
+    "width": 1124.2363068599655,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "cfab0a7495f3c6db",
+  "hash": "05bc66d15a18a5cb",
   "nodes": 18,
   "wires": 18,
 }
@@ -648,13 +648,13 @@ exports[`the drawing of fixed networks > random:4 1`] = `
 exports[`the drawing of fixed networks > random:5 1`] = `
 {
   "bounds": {
-    "height": 428,
-    "width": 1028,
+    "height": 400,
+    "width": 898.8360969841539,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "c6cc09d3e4cd01a8",
+  "hash": "4b7d260c9d46ff3d",
   "nodes": 13,
   "wires": 13,
 }
@@ -663,13 +663,13 @@ exports[`the drawing of fixed networks > random:5 1`] = `
 exports[`the drawing of fixed networks > random:6 1`] = `
 {
   "bounds": {
-    "height": 220,
-    "width": 768,
+    "height": 196,
+    "width": 688,
     "x": 0,
     "y": 0,
   },
   "groups": 0,
-  "hash": "98c1bcffffaa922b",
+  "hash": "62c6e89e292c8544",
   "nodes": 10,
   "wires": 10,
 }
@@ -678,13 +678,13 @@ exports[`the drawing of fixed networks > random:6 1`] = `
 exports[`the drawing of fixed networks > sample 1`] = `
 {
   "bounds": {
-    "height": 762,
-    "width": 850,
+    "height": 752,
+    "width": 1010.0000000000001,
     "x": 0,
     "y": 0,
   },
   "groups": 9,
-  "hash": "2677f598f72b171f",
+  "hash": "495ab2c1f66a9cbe",
   "nodes": 20,
   "wires": 22,
 }

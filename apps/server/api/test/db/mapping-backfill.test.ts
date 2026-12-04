@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { NetworkGraph } from '@shumoku/core'
 import { TopologyService } from '../../src/services/topology.ts'
 import {
   attachSource,
   getDatabase,
+  graphToSource,
   insertDataSource,
+  type ObservedGraph as NetworkGraph,
+  parsedGraph,
   setupTempDb,
-  sourceOf,
   type TempDb,
 } from './helper.ts'
 
@@ -35,13 +36,13 @@ describe('mapping_json backfill (Phase 2 → bindings, then drop column)', () =>
     const graph: NetworkGraph = {
       version: '1',
       name: 'bf',
-      nodes: [{ id: 'a', label: 'A', shape: 'rect', identity: { mgmtIp: '10.0.0.1' } }],
+      nodes: [{ id: 'a', label: 'A', identity: { mgmtIp: '10.0.0.1' } }],
       links: [],
     } as NetworkGraph
-    await svc.writeProjectOverlay(topo.id, sourceOf(graph))
+    await svc.writeProjectOverlay(topo.id, graphToSource(graph))
     attachSource(topo.id, insertDataSource('zabbix', 'zbx_bf'), 'metrics')
 
-    const nodeAId = (await svc.getParsed(topo.id))?.graph.nodes.find(
+    const nodeAId = parsedGraph(await svc.getParsed(topo.id)).nodes.find(
       (n) => n.identity?.mgmtIp === '10.0.0.1',
     )?.id
     expect(nodeAId).toBeTruthy()
