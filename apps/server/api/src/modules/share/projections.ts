@@ -140,6 +140,9 @@ export function publicScene(scene: DrawingScene): DrawingScene {
     nodes: scene.nodes.map((n) => ({ ...n, node: publicNode(n.node) })),
     groups: scene.groups.map((g) => ({ ...g, group: publicSubgraph(g.group) })),
     wires: scene.wires.map((w) => ({ ...w, link: publicLink(w.link) })),
+    ...(scene.issues && {
+      issues: scene.issues.map((i) => ('link' in i ? { ...i, link: publicLink(i.link) } : i)),
+    }),
   }
 }
 
@@ -161,11 +164,19 @@ export function publicTopologyGraph(parsed: ShareParsedTopology) {
 const PUBLIC_WIDGET_CONFIG_KEYS = [
   'topologyId',
   'dataSourceId',
-  'showMetrics',
-  'showLabels',
-  'interactive',
   'metricType',
   'title',
+  // How a widget shows what it reads (the web app's `lib/dashboard/widgets.ts` schemas): without
+  // them a shared dashboard drew its widgets with the defaults, and an alert widget set to keep
+  // its highlights until resolved let them go.
+  'maxItems',
+  'autoRefresh',
+  'showResolved',
+  'staleAfterHours',
+  'showDetail',
+  'followAlerts',
+  'followMinSeverity',
+  'returnAfterIdle',
 ] as const
 
 export function publicDashboardLayout(layoutJson: string): string {

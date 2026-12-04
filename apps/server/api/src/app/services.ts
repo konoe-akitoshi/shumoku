@@ -11,6 +11,7 @@ import type {
   MetricsData,
   MetricsMapping,
   NetworkGraph,
+  NetworkModel,
   PluginConfigSchema,
   PluginManifest,
   Provenance,
@@ -21,6 +22,7 @@ import type {
 import type { AuthPrincipal } from '../auth/principal.js'
 import type { Alert, AlertQueryOptions } from '../plugins/types.js'
 import type { AccessMethod } from '../services/access-methods.js'
+import type { ApiTokenRole, ApiTokenView } from '../services/api-tokens.js'
 import type {
   CredentialAdminView,
   CredentialEffect,
@@ -64,6 +66,16 @@ export interface AttachedTopologyView {
   name: string
 }
 
+/** How collecting one source's alerts goes (`services/alert-collector.ts`). */
+export interface AlertCollectionView {
+  state: 'ok' | 'failing' | 'never' | 'off'
+  lastSuccessAt: number | null
+  lastAttemptAt: number | null
+  lastError: string | null
+  failCount: number
+  openCount: number
+}
+
 export interface DataSourceOperationsService {
   listByCapability(capability: 'topology' | 'metrics' | 'alerts'): DataSource[]
   listPluginTypes(): DataSourcePluginView[]
@@ -80,6 +92,10 @@ export interface DataSourceOperationsService {
     tags: { slug: string; name: string }[]
   } | null>
   getAlerts(id: string, options: AlertQueryOptions): Promise<Alert[] | null>
+  /** How the Server's collection of a source's alerts goes; null when it does not collect it. */
+  getAlertCollection(id: string): AlertCollectionView | null
+  /** Collect a source's alerts now; null when it does not collect it. */
+  refreshAlerts(id: string): Promise<AlertCollectionView | null>
   callNative(
     id: string,
     method: string,
@@ -148,6 +164,8 @@ export interface SettingsApplicationService {
 export interface AuthApplicationService {
   isSetupComplete(): boolean
   getSessionPrincipal(token: string): AuthPrincipal | null
+  /** The principal an API token secret stands for, or null when unknown/revoked/expired. */
+  getApiTokenPrincipal(secret: string): AuthPrincipal | null
   setPassword(password: string): Promise<void>
   setInitialPassword(password: string): Promise<boolean>
   verifyPassword(password: string): Promise<boolean>
@@ -157,6 +175,23 @@ export interface AuthApplicationService {
   checkRateLimit(clientId: string): number
   recordFailedAttempt(clientId: string): void
   clearAttempts(clientId: string): void
+}
+
+/** API tokens: Bearer credentials for automation, issued and revoked by an administrator. */
+export interface ApiTokenApplicationService {
+  list(): ApiTokenView[]
+  /** Issue a token; `token` is the secret, returned only here. */
+  create(input: {
+    name: string
+    role: ApiTokenRole
+    createdBy: string
+    expiresAt?: number | null
+  }): {
+    token: string
+    apiToken: ApiTokenView
+  }
+  /** Revoke a token; false when no such token exists. */
+  revoke(id: string): boolean
 }
 
 export interface PluginInfoView {
@@ -289,7 +324,14 @@ export interface ResolvedNodeView {
 /** The record served beside a graph: nodes and links by their served ids. */
 export interface ResolvedRecordView {
   nodes: Record<string, ResolvedNodeView>
-  links: Record<string, { provenance?: Provenance }>
+  links: Record<
+    string,
+    {
+      provenance?: Provenance
+      /** The record's ports of a `conflicting` line, end for end with its `from` and `to`. */
+      recordedPorts?: [string | null, string | null]
+    }
+  >
 }
 
 export interface ParsedTopologyView {
@@ -304,14 +346,6 @@ export interface ParsedTopologyView {
   metrics: MetricsData
   metricsSourceId?: string
   mapping?: MetricsMapping
-  stale: boolean
-}
-
-export interface TopologyGraphView {
-  id: string
-  name: string
-  graph: NetworkGraph
-  record: ResolvedRecordView
   stale: boolean
 }
 
@@ -360,6 +394,8 @@ export interface TopologyCompositionView {
   scopeSourceId?: string
   scope: ScopeFilter
   compositionMode: CompositionMode
+  /** The sources 'auto' takes as the boundary: those holding regions, highest priority first. */
+  autoScopeSourceIds: string[]
 }
 
 export type TopologyReadResult<T> =
@@ -378,7 +414,6 @@ export type TopologyImmediateResult<T> =
 
 export interface TopologyQueryApplicationService {
   parsed(id: string): Promise<TopologyReadResult<ParsedTopologyView>>
-  graph(id: string): Promise<TopologyReadResult<TopologyGraphView>>
   serializedView(id: string): Promise<TopologyReadResult<string>>
   render(id: string): Promise<TopologyReadResult<TopologyRenderView>>
   export(
@@ -467,7 +502,9 @@ export interface TopologyMappingApplicationService {
   autoMapLinks(
     id: string,
     input: { overwrite?: boolean; sourceId?: string },
-  ): Promise<TopologyMappingResult<{ matched: number; total: number; skipped: number }>>
+  ): Promise<
+    TopologyMappingResult<{ matched: number; total: number; skipped: number; unstored: number }>
+  >
 }
 
 export interface SyncJobStepView {
@@ -504,7 +541,7 @@ export interface TopologySyncApplicationService {
 
 export interface DiscoveryPolicyApplicationService {
   getTopology(id: string): Topology | null
-  getParsed(id: string): Promise<{ graph: NetworkGraph; record: ResolvedRecord } | null>
+  getParsed(id: string): Promise<{ model: NetworkModel; record: ResolvedRecord } | null>
   clearCache(id: string): void
   readOverlay(id: string): SourceNetwork | null
   writeOverlay(id: string, overlay: SourceNetwork): Promise<void>
@@ -558,7 +595,12 @@ export interface DeviceApplicationService {
     topologyId: string,
     entityIds: string[],
     patch: DeviceAccessPatch,
-  ): DeviceResult<{ updated: number; skipped: string[] }>
+  ): Promise<DeviceResult<{ updated: number; skipped: string[] }>>
+  /**
+   * Take every reading out of the topology; credentials and which devices they read are kept,
+   * the devices wait for their next read. Returns how many stored snapshots went.
+   */
+  clearReadings(topologyId: string): DeviceResult<{ deleted: number }>
   /**
    * Read devices now. `entityIds` null = every device. Devices without a
    * credential are first tried with each credential the topology links. `dryRun` sends nothing and only
@@ -590,8 +632,8 @@ export interface CredentialApplicationService {
   update(
     id: string,
     patch: { name?: string; params?: Record<string, unknown>; topologyIds?: string[] },
-  ): CredentialResult<{ credential: CredentialAdminView; effect: CredentialEffect[] }>
-  delete(id: string): CredentialResult<{ unassigned: number; topologies: number }>
+  ): Promise<CredentialResult<{ credential: CredentialAdminView; effect: CredentialEffect[] }>>
+  delete(id: string): Promise<CredentialResult<{ unassigned: number; topologies: number }>>
   /** Probe a sample of one topology's devices with the given credential; stores nothing. */
   test(input: {
     topologyId: string
@@ -611,13 +653,13 @@ export type ShareReadResult<T> =
 export interface ShareApplicationService {
   topology(
     token: string,
-    resource: 'context' | 'graph' | 'view' | 'render',
+    resource: 'context' | 'view' | 'render',
   ): Promise<ShareReadResult<unknown>>
   dashboard(token: string): ShareReadResult<{ id: string; name: string; layoutJson: string }>
   dashboardTopology(
     token: string,
     id: string,
-    resource: 'metadata' | 'graph' | 'context',
+    resource: 'metadata' | 'context' | 'view',
   ): Promise<ShareReadResult<unknown>>
   dashboardAlerts(
     token: string,
@@ -703,6 +745,7 @@ export interface AppServices {
     getStatus(): AdminStatus
   }
   auth: AuthApplicationService
+  apiTokens: ApiTokenApplicationService
   dataSources: DataSourceServices
   dashboards: DashboardApplicationService
   settings: SettingsApplicationService

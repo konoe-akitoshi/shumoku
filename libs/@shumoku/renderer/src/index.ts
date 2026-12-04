@@ -11,7 +11,15 @@ export { createKit, type Kit, type Size, type TextMetrics } from './kit/measure.
 export type { Box, Point, Scene, Side } from './kit/scene.js'
 export type { Base } from './kit/tokens.js'
 // Camera (pan/zoom) — opt-in for host apps
-export { attachCamera, type Camera, type CameraOptions, type PanFilter } from './lib/camera.js'
+export {
+  attachCamera,
+  type Camera,
+  type CameraOptions,
+  type Motion,
+  type MotionHandle,
+  type WheelBehavior,
+  type WheelChoice,
+} from './lib/camera.js'
 // Utilities for consuming apps
 export type {
   LinkOverlayContext,
@@ -27,6 +35,14 @@ export type {
 } from './lib/overlays.js'
 // Browser {@html} icon sanitization (defense-in-depth)
 export { sanitizeInlineIcon } from './lib/sanitize-icon.js'
+// SpaceMouse (WebHID) as a camera input, for every diagram on the page
+export {
+  attachSpaceMouse,
+  connectSpaceMouse,
+  onSpaceMouseChange,
+  spaceMouseConnected,
+  spaceMouseOffer,
+} from './lib/spacemouse-input.js'
 export {
   offsetPolyline,
   polylineOffsetPath,

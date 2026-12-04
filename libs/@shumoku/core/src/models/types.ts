@@ -45,7 +45,10 @@ export interface Provenance {
    * - `intrinsic-only`: only the project's own contribution asserts it
    * - `discovered-only`: only external feed(s) assert it
    * - `confirmed`: both
-   * - `conflicting`: external feeds disagree (no intrinsic value to settle it)
+   * - `conflicting`: external feeds disagree (no intrinsic value to settle it), or, on a link,
+   *   the record and an observation put the same cable on different ports: it is drawn as
+   *   observed, and the record's ports are kept in its observation (`metadata.recordedPorts`,
+   *   end for end with the link's endpoints)
    */
   state?: 'confirmed' | 'intrinsic-only' | 'discovered-only' | 'conflicting'
   /** Unix ms — when the source observed this value. */
@@ -106,27 +109,6 @@ export function asEntityId(id: string): EntityId {
 // ============================================
 // Node Types
 // ============================================
-
-export type NodeShape =
-  | 'rect' // Rectangle [text]
-  | 'rounded' // Rounded rectangle (text)
-  | 'circle' // Circle ((text))
-  | 'diamond' // Diamond {text}
-  | 'hexagon' // Hexagon {{text}}
-  | 'cylinder' // Database cylinder [(text)]
-  | 'stadium' // Stadium/pill shape ([text])
-  | 'trapezoid' // Trapezoid [/text/]
-
-export interface NodeStyle {
-  fill?: string
-  stroke?: string
-  strokeWidth?: number
-  strokeDasharray?: string
-  textColor?: string
-  fontSize?: number
-  fontWeight?: 'normal' | 'bold'
-  opacity?: number
-}
 
 // ============================================
 // Physical / logical node ports
@@ -556,6 +538,14 @@ export interface NodeObservation {
   vendorIds?: Record<string, string>
 
   /**
+   * The address the device answered on when this source read it from the device itself (over
+   * SNMP, say): not an address it reported, but the one it was reached at. What the device said
+   * there (its chassis, its name) is then its own claim to that address, so whatever knows the
+   * device by that address and whatever knows it by its chassis are one device.
+   */
+  answeredAt?: string
+
+  /**
    * Authored overlay for this node: access (how to read it) and policy
    * (discovery scheduling) attachments. Access/policy merge with the
    * parent subgraph and topology default via `computeEffectivePolicy()`.
@@ -585,25 +575,7 @@ export interface NodeObservation {
   entityId?: EntityId
 }
 
-/** Presentation layer of a node: where and how it is drawn. */
-export interface NodeDrawing {
-  /**
-   * Node shape. Optional — the renderer defaults to `'rounded'` when
-   * omitted (and uses `spec.icon` / `specDeviceType(spec)` to overlay
-   * the right device icon on top). Producers should only set this
-   * when they actually want a non-default background (e.g. `'cylinder'`
-   * for a database, `'cloud'` for a cloud boundary). The default
-   * carries shape away from being "data the plugin must invent".
-   */
-  shape?: NodeShape
-
-  /**
-   * Custom style
-   */
-  style?: NodeStyle
-}
-
-export interface Node extends NodeDrawing {
+export interface Node {
   id: string
 
   /**
@@ -655,15 +627,6 @@ export interface Node extends NodeDrawing {
 export type LinkType =
   | 'dashed' // Dashed line (a virtual link)
   | 'dotted' // Dotted line (a link assumed rather than confirmed)
-
-export interface LinkStyle {
-  stroke?: string
-  strokeWidth?: number
-  strokeDasharray?: string
-  opacity?: number
-  /** Minimum length for this link (controls node spacing for HA pairs) */
-  minLength?: number
-}
 
 /**
  * Module / transceiver attached to one end of a link. Each endpoint owns
@@ -782,11 +745,6 @@ export interface LinkDrawing {
    * Link type
    */
   type?: LinkType
-
-  /**
-   * Custom style
-   */
-  style?: LinkStyle
 }
 
 /**
@@ -879,27 +837,13 @@ export function getNodeId(endpoint: LinkEndpoint): string {
 // Subgraph Types
 // ============================================
 
+/**
+ * What a drawing may say about one group. How a group looks (its surface, edge and heading) is
+ * not said here: the drawing decides it from the group's depth, and the theme gives the colours.
+ */
 export interface SubgraphStyle {
-  /**
-   * Fill color - can be a hex color or a surface token (e.g., "surface-1", "accent-blue")
-   * Surface tokens are resolved to actual colors based on the current theme
-   */
-  fill?: string
-  /**
-   * Stroke color - can be a hex color or a surface token
-   * If using a surface token, the stroke color from that token is used
-   */
-  stroke?: string
-  strokeWidth?: number
-  strokeDasharray?: string
-  labelPosition?: 'top' | 'bottom' | 'left' | 'right'
-  labelFontSize?: number
   /** Padding inside this subgraph (like CSS padding) */
   padding?: number
-  /** Horizontal spacing between nodes in this subgraph. Not read by the drawing engine (`drawNetwork`) or the renderers; the drawing decides positions and sizes itself. */
-  nodeSpacing?: number
-  /** Vertical spacing between layers in this subgraph. Not read by the drawing engine (`drawNetwork`) or the renderers; the drawing decides positions and sizes itself. */
-  rankSpacing?: number
 }
 
 /**
@@ -1217,13 +1161,12 @@ export interface GraphSettings {
   /**
    * Where the network meets what lies beyond it (ids of nodes, segments or routing domains),
    * which the drawing's direction is measured from. The drawing (`boundaryOf`) takes, in this
-   * order, and an earlier step wins: (1) this setting; (2) the structure's own candidates, the
-   * nodes that have both a cable and a virtual link; (3) the `external` or `cloud` nodes and the
-   * routing domains that links reach (`internet` is not among them); (4) for each connected
-   * part that none of these reaches, a guessed upstream (by node type, else the node ending the
-   * fastest link, else the graph centre), also when other parts have a boundary; a lone node
-   * gets nothing. A choice of how to draw, not a fact of the configuration, so it lives in the
-   * drawing layer only.
+   * order, and an earlier step wins: (1) this setting; (2) the `internet`, `external` or `cloud`
+   * nodes and the routing domains that links reach; (3) for each part the cables join that
+   * neither reaches, one guessed top (the first device tier present, else the node ending the
+   * fastest cable, else any node; of those the most central, then the one with the most links),
+   * also when other parts have a boundary; a lone node gets nothing. A choice of how to draw,
+   * not a fact of the configuration, so it lives in the drawing layer only.
    */
   boundary?: string[]
 }

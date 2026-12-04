@@ -44,7 +44,17 @@ export const ResolvedRecordSchema = z
         metadata: JsonObjectSchema.optional(),
       }),
     ),
-    links: z.record(z.string(), z.object({ provenance: ProvenanceSchema.optional() })),
+    links: z.record(
+      z.string(),
+      z.object({
+        provenance: ProvenanceSchema.optional(),
+        /**
+         * On a line the record and an observation put on different ports (`conflicting`): the
+         * ports the record gives it, end for end with the graph link's `from` and `to`.
+         */
+        recordedPorts: z.tuple([z.string().nullable(), z.string().nullable()]).optional(),
+      }),
+    ),
   })
   .openapi('ResolvedRecord')
 
@@ -64,16 +74,6 @@ export const ParsedTopologySchema = z
     stale: z.boolean(),
   })
   .openapi('ParsedTopology')
-
-export const TopologyGraphSchema = z
-  .object({
-    id: z.string(),
-    name: z.string(),
-    graph: NetworkGraphSchema,
-    record: ResolvedRecordSchema,
-    stale: z.boolean(),
-  })
-  .openapi('TopologyGraph')
 
 export const TopologyViewSchema = z
   .object({
@@ -169,6 +169,7 @@ export const TopologyCompositionSchema = z
     scopeSourceId: z.string().optional(),
     scope: ScopeFilterSchema,
     compositionMode: z.enum(['additive', 'enrichment']),
+    autoScopeSourceIds: z.array(z.string()),
   })
   .openapi('TopologyComposition')
 export const UpdateTopologyCompositionSchema = z.object({

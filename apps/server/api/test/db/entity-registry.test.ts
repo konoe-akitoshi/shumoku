@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Tests for the entity registry (adopt-or-mint + stampEntityIds).
+ * Tests for the entity registry (adopt-or-mint, and the entities a bake names elements by).
  *
  * Run with: cd apps/server/api && bun test test/db/entity-registry.test.ts
  */
@@ -42,6 +42,7 @@ function ingestAndRegister(
   topologyId: string,
   sourceId: string,
   graph: NetworkGraph,
+  now?: number,
 ): void {
   // Own the contribution via the attach row, like materializeContribution does —
   // a NULL attachment_id means "intrinsic" and is unique per topology.
@@ -58,7 +59,7 @@ function ingestAndRegister(
     { attachmentId: attach?.id ?? null },
     db,
   )
-  adoptOrMintForGraph(topologyId, sourceId, db)
+  adoptOrMintForGraph(topologyId, sourceId, db, now)
 }
 
 function registryCount(
@@ -395,6 +396,35 @@ describe('entity registry', () => {
     })
   })
 
+  describe('a line to a device whose port nobody wrote', () => {
+    test('has an entity keyed by the switch port and the device, found again when stamped', () => {
+      const topologyId = makeTopology(db)
+      const src = insertDataSource('manual-portless')
+      attachSource(topologyId, src, 'topology')
+      const graph: NetworkGraph = {
+        name: 'portless',
+        nodes: [
+          {
+            id: 'sw',
+            label: 'sw',
+            identity: { mgmtIp: '10.8.0.1' },
+            ports: [{ id: 'Gi1/0/2', connectors: [], identity: { ifName: 'Gi1/0/2' } }],
+          },
+          { id: 'cam', label: 'cam', identity: { mgmtIp: '10.8.0.9' }, ports: [] },
+        ],
+        links: [{ id: 'l1', from: { node: 'sw', port: 'Gi1/0/2' }, to: { node: 'cam' } }],
+      }
+      ingestAndRegister(db, topologyId, src, graph)
+      expect(registryCount(db, topologyId).links).toBe(1)
+      const first = entityIdOf(db, topologyId, 'link')
+      ingestAndRegister(db, topologyId, src, graph)
+      expect(entityIdOf(db, topologyId, 'link')).toBe(first)
+
+      const stamped = stampGraph(topologyId, graph, db)
+      expect(stamped.links[0]?.entityId).toBe(first)
+    })
+  })
+
   describe('NetBox-shaped ingest (no ports[] arrays)', () => {
     test('link-endpoint ports yield port entities and link entities', () => {
       const topologyId = makeTopology(db)
@@ -428,7 +458,7 @@ describe('entity registry', () => {
       expect(links2).toEqual(links1)
     })
 
-    test('stampEntityIds stamps ports and links on the resolved shape', () => {
+    test('a bake names ports and links on the resolved shape', () => {
       const topologyId = makeTopology(db)
       const src = insertDataSource('netbox')
       attachSource(topologyId, src, 'topology')
@@ -486,7 +516,7 @@ describe('entity registry', () => {
     })
   })
 
-  describe('stampEntityIds', () => {
+  describe('the entities a bake names elements by', () => {
     test('adds entityId to nodes with known identity', () => {
       const topologyId = makeTopology(db)
       const src = insertDataSource('netbox')
@@ -524,7 +554,7 @@ describe('entity registry', () => {
       expect(link?.entityId).toBeTruthy()
     })
 
-    test('nodes without network identity get no entityId (manual fallback requires source)', () => {
+    test('a node the registry never saw gets no entityId', () => {
       const topologyId = makeTopology(db)
       const src = insertDataSource('netbox')
       attachSource(topologyId, src, 'topology')
@@ -535,7 +565,7 @@ describe('entity registry', () => {
         links: [],
       }
 
-      // stampEntityIds should NOT find an entity (manual key is source-scoped, stripped by stamp)
+      // nothing registered it, so the merge has no entity to carry out for it
       const stamped = stampGraph(topologyId, graphWithManual, db)
       expect(stamped.nodes[0]?.entityId).toBeUndefined()
     })
@@ -586,7 +616,7 @@ describe('entity registry', () => {
         .query<{ entity_id: string; value: string }, [string, string]>(
           `SELECT eik.entity_id, eik.value FROM entity_identity_key eik
            JOIN entity_registry er ON er.id = eik.entity_id
-           WHERE er.topology_id = ? AND eik.key = 'mgmtIp' AND eik.value = ?`,
+           WHERE er.topology_id = ? AND eik.key = 'address' AND eik.value = ?`,
         )
         .all(topologyId, '10.1.1.1')
       expect(ipOwners.length).toBe(1)
@@ -678,7 +708,7 @@ describe('entity registry', () => {
       // B's mgmtIp replaced to 10.2.2.1 from this source (singleton replacement)
       const bMgmtIp = db
         .query<{ value: string }, [string, string]>(
-          'SELECT value FROM entity_identity_key WHERE entity_id = ? AND key = "mgmtIp" AND source_id = ?',
+          'SELECT value FROM entity_identity_key WHERE entity_id = ? AND key = "address" AND source_id = ?',
         )
         .get(entityBId ?? '', src)?.value
       expect(bMgmtIp).toBe('10.2.2.1')
@@ -688,7 +718,7 @@ describe('entity registry', () => {
         .query<{ entity_id: string }, [string, string]>(
           `SELECT eik.entity_id FROM entity_identity_key eik
            JOIN entity_registry er ON er.id = eik.entity_id
-           WHERE er.topology_id = ? AND eik.key = 'mgmtIp' AND eik.value = ?`,
+           WHERE er.topology_id = ? AND eik.key = 'address' AND eik.value = ?`,
         )
         .all(topologyId, '10.2.2.1')
       expect(ipOwners.length).toBe(1)
@@ -701,7 +731,7 @@ describe('entity registry', () => {
   // -------------------------------------------------------------------------
 
   describe('strong veto (vendor key conflict)', () => {
-    test('candidate with different vendor:* key is vetoed even if mgmtIp matches', () => {
+    test('candidate with different vendorId:* key is vetoed even if address matches', () => {
       const topologyId = makeTopology(db)
       const src1 = insertDataSource('netbox-veto')
       const src2 = insertDataSource('zabbix-veto')
@@ -922,7 +952,7 @@ describe('entity registry', () => {
       }
       expect(byEntity.size).toBe(1)
       const winnerKeys = [...byEntity.values()][0]?.sort()
-      expect(winnerKeys).toEqual(['mgmtIp', 'sysName'])
+      expect(winnerKeys).toEqual(['address', 'sysName'])
     })
   })
 
@@ -937,28 +967,46 @@ describe('entity registry', () => {
 
       // The monitor's entity is minted while the configuration is not there yet; the monitor then
       // leaves (its keys stop counting), so the configuration mints a second entity for the device.
-      ingestAndRegister(db, topologyId, monitor, {
-        name: 'gMon',
-        nodes: [{ id: 'm', label: 'm', identity: device, ports: [] }],
-        links: [],
-      })
+      ingestAndRegister(
+        db,
+        topologyId,
+        monitor,
+        {
+          name: 'gMon',
+          nodes: [{ id: 'm', label: 'm', identity: device, ports: [] }],
+          links: [],
+        },
+        1_000_000 + 1 * 1000,
+      )
       db.query('DELETE FROM contribution_source WHERE topology_id = ? AND source_id = ?').run(
         topologyId,
         monitor,
       )
-      ingestAndRegister(db, topologyId, config, {
-        name: 'gCfg',
-        nodes: [{ id: 'c', label: 'c', identity: device, ports: [] }],
-        links: [],
-      })
+      ingestAndRegister(
+        db,
+        topologyId,
+        config,
+        {
+          name: 'gCfg',
+          nodes: [{ id: 'c', label: 'c', identity: device, ports: [] }],
+          links: [],
+        },
+        1_000_000 + 2 * 1000,
+      )
       expect(registryCount(db, topologyId).nodes).toBe(2)
 
       // The monitor comes back: both entities now hold the same address and sysName.
-      ingestAndRegister(db, topologyId, monitor, {
-        name: 'gMon2',
-        nodes: [{ id: 'm', label: 'm', identity: device, ports: [] }],
-        links: [],
-      })
+      ingestAndRegister(
+        db,
+        topologyId,
+        monitor,
+        {
+          name: 'gMon2',
+          nodes: [{ id: 'm', label: 'm', identity: device, ports: [] }],
+          links: [],
+        },
+        1_000_000 + 3 * 1000,
+      )
       const aliases = (
         db
           .query<{ n: number }, string>(
@@ -980,27 +1028,50 @@ describe('entity registry', () => {
 
       // The monitor's entity knows the device by address; the configuration minted its own while
       // the monitor was away; a first read gave the monitor's entity the chassis and the name.
-      ingestAndRegister(db, topologyId, monitor, {
-        name: 'gMon',
-        nodes: [{ id: 'm', label: 'm', identity: { mgmtIp: '10.7.7.1' }, ports: [] }],
-        links: [],
-      })
+      ingestAndRegister(
+        db,
+        topologyId,
+        monitor,
+        {
+          name: 'gMon',
+          nodes: [{ id: 'm', label: 'm', identity: { mgmtIp: '10.7.7.1' }, ports: [] }],
+          links: [],
+        },
+        1_000_000 + 1 * 1000,
+      )
       db.query('DELETE FROM contribution_source WHERE topology_id = ? AND source_id = ?').run(
         topologyId,
         monitor,
       )
-      ingestAndRegister(db, topologyId, config, {
-        name: 'gCfg',
-        nodes: [
-          { id: 'c', label: 'c', identity: { mgmtIp: '10.7.7.1', sysName: 'edge-sw' }, ports: [] },
-        ],
-        links: [],
-      })
-      ingestAndRegister(db, topologyId, monitor, {
-        name: 'gMon2',
-        nodes: [{ id: 'm', label: 'm', identity: { mgmtIp: '10.7.7.1' }, ports: [] }],
-        links: [],
-      })
+      ingestAndRegister(
+        db,
+        topologyId,
+        config,
+        {
+          name: 'gCfg',
+          nodes: [
+            {
+              id: 'c',
+              label: 'c',
+              identity: { mgmtIp: '10.7.7.1', sysName: 'edge-sw' },
+              ports: [],
+            },
+          ],
+          links: [],
+        },
+        1_000_000 + 2 * 1000,
+      )
+      ingestAndRegister(
+        db,
+        topologyId,
+        monitor,
+        {
+          name: 'gMon2',
+          nodes: [{ id: 'm', label: 'm', identity: { mgmtIp: '10.7.7.1' }, ports: [] }],
+          links: [],
+        },
+        1_000_000 + 3 * 1000,
+      )
       expect(registryCount(db, topologyId).nodes).toBe(2)
 
       const read = {
@@ -1015,9 +1086,9 @@ describe('entity registry', () => {
         ],
         links: [],
       }
-      ingestAndRegister(db, topologyId, reader, read)
+      ingestAndRegister(db, topologyId, reader, read, 1_000_000 + 4 * 1000)
       // the second read reaches the chassis entity first, and folds in the configuration's
-      ingestAndRegister(db, topologyId, reader, read)
+      ingestAndRegister(db, topologyId, reader, read, 1_000_000 + 5 * 1000)
       const aliases = (
         db
           .query<{ n: number }, string>(
@@ -1026,6 +1097,227 @@ describe('entity registry', () => {
           .get(topologyId) ?? { n: 0 }
       ).n
       expect(aliases).toBe(1)
+    })
+  })
+
+  describe('a device read at the address an inventory knows it by', () => {
+    // An inventory and a monitor know a switch by its address only; a wireless controller knows
+    // it by the chassis MAC its access points uplink to. Nothing joins the two until the switch is
+    // read at that address and names its chassis itself.
+    const INVENTORY = { mgmtIp: '10.20.2.7' }
+    const CONTROLLER = { chassisId: '2c:dd:e9:f6:bc:86', sysName: '2nd-l2-07' }
+    const READ = { chassisId: '2c:dd:e9:f6:bc:86', mgmtIp: '10.20.2.7', sysName: '2nd-l2-07' }
+
+    /** Register one node; `answered` marks the device as read at its address. */
+    function registerNode(
+      topologyId: string,
+      sourceId: string,
+      identity: Record<string, string>,
+      now: number,
+      answered = false,
+    ): void {
+      const attach = db
+        .query<{ id: string }, [string, string]>(
+          `SELECT id FROM topology_data_sources
+           WHERE topology_id = ? AND data_source_id = ? AND purpose = 'topology'`,
+        )
+        .get(topologyId, sourceId)
+      const source = graphToSource({
+        name: sourceId,
+        nodes: [{ id: 'n', label: 'n', identity, ports: [] }],
+        links: [],
+      })
+      const answeredAt = identity['mgmtIp']
+      const withAnswer =
+        answered && answeredAt
+          ? {
+              ...source,
+              observation: {
+                ...source.observation,
+                nodes: {
+                  ...source.observation?.nodes,
+                  n: { ...source.observation?.nodes?.['n'], answeredAt },
+                },
+              },
+            }
+          : source
+      ingestNetwork(topologyId, sourceId, withAnswer, { attachmentId: attach?.id ?? null }, db)
+      adoptOrMintForGraph(topologyId, sourceId, db, now)
+    }
+
+    /** The node entities no alias points away from. */
+    function liveNodes(topologyId: string): string[] {
+      return db
+        .query<{ id: string }, [string]>(
+          `SELECT id FROM entity_registry WHERE topology_id = ? AND kind = 'node'
+           AND id NOT IN (SELECT old_id FROM entity_alias)`,
+        )
+        .all(topologyId)
+        .map((r) => r.id)
+    }
+
+    function sources(topologyId: string, tag: string): [string, string, string] {
+      const ids: [string, string, string] = [
+        insertDataSource(`netbox-${tag}`),
+        insertDataSource(`cvcue-${tag}`),
+        insertDataSource(`deep-read-${tag}`),
+      ]
+      for (const s of ids) attachSource(topologyId, s, 'topology')
+      return ids
+    }
+
+    test('merges the inventory entity and the chassis entity', () => {
+      const topologyId = makeTopology(db)
+      const [inventory, controller, reader] = sources(topologyId, 'answered')
+      registerNode(topologyId, inventory, INVENTORY, 1_000)
+      registerNode(topologyId, controller, CONTROLLER, 2_000)
+      expect(liveNodes(topologyId)).toHaveLength(2)
+      registerNode(topologyId, reader, READ, 3_000, true)
+      expect(liveNodes(topologyId)).toHaveLength(1)
+    })
+
+    test('comes to one entity whichever source comes first', () => {
+      const topologyId = makeTopology(db)
+      const [inventory, controller, reader] = sources(topologyId, 'order')
+      registerNode(topologyId, controller, CONTROLLER, 1_000)
+      registerNode(topologyId, reader, READ, 2_000, true)
+      registerNode(topologyId, inventory, INVENTORY, 3_000)
+      expect(liveNodes(topologyId)).toHaveLength(1)
+    })
+
+    test('an address the source only reported does not merge them', () => {
+      const topologyId = makeTopology(db)
+      const [inventory, controller, reader] = sources(topologyId, 'reported')
+      registerNode(topologyId, inventory, INVENTORY, 1_000)
+      registerNode(topologyId, controller, CONTROLLER, 2_000)
+      registerNode(topologyId, reader, READ, 3_000)
+      expect(liveNodes(topologyId)).toHaveLength(2)
+    })
+
+    test('a device that names itself otherwise than the record of its address is not merged', () => {
+      // the address was given to another device: the record names the old one
+      const topologyId = makeTopology(db)
+      const [inventory, controller, reader] = sources(topologyId, 'reused')
+      registerNode(topologyId, inventory, { mgmtIp: '10.20.2.7', sysName: 'old-sw' }, 1_000)
+      registerNode(topologyId, controller, CONTROLLER, 2_000)
+      registerNode(topologyId, reader, READ, 3_000, true)
+      expect(liveNodes(topologyId)).toHaveLength(2)
+    })
+
+    test('a device whose chassis differs from the record of its address is not merged', () => {
+      const topologyId = makeTopology(db)
+      const [inventory, controller, reader] = sources(topologyId, 'chassis')
+      registerNode(
+        topologyId,
+        inventory,
+        { mgmtIp: '10.20.2.7', chassisId: '00:11:22:33:44:55' },
+        1_000,
+      )
+      registerNode(topologyId, controller, CONTROLLER, 2_000)
+      registerNode(topologyId, reader, READ, 3_000, true)
+      expect(liveNodes(topologyId)).toHaveLength(2)
+    })
+
+    test('keeps how the device is read when it merges', () => {
+      const topologyId = makeTopology(db)
+      const [inventory, controller, reader] = sources(topologyId, 'access')
+      registerNode(topologyId, controller, CONTROLLER, 1_000)
+      registerNode(topologyId, inventory, INVENTORY, 2_000)
+      // the device is read by the entity the inventory made, the newer one, which merges away
+      const byAddress = db
+        .query<{ entity_id: string }, [string, string]>(
+          `SELECT entity_id FROM entity_identity_key
+            WHERE topology_id = ? AND kind = 'node' AND key = 'address' AND source_id = ?`,
+        )
+        .get(topologyId, inventory)?.entity_id
+      expect(byAddress).toBeDefined()
+      db.query(
+        `INSERT INTO device_access (entity_id, topology_id, enabled, last_status, updated_at)
+         VALUES (?, ?, 1, 'ok', 0)`,
+      ).run(byAddress ?? '', topologyId)
+      registerNode(topologyId, reader, READ, 3_000, true)
+      const [survivor] = liveNodes(topologyId)
+      const access = db
+        .query<{ entity_id: string; last_status: string }, [string]>(
+          'SELECT entity_id, last_status FROM device_access WHERE topology_id = ?',
+        )
+        .all(topologyId)
+      expect(access).toEqual([{ entity_id: survivor ?? '', last_status: 'ok' }])
+    })
+
+    test('the credential that reads the device wins over an empty row of the survivor', () => {
+      const topologyId = makeTopology(db)
+      const [inventory, controller, reader] = sources(topologyId, 'empty-row')
+      registerNode(topologyId, controller, CONTROLLER, 1_000)
+      registerNode(topologyId, inventory, INVENTORY, 2_000)
+      const entityOf = (sourceId: string, key: string) =>
+        db
+          .query<{ entity_id: string }, [string, string, string]>(
+            `SELECT entity_id FROM entity_identity_key
+              WHERE topology_id = ? AND kind = 'node' AND key = ? AND source_id = ?`,
+          )
+          .get(topologyId, key, sourceId)?.entity_id ?? ''
+      // the survivor was tried on another of its addresses and answered none
+      db.query(
+        `INSERT INTO device_access (entity_id, topology_id, enabled, tried_at, updated_at)
+         VALUES (?, ?, 1, 5, 0)`,
+      ).run(entityOf(controller, 'chassisId'), topologyId)
+      db.query(
+        `INSERT INTO credential
+           (id, name, method, params_json, secret_json, secret_changed_at, created_at, updated_at)
+         VALUES ('cred-empty-row', 'c', 'snmp', '{}', '{}', 0, 0, 0)`,
+      ).run()
+      db.query(
+        `INSERT INTO device_access (entity_id, topology_id, credential_id, enabled, last_status, updated_at)
+         VALUES (?, ?, 'cred-empty-row', 1, 'ok', 0)`,
+      ).run(entityOf(inventory, 'address'), topologyId)
+      registerNode(topologyId, reader, READ, 3_000, true)
+      const [survivor] = liveNodes(topologyId)
+      const access = db
+        .query<{ entity_id: string; credential_id: string | null }, [string]>(
+          'SELECT entity_id, credential_id FROM device_access WHERE topology_id = ?',
+        )
+        .all(topologyId)
+      expect(access).toEqual([{ entity_id: survivor ?? '', credential_id: 'cred-empty-row' }])
+    })
+  })
+
+  describe('an observation that each candidate is shown to be', () => {
+    test('merges a candidate found by its chassis with one that agrees on address and sysName', () => {
+      // each is shown to be the observed device on its own: the chassis, or two independent keys
+      const topologyId = makeTopology(db)
+      const controller = insertDataSource('cvcue-mixed')
+      const inventory = insertDataSource('config-mixed')
+      const neighbour = insertDataSource('lldp-mixed')
+      for (const s of [controller, inventory, neighbour]) attachSource(topologyId, s, 'topology')
+      const node = (identity: Record<string, string>) => ({
+        name: 'g',
+        nodes: [{ id: 'n', label: 'n', identity, ports: [] }],
+        links: [],
+      })
+      ingestAndRegister(db, topologyId, controller, node({ chassisId: 'aa:aa:aa:00:00:01' }), 1_000)
+      ingestAndRegister(
+        db,
+        topologyId,
+        inventory,
+        node({ mgmtIp: '10.9.9.1', sysName: 'mixed-sw' }),
+        2_000,
+      )
+      expect(registryCount(db, topologyId).nodes).toBe(2)
+      ingestAndRegister(
+        db,
+        topologyId,
+        neighbour,
+        node({ chassisId: 'aa:aa:aa:00:00:01', mgmtIp: '10.9.9.1', sysName: 'mixed-sw' }),
+        3_000,
+      )
+      const live = db
+        .query<{ n: number }, [string]>(
+          `SELECT COUNT(*) AS n FROM entity_registry WHERE topology_id = ? AND kind = 'node'
+           AND id NOT IN (SELECT old_id FROM entity_alias)`,
+        )
+        .get(topologyId)?.n
+      expect(live).toBe(1)
     })
   })
 
@@ -1074,7 +1366,7 @@ describe('entity registry', () => {
       const getIp = (eid: string, sid: string) =>
         db
           .query<{ value: string }, [string, string]>(
-            'SELECT value FROM entity_identity_key WHERE entity_id = ? AND key = "mgmtIp" AND source_id = ?',
+            'SELECT value FROM entity_identity_key WHERE entity_id = ? AND key = "address" AND source_id = ?',
           )
           .get(eid, sid)?.value
 
@@ -1131,7 +1423,7 @@ describe('entity registry', () => {
       // swallow srcB's row here.
       const rows = db
         .query<{ source_id: string }, [string, string]>(
-          'SELECT source_id FROM entity_identity_key WHERE entity_id = ? AND key = "mgmtIp" AND value = ? ORDER BY source_id',
+          'SELECT source_id FROM entity_identity_key WHERE entity_id = ? AND key = "address" AND value = ? ORDER BY source_id',
         )
         .all(entityId ?? '', '10.7.7.1')
       expect(rows.map((r) => r.source_id).sort()).toEqual([srcA, srcB].sort())
@@ -1158,7 +1450,7 @@ describe('entity registry', () => {
 
       // Simulate a pre-migration-029 row: unknown provenance.
       db.query(
-        'UPDATE entity_identity_key SET source_id = ? WHERE entity_id = ? AND key = "mgmtIp"',
+        'UPDATE entity_identity_key SET source_id = ? WHERE entity_id = ? AND key = "address"',
       ).run('', entityId ?? '')
 
       // Source reports a NEW IP → the legacy row must be replaced, not accreted.
@@ -1177,7 +1469,7 @@ describe('entity registry', () => {
 
       const ips = db
         .query<{ value: string; source_id: string }, [string]>(
-          'SELECT value, source_id FROM entity_identity_key WHERE entity_id = ? AND key = "mgmtIp"',
+          'SELECT value, source_id FROM entity_identity_key WHERE entity_id = ? AND key = "address"',
         )
         .all(entityId ?? '')
       expect(ips.length).toBe(1)

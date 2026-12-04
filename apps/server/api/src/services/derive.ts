@@ -14,55 +14,61 @@ import {
   type ScopeFilter,
   type SourceNetwork,
   type SourceSnapshot,
-  toNetworkGraph,
 } from '@shumoku/core'
 import { drawNetworkScene } from '@shumoku/renderer/static'
-import { filterDisconnected } from './display-filter.js'
-import { type DeviceAttributes, deviceAttributesOf } from './resolved-record.js'
+import { shownModel } from './display-filter.js'
+import { renameElements } from './rename-elements.js'
+import { elementEntities } from './resolved-record.js'
 import type { DeriveResult } from './topology.js'
 
 export interface DeriveRequest {
   /** The project's own contribution: its configuration, curation and drawing. */
   project: SourceNetwork
+  /** The registry's entities for the project's nodes and ports, as a snapshot's `entities`. */
+  projectEntities?: SourceSnapshot['entities']
+  /** The registry's link entities by the two ends they join (`readLinkEntities`). */
+  linkEntities?: Readonly<Record<string, string>>
   snapshots: SourceSnapshot[]
   scope?: ScopeFilter
-  hideDisconnected: boolean
 }
 
 /**
- * Resolves and draws. The drawing reads the model, not the graph: the order a person put siblings
- * in (`drawing.order`) rides through `resolveNetwork` and is read by the engine itself, so the
- * Server's picture of a model is the Editor's. The graph the web UI reads carries nothing of the
- * observation record; the record (provenance, attachments, a source's own ids) and each node's
- * device attributes are returned beside it, keyed by element id, for the Server's bookkeeping.
+ * Resolves and draws. What a bake keeps is the whole merged model and its record: the model is named by
+ * the registry's entities, the record holds what the merge said of each element and those
+ * entities. The drawing reads the model, not a graph: the order a person put siblings in
+ * (`drawing.order`) rides through `resolveNetwork` and is read by the engine itself, so the
+ * Server's picture of a model is the Editor's. The graph the web UI reads is drawn from the same
+ * model afterwards (`toNetworkGraph`), so it, the scene and the record name the same elements.
  */
 export function derive(
   req: DeriveRequest,
   onStage: (stage: 'resolve' | 'layout') => void = () => {},
 ): DeriveResult {
   onStage('resolve')
-  const resolved = resolveNetwork(req.project, req.snapshots, { scope: req.scope })
-  const observation = resolved.observation
-  const model = nameUnnamed(resolved.model, observation)
-  const resolvedGraph = toNetworkGraph(model)
-  const graph = req.hideDisconnected ? filterDisconnected(resolvedGraph) : resolvedGraph
-  // The nodes the display filter dropped are dropped from the model that is drawn as well, and
-  // from the record kept beside the graph.
-  const kept = new Set(graph.nodes.map((n) => n.id))
-  const drawn: NetworkModel = req.hideDisconnected
-    ? {
-        ...model,
-        config: { ...model.config, nodes: model.config.nodes.filter((n) => kept.has(n.id)) },
-      }
-    : model
-  const attributes = keep(deviceAttributesOf(drawn), kept)
-  const record: ObservationLayer = req.hideDisconnected
-    ? { ...observation, ...(observation.nodes && { nodes: keep(observation.nodes, kept) }) }
-    : observation
+  const resolved = resolveNetwork(req.project, req.snapshots, {
+    scope: req.scope,
+    ...(req.projectEntities && { projectEntities: req.projectEntities }),
+  })
+  // Every element is named by its registry entity before anything is drawn, so the model, the
+  // scene and the record carry those ids from the start and stay the same from one bake to the
+  // next (a merged node otherwise has a `discovered:N` id that moves with the order of sources).
+  const linkEntities = req.linkEntities ?? {}
+  const entities = elementEntities(resolved.model.config, resolved.observation, linkEntities)
+  const named = renameElements(resolved.model, resolved.observation, {
+    nodes: new Map(Object.entries(entities.nodes)),
+    links: new Map(Object.entries(entities.links)),
+  })
+  const model = nameUnnamed(named.model, named.observation)
 
   onStage('layout')
-  const scene = drawNetworkScene(drawn)
-  return { graph, scene, observation: record, attributes }
+  // The picture leaves out what the display hides; the model kept does not.
+  const scene = drawNetworkScene(shownModel(model))
+  return {
+    model,
+    scene,
+    observation: named.observation,
+    entities: elementEntities(model.config, named.observation, linkEntities),
+  }
 }
 
 /**
@@ -83,9 +89,3 @@ export function nameUnnamed(model: NetworkModel, observation: ObservationLayer):
   })
   return { ...model, config: { ...model.config, nodes } }
 }
-
-function keep<T>(record: Readonly<Record<string, T>>, ids: ReadonlySet<string>): Record<string, T> {
-  return Object.fromEntries(Object.entries(record).filter(([id]) => ids.has(id)))
-}
-
-export type { DeviceAttributes }

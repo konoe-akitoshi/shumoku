@@ -3,6 +3,7 @@ import { renderSceneSvg } from '@shumoku/renderer/static'
 import { renderSceneHtml, setIIFE } from '@shumoku/renderer-html'
 import { INTERACTIVE_IIFE } from '@shumoku/renderer-html/iife-string'
 import { renderSvgToPng } from '@shumoku/renderer-png'
+import { deviceAttributesOf } from '../services/resolved-record.js'
 import type { ParsedTopology, TopologyService } from '../services/topology.js'
 import type { Topology } from '../types.js'
 import type {
@@ -82,10 +83,11 @@ export function buildRenderOutput(parsed: ParsedTopology): TopologyRenderView {
  */
 function recordView(parsed: ParsedTopology): ResolvedRecordView {
   const nodes: ResolvedRecordView['nodes'] = {}
+  const attributes = deviceAttributesOf(parsed.model)
   for (const node of parsed.graph.nodes) {
     const observed = parsed.record.observation.nodes?.[node.id]
     nodes[node.id] = {
-      attributes: parsed.record.attributes[node.id] ?? {},
+      attributes: attributes[node.id] ?? {},
       ...(observed?.provenance && { provenance: observed.provenance }),
       ...(observed?.vendorIds && { vendorIds: observed.vendorIds }),
       ...(observed?.metadata && { metadata: observed.metadata }),
@@ -95,17 +97,29 @@ function recordView(parsed: ParsedTopology): ResolvedRecordView {
   for (const [i, link] of parsed.graph.links.entries()) {
     const key = link.id || `link-${i}`
     const observed = parsed.record.observation.links?.[key]
-    links[key] = { ...(observed?.provenance && { provenance: observed.provenance }) }
+    const recordedPorts = recordedPortsOf(observed?.metadata?.['recordedPorts'])
+    links[key] = {
+      ...(observed?.provenance && { provenance: observed.provenance }),
+      ...(recordedPorts && { recordedPorts }),
+    }
   }
   return { nodes, links }
 }
 
-function compositionOf(topology: Topology): TopologyCompositionView {
+/** The record's two ports of a line, as the merge keeps them (`metadata.recordedPorts`). */
+function recordedPortsOf(value: unknown): [string | null, string | null] | undefined {
+  if (!Array.isArray(value) || value.length !== 2) return undefined
+  const port = (p: unknown) => (typeof p === 'string' ? p : null)
+  return [port(value[0]), port(value[1])]
+}
+
+function compositionOf(topology: Topology, autoScopeSourceIds: string[]): TopologyCompositionView {
   return {
     scopeMode: topology.scopeMode,
     scopeSourceId: topology.scopeSourceId,
     scope: topology.scope,
     compositionMode: topology.compositionMode,
+    autoScopeSourceIds,
   }
 }
 
@@ -122,12 +136,13 @@ function contextOf(parsed: ParsedTopology): TopologyContextView {
       aliases: port.aliases,
     }
   }
+  const attributesById = deviceAttributesOf(parsed.model)
   return {
     id: parsed.id,
     name: parsed.name,
     nodes: parsed.graph.nodes.map((node) => {
       // The keys a hosts source can be matched on, as the host contract spells them.
-      const attributes = parsed.record.attributes[node.id]
+      const attributes = attributesById[node.id]
       const vendorIds = parsed.record.observation.nodes?.[node.id]?.vendorIds
       const identity = {
         ...(attributes?.address && { mgmtIp: attributes.address }),
@@ -216,24 +231,6 @@ export function createTopologyQueryApplicationService(
         return failed(error)
       }
     },
-    async graph(id) {
-      try {
-        const parsed = await service.getParsed(id)
-        if (!parsed) return missing(service, id)
-        return {
-          kind: 'ready',
-          value: {
-            id: parsed.id,
-            name: parsed.name,
-            graph: applyMappingBandwidth(parsed.graph, parsed.mapping),
-            record: recordView(parsed),
-            stale: parsed.stale ?? false,
-          },
-        }
-      } catch (error) {
-        return failed(error)
-      }
-    },
     async serializedView(id) {
       try {
         const parsed = await service.getParsed(id)
@@ -287,7 +284,7 @@ export function createTopologyQueryApplicationService(
     getComposition(id) {
       const topology = service.get(id)
       return topology
-        ? { kind: 'ready', value: compositionOf(topology) }
+        ? { kind: 'ready', value: compositionOf(topology, service.autoScopeSourceIds(id)) }
         : { kind: 'error', status: 404, error: 'Topology not found' }
     },
     updateComposition(id, input) {
@@ -306,7 +303,7 @@ export function createTopologyQueryApplicationService(
           topology = service.setCompositionMode(id, input.compositionMode)
         }
         return topology
-          ? { kind: 'ready', value: compositionOf(topology) }
+          ? { kind: 'ready', value: compositionOf(topology, service.autoScopeSourceIds(id)) }
           : { kind: 'error', status: 404, error: 'Topology not found' }
       } catch (error) {
         return {

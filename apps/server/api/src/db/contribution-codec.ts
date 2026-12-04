@@ -11,7 +11,7 @@
  * back. What the entity registry and resolve look elements up by is promoted to rows: nodes,
  * ports, groups and terminations (`contribution_element`), the keys they are recognized by
  * (`contribution_identity`: a node's `address`, `chassisId`, `sysName`, `mac` from its
- * configuration and its source's `vendorId:<ns>`; a port's name as `ifName`, its `mac`, and the
+ * configuration and its source's `vendorId:<ns>`; a port's `name`, its `mac`, and the
  * source's `ifIndex`), attachments and suppressions (`contribution_attachment`), and links
  * between two nodes (`contribution_link` + `contribution_link_via`). Each row's `payload_json`
  * holds the rest of its element: its configuration, its observation, its drawing. Segments,
@@ -85,9 +85,9 @@ function nodeKeysFromRows(rows: IdRow[]): {
   }
 }
 
-/** A port's key rows: its name (the interface name), its `mac`, and the source's `ifIndex`. */
+/** A port's key rows: its `name` (the interface name), its `mac`, and the source's `ifIndex`. */
 function portKeyRows(name: string, port: inputModel.Port | undefined, ifIndex: number | undefined) {
-  const rows: IdRow[] = [{ key_type: 'ifName', key_value: name }]
+  const rows: IdRow[] = [{ key_type: 'name', key_value: name }]
   if (port?.mac) rows.push({ key_type: 'mac', key_value: port.mac })
   if (ifIndex !== undefined) rows.push({ key_type: 'ifIndex', key_value: String(ifIndex) })
   return rows

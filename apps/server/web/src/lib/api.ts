@@ -16,9 +16,7 @@ import type {
   DashboardInput,
   DataSource,
   DataSourceInput,
-  LinkContribution,
   MetricsMapping,
-  NodeContribution,
   ResolvedRecordView,
   ScopeFilter,
   ScopeMode,
@@ -37,29 +35,43 @@ const BASE_URL = '/api'
 const contractClient = createClient<paths>({ baseUrl: BASE_URL })
 type ApiSourceNetwork = components['schemas']['SourceNetwork']
 
+/** The token-scoped SSE stream of a shared topology's live metrics. */
+export function sharedTopologyStreamUrl(token: string): string {
+  return `/api/share/topologies/${token}/metrics/stream`
+}
+
+/** The token-scoped SSE stream of a topology's live metrics on a shared dashboard. */
+export function sharedDashboardStreamUrl(token: string, topologyId: string): string {
+  return `/api/share/dashboards/${token}/topologies/${topologyId}/metrics/stream`
+}
+
 /**
- * Shared-dashboard view context. When a shared dashboard is open (no auth
- * cookie), its widgets must read topology/datasource data through the
- * token-scoped `/share/dashboards/:token/*` endpoints instead of the
- * management endpoints (which 401 for anonymous viewers). The share page sets
- * this on mount and clears it on destroy; widgets consult `isSharedView()` to
- * skip selector-list calls that only make sense while editing.
+ * Read a topology view (`/view`): the graph and the scene the Server baked. Raw `fetch`, as the
+ * payload carries tagged maps the typed client does not describe. 202 means the first bake is
+ * still running.
  */
-let shareDashboardToken: string | null = null
-
-export function setShareDashboardToken(token: string | null): void {
-  shareDashboardToken = token
+async function fetchView(path: string): Promise<TopologyViewResponse> {
+  const response = await fetch(`${BASE_URL}${path}`)
+  if (response.status === 202) return { deriving: true }
+  if (!response.ok) {
+    let message = `HTTP error ${response.status}`
+    try {
+      const data = (await response.json()) as { error?: string }
+      if (data.error) message = data.error
+    } catch {
+      // Ignore JSON parsing error
+    }
+    throw new ApiError(message, response.status)
+  }
+  return (await response.json()) as TopologyViewResponse
 }
 
-export function isSharedView(): boolean {
-  return shareDashboardToken !== null
-}
-
-/** Prefix a widget read path with the active share scope, when in a shared view. */
-function scoped(managementPath: string, sharePath: string): string {
-  return shareDashboardToken
-    ? `/share/dashboards/${shareDashboardToken}${sharePath}`
-    : managementPath
+function alertQuery(options?: AlertQueryOptions) {
+  return {
+    timeRange: options?.timeRange,
+    activeOnly: options?.activeOnly === undefined ? undefined : String(options.activeOnly),
+    minSeverity: options?.minSeverity,
+  }
 }
 
 class ApiError extends Error {
@@ -223,37 +235,12 @@ export const dataSources = {
     return data
   },
 
-  getAlerts: (id: string, options?: AlertQueryOptions): Promise<Alert[]> => {
-    if (!shareDashboardToken) {
-      return contractClient
-        .GET('/datasources/{id}/alerts', {
-          params: {
-            path: { id },
-            query: {
-              timeRange: options?.timeRange,
-              activeOnly:
-                options?.activeOnly === undefined ? undefined : String(options.activeOnly),
-              minSeverity: options?.minSeverity,
-            },
-          },
-        })
-        .then(({ data, error, response }) => data ?? contractError(error, response))
-    }
-    return contractClient
-      .GET('/share/dashboards/{token}/datasources/{id}/alerts', {
-        params: {
-          path: { token: shareDashboardToken, id },
-          query: {
-            timeRange: options?.timeRange,
-            activeOnly: options?.activeOnly === undefined ? undefined : String(options.activeOnly),
-            minSeverity: options?.minSeverity,
-          },
-        },
-      })
-      .then(({ data, error, response }) => {
-        if (!data) return contractError(error, response)
-        return data.map((alert) => ({ ...alert, source: 'shared' }))
-      })
+  getAlerts: async (id: string, options?: AlertQueryOptions): Promise<Alert[]> => {
+    const { data, error, response } = await contractClient.GET('/datasources/{id}/alerts', {
+      params: { path: { id }, query: alertQuery(options) },
+    })
+    if (!data) return contractError(error, response)
+    return data
   },
 
   getFilterOptions: async (id: string) => {
@@ -288,14 +275,6 @@ export const topologies = {
   },
 
   get: async (id: string): Promise<Topology> => {
-    if (shareDashboardToken) {
-      const { data, error, response } = await contractClient.GET(
-        '/share/dashboards/{token}/topologies/{id}',
-        { params: { path: { token: shareDashboardToken, id } } },
-      )
-      if (!data) return contractError(error, response)
-      return data as unknown as Topology
-    }
     const { data, error, response } = await contractClient.GET('/topologies/{id}', {
       params: { path: { id } },
     })
@@ -530,66 +509,13 @@ export const topologies = {
     return { blob: data, filename }
   },
 
-  getGraph: async (
-    id: string,
-  ): Promise<{
-    id?: string
-    name?: string
-    graph?: NetworkGraph
-    /** The record beside the graph (absent on a shared view). */
-    record?: ResolvedRecordView
-    /** Last-good diagram served while a background bake runs. */
-    stale?: boolean
-    /** 202 — first bake still running, nothing to serve yet. */
-    deriving?: boolean
-  }> => {
-    if (shareDashboardToken) {
-      const { data, error, response } = await contractClient.GET(
-        '/share/dashboards/{token}/topologies/{id}/graph',
-        { params: { path: { token: shareDashboardToken, id } } },
-      )
-      if (!data) return contractError(error, response)
-      return data as unknown as {
-        id?: string
-        name?: string
-        graph?: NetworkGraph
-        stale?: boolean
-      }
-    }
-    const { data, error, response } = await contractClient.GET('/topologies/{id}/graph', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data as {
-      id?: string
-      name?: string
-      graph?: NetworkGraph
-      record?: ResolvedRecordView
-      stale?: boolean
-    }
-  },
-
   /**
-   * Graph + the SERVER-BAKED drawing scene in one consistent snapshot.
-   * The interactive viewer uses this so it never recomputes a large layout
-   * on the browser main thread. Maps arrive tagged — parsed here.
+   * Graph + the SERVER-BAKED drawing scene in one consistent snapshot. Every
+   * viewer of a topology (its page, a dashboard widget, a shared dashboard)
+   * loads this, so all show one drawing and none lays a network out on the
+   * browser's main thread.
    */
-  getView: async (id: string): Promise<TopologyViewResponse> => {
-    const path = scoped(`/topologies/${id}/view`, `/topologies/${id}/view`)
-    const response = await fetch(`${BASE_URL}${path}`)
-    if (response.status === 202) return { deriving: true }
-    if (!response.ok) {
-      let message = `HTTP error ${response.status}`
-      try {
-        const data = (await response.json()) as { error?: string }
-        if (data.error) message = data.error
-      } catch {
-        // Ignore JSON parsing error
-      }
-      throw new ApiError(message, response.status)
-    }
-    return (await response.json()) as TopologyViewResponse
-  },
+  getView: (id: string): Promise<TopologyViewResponse> => fetchView(`/topologies/${id}/view`),
 
   /** Resolved graph = project overlay folded with each attached source's contribution. */
   getResolved: async (id: string) => {
@@ -618,15 +544,7 @@ export const topologies = {
     return data as typeof data & { graph: NetworkGraph | null }
   },
 
-  getContext: async (id: string, _theme?: 'light' | 'dark'): Promise<TopologyContext> => {
-    if (shareDashboardToken) {
-      const { data, error, response } = await contractClient.GET(
-        '/share/dashboards/{token}/topologies/{id}/context',
-        { params: { path: { token: shareDashboardToken, id } } },
-      )
-      if (!data) return contractError(error, response)
-      return data as unknown as TopologyContext
-    }
+  getContext: async (id: string): Promise<TopologyContext> => {
     const { data, error, response } = await contractClient.GET('/topologies/{id}/context', {
       params: { path: { id } },
     })
@@ -661,6 +579,8 @@ export const topologies = {
       scopeSourceId?: string
       scope: ScopeFilter
       compositionMode: CompositionMode
+      /** The sources Auto takes as the boundary, as the server bakes it. */
+      autoScopeSourceIds: string[]
     }> => {
       const { data, error, response } = await contractClient.GET('/topologies/{id}/composition', {
         params: { path: { id } },
@@ -682,6 +602,7 @@ export const topologies = {
       scopeSourceId?: string
       scope: ScopeFilter
       compositionMode: CompositionMode
+      autoScopeSourceIds: string[]
     }> => {
       const { data, error, response } = await contractClient.PUT('/topologies/{id}/composition', {
         params: { path: { id } },
@@ -722,8 +643,6 @@ export const topologies = {
         syncMode?: SyncMode
         priority?: number
         optionsJson?: string
-        nodeContribution?: NodeContribution
-        linkContribution?: LinkContribution
       },
     ): Promise<TopologyDataSource> => {
       const { data, error, response } = await contractClient.PUT(
@@ -942,6 +861,19 @@ export const topologies = {
       if (!data) return contractError(error, response)
       return data
     },
+
+    /**
+     * Take every reading out of the topology. Credentials and which devices they read are kept;
+     * the devices wait for their next read.
+     */
+    clearReadings: async (id: string): Promise<{ deleted: number }> => {
+      const { data, error, response } = await contractClient.DELETE(
+        '/topologies/{id}/devices/readings',
+        { params: { path: { id } } },
+      )
+      if (!data) return contractError(error, response)
+      return data
+    },
   },
 
   /**
@@ -1034,6 +966,40 @@ export const settings = {
     const { data, error, response } = await contractClient.PUT('/settings/{key}', {
       params: { path: { key } },
       body: { value },
+    })
+    if (!data) return contractError(error, response)
+    return data
+  },
+  delete: async (key: string) => {
+    const { data, error, response } = await contractClient.DELETE('/settings/{key}', {
+      params: { path: { key } },
+    })
+    if (!data) return contractError(error, response)
+    return data
+  },
+}
+
+// API tokens (admin): Bearer credentials for automation such as Terraform
+export type ApiToken = components['schemas']['ApiToken']
+export type ApiTokenRole = ApiToken['role']
+
+export const apiTokens = {
+  list: async () => {
+    const { data, error, response } = await contractClient.GET('/admin/api-tokens')
+    if (!data) return contractError(error, response)
+    return data.tokens
+  },
+  /** Issue a token; the returned `token` is the secret, shown only once. */
+  create: async (input: { name: string; role: ApiTokenRole; expiresAt?: number | null }) => {
+    const { data, error, response } = await contractClient.POST('/admin/api-tokens', {
+      body: input,
+    })
+    if (!data) return contractError(error, response)
+    return data
+  },
+  revoke: async (id: string) => {
+    const { data, error, response } = await contractClient.DELETE('/admin/api-tokens/{id}', {
+      params: { path: { id } },
     })
     if (!data) return contractError(error, response)
     return data
@@ -1252,6 +1218,43 @@ export const shared = {
     if (!data) return contractError(error, response)
     return data
   },
+
+  /** A shared topology's graph and the scene the Server baked. */
+  getTopologyView: (token: string): Promise<TopologyViewResponse> =>
+    fetchView(`/share/topologies/${token}/view`),
+
+  /** A topology on a shared dashboard: what its widgets read, in the public shape. */
+  dashboard: {
+    topology: async (token: string, id: string): Promise<Topology> => {
+      const { data, error, response } = await contractClient.GET(
+        '/share/dashboards/{token}/topologies/{id}',
+        { params: { path: { token, id } } },
+      )
+      if (!data) return contractError(error, response)
+      return data as unknown as Topology
+    },
+
+    view: (token: string, id: string): Promise<TopologyViewResponse> =>
+      fetchView(`/share/dashboards/${token}/topologies/${id}/view`),
+
+    context: async (token: string, id: string): Promise<TopologyContext> => {
+      const { data, error, response } = await contractClient.GET(
+        '/share/dashboards/{token}/topologies/{id}/context',
+        { params: { path: { token, id } } },
+      )
+      if (!data) return contractError(error, response)
+      return data as unknown as TopologyContext
+    },
+
+    alerts: async (token: string, id: string, options?: AlertQueryOptions): Promise<Alert[]> => {
+      const { data, error, response } = await contractClient.GET(
+        '/share/dashboards/{token}/datasources/{id}/alerts',
+        { params: { path: { token, id }, query: alertQuery(options) } },
+      )
+      if (!data) return contractError(error, response)
+      return data.map((alert) => ({ ...alert, source: 'shared' }))
+    },
+  },
 }
 
 /**
@@ -1318,6 +1321,7 @@ export const credentials = {
 
 // Combined API export
 export const api = {
+  apiTokens,
   credentials,
   dashboards,
   dataSources,

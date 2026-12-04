@@ -48,14 +48,12 @@ async function fixture(name: string): Promise<{
       {
         id: 'a',
         label: 'A',
-        shape: 'rect',
         identity: { mgmtIp: '10.0.0.1' },
         ports: [{ id: 'pa', label: 'Gi0/1', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } }],
       },
       {
         id: 'b',
         label: 'B',
-        shape: 'rect',
         identity: { mgmtIp: '10.0.0.2' },
         ports: [{ id: 'pb', label: 'Gi0/2', connectors: ['rj45'], identity: { ifName: 'Gi0/2' } }],
       },
@@ -153,13 +151,15 @@ describe('metrics_mapping rows (Phase 2)', () => {
     expect(emitted).toBe(nodeAId)
   })
 
-  test('skipped counts stay honest (element with no stable entity id)', async () => {
+  test('a node written with no attributes is its registered entity, so its mapping is kept', async () => {
     const topo = await svc.create({ name: 'mm-skip' })
-    // A node with NO identity gets no entityId, so its mapping can't be keyed.
+    // A node the project writes with nothing it is recognized by is still registered (by the
+    // project's own id for it). The merge carries that entity out, so the mapping is keyed by it;
+    // looking the node up again by its attributes found nothing and dropped the mapping.
     const graph: NetworkGraph = {
       version: '1',
       name: 'mm-skip',
-      nodes: [{ id: 'n1', label: 'n1', shape: 'rect' }],
+      nodes: [{ id: 'n1', label: 'n1' }],
       links: [],
     } as NetworkGraph
     await svc.writeProjectOverlay(topo.id, graphToSource(graph))
@@ -170,8 +170,8 @@ describe('metrics_mapping rows (Phase 2)', () => {
       nodes: { [nodeId]: { hostId: '1' } },
       links: {},
     })
-    expect(skipped.nodes).toBe(1)
-    expect(rowCount(topo.id)).toBe(0)
+    expect(skipped.nodes).toBe(0)
+    expect(rowCount(topo.id)).toBe(1)
   })
 
   test('a row from a detached metrics source stops driving the mapping', async () => {
@@ -193,7 +193,7 @@ describe('metrics_mapping rows (Phase 2)', () => {
     const graph: NetworkGraph = {
       version: '1',
       name: 'mm-alias',
-      nodes: [{ id: 'a', label: 'A', shape: 'rect', identity: { chassisId: 'AA:BB:CC:00:00:01' } }],
+      nodes: [{ id: 'a', label: 'A', identity: { chassisId: 'AA:BB:CC:00:00:01' } }],
       links: [],
     } as NetworkGraph
     await svc.writeProjectOverlay(topo.id, graphToSource(graph))
@@ -238,7 +238,7 @@ describe('metrics_mapping rows (Phase 2)', () => {
       graphToSource({
         version: '1',
         name: 'mm-orphan',
-        nodes: [{ id: 'b', label: 'B', shape: 'rect', identity: { mgmtIp: '10.0.0.2' } }],
+        nodes: [{ id: 'b', label: 'B', identity: { mgmtIp: '10.0.0.2' } }],
         links: [],
       } as NetworkGraph),
     )
@@ -293,7 +293,6 @@ describe('metrics binding → rows backfill (Phase 2 one-shot)', () => {
         {
           id: 'a',
           label: 'A',
-          shape: 'rect',
           identity: { mgmtIp: '10.1.0.1' },
           attachments: [nodeBinding],
           ports: [
@@ -309,7 +308,6 @@ describe('metrics binding → rows backfill (Phase 2 one-shot)', () => {
         {
           id: 'b',
           label: 'B',
-          shape: 'rect',
           identity: { mgmtIp: '10.1.0.2' },
           ports: [
             { id: 'pb', label: 'Gi0/2', connectors: ['rj45'], identity: { ifName: 'Gi0/2' } },
@@ -371,7 +369,7 @@ describe('no-change-path entity registration', () => {
     const graph: NetworkGraph = {
       version: '1',
       name: 't',
-      nodes: [{ id: 'n', label: 'n', shape: 'rect', identity: { sysName: 'core-1' } }],
+      nodes: [{ id: 'n', label: 'n', identity: { sysName: 'core-1' } }],
       links: [],
     } as NetworkGraph
 
@@ -557,7 +555,6 @@ describe('link writeMappingRows with unresolvable monitored node (Fix 3 — #547
         {
           id: 'a',
           label: 'A',
-          shape: 'rect',
           identity: { mgmtIp: '10.7.0.1' },
           ports: [
             { id: 'pa', label: 'Gi0/1', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } },
@@ -566,7 +563,6 @@ describe('link writeMappingRows with unresolvable monitored node (Fix 3 — #547
         {
           id: 'b',
           label: 'B',
-          shape: 'rect',
           identity: { mgmtIp: '10.7.0.2' },
           ports: [
             { id: 'pb', label: 'Gi0/2', connectors: ['rj45'], identity: { ifName: 'Gi0/2' } },
@@ -622,14 +618,12 @@ describe('resolveMonitoredNodeId ambiguous fallback (Fix 4 — #547)', () => {
         {
           id: 'a',
           label: 'A',
-          shape: 'rect',
           identity: { mgmtIp: '10.8.0.1' },
           ports: [{ id: 'pa', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } }],
         },
         {
           id: 'b',
           label: 'B',
-          shape: 'rect',
           identity: { mgmtIp: '10.8.0.2' },
           ports: [
             // Same ifName on the OTHER end → ambiguous match.
@@ -682,14 +676,12 @@ describe('resolveMonitoredNodeId ambiguous fallback (Fix 4 — #547)', () => {
         {
           id: 'a',
           label: 'A',
-          shape: 'rect',
           identity: { mgmtIp: '10.9.0.1' },
           ports: [{ id: 'pa', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } }],
         },
         {
           id: 'b',
           label: 'B',
-          shape: 'rect',
           identity: { mgmtIp: '10.9.0.2' },
           ports: [{ id: 'pb', connectors: ['rj45'], identity: { ifName: 'Gi0/2' } }],
         },
@@ -781,7 +773,6 @@ describe('mapping silent-drop hardening', () => {
         {
           id: 'a',
           label: 'A',
-          shape: 'rect',
           identity: { mgmtIp: '10.0.9.1' },
           ports: [
             { id: 'pa', label: 'Gi0/1', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } },
@@ -790,7 +781,6 @@ describe('mapping silent-drop hardening', () => {
         {
           id: 'b',
           label: 'B',
-          shape: 'rect',
           identity: { mgmtIp: '10.0.9.2' },
           ports: [
             { id: 'pb', label: 'Gi0/2', connectors: ['rj45'], identity: { ifName: 'Gi0/2' } },

@@ -15,7 +15,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { NetworkGraph } from '@shumoku/core'
 import { ObservationsService } from '../../src/services/observations.ts'
-import { resolveSeedsForAutoscan } from '../../src/services/sync-scheduler.ts'
+import { resolveSeedsForAutoscan } from '../../src/services/source-fetch.ts'
 import { TopologyService } from '../../src/services/topology.ts'
 import {
   attachSource,
@@ -42,7 +42,6 @@ function graphWith(nodes: Array<{ id: string; mgmtIp?: string; mac?: string }>):
     nodes: nodes.map((n) => ({
       id: n.id,
       label: n.id,
-      shape: 'rect',
       identity: {
         ...(n.mgmtIp ? { mgmtIp: n.mgmtIp } : {}),
         ...(n.mac ? { mac: n.mac } : {}),

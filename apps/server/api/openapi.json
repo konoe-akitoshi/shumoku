@@ -22,8 +22,8 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "256-bit development token",
-        "description": "Loopback-only development automation credential"
+        "bearerFormat": "shmk_ API token",
+        "description": "API token issued by an administrator (`shmk_…`), or the loopback-only development credential"
       },
       "webhookHeader": {
         "type": "apiKey",
@@ -401,7 +401,7 @@
           "metrics"
         ]
       },
-      "TopologyGraph": {
+      "TopologyView": {
         "type": "object",
         "properties": {
           "id": {
@@ -416,6 +416,10 @@
           "record": {
             "$ref": "#/components/schemas/ResolvedRecord"
           },
+          "scene": {
+            "type": "object",
+            "additionalProperties": {}
+          },
           "stale": {
             "type": "boolean"
           }
@@ -424,7 +428,6 @@
           "id",
           "name",
           "graph",
-          "record",
           "stale"
         ]
       },
@@ -566,6 +569,23 @@
                   "required": [
                     "source"
                   ]
+                },
+                "recordedPorts": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  ]
                 }
               }
             }
@@ -574,36 +594,6 @@
         "required": [
           "nodes",
           "links"
-        ]
-      },
-      "TopologyView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "graph": {
-            "$ref": "#/components/schemas/NetworkGraph"
-          },
-          "record": {
-            "$ref": "#/components/schemas/ResolvedRecord"
-          },
-          "scene": {
-            "type": "object",
-            "additionalProperties": {}
-          },
-          "stale": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "graph",
-          "stale"
         ]
       },
       "TopologyRender": {
@@ -1070,6 +1060,9 @@
           },
           "updatedAt": {
             "type": "integer"
+          },
+          "polling": {
+            "$ref": "#/components/schemas/PollingOverride"
           }
         },
         "required": [
@@ -1082,6 +1075,19 @@
           "createdAt",
           "updatedAt"
         ]
+      },
+      "PollingOverride": {
+        "type": "object",
+        "properties": {
+          "alertsMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "metricsMs": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
       },
       "ConfigOptionsResult": {
         "type": "object",
@@ -1533,6 +1539,52 @@
           "startTime",
           "status",
           "source"
+        ]
+      },
+      "AlertCollection": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "failing",
+              "never",
+              "off"
+            ]
+          },
+          "lastSuccessAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastAttemptAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failCount": {
+            "type": "number"
+          },
+          "openCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "state",
+          "lastSuccessAt",
+          "lastAttemptAt",
+          "lastError",
+          "failCount",
+          "openCount"
         ]
       },
       "NativeApiResult": {
@@ -2081,6 +2133,9 @@
           "configJson": {
             "type": "string",
             "minLength": 1
+          },
+          "polling": {
+            "$ref": "#/components/schemas/PollingOverride"
           }
         },
         "required": [
@@ -2103,6 +2158,9 @@
           "configJson": {
             "type": "string",
             "minLength": 1
+          },
+          "polling": {
+            "$ref": "#/components/schemas/PollingOverride"
           }
         }
       },
@@ -2623,12 +2681,19 @@
               "additive",
               "enrichment"
             ]
+          },
+          "autoScopeSourceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "scopeMode",
           "scope",
-          "compositionMode"
+          "compositionMode",
+          "autoScopeSourceIds"
         ]
       },
       "TopologyDataSource": {
@@ -2670,20 +2735,6 @@
           "optionsJson": {
             "type": "string"
           },
-          "nodeContribution": {
-            "type": "string",
-            "enum": [
-              "scoop",
-              "anchor"
-            ]
-          },
-          "linkContribution": {
-            "type": "string",
-            "enum": [
-              "add",
-              "update"
-            ]
-          },
           "createdAt": {
             "type": "integer"
           },
@@ -2701,8 +2752,6 @@
           "purpose",
           "syncMode",
           "priority",
-          "nodeContribution",
-          "linkContribution",
           "createdAt",
           "updatedAt"
         ]
@@ -2736,20 +2785,6 @@
               },
               "optionsJson": {
                 "type": "string"
-              },
-              "nodeContribution": {
-                "type": "string",
-                "enum": [
-                  "scoop",
-                  "anchor"
-                ]
-              },
-              "linkContribution": {
-                "type": "string",
-                "enum": [
-                  "add",
-                  "update"
-                ]
               }
             },
             "required": [
@@ -2797,20 +2832,6 @@
           },
           "optionsJson": {
             "type": "string"
-          },
-          "nodeContribution": {
-            "type": "string",
-            "enum": [
-              "scoop",
-              "anchor"
-            ]
-          },
-          "linkContribution": {
-            "type": "string",
-            "enum": [
-              "add",
-              "update"
-            ]
           }
         }
       },
@@ -3346,6 +3367,17 @@
           }
         }
       },
+      "ClearReadingsResult": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted"
+        ]
+      },
       "Credentials": {
         "type": "object",
         "properties": {
@@ -3790,6 +3822,118 @@
         "required": [
           "status",
           "currentVersion"
+        ]
+      },
+      "ApiTokens": {
+        "type": "object",
+        "properties": {
+          "tokens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiToken"
+            }
+          }
+        },
+        "required": [
+          "tokens"
+        ]
+      },
+      "ApiToken": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string",
+            "description": "First characters of the secret, for recognition"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "user",
+              "admin"
+            ]
+          },
+          "createdBy": {
+            "type": "string",
+            "description": "Subject of the principal that issued it"
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "expiresAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastUsedAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "role",
+          "createdBy",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt"
+        ]
+      },
+      "CreateApiTokenResult": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The secret. Shown only in this response."
+          },
+          "apiToken": {
+            "$ref": "#/components/schemas/ApiToken"
+          }
+        },
+        "required": [
+          "token",
+          "apiToken"
+        ]
+      },
+      "CreateApiToken": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "user",
+              "admin"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "description": "Expiry as epoch milliseconds; omitted or null never expires"
+          }
+        },
+        "required": [
+          "name",
+          "role"
         ]
       },
       "AdminStatus": {
@@ -4265,78 +4409,6 @@
         "operationId": "getShareTopologiesByToken"
       }
     },
-    "/share/topologies/{token}/graph": {
-      "get": {
-        "tags": [
-          "Public Shares"
-        ],
-        "summary": "Get shared topology graph",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "token",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Shared topology graph",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TopologyGraph"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Shared resource unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Shared resource unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Shared resource unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Shared resource unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "getShareTopologiesByTokenGraph"
-      }
-    },
     "/share/topologies/{token}/view": {
       "get": {
         "tags": [
@@ -4687,12 +4759,12 @@
         "operationId": "getShareDashboardsByTokenTopologiesById"
       }
     },
-    "/share/dashboards/{token}/topologies/{id}/graph": {
+    "/share/dashboards/{token}/topologies/{id}/view": {
       "get": {
         "tags": [
           "Public Shares"
         ],
-        "summary": "Get a shared dashboard topology graph",
+        "summary": "Get a shared dashboard topology graph and the server-baked drawing",
         "parameters": [
           {
             "schema": {
@@ -4715,11 +4787,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Topology graph",
+            "description": "Topology view",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TopologyGraph"
+                  "$ref": "#/components/schemas/TopologyView"
                 }
               }
             }
@@ -4765,7 +4837,7 @@
             }
           }
         },
-        "operationId": "getShareDashboardsByTokenTopologiesByIdGraph"
+        "operationId": "getShareDashboardsByTokenTopologiesByIdView"
       }
     },
     "/share/dashboards/{token}/topologies/{id}/context": {
@@ -5811,6 +5883,126 @@
           }
         },
         "operationId": "getDatasourcesByIdAlerts"
+      }
+    },
+    "/datasources/{id}/alerts/collection": {
+      "get": {
+        "tags": [
+          "Data Sources"
+        ],
+        "summary": "How the Server's collection of a data source's alerts goes",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Collection state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertCollection"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The data source does not report alerts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getDatasourcesByIdAlertsCollection"
+      }
+    },
+    "/datasources/{id}/alerts/refresh": {
+      "post": {
+        "tags": [
+          "Data Sources"
+        ],
+        "summary": "Collect a data source's alerts now",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Collection state after the poll",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertCollection"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The data source does not report alerts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postDatasourcesByIdAlertsRefresh"
       }
     },
     "/datasources/{id}/_native": {
@@ -9573,12 +9765,16 @@
                     },
                     "skipped": {
                       "type": "integer"
+                    },
+                    "unstored": {
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "matched",
                     "total",
-                    "skipped"
+                    "skipped",
+                    "unstored"
                   ]
                 }
               }
@@ -9726,96 +9922,6 @@
           }
         },
         "operationId": "getTopologiesByIdParsed"
-      }
-    },
-    "/topologies/{id}/graph": {
-      "get": {
-        "tags": [
-          "Topologies"
-        ],
-        "summary": "Get the resolved topology graph",
-        "security": [
-          {
-            "sessionCookie": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Get the resolved topology graph",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TopologyGraph"
-                }
-              }
-            }
-          },
-          "202": {
-            "description": "The initial topology derivation is still running",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TopologyDeriving"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Topology operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Topology operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Topology operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Topology operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "getTopologiesByIdGraph"
       }
     },
     "/topologies/{id}/view": {
@@ -10695,20 +10801,6 @@
                         },
                         "optionsJson": {
                           "type": "string"
-                        },
-                        "nodeContribution": {
-                          "type": "string",
-                          "enum": [
-                            "scoop",
-                            "anchor"
-                          ]
-                        },
-                        "linkContribution": {
-                          "type": "string",
-                          "enum": [
-                            "add",
-                            "update"
-                          ]
                         }
                       },
                       "required": [
@@ -12215,6 +12307,86 @@
         "operationId": "postTopologiesByIdDevicesRead"
       }
     },
+    "/topologies/{id}/devices/readings": {
+      "delete": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Take every device reading out of the topology; credentials and which devices they read are kept",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many stored snapshots went",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearReadingsResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Topology or credential not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Device operation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "deleteTopologiesByIdDevicesReadings"
+      }
+    },
     "/credentials": {
       "get": {
         "tags": [
@@ -12818,6 +12990,173 @@
           }
         },
         "operationId": "getSystem"
+      }
+    },
+    "/admin/api-tokens": {
+      "get": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "List API tokens",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API tokens, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiTokens"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getAdminApiTokens"
+      },
+      "post": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "Issue an API token; its secret is returned once",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiToken"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "API token issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateApiTokenResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the API contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postAdminApiTokens"
+      }
+    },
+    "/admin/api-tokens/{id}": {
+      "delete": {
+        "tags": [
+          "API tokens"
+        ],
+        "summary": "Revoke an API token",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API token revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "API token not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "deleteAdminApiTokensById"
       }
     },
     "/admin/status": {

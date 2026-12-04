@@ -24,12 +24,9 @@ import {
   type HardwareSpec,
   type Identity,
   type LegendSettings,
-  type LinkStyle,
   type MetricsBindingAttachment,
   type NodeExclusion,
-  type NodeShape,
   type NodeSpec,
-  type NodeStyle,
   type PaperOrientation,
   type PaperSize,
   type PolicyAttachment,
@@ -48,28 +45,6 @@ import { sanitizeObservationIcon } from './sanitize-icon.js'
 function modelObject<T>() {
   return <S extends z.ZodRawShape & Record<keyof T, z.ZodType>>(shape: S) => z.looseObject(shape)
 }
-
-const nodeShapeSchema = z.enum([
-  'rect',
-  'rounded',
-  'circle',
-  'diamond',
-  'hexagon',
-  'cylinder',
-  'stadium',
-  'trapezoid',
-]) satisfies z.ZodType<NodeShape>
-
-const nodeStyleSchema = modelObject<NodeStyle>()({
-  fill: z.string().optional(),
-  stroke: z.string().optional(),
-  strokeWidth: z.number().optional(),
-  strokeDasharray: z.string().optional(),
-  textColor: z.string().optional(),
-  fontSize: z.number().optional(),
-  fontWeight: z.enum(['normal', 'bold']).optional(),
-  opacity: z.number().optional(),
-}) satisfies z.ZodType<NodeStyle>
 
 const deviceTypeSchema = z.enum(DeviceType) satisfies z.ZodType<DeviceType>
 
@@ -184,14 +159,6 @@ const attachmentSchema = z.union([
 
 const entityIdSchema = z.string().transform(asEntityId) satisfies z.ZodType<EntityId>
 
-const linkStyleSchema = modelObject<LinkStyle>()({
-  stroke: z.string().optional(),
-  strokeWidth: z.number().optional(),
-  strokeDasharray: z.string().optional(),
-  opacity: z.number().optional(),
-  minLength: z.number().optional(),
-}) satisfies z.ZodType<LinkStyle>
-
 const regionIdentitySchema = modelObject<RegionIdentity>()({
   name: z.string().optional(),
   keys: z.record(z.string(), z.string()).optional(),
@@ -199,16 +166,9 @@ const regionIdentitySchema = modelObject<RegionIdentity>()({
 
 const directionSchema = z.enum(['TB', 'BT', 'LR', 'RL']) satisfies z.ZodType<Direction>
 
+// A group's look is the drawing's; a source says only its padding (other keys pass through unread).
 const subgraphStyleSchema = modelObject<SubgraphStyle>()({
-  fill: z.string().optional(),
-  stroke: z.string().optional(),
-  strokeWidth: z.number().optional(),
-  strokeDasharray: z.string().optional(),
-  labelPosition: z.enum(['top', 'bottom', 'left', 'right']).optional(),
-  labelFontSize: z.number().optional(),
   padding: z.number().optional(),
-  nodeSpacing: z.number().optional(),
-  rankSpacing: z.number().optional(),
 }) satisfies z.ZodType<SubgraphStyle>
 
 const themeTypeSchema = z.enum(['light', 'dark']) satisfies z.ZodType<ThemeType>
@@ -491,12 +451,11 @@ const drawingLayerSchema = z.looseObject({
       z.looseObject({
         // Strip script/handlers from an untrusted inline icon at ingestion.
         icon: iconFieldSchema,
-        shape: nodeShapeSchema.optional(),
-        style: nodeStyleSchema.optional(),
       }),
     )
     .optional(),
-  links: z.record(z.string(), z.looseObject({ style: linkStyleSchema.optional() })).optional(),
+  // A node's and a link's look is the drawing's: a source's shapes and colours pass through unread.
+  links: z.record(z.string(), z.looseObject({})).optional(),
   groups: z
     .record(
       z.string(),

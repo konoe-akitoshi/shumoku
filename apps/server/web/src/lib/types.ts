@@ -87,12 +87,16 @@ export interface DataSource {
   failCount: number
   createdAt: number
   updatedAt: number
+  /** This source's own polling intervals (ms); absent: the Server's defaults (Settings). */
+  polling?: { alertsMs?: number; metricsMs?: number }
 }
 
 export interface DataSourceInput {
   name: string
   type: string
   configJson: string
+  /** `{}` clears the override. */
+  polling?: { alertsMs?: number; metricsMs?: number }
 }
 
 /**
@@ -179,11 +183,6 @@ export function serializeMultiFileContent(files: TopologyFile[]): string {
 export type SyncMode = 'manual' | 'on_view' | 'webhook'
 export type DataSourcePurpose = 'topology' | 'metrics'
 
-// Per-source composition modes (topology-source-modes.md, Axis D). Scope is NOT
-// here — it's a single per-topology decision (Topology.scopeMode).
-export type NodeContribution = 'scoop' | 'anchor'
-export type LinkContribution = 'add' | 'update'
-
 export interface TopologyDataSource {
   id: string
   topologyId: string
@@ -194,8 +193,6 @@ export interface TopologyDataSource {
   lastSyncedAt?: number
   priority: number
   optionsJson?: string
-  nodeContribution: NodeContribution
-  linkContribution: LinkContribution
   createdAt: number
   updatedAt: number
   dataSource?: DataSource
@@ -207,8 +204,6 @@ export interface TopologyDataSourceInput {
   syncMode?: SyncMode
   priority?: number
   optionsJson?: string
-  nodeContribution?: NodeContribution
-  linkContribution?: LinkContribution
 }
 
 /** Source-qualified metrics mapping read model used by the web UI. */
@@ -314,41 +309,6 @@ export interface WidgetPosition {
   h: number
 }
 
-// Widget definition for registry
-export interface WidgetDefinition {
-  type: string
-  displayName: string
-  icon: string
-  defaultSize: { w: number; h: number }
-  minSize?: { w: number; h: number }
-  configSchema?: Record<string, unknown>
-}
-
-// Topology widget config
-export interface TopologyWidgetConfig {
-  topologyId: string
-  showMetrics: boolean
-  showLabels: boolean
-  interactive: boolean
-}
-
-// Metrics widget config
-export interface MetricsWidgetConfig {
-  dataSourceId?: string
-  metricType: 'gauge' | 'status'
-  title: string
-}
-
-// Health widget config
-export interface HealthWidgetConfig {
-  title: string
-}
-
-// DataSource widget config
-export interface DataSourceWidgetConfig {
-  title: string
-}
-
 // Render Context types
 export interface Position {
   x: number
@@ -389,13 +349,4 @@ export interface TopologyContext {
   metrics: MetricsData
   metricsSourceId?: string
   mapping?: MetricsMapping
-}
-
-// Alert widget config (web UI-only, not a core domain concept)
-export interface AlertWidgetConfig {
-  dataSourceId: string
-  title?: string
-  maxItems?: number
-  showResolved?: boolean
-  autoRefresh?: number // seconds
 }

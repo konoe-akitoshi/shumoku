@@ -11,6 +11,7 @@ import type {
 } from '../models/network-model.js'
 import {
   type Attachment,
+  asEntityId,
   attachmentKey,
   type MembershipCriterion,
   type NodeExclusion,
@@ -44,6 +45,13 @@ export interface SourceSnapshot {
   /** How many of this source's recent runs failed in a row. */
   consecutiveFailures?: number
   /**
+   * What the source's contribution says: `record` — what is written down to be so (an inventory,
+   * a design); `observation` — what the devices say now (LLDP, a device read). Where the two
+   * disagree on how two devices are cabled, the merge draws one line, the observation's, and
+   * keeps the record's ports beside it. Defaults to `observation`; the project is a record.
+   */
+  claims?: SourceClaims
+  /**
    * Registry entity ids for this source's nodes (by node id) and ports (by
    * `${nodeId}:${portName}`). Members sharing an entity id are always one device.
    */
@@ -52,6 +60,9 @@ export interface SourceSnapshot {
     ports: Record<string, string>
   }
 }
+
+/** What a source's contribution says: what is recorded to be so, or what is observed now. */
+export type SourceClaims = 'record' | 'observation'
 
 /**
  * The source label of the project's own contribution. The merge treats it as one contribution
@@ -96,9 +107,11 @@ export function resolveNetwork(
       sourceId: INTRINSIC,
       priority: Number.POSITIVE_INFINITY,
       capturedAt: Number.POSITIVE_INFINITY,
+      claims: 'record',
       network: project.network,
       ...(project.observation && { observation: project.observation }),
       ...(project.drawing && { drawing: project.drawing }),
+      ...(options.projectEntities && { entities: options.projectEntities }),
     },
   ]
   for (const snap of snapshots) {
@@ -107,6 +120,7 @@ export function resolveNetwork(
       sourceId: snap.sourceId,
       priority: snap.priority ?? 0,
       capturedAt: snap.capturedAt,
+      claims: snap.claims ?? 'observation',
       ...namespaceSource(snap.source, snap.sourceId),
       ...(snap.entities && { entities: snap.entities }),
     })
@@ -281,6 +295,7 @@ interface Contribution {
   /** Higher wins per field. The project is +Infinity. */
   priority: number
   capturedAt: number
+  claims: SourceClaims
   network: input.Network
   observation?: ObservationLayer
   drawing?: DrawingLayer
@@ -406,6 +421,14 @@ interface ClusterMember extends NodeView {
   entityId?: string
   /** Registry entity ids for this contribution's ports, by `${nodeId}:${portName}`. */
   portEntities?: Record<string, string>
+  /**
+   * The project's registry entity for its node, and its ports'. Only names the merged node when
+   * no source's entity does; it never clusters. The registry can keep the project's node on an
+   * entity the device has since left (a chassis swap mints a new one), and clustering by it
+   * would split the project's node from the device it describes.
+   */
+  namingEntityId?: string
+  namingPortEntities?: Record<string, string>
 }
 
 interface NodeCluster {
@@ -503,14 +526,31 @@ function clusterNodes(contributions: Contribution[]): NodeCluster[] {
     }
   }
 
+  // An entity a source's element carries is that element's: the cluster it is in is named by it
+  // already. The project's own entity for a node names a cluster only where no source carries
+  // it, or a node the project still writes at a device's old address would take the device's
+  // entity while the device, clustered apart from it now, went without.
+  const carried = new Set<string>()
+  for (const c of contributions) {
+    if (c.sourceId === INTRINSIC) continue
+    for (const id of Object.values(c.entities?.nodes ?? {})) carried.add(id)
+    for (const id of Object.values(c.entities?.ports ?? {})) carried.add(id)
+  }
   for (const c of contributions) {
     if (c.sourceId !== INTRINSIC) continue
+    const namingPortEntities =
+      c.entities &&
+      Object.fromEntries(Object.entries(c.entities.ports).filter(([, id]) => !carried.has(id)))
     for (const node of c.network.nodes) {
+      const own = c.entities?.nodes[node.id]
+      const namingEntityId = own && !carried.has(own) ? own : undefined
       claim({
         sourceId: c.sourceId,
         priority: c.priority,
         capturedAt: c.capturedAt,
         ...viewOf(c, node),
+        ...(namingEntityId && { namingEntityId }),
+        ...(namingPortEntities && { namingPortEntities }),
       })
     }
   }
@@ -708,7 +748,15 @@ function foldNodeCluster(cluster: NodeCluster): FoldedNode {
   const ports = foldPortsAcrossCluster(cluster)
   if (ports.config.length > 0) config.ports = ports.config
 
+  // The registry entity the cluster is: members carrying an entity id are clustered by it, so
+  // they name one; the project's entity names it only when no source's does. Carried out so
+  // whoever keys on entities reads the merge's answer instead of looking the node up again.
+  const entityId =
+    cluster.members.find((m) => m.entityId)?.entityId ??
+    cluster.members.find((m) => m.namingEntityId)?.namingEntityId
+
   const observation: NodeObservationEntry = {
+    ...(entityId && { entityId: asEntityId(entityId) }),
     ...(vendorIds && { vendorIds }),
     ...(attachments.length > 0 && { attachments }),
     ...(suppressed.length > 0 && { suppressedAttachments: suppressed }),
@@ -717,12 +765,9 @@ function foldNodeCluster(cluster: NodeCluster): FoldedNode {
     provenance,
   }
 
-  // Drawing: per field, the first in the ordering that holds a value.
-  const drawing: Mutable<NodeDrawingEntry> = {}
-  for (const field of ['shape', 'style', 'icon'] as const) {
-    const win = pickField(ranked, (m) => m.drawn?.[field])
-    if (win) Object.assign(drawing, { [field]: win.value })
-  }
+  // Drawing: the icon of the first in the ordering that has one.
+  const icon = pickField(ranked, (m) => m.drawn?.icon)
+  const drawing: Mutable<NodeDrawingEntry> = icon ? { icon: icon.value } : {}
 
   return {
     config,
@@ -823,6 +868,8 @@ interface PortMember {
   written?: input.Port
   observed?: PortObservation
   entityId?: string
+  /** The project's entity for the port: names the merged port only, never clusters it. */
+  namingEntityId?: string
 }
 
 interface FoldedPorts {
@@ -840,6 +887,7 @@ function memberPorts(m: ClusterMember): PortMember[] {
     const port = written.get(name)
     const observed = m.observed?.ports?.[name]
     const entityId = m.portEntities?.[portKey(m.node.id, name)] ?? observed?.entityId
+    const namingEntityId = m.namingPortEntities?.[portKey(m.node.id, name)]
     return {
       sourceId: m.sourceId,
       nodeId: m.node.id,
@@ -849,6 +897,7 @@ function memberPorts(m: ClusterMember): PortMember[] {
       ...(port && { written: port }),
       ...(observed && { observed }),
       ...(entityId && { entityId }),
+      ...(namingEntityId && { namingEntityId }),
     }
   })
 }
@@ -945,7 +994,13 @@ function foldPortCluster(members: PortMember[]): {
     suppressed,
   )
   const ifIndex = pickField(ranked, (m) => m.observed?.ifIndex)
+  // the port entity, as the node's: ports carrying one are clustered by it; the project's names
+  // it only when no source's does
+  const entityId =
+    members.find((m) => m.entityId)?.entityId ??
+    members.find((m) => m.namingEntityId)?.namingEntityId
   const observation: PortObservation = {
+    ...(entityId && { entityId: asEntityId(entityId) }),
     ...(ifIndex && { ifIndex: ifIndex.value }),
     ...(attachments.length > 0 && { attachments }),
     ...(suppressed.length > 0 && { suppressedAttachments: suppressed }),
@@ -1078,9 +1133,8 @@ function buildScopeIndex(clusters: RegionCluster[], remap: Map<string, string>):
 function projectAssertsTopology(view: NodeView): boolean {
   if (view.observed?.presence === 'anchor') return false
   if ((view.node.label ?? '').trim() !== '') return true
-  const { node, drawn } = view
+  const { node } = view
   if (node.type || node.product || node.group || node.productId) return true
-  if (drawn?.shape || drawn?.style) return true
   if (Object.keys(view.observed?.ports ?? {}).length > 0) return true
   if ((node.ports?.length ?? 0) > 0) return true
   return (view.observed?.attachments ?? []).some((a) => a.kind !== 'metrics-binding')
@@ -1275,6 +1329,7 @@ interface LinkMember {
   sourceId: string
   priority: number
   capturedAt: number
+  claims: SourceClaims
   link: input.Link
   ends: [End, End]
   observed?: LinkObservationEntry
@@ -1327,6 +1382,7 @@ function foldLinks(
         sourceId: c.sourceId,
         priority: c.priority,
         capturedAt: c.capturedAt,
+        claims: c.claims,
         link,
         ends: [a, b],
         ...(observed && { observed }),
@@ -1348,12 +1404,63 @@ function foldLinks(
       if (group) group.push(m)
       else groups.push([m])
     }
-    for (const group of groups) {
-      if (!group.some((m) => m.observed?.presence !== 'anchor')) continue
-      links.push(foldLinkCluster(group, usedIds))
+    for (const edge of reconcile(groups, portNames)) {
+      if (!edge.members.some((m) => m.observed?.presence !== 'anchor')) continue
+      links.push(foldLinkCluster(edge.members, usedIds, edge.recorded))
     }
   }
   return links
+}
+
+/** One edge between two devices: its members, and the record's ends where it disagreed. */
+interface Edge {
+  members: LinkMember[]
+  /** The ends the record gave the cable the observation drew on other ports. */
+  recorded?: [End, End]
+}
+
+/**
+ * Between the same two devices, set what is recorded against what is observed. Members whose
+ * ports agree are already one edge. What is left is a line only the record has and a line only
+ * an observation has; when the two leave as many of each, they are the same cables, written on
+ * the wrong ports (a cable patched elsewhere than planned, or entered in an inventory before it
+ * was): they are paired, in port order, into one edge each, drawn as observed, with the record's
+ * ends kept beside it. When the counts differ (one end of a pair down, a line not yet seen)
+ * nothing is guessed: each line stays its own.
+ */
+function reconcile(groups: LinkMember[][], portNames: Map<string, string>): Edge[] {
+  const claims = (g: LinkMember[]) => ({
+    record: g.some((m) => m.claims === 'record'),
+    observation: g.some((m) => m.claims === 'observation'),
+  })
+  const recordOnly = groups.filter((g) => claims(g).record && !claims(g).observation)
+  const observedOnly = groups.filter((g) => claims(g).observation && !claims(g).record)
+  const linking = (g: LinkMember[]) => g.some((m) => m.observed?.presence !== 'anchor')
+  const recorded = recordOnly.filter(linking)
+  const observed = observedOnly.filter(linking)
+  if (recorded.length === 0 || recorded.length !== observed.length) {
+    return groups.map((members) => ({ members }))
+  }
+  const portOrder = (g: LinkMember[]) => {
+    const top = rank(g)[0]
+    if (!top) return ''
+    return canonicalEnds(top.ends)
+      .map((e) => endPortName(e, portNames))
+      .join('\x1e')
+  }
+  const byPort = (a: LinkMember[], b: LinkMember[]) =>
+    portOrder(a) < portOrder(b) ? -1 : portOrder(a) > portOrder(b) ? 1 : 0
+  recorded.sort(byPort)
+  observed.sort(byPort)
+  const paired = new Set([...recorded, ...observed])
+  const edges: Edge[] = groups.filter((g) => !paired.has(g)).map((members) => ({ members }))
+  for (const [i, obs] of observed.entries()) {
+    const rec = recorded[i]
+    if (!rec) continue
+    const top = rank(rec)[0]
+    edges.push({ members: [...obs, ...rec], ...(top && { recorded: top.ends }) })
+  }
+  return edges
 }
 
 function canonicalEnds(ends: [End, End]): [End, End] {
@@ -1406,8 +1513,20 @@ function sameEndOf(member: LinkMember, end: End): End | undefined {
   return member.ends.find((e) => key(e) === key(end))
 }
 
-function foldLinkCluster(members: LinkMember[], usedIds: Set<string>): FoldedLink {
-  const ranked = rank(members)
+function foldLinkCluster(
+  members: LinkMember[],
+  usedIds: Set<string>,
+  recorded?: [End, End],
+): FoldedLink {
+  // A line the record and an observation disagree on is drawn as observed: its ends, its id and
+  // what it says of its ports are the observation's; the record still gives what only it knows
+  // (a cable's type, its length).
+  const ranked = recorded
+    ? [
+        ...rank(members.filter((m) => m.claims === 'observation')),
+        ...rank(members.filter((m) => m.claims !== 'observation')),
+      ]
+    : rank(members)
   const top = ranked[0]
   if (!top) throw new Error('empty link cluster')
 
@@ -1444,13 +1563,24 @@ function foldLinkCluster(members: LinkMember[], usedIds: Set<string>): FoldedLin
       if (v !== undefined && metadata[k] === undefined) metadata[k] = v
     }
   }
+  const provenance = membersProvenance(members, hasProject, observerCount)
+  // The ports the record gives the line stay beside it, end for end with the ports it is drawn
+  // on, so the difference can be shown and the record put right. Both join the same two
+  // devices, so the ports are all that differ.
+  if (recorded) {
+    metadata['recordedPorts'] = endpoints.map((end) => {
+      const same =
+        'node' in end ? recorded.find((r) => 'node' in r && r.node === end.node) : undefined
+      return same && 'node' in same ? (same.port ?? null) : null
+    })
+  }
   const observation: LinkObservationEntry = {
-    provenance: membersProvenance(members, hasProject, observerCount),
+    provenance: recorded ? { ...provenance, state: 'conflicting' } : provenance,
     ...(entityId && { entityId: entityId.value }),
     ...(Object.keys(metadata).length > 0 && { metadata }),
   }
   const drawing: Record<string, unknown> = {}
-  for (const field of ['label', 'type', 'style'] as const) {
+  for (const field of ['label', 'type'] as const) {
     const win = pickField(ranked, (m) => m.drawn?.[field])
     if (win) drawing[field] = win.value
   }

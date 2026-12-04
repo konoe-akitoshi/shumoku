@@ -2,25 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Phase 3 (entity registry): the resolved graph's `node.id` / `link.id` are
- * flipped to their stable entity ids, and the drawn scene that shares those ids
- * is flipped in lockstep. These tests cover:
- *   - the pure flip mechanics (graph + scene stay internally consistent;
- *     `port.id` is preserved; only the node prefix of a scene port id moves);
- *   - the integration path (getParsed serves a graph whose node/link ids are
- *     ULIDs, stable across re-bakes, and round-trips through the metrics mapping).
+ * Every element of a bake is named by its registry entity before it is drawn (`derive`), so the
+ * served graph's node and link ids are ULIDs, the scene shares them, they are stable across
+ * re-bakes, and they round-trip through the metrics mapping.
  *
  * Run with: cd apps/server/api && bun test test/db/entity-id-flip.test.ts
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { fromNetworkGraph } from '@shumoku/core'
-import { drawNetworkScene } from '@shumoku/renderer/static'
-import { flipToEntityIds } from '../../src/services/entity-registry.ts'
 import { TopologyService } from '../../src/services/topology.ts'
 import {
   attachSource,
-  entitiesOf,
   graphToSource,
   insertDataSource,
   type ObservedGraph as NetworkGraph,
@@ -41,14 +33,12 @@ function sampleGraph(name: string): NetworkGraph {
       {
         id: 'a',
         label: 'A',
-        shape: 'rect',
         identity: { mgmtIp: '10.0.0.1' },
         ports: [{ id: 'pa', label: 'Gi0/1', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } }],
       },
       {
         id: 'b',
         label: 'B',
-        shape: 'rect',
         identity: { mgmtIp: '10.0.0.2' },
         ports: [{ id: 'pb', label: 'Gi0/2', connectors: ['rj45'], identity: { ifName: 'Gi0/2' } }],
       },
@@ -57,142 +47,7 @@ function sampleGraph(name: string): NetworkGraph {
   } as NetworkGraph
 }
 
-describe('flip mechanics (pure)', () => {
-  test('graph + scene flip together; port.id preserved', () => {
-    // Draw the ORIGINAL-id graph exactly like the derive worker does.
-    const base = sampleGraph('flip-pure')
-    const scene = drawNetworkScene(fromNetworkGraph(base))
-
-    // Stamp entity ids by hand (no registry needed for the pure flip): the flip
-    // reads whatever `entityId` the graph carries.
-    const stamped: NetworkGraph = {
-      ...base,
-      nodes: [
-        { ...base.nodes[0], entityId: 'AAAAAAAAAAAAAAAAAAAAAAAAAA' },
-        { ...base.nodes[1], entityId: 'BBBBBBBBBBBBBBBBBBBBBBBBBB' },
-      ] as NetworkGraph['nodes'],
-      links: [
-        { ...base.links[0], entityId: 'LLLLLLLLLLLLLLLLLLLLLLLLLL' },
-      ] as NetworkGraph['links'],
-    }
-
-    const flipped = flipToEntityIds(stamped, scene, entitiesOf(stamped))
-
-    // --- graph ---
-    const [na, nb] = flipped.graph.nodes
-    expect(na?.id).toBe('AAAAAAAAAAAAAAAAAAAAAAAAAA')
-    expect(nb?.id).toBe('BBBBBBBBBBBBBBBBBBBBBBBBBB')
-    // port.id is NOT flipped
-    expect(na?.ports?.[0]?.id).toBe('pa')
-    const link = flipped.graph.links[0]
-    expect(link?.id).toBe('LLLLLLLLLLLLLLLLLLLLLLLLLL')
-    expect(link?.from.node).toBe('AAAAAAAAAAAAAAAAAAAAAAAAAA')
-    expect(link?.to.node).toBe('BBBBBBBBBBBBBBBBBBBBBBBBBB')
-    // link endpoint PORT names are untouched
-    expect(link?.from.port).toBe('pa')
-
-    // --- scene (nodes, wires, ports under the new ids) ---
-    const sceneNodeIds = flipped.scene.nodes.map((n) => n.node.id).sort()
-    expect(sceneNodeIds).toEqual(['AAAAAAAAAAAAAAAAAAAAAAAAAA', 'BBBBBBBBBBBBBBBBBBBBBBBBBB'])
-    const wire = flipped.scene.wires[0]
-    expect(wire?.link.id).toBe('LLLLLLLLLLLLLLLLLLLLLLLLLL')
-    expect(wire?.link.from.node).toBe('AAAAAAAAAAAAAAAAAAAAAAAAAA')
-    expect(wire?.link.to.node).toBe('BBBBBBBBBBBBBBBBBBBBBBBBBB')
-    // a scene port id keeps its port-name suffix, only the node prefix moves
-    const port = flipped.scene.ports?.find((p) => p.nodeId === 'AAAAAAAAAAAAAAAAAAAAAAAAAA')
-    expect(port?.id).toBe('AAAAAAAAAAAAAAAAAAAAAAAAAA/pa')
-  })
-
-  test('no entityId stamped → nothing changes (identity flip)', () => {
-    const base = sampleGraph('flip-noop')
-    const scene = drawNetworkScene(fromNetworkGraph(base))
-    const flipped = flipToEntityIds(base, scene, entitiesOf(base))
-    expect(flipped.graph.nodes[0]?.id).toBe('a')
-    expect(flipped.graph.links[0]?.id).toBe('L1')
-    expect(flipped.scene).toBe(scene)
-  })
-
-  test('duplicate entity claims: only the first node flips; ids stay unique', () => {
-    // The registry can (correctly) unify two RESOLVED nodes as one entity when
-    // resolve's fold didn't bridge them (zabbix host node + its LLDP-peer stub,
-    // chained through a NetBox observation). Flipping BOTH to the same id
-    // collapsed the renderer's keyed collections — one box vanished while its
-    // ports kept rendering (the prod defect). The guard: first claimant in
-    // graph order takes the entity id, later claimants keep their element id.
-    const base = sampleGraph('flip-dup')
-    const stamped: NetworkGraph = {
-      ...base,
-      nodes: [
-        { ...base.nodes[0], entityId: 'DDDDDDDDDDDDDDDDDDDDDDDDDD' },
-        { ...base.nodes[1], entityId: 'DDDDDDDDDDDDDDDDDDDDDDDDDD' }, // same entity!
-      ] as NetworkGraph['nodes'],
-      links: base.links,
-    }
-    const g = flipToEntityIds(
-      stamped,
-      drawNetworkScene(fromNetworkGraph(stamped)),
-      entitiesOf(stamped),
-    ).graph
-    const ids = g.nodes.map((n) => n.id)
-    // first claimant flipped, second keeps its original element id
-    expect(ids[0]).toBe('DDDDDDDDDDDDDDDDDDDDDDDDDD')
-    expect(ids[1]).toBe('b')
-    // the invariant that matters: no duplicate ids in the flipped graph
-    expect(new Set(ids).size).toBe(ids.length)
-    // links referencing the un-flipped node still resolve to its (kept) id
-    expect(g.links[0]?.to.node).toBe('b')
-    expect(g.links[0]?.from.node).toBe('DDDDDDDDDDDDDDDDDDDDDDDDDD')
-  })
-
-  test('duplicate link-entity claims: later links keep their element id', () => {
-    const base = sampleGraph('flip-dup-link')
-    const stamped: NetworkGraph = {
-      ...base,
-      links: [
-        { ...base.links[0], entityId: 'KKKKKKKKKKKKKKKKKKKKKKKKKK' },
-        {
-          id: 'second',
-          from: { node: 'a', port: 'px' },
-          to: { node: 'b', port: 'py' },
-          entityId: 'KKKKKKKKKKKKKKKKKKKKKKKKKK', // same entity!
-        },
-      ] as NetworkGraph['links'],
-    }
-    const g = flipToEntityIds(
-      stamped,
-      drawNetworkScene(fromNetworkGraph(stamped)),
-      entitiesOf(stamped),
-    ).graph
-    const ids = g.links.map((l) => l.id)
-    expect(ids[0]).toBe('KKKKKKKKKKKKKKKKKKKKKKKKKK')
-    expect(ids[1]).toBe('second')
-    expect(new Set(ids).size).toBe(ids.length)
-  })
-
-  test('the flip moves a graph without a stamped scene too', () => {
-    const base = sampleGraph('flip-graph-only')
-    const stamped: NetworkGraph = {
-      ...base,
-      nodes: [
-        { ...base.nodes[0], entityId: 'AAAAAAAAAAAAAAAAAAAAAAAAAA' },
-        { ...base.nodes[1], entityId: 'BBBBBBBBBBBBBBBBBBBBBBBBBB' },
-      ] as NetworkGraph['nodes'],
-      links: [
-        { ...base.links[0], entityId: 'LLLLLLLLLLLLLLLLLLLLLLLLLL' },
-      ] as NetworkGraph['links'],
-    }
-    const g = flipToEntityIds(
-      stamped,
-      drawNetworkScene(fromNetworkGraph(stamped)),
-      entitiesOf(stamped),
-    ).graph
-    expect(g.nodes[0]?.id).toBe('AAAAAAAAAAAAAAAAAAAAAAAAAA')
-    expect(g.links[0]?.from.node).toBe('AAAAAAAAAAAAAAAAAAAAAAAAAA')
-    expect(g.links[0]?.id).toBe('LLLLLLLLLLLLLLLLLLLLLLLLLL')
-  })
-})
-
-describe('flip integration (via the derive worker)', () => {
+describe('entity ids (via the derive worker)', () => {
   let db_: TempDb
   let svc: TopologyService
   beforeAll(() => {
@@ -230,7 +85,7 @@ describe('flip integration (via the derive worker)', () => {
     )
   })
 
-  test('graph ↔ scene stay consistent after the flip', async () => {
+  test('graph ↔ scene share the entity ids', async () => {
     const topoId = await makeTopo('flip-consistent')
     const parsed = await svc.getParsed(topoId)
     expect(parsed?.scene).toBeDefined()
