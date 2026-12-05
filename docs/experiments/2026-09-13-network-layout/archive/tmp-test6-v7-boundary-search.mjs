@@ -255,7 +255,7 @@ export async function optimizeBoundaryLayout({
     const found = cs.findIndex((c) =>
       g.members.every((i, j) => Math.abs(c.xy[2 * j] - (baseline.nodes[i].x - b.x)) < 1e-6),
     )
-    return found >= 0 ? found : 0
+    return Math.max(found, 0)
   })
   const scoreAgainst = (m, reference) =>
     rootedInterior

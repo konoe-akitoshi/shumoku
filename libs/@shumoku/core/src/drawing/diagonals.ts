@@ -109,7 +109,7 @@ export function diagonalsOf(
 
   const turnAt = (st: State, i: number) => st.turns.find((t) => t.i === i)
   /** What a turn takes of a straight at its vertex (`use`) and what its rounding takes past that. */
-  const takenOf = (t: Turn | undefined) => (t ? (t.leg > 0 ? t.leg : 0) : 0)
+  const takenOf = (t: Turn | undefined) => (t ? Math.max(t.leg, 0) : 0)
   const tanOf = (t: Turn | undefined) => (t ? (t.leg > 0 ? tangentOf(t.rho) : t.rho) : 0)
   /** The most the turn at `i` may take of its straight on one side (`-1` in, `+1` out). */
   const capOf = (st: State, i: number, side: -1 | 1, half: boolean) => {

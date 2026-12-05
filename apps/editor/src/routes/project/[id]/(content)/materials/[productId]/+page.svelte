@@ -109,12 +109,12 @@
   let resyncDialogOpen = $state(false)
   let resyncPreview = $state<ResyncPreview | null>(null)
   function openResyncDialog() {
-    if (!product || product.kind !== 'device' || !product.catalogId) return
+    if (product?.kind !== 'device' || !product.catalogId) return
     resyncPreview = diagramState.previewResyncProductFromCatalog(product.id)
     resyncDialogOpen = true
   }
   function applyResync() {
-    if (!product || product.kind !== 'device' || !product.catalogId) return
+    if (product?.kind !== 'device' || !product.catalogId) return
     const touched = diagramState.resyncProductFromCatalog(product.id)
     resyncStatus = { kind: 'done', touched, at: Date.now() }
   }

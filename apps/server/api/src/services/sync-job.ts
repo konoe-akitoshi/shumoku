@@ -82,7 +82,7 @@ export function getSyncJob(topologyId: string): SyncJob | null {
 /** Request cancellation: flag the job and terminate the derivation Worker. */
 export function cancelSyncJob(topologyId: string): SyncJob | null {
   const job = jobs.get(topologyId)
-  if (!job || job.state !== 'running') return job ?? null
+  if (job?.state !== 'running') return job ?? null
   job.cancelRequested = true
   cancelDerivation(topologyId)
   return job
