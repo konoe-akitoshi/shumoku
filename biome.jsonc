@@ -73,6 +73,11 @@
       "!**/public/renderer",
       "!**/src/layout/docs",
       "!**/*.css",
+      // Biome 2.6 formats Markdown and YAML; the repository has not adopted that.
+      "!**/*.md",
+      "!**/*.mdx",
+      "!**/*.yaml",
+      "!**/*.yml",
       "!docs/slides"
     ]
   },

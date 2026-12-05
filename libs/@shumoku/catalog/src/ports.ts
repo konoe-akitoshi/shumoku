@@ -25,7 +25,7 @@ export interface CatalogPortTemplate {
 const ROLE_KEYS = ['downlink', 'uplink', 'wan', 'lan', 'management'] as const
 
 export function expandCatalogPorts(entry: CatalogEntry | undefined): CatalogPortTemplate[] {
-  if (!entry || entry.spec.kind !== 'hardware') return []
+  if (entry?.spec.kind !== 'hardware') return []
   const ports = (entry.properties as HardwareProperties).ports
   if (!ports) return []
 

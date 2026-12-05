@@ -426,7 +426,7 @@ export class DataSourceService {
     tags: { slug: string; name: string }[]
   } | null> {
     const plugin = await this.getPlugin(id)
-    if (!plugin || plugin.type !== 'netbox') {
+    if (plugin?.type !== 'netbox') {
       return null
     }
     return (plugin as import('shumoku-plugin-netbox').NetBoxPlugin).getFilterOptions()

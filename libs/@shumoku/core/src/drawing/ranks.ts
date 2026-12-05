@@ -68,6 +68,7 @@ export function ranksOf(problem: Problem, hints: Pick<Hints, 'rank' | 'fans'> = 
   }
   const join = (a: ItemId, b: ItemId) => {
     const [ra, rb] = [find(a), find(b)]
+    // biome-ignore lint/complexity/useMathMinMax: ids are strings, ordered by code point
     if (ra !== rb) parent.set(ra < rb ? rb : ra, ra < rb ? ra : rb)
   }
   for (const { a, b } of problem.level) join(a, b)

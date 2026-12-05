@@ -826,7 +826,7 @@ export const diagramState = {
    */
   previewResyncProductFromCatalog(id: string): ResyncPreview | null {
     const product = productsStore.find(id)
-    if (!product || product.kind !== 'device') return null
+    if (product?.kind !== 'device') return null
     const snap = snapshotCatalogIntoProduct(product)
     const template = snap.ports
     if (!template) return null
@@ -846,7 +846,7 @@ export const diagramState = {
   resyncProductFromCatalog(id: string): number {
     return commit('Resync product from catalog', () => {
       const product = productsStore.find(id)
-      if (!product || product.kind !== 'device') return 0
+      if (product?.kind !== 'device') return 0
       const snap = snapshotCatalogIntoProduct(product)
       productsStore.update(id, snap as Partial<Product>)
       const refreshed = productsStore.find(id) as DeviceProduct | undefined

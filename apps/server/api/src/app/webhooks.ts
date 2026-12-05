@@ -24,7 +24,7 @@ export function createWebhookApplicationService(dependencies: {
       if (!secret) return failure(401, 'Missing webhook secret')
       if (type === 'topology') {
         const source = sources.get(id)
-        if (!source || source.syncMode !== 'webhook' || !source.webhookSecret) {
+        if (source?.syncMode !== 'webhook' || !source.webhookSecret) {
           return failure(404, 'Unknown or non-webhook topology source')
         }
         if (!timingSafeEqualStr(secret, source.webhookSecret)) {

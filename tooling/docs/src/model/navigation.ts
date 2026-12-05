@@ -86,7 +86,7 @@ function repositoryLinks(
 ): DocsNavigationLink[] {
   return ids.flatMap((id) => {
     const page = model.pages.find((candidate) => candidate.id === id)
-    if (!page || page.publication !== 'public') return []
+    if (page?.publication !== 'public') return []
     return [
       {
         label: localizedPage(page, lang).title,
