@@ -3,6 +3,20 @@
 How issues and pull requests from outside the project get a reply. The promise in
 CONTRIBUTING.md is a first reply within a week; nothing here promises a fix.
 
+## Discord
+
+A new issue or pull request from outside the project is posted to the maintainers' private
+Discord channel at once (`triage.yml`), and every Monday at 09:00 JST the `needs-triage` queue
+is sent there too (`triage-digest.yml`, skipped when the queue is empty). Both mention the
+configured user or role. Setup, once:
+
+- Repository secret `DISCORD_TRIAGE_WEBHOOK`: the channel's webhook URL
+  (channel settings → Integrations → Webhooks).
+- Repository variable `DISCORD_TRIAGE_USER_ID` and/or `DISCORD_TRIAGE_ROLE_ID`: who is
+  mentioned (Discord developer mode → right-click → Copy ID).
+
+Without the secret both steps are skipped, so nothing fails before setup.
+
 ## Once a week
 
 1. Open the queue: [`is:open label:needs-triage`](https://github.com/konoe-akitoshi/shumoku/issues?q=is%3Aopen+label%3Aneeds-triage)
