@@ -80,7 +80,7 @@ export function publicTopologyContext(parsed: ShareParsedTopology) {
       to: { nodeId: l.to.node, port: l.to.port },
       standard: l.from.plug?.module?.standard ?? l.to.plug?.module?.standard,
     })),
-    subgraphs: parsed.graph.subgraphs || [],
+    subgraphs: (parsed.graph.subgraphs ?? []).map(publicSubgraph),
     metrics: publicMetrics(parsed.metrics),
   }
 }
@@ -140,6 +140,7 @@ export function publicScene(scene: DrawingScene): DrawingScene {
     nodes: scene.nodes.map((n) => ({ ...n, node: publicNode(n.node) })),
     groups: scene.groups.map((g) => ({ ...g, group: publicSubgraph(g.group) })),
     wires: scene.wires.map((w) => ({ ...w, link: publicLink(w.link) })),
+    ...(scene.inner && { inner: scene.inner.map((i) => ({ ...i, link: publicLink(i.link) })) }),
     ...(scene.issues && {
       issues: scene.issues.map((i) => ('link' in i ? { ...i, link: publicLink(i.link) } : i)),
     }),
