@@ -2,6 +2,7 @@
   import { ArrowsClockwiseIcon, FileTextIcon, GithubLogoIcon } from 'phosphor-svelte'
   import { onMount } from 'svelte'
   import { api, auth } from '$lib/api'
+  import ApiTokenSettings from '$lib/components/settings/ApiTokenSettings.svelte'
   import PollingSettings from '$lib/components/settings/PollingSettings.svelte'
   import { preferences } from '$lib/stores'
   import { authAccess } from '$lib/stores/auth'
@@ -14,7 +15,7 @@
   function documentationUrl(info: SystemInfo | null): string {
     const version = info?.build.version ?? 'next'
     const routeVersion = /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(version) ? version : 'next'
-    return `https://docs.shumoku.dev/en/server/${routeVersion}`
+    return `https://docs.shumoku.dev/server/${routeVersion}`
   }
   let systemError = ''
   let checkingUpdates = false
@@ -314,6 +315,10 @@
             </form>
           </div>
         </div>
+      {/if}
+
+      {#if $authAccess.permissions.includes('admin:manage')}
+        <ApiTokenSettings />
       {/if}
 
       <!-- About -->
