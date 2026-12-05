@@ -1,0 +1,50 @@
+name: Triage
+
+# Marks issues and pull requests opened by people outside the project, so they stand out in the
+# lists instead of waiting unnoticed, and clears `needs-triage` once a maintainer has replied.
+# No code from the pull request is checked out or run: pull_request_target only labels it.
+
+on:
+  issues:
+    types: [opened, reopened]
+  pull_request_target:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  label-external:
+    if: >-
+      (github.event_name == 'issues' || github.event_name == 'pull_request_target') &&
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+        github.event.issue.author_association || github.event.pull_request.author_association) &&
+      !endsWith(github.event.issue.user.login || github.event.pull_request.user.login, '[bot]')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: gh issue edit "$NUMBER" --add-label external --add-label needs-triage
+
+  replied:
+    # A maintainer's first reply is the triage: the item no longer waits for one.
+    if: >-
+      github.event_name == 'issue_comment' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+      contains(github.event.issue.labels.*.name, 'needs-triage')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: gh issue edit "$NUMBER" --remove-label needs-triage
