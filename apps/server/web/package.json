@@ -15,13 +15,13 @@
   },
   "devDependencies": {
     "@internationalized/date": "^3.12.4",
-    "@lucide/svelte": "^1.47.0",
+    "@lucide/svelte": "^1.88.0",
     "@sveltejs/adapter-static": "^3.0.10",
     "@sveltejs/kit": "^2.70.3",
-    "@sveltejs/vite-plugin-svelte": "^7.3.0",
-    "@tailwindcss/vite": "^4.3.3",
-    "svelte": "^5.57.1",
-    "svelte-check": "^4.7.6",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
     "tailwindcss": "^4.3.3",
     "vite": "^8.3.0"
   },

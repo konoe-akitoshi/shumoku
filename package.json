@@ -49,13 +49,13 @@
     "release": "bun run build:packages && changeset publish"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.14",
-    "@changesets/cli": "^3.0.3",
-    "@types/node": "^26.6.2",
-    "knip": "^6.37.0",
-    "lefthook": "^2.1.14",
-    "turbo": "^2.11.2",
+    "@biomejs/biome": "^2.6.10",
+    "@changesets/cli": "^3.1.0",
+    "@types/node": "^26.6.11",
+    "knip": "^6.51.1",
+    "lefthook": "^2.3.1",
+    "turbo": "^2.11.13",
     "typescript": "^6.0.3",
-    "vitest": "^5.0.1"
+    "vitest": "^5.1.2"
   }
 }
