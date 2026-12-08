@@ -42,7 +42,7 @@
     "format": "biome check --write ."
   },
   "dependencies": {
-    "undici": "^6.29.1"
+    "undici": "^6.29.2"
   },
   "publishConfig": {
     "access": "public"
