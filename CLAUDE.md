@@ -5,13 +5,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Overview
 
 Shumoku is a modern network topology visualization library for Markdown. It enables network engineers to create interactive network diagrams directly in documentation. The project is a TypeScript monorepo using pnpm workspaces and Turborepo. Toolchain versions
-(Node.js, pnpm, and Bun for the Server runtime) are pinned in `mise.toml` / `mise.lock`.
+(Node.js and pnpm) are pinned in `mise.toml` / `mise.lock`.
 
 ## Commands
 
 ### Development
 ```bash
-mise install           # Install Node.js, pnpm and Bun at the versions in mise.toml
+mise install           # Install Node.js and pnpm at the versions in mise.toml
 pnpm install           # Install all dependencies
 pnpm run build         # Build all packages (respects dependency order)
 pnpm run dev           # Run all packages in dev mode

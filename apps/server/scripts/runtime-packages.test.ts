@@ -11,7 +11,7 @@ it('loads jsdom resources and the native modules from an isolated runtime tree',
   const directory = mkdtempSync(path.join(tmpdir(), 'shumoku-runtime-packages-'))
   try {
     const copied = spawnSync(
-      'bun',
+      process.execPath,
       [
         fileURLToPath(new URL('../api/scripts/materialize-runtime.js', import.meta.url)),
         path.join(directory, 'node_modules'),
@@ -21,7 +21,7 @@ it('loads jsdom resources and the native modules from an isolated runtime tree',
     expect(copied.stderr).toBe('')
     expect(copied.status).toBe(0)
     const loaded = spawnSync(
-      'bun',
+      process.execPath,
       [
         '-e',
         `const { JSDOM } = require('jsdom')

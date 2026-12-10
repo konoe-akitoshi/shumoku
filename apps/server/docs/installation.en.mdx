@@ -144,7 +144,7 @@ same tags run on ARM VPSes and Apple Silicon.
 
 ### Prerequisites
 
-- Node.js and pnpm to build, and the [Bun](https://bun.sh) runtime to run, at the versions in the repository's `mise.toml` (`mise install` in the clone installs all three)
+- Node.js and pnpm, at the versions in the repository's `mise.toml` (`mise install` in the clone installs both)
 - Git
 
 ### Install
@@ -155,8 +155,8 @@ cd /opt/shumoku/apps/server
 
 make setup
 
-# Make bun available system-wide (the service does not see ~/.bun or mise)
-sudo cp "$(mise which bun 2>/dev/null || command -v bun)" /usr/local/bin/bun
+# Make node available system-wide (the service does not see mise)
+sudo cp "$(mise which node 2>/dev/null || command -v node)" /usr/local/bin/node
 
 sudo cp scripts/shumoku.service /etc/systemd/system/
 sudo install -d -m 700 /etc/shumoku /etc/systemd/system/shumoku.service.d
@@ -206,8 +206,12 @@ cd /opt/shumoku
 git pull
 cd apps/server
 make setup
+sudo cp scripts/shumoku.service /etc/systemd/system/
+sudo systemctl daemon-reload
 sudo systemctl restart shumoku
 ```
+
+Server 0.3.0 and earlier ran on Bun. Upgrading from those, copy `node` to `/usr/local/bin` as in the install steps before restarting. The unit file now starts Node.js, so copy it again as above.
 
 ## Manual
 

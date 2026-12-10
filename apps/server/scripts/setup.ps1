@@ -10,9 +10,9 @@ $RootDir = Split-Path -Parent (Split-Path -Parent $ServerDir)
 Write-Host "=== Shumoku Server Setup ===" -ForegroundColor Cyan
 Write-Host ""
 
-# The build needs Node.js and pnpm; the Server runs on Bun.
-# `mise install` in the repository installs all three (mise.toml).
-foreach ($Tool in @("node", "pnpm", "bun")) {
+# The build and the Server need Node.js and pnpm.
+# `mise install` in the repository installs both (mise.toml).
+foreach ($Tool in @("node", "pnpm")) {
     if (-not (Get-Command $Tool -ErrorAction SilentlyContinue)) {
         Write-Host "Error: $Tool is not installed." -ForegroundColor Red
         Write-Host "Install the toolchain with mise (https://mise.jdx.dev): mise install"

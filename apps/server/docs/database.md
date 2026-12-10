@@ -1,6 +1,6 @@
 # Database Schema
 
-Shumoku Server uses SQLite (via `bun:sqlite`) for persistent storage. The database file is stored at `{dataDir}/shumoku.db`.
+Shumoku Server uses SQLite (via `node:sqlite`) for persistent storage. The database file is stored at `{dataDir}/shumoku.db`.
 
 ## Overview
 

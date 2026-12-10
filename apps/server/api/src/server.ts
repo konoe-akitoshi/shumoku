@@ -149,7 +149,7 @@ export class Server {
 
   private setupStaticFileServing(): void {
     // Skip static file serving in development mode
-    if (process.env.NODE_ENV === 'development') {
+    if (process.env['NODE_ENV'] === 'development') {
       console.log(
         '[Server] Development mode - skipping static file serving (use the apps/server/web dev server)',
       )
@@ -745,10 +745,10 @@ export class Server {
 
       // SNMP-LLDP `/sync` requests stay quiet for tens of seconds while the
       // per-device walks (and LLDP walks) run, then write the response in one
-      // go. With Bun's default of 10s the browser saw `ERR_EMPTY_RESPONSE`
-      // mid-scan even though the scan was still running server-side. The
-      // scheduler's MIN_SYNC_INTERVAL_MS is 5 minutes; Bun caps this at 255s.
-      idleTimeoutSeconds: 255,
+      // go. With a 10s idle timeout the browser saw `ERR_EMPTY_RESPONSE`
+      // mid-scan even though the scan was still running server-side. 5 minutes
+      // matches the scheduler's MIN_SYNC_INTERVAL_MS.
+      idleTimeoutSeconds: 300,
       fetch: (req) => this.app.fetch(req),
 
       websocket: {

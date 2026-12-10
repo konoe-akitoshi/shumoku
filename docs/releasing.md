@@ -38,7 +38,7 @@ CI and Server container validation on `changeset-release/main`. This uses the
 built-in `GITHUB_TOKEN` with `actions: write`; no extra token or empty commit is
 needed. Dispatched validation never publishes packages or Server images. npm
 publication still requires merging the release PR into `main`.
-Release commands run on the toolchain in `mise.toml` (Node.js, pnpm, and Bun), the same
+Release commands run on the toolchain in `mise.toml` (Node.js and pnpm), the same
 versions CI installs with `jdx/mise-action`. The Action, CLI, and workflow
 inputs are validated together in `scripts/release-workflow.test.ts`. Review that
 contract before changing the pinned Action revision.

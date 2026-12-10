@@ -42,16 +42,20 @@ async function main(): Promise<void> {
 
   let exitCode = 1
   try {
-    const child = spawn('bun', ['--watch', 'src/index.ts'], {
-      cwd: apiDir,
-      env: {
-        ...process.env,
-        HOST: host,
-        NODE_ENV: 'development',
-        SHUMOKU_DEV_API_TOKEN: token,
+    const child = spawn(
+      process.execPath,
+      ['--import', 'tsx', '--import', './scripts/sql-text-hooks.mjs', '--watch', 'src/index.ts'],
+      {
+        cwd: apiDir,
+        env: {
+          ...process.env,
+          HOST: host,
+          NODE_ENV: 'development',
+          SHUMOKU_DEV_API_TOKEN: token,
+        },
+        stdio: 'inherit',
       },
-      stdio: 'inherit',
-    })
+    )
     const exited = once(child, 'exit')
 
     const forward = (signal: NodeJS.Signals) => {

@@ -11,9 +11,9 @@ ROOT_DIR="$(dirname "$(dirname "$SERVER_DIR")")"
 echo "=== Shumoku Server Setup ==="
 echo ""
 
-# The build needs Node.js and pnpm; the Server runs on Bun.
-# `mise install` in the repository installs all three (mise.toml).
-for tool in node pnpm bun; do
+# The build and the Server need Node.js and pnpm.
+# `mise install` in the repository installs both (mise.toml).
+for tool in node pnpm; do
     if ! command -v "$tool" &> /dev/null; then
         echo "Error: $tool is not installed."
         echo "Install the toolchain with mise (https://mise.jdx.dev): mise install"

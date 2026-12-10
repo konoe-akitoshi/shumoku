@@ -5,7 +5,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 ## Project Overview
 
 Shumoku is a modern network topology visualization library for Markdown. It enables network engineers to create interactive network diagrams directly in documentation. The project is a TypeScript monorepo using pnpm workspaces and Turborepo. Toolchain versions
-(Node.js, pnpm, and Bun for the Server runtime) are pinned in `mise.toml` / `mise.lock`.
+(Node.js and pnpm) are pinned in `mise.toml` / `mise.lock`.
 
 ## Commands
 

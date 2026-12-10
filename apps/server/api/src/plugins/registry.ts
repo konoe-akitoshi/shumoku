@@ -106,7 +106,7 @@ class PluginRegistry {
     const missing = missingCapabilityMethods(plugin)
     if (missing.length > 0) {
       const message = `[PluginRegistry] "${type}" advertises capabilities it does not implement: ${missing.join(', ')}`
-      if (process.env.NODE_ENV === 'production') {
+      if (process.env['NODE_ENV'] === 'production') {
         console.error(message)
       } else {
         throw new Error(message)

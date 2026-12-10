@@ -38,12 +38,12 @@ function deriveWorkerUrl(): URL {
 }
 
 /**
- * Starts the bake worker. The TS source needs a loader outside Bun: a worker does not inherit
- * the transform of the test runner or the dev server that started it.
+ * Starts the bake worker. The TS source needs tsx: a worker does not inherit the transform of
+ * the test runner that started it.
  */
 function startDeriveWorker(): Worker {
   const url = deriveWorkerUrl()
-  if (process.versions['bun'] || !url.pathname.endsWith('.ts')) return new Worker(url)
+  if (!url.pathname.endsWith('.ts')) return new Worker(url)
   return new Worker(url, {
     execArgv: [...process.execArgv, '--import', import.meta.resolve('tsx')],
   })
@@ -147,8 +147,11 @@ export function kickDerivation(topologyId: string, svc: TopologyService): Promis
         } catch (err) {
           console.error(`[derivation] Failed to persist bake for ${topologyId}:`, err)
         }
-      } else {
+      } else if (msg.type === 'error') {
         svc.recordDeriveError(topologyId, startedRevision, msg.message)
+      } else {
+        // Not the worker's protocol: `node --watch` reports the worker's imports this way.
+        return
       }
       settle()
       // Inputs changed mid-bake → what we just wrote is already stale; bake

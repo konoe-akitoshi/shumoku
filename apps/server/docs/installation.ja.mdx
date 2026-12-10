@@ -138,7 +138,7 @@ VPS や Apple Silicon でも同じタグがそのまま動きます。
 
 ### 前提条件
 
-- ビルドに使う Node.js と pnpm、実行に使う [Bun](https://bun.sh)。版はリポジトリの `mise.toml` にあり、クローンした後に `mise install` で 3 つとも入る
+- Node.js と pnpm。版はリポジトリの `mise.toml` にあり、クローンした後に `mise install` で両方とも入る
 - Git
 
 ### インストール
@@ -149,8 +149,8 @@ cd /opt/shumoku/apps/server
 
 make setup
 
-# bun をシステム全体で使えるようにする（サービスからは ~/.bun や mise が見えない）
-sudo cp "$(mise which bun 2>/dev/null || command -v bun)" /usr/local/bin/bun
+# node をシステム全体で使えるようにする（サービスからは mise が見えない）
+sudo cp "$(mise which node 2>/dev/null || command -v node)" /usr/local/bin/node
 
 sudo cp scripts/shumoku.service /etc/systemd/system/
 sudo install -d -m 700 /etc/shumoku /etc/systemd/system/shumoku.service.d
@@ -199,8 +199,12 @@ cd /opt/shumoku
 git pull
 cd apps/server
 make setup
+sudo cp scripts/shumoku.service /etc/systemd/system/
+sudo systemctl daemon-reload
 sudo systemctl restart shumoku
 ```
+
+Server 0.3.0 以前は Bun で動いていました。0.3.0 以前の版から上げるときは、インストールの手順と同じく `node` を `/usr/local/bin` にコピーしてから再起動します。unit ファイルも Node.js で起動する内容に変わったので、上のようにコピーし直します。
 
 ## 手動
 

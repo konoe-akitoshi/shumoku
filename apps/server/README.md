@@ -2,7 +2,7 @@
 
 Real-time network topology visualization and monitoring server for [Shumoku](https://github.com/konoe-akitoshi/shumoku). Connect data sources, overlay live metrics and alerts on your diagrams, build dashboards, and share read-only views.
 
-A **Bun + [Hono](https://hono.dev)** API with an SQLite store and a **SvelteKit** web UI, split into two workspaces:
+A **Node.js + [Hono](https://hono.dev)** API with an SQLite store and a **SvelteKit** web UI, split into two workspaces:
 
 - [`api/`](api) — `@shumoku/server-api`: HTTP + WebSocket, SQLite, the data-source plugin loader
 - [`web/`](web) — `@shumoku/server-web`: SvelteKit single-page UI
@@ -116,7 +116,7 @@ docker compose pull
 docker compose up -d
 ```
 
-### From the repo root (Bun, dev)
+### From the repo root (dev)
 
 ```bash
 pnpm install
@@ -144,7 +144,7 @@ Browser authentication continues to use the existing session cookie. See the
 and [RFC 6750](https://datatracker.ietf.org/doc/html/rfc6750.html) for the
 underlying standard.
 
-### From apps/server (Bun)
+### From apps/server
 
 ```bash
 cd apps/server
@@ -380,15 +380,15 @@ helm upgrade --install shumoku oci://ghcr.io/konoe-akitoshi/charts/shumoku \
 
 ### Systemd (Linux)
 
-Requires Git, plus Node.js and pnpm to build and [Bun](https://bun.sh) to run, at the
-versions in `mise.toml` (`mise install` in the clone installs all three).
+Requires Git, plus Node.js and pnpm at the versions in `mise.toml` (`mise install` in
+the clone installs both).
 
 ```bash
 git clone https://github.com/konoe-akitoshi/shumoku.git /opt/shumoku
 cd /opt/shumoku/apps/server
 make setup
 
-sudo cp "$(mise which bun 2>/dev/null || command -v bun)" /usr/local/bin/bun   # the service does not see ~/.bun or mise
+sudo cp "$(mise which node 2>/dev/null || command -v node)" /usr/local/bin/node   # the service does not see mise
 
 sudo cp scripts/shumoku.service /etc/systemd/system/
 sudo systemctl daemon-reload

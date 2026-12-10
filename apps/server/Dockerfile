@@ -3,12 +3,11 @@
 # ============================================
 # Build stage
 # ============================================
-# The build installs with pnpm on Node.js. Bun runs the build scripts and
-# bundles the renderer-html IIFE (Bun.build). Keep these versions equal to mise.toml
-# (pnpm also to packageManager).
+# The build installs with pnpm on Node.js. Keep these versions equal to mise.toml
+# (pnpm also to packageManager), and the Node.js version to the production stage.
 FROM node:26.14.0-bookworm-slim AS builder
 
-RUN npm install -g pnpm@12.25.1 bun@1.4.2
+RUN npm install -g pnpm@12.25.1
 
 ARG SHUMOKU_VERSION=dev
 ARG SHUMOKU_COMMIT=unknown
@@ -84,16 +83,16 @@ RUN pnpm run build
 
 # Bundle server into single file
 WORKDIR /app/apps/server/api
-RUN bun run esbuild.config.js
+RUN node esbuild.config.js
 
 # Preserve the exact installed dependency graph for external runtime packages.
 # jsdom needs sibling worker/resource files; resvg and argon2 need their native N-API modules.
-RUN bun scripts/materialize-runtime.js
+RUN node scripts/materialize-runtime.js
 
 # ============================================
-# Production stage - Bun runtime
+# Production stage - Node.js runtime
 # ============================================
-FROM oven/bun:1.4.2-slim
+FROM node:26.14.0-bookworm-slim
 
 ARG SHUMOKU_VERSION=dev
 ARG SHUMOKU_COMMIT=unknown
@@ -156,4 +155,4 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD curl -f http://127.0.0.1:8080/api/health || exit 1
 
-CMD ["bun", "run", "server.js"]
+CMD ["node", "server.js"]

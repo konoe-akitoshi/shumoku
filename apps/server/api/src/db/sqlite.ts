@@ -1,9 +1,8 @@
 /**
- * The SQLite surface the Server uses, apart from the driver that provides it.
+ * The SQLite surface the Server uses, on node:sqlite.
  * Statements take positional parameters only.
  */
 
-import { createRequire } from 'node:module'
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite'
 
 export type SqliteValue = string | number | bigint | boolean | null | Uint8Array
@@ -42,16 +41,10 @@ export interface Database {
 
 /** Opens the database file at `path` (`':memory:'` for an in-memory one). */
 export function openDatabase(path: string): Database {
-  if (process.versions['bun']) {
-    // bun:sqlite has these methods, but its overloads for the parameters do not match the
-    // generic tuple above. Loaded on demand: Node cannot resolve `bun:` modules.
-    const { Database: BunDatabase } = createRequire(import.meta.url)('bun:sqlite')
-    return new BunDatabase(path) as Database
-  }
   return new NodeDatabase(path)
 }
 
-/** bun:sqlite binds `true` / `false` as 1 / 0 and `undefined` as NULL; node:sqlite refuses them. */
+/** Binds `true` / `false` as 1 / 0 and `undefined` as NULL, as bun:sqlite did; node:sqlite refuses them. */
 function bindable(params: SqliteValue[]): SQLInputValue[] {
   return params.map((value) => {
     if (value === undefined) return null
@@ -83,8 +76,8 @@ class NodeDatabase implements Database {
   private savepoints = 0
 
   constructor(path: string) {
-    // bun:sqlite's defaults: foreign keys stay off until `PRAGMA foreign_keys = ON`, and a
-    // double-quoted word that names no column is a string.
+    // SQLite's defaults, which bun:sqlite kept: foreign keys stay off until
+    // `PRAGMA foreign_keys = ON`, and a double-quoted word that names no column is a string.
     this.db = new DatabaseSync(path, {
       enableForeignKeyConstraints: false,
       enableDoubleQuotedStringLiterals: true,

@@ -6,9 +6,9 @@
   "type": "module",
   "main": "./dist/api/src/index.js",
   "scripts": {
-    "build": "tsc && bun -e \"import{cpSync}from'fs';cpSync('src/db/migrations','dist/api/src/db/migrations',{recursive:true})\"",
-    "dev": "HOST=127.0.0.1 SHUMOKU_ALLOW_WEB_SETUP=true NODE_ENV=development bun --watch src/index.ts",
-    "start": "bun dist/api/src/index.js",
+    "build": "tsc && node -e \"require('node:fs').cpSync('src/db/migrations','dist/api/src/db/migrations',{recursive:true})\"",
+    "dev": "HOST=127.0.0.1 SHUMOKU_ALLOW_WEB_SETUP=true NODE_ENV=development node --import tsx --import ./scripts/sql-text-hooks.mjs --watch src/index.ts",
+    "start": "node --import ./scripts/sql-text-hooks.mjs dist/api/src/index.js",
     "test": "vitest run",
     "test:unit": "vitest run src/",
     "test:db": "vitest run test/",
@@ -17,6 +17,7 @@
     "format": "biome check --write ."
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.11",
     "@hono/zod-openapi": "^1.6.3",
     "@node-rs/argon2": "^2.2.2",
     "@shumoku/catalog": "workspace:*",
@@ -44,13 +45,14 @@
     "shumoku-plugin-prometheus": "workspace:*",
     "shumoku-plugin-zabbix": "workspace:*",
     "tar": "^7.5.22",
+    "ws": "^8.22.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.2",
     "@types/js-yaml": "^4.0.9",
     "@types/jsdom": "^21.1.7",
     "@types/net-snmp": "^3.23.0",
+    "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.15"
   }

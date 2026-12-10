@@ -541,7 +541,7 @@ describe('readGuestPreludeSource', () => {
     expect(source).toBe('var prebuilt = 1')
   })
 
-  // `bun run start` and the systemd unit run tsc's output, where the entry is
+  // `pnpm run start` and the systemd unit run tsc's output, where the entry is
   // compiled to .js and there is no prebuilt bundle.
   it("bundles the compiled guest-prelude-entry.js when there is no .ts entry (tsc's output)", async () => {
     const source = await readGuestPreludeSource(

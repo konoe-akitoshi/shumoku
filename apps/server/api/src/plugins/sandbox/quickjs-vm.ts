@@ -156,7 +156,7 @@ function loadGuestPreludeSource(): Promise<string> {
 /**
  * The prelude for a sandbox module in `dir`. Without a prebuilt bundle, the
  * entry is `.ts` when running from source (dev, tests) and `.js` when running
- * tsc's output (`bun run start`, the systemd unit).
+ * tsc's output (`pnpm run start`, the systemd unit).
  */
 export async function readGuestPreludeSource(dir: URL): Promise<string> {
   const bundled = fileURLToPath(new URL('./guest-prelude.js', dir))

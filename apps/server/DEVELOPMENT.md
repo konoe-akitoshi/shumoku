@@ -2,15 +2,15 @@
 
 ## 概要
 
-Shumoku Server は Bun ランタイムで動作するリアルタイムネットワークトポロジー可視化サーバーです。
+Shumoku Server は Node.js で動作するリアルタイムネットワークトポロジー可視化サーバーです。
 
 ## 技術スタック
 
 | 項目 | 技術 |
 |------|------|
-| ランタイム | Bun |
+| ランタイム | Node.js |
 | Web フレームワーク | Hono |
-| データベース | SQLite (bun:sqlite) |
+| データベース | SQLite (node:sqlite) |
 | フロントエンド | SvelteKit |
 | 描画エンジン | `@shumoku/core` の `drawNetwork`（Worker でベイク） |
 
@@ -61,12 +61,12 @@ apps/
 ├── server/               # API サーバー
 │   ├── src/
 │   │   ├── index.ts      # エントリーポイント
-│   │   ├── server.ts     # Bun.serve() + Hono
+│   │   ├── server.ts     # Hono（http-server.ts で @hono/node-server と ws に載せる）
 │   │   ├── layout.ts     # Bun互換レイアウトラッパー ⚠️
 │   │   ├── config.ts     # 設定読み込み
 │   │   ├── topology.ts   # ファイルベーストポロジー管理
 │   │   ├── db/
-│   │   │   ├── index.ts  # bun:sqlite 初期化
+│   │   │   ├── index.ts  # SQLite 初期化（sqlite.ts が node:sqlite を包む）
 │   │   │   └── schema.ts # マイグレーション
 │   │   ├── services/
 │   │   │   ├── datasource.ts # データソースCRUD
@@ -123,17 +123,17 @@ docker compose down
 ### ビルドの仕組み
 
 1. **ビルドステージ** (node:<版>-bookworm-slim)
-   - pnpm と Bun を npm で入れる（Bun は renderer-html の IIFE のバンドルに使う）
+   - pnpm を npm で入れる
    - monorepo の必要パッケージをコピー
    - `pnpm install` で依存関係インストール
    - TypeScript コンパイル
    - esbuild でバンドル (`dist/bundle.js`)
    - SvelteKit ビルド
 
-2. **本番ステージ** (oven/bun:1-slim)
+2. **本番ステージ** (node:<版>-bookworm-slim)
    - バンドル済み JS をコピー
    - Web UI ビルドをコピー
-   - `bun run server.js` で起動
+   - `node server.js` で起動
 
 ### キャッシュ
 

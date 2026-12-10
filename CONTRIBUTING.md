@@ -29,7 +29,7 @@ A good bug report includes:
 - **Steps to reproduce** — ideally a minimal network YAML or a small
   code snippet.
 - **Version** of the package, CLI, or server you are using.
-- **Environment** — OS, runtime (Bun/Node), and browser if relevant.
+- **Environment** — OS, Node.js version, and browser if relevant.
 - **Logs, error messages, or screenshots** where applicable.
 
 The [bug report template](.github/ISSUE_TEMPLATE/bug_report.yml) walks you through
@@ -49,10 +49,8 @@ prioritization are at the discretion of the maintainers and Project Lead — see
 ## Development setup
 
 Shumoku is a [pnpm](https://pnpm.io) workspaces + [Turborepo](https://turbo.build)
-monorepo. The Server and the repository scripts run on [Bun](https://bun.sh), and Bun
-bundles the CLI and the renderer-html IIFE; pnpm and the other builds and tests run on Node.js.
-[mise](https://mise.jdx.dev) installs the pinned versions of Node.js, pnpm, and Bun
-from `mise.toml`.
+monorepo on Node.js. [mise](https://mise.jdx.dev) installs the pinned versions of Node.js
+and pnpm from `mise.toml`.
 
 ```bash
 # Clone
