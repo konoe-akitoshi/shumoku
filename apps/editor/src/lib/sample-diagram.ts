@@ -27,7 +27,6 @@ export const sampleDiagram = {
     {
       id: 'cloud-services',
       label: 'Services VPC',
-      shape: 'rounded',
       parent: 'cloud',
       spec: {
         kind: 'service',
@@ -42,15 +41,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 570,
-        y: 78,
-      },
     },
     {
       id: 'vgw',
       label: 'VPN Gateway',
-      shape: 'rounded',
       parent: 'cloud',
       spec: {
         kind: 'service',
@@ -75,15 +69,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 570,
-        y: 248,
-      },
     },
     {
       id: 'isp1',
       label: 'ISP Line #1 (Primary)',
-      shape: 'rounded',
       parent: 'perimeter/edge',
       spec: {
         kind: 'hardware',
@@ -96,15 +85,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 458.5,
-        y: 544,
-      },
     },
     {
       id: 'isp2',
       label: 'ISP Line #2 (Secondary)',
-      shape: 'rounded',
       parent: 'perimeter/edge',
       spec: {
         kind: 'hardware',
@@ -117,15 +101,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 675,
-        y: 544,
-      },
     },
     {
       id: 'rt1',
       label: 'Edge-RT-1 (Master)',
-      shape: 'rounded',
       parent: 'perimeter/edge',
       spec: {
         kind: 'hardware',
@@ -155,15 +134,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 458.5,
-        y: 744,
-      },
     },
     {
       id: 'rt2',
       label: 'Edge-RT-2 (Backup)',
-      shape: 'rounded',
       parent: 'perimeter/edge',
       spec: {
         kind: 'hardware',
@@ -193,15 +167,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 675,
-        y: 744,
-      },
     },
     {
       id: 'fw1',
       label: 'FW-1 (Active)',
-      shape: 'rounded',
       parent: 'perimeter/security',
       spec: {
         kind: 'hardware',
@@ -231,15 +200,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 465,
-        y: 1052,
-      },
     },
     {
       id: 'fw2',
       label: 'FW-2 (Standby)',
-      shape: 'rounded',
       parent: 'perimeter/security',
       spec: {
         kind: 'hardware',
@@ -264,15 +228,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 675,
-        y: 1052,
-      },
     },
     {
       id: 'dmz-sw',
       label: 'DMZ-SW',
-      shape: 'rounded',
       parent: 'dmz',
       spec: {
         kind: 'hardware',
@@ -295,15 +254,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 215,
-        y: 1708,
-      },
     },
     {
       id: 'web-srv',
       label: 'Web Server',
-      shape: 'rounded',
       parent: 'dmz',
       spec: {
         kind: 'hardware',
@@ -316,15 +270,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 110,
-        y: 1888,
-      },
     },
     {
       id: 'mail-srv',
       label: 'Mail Server',
-      shape: 'rounded',
       parent: 'dmz',
       spec: {
         kind: 'hardware',
@@ -337,15 +286,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 320,
-        y: 1888,
-      },
     },
     {
       id: 'core-sw',
       label: 'Core-SW',
-      shape: 'rounded',
       parent: 'campus/noc',
       spec: {
         kind: 'hardware',
@@ -370,15 +314,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 925,
-        y: 1408,
-      },
     },
     {
       id: 'dist-sw',
       label: 'Distribution-SW',
-      shape: 'rounded',
       parent: 'campus/noc',
       spec: {
         kind: 'hardware',
@@ -403,15 +342,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 925,
-        y: 1608,
-      },
     },
     {
       id: 'sw-a1',
       label: 'SW-A1 (Floor 1)',
-      shape: 'rounded',
       parent: 'campus/building-a',
       spec: {
         kind: 'hardware',
@@ -436,15 +370,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 695,
-        y: 1956,
-      },
     },
     {
       id: 'ap-a1',
       label: 'AP-A1',
-      shape: 'rounded',
       parent: 'campus/building-a',
       spec: {
         kind: 'hardware',
@@ -459,15 +388,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 590,
-        y: 2136,
-      },
     },
     {
       id: 'ap-a2',
       label: 'AP-A2',
-      shape: 'rounded',
       parent: 'campus/building-a',
       spec: {
         kind: 'hardware',
@@ -482,15 +406,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 800,
-        y: 2136,
-      },
     },
     {
       id: 'sw-b1',
       label: 'SW-B1',
-      shape: 'rounded',
       parent: 'campus/building-b',
       spec: {
         kind: 'hardware',
@@ -515,15 +434,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 1155,
-        y: 1876,
-      },
     },
     {
       id: 'ap-b1',
       label: 'AP-B1',
-      shape: 'rounded',
       parent: 'campus/building-b',
       spec: {
         kind: 'hardware',
@@ -538,15 +452,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 1050,
-        y: 2056,
-      },
     },
     {
       id: 'ap-b2',
       label: 'AP-B2 (Desk)',
-      shape: 'rounded',
       parent: 'campus/building-b',
       spec: {
         kind: 'hardware',
@@ -566,15 +475,10 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 1260,
-        y: 2056,
-      },
     },
     {
       id: 'ip-phone',
       label: 'IP Phone',
-      shape: 'rounded',
       parent: 'campus/building-b',
       spec: {
         kind: 'hardware',
@@ -589,10 +493,6 @@ export const sampleDiagram = {
           source: 'custom',
         },
       ],
-      position: {
-        x: 1260,
-        y: 2216,
-      },
     },
   ],
   links: [
@@ -741,9 +641,6 @@ export const sampleDiagram = {
       },
       label: 'Keepalive',
       redundancy: 'ha',
-      style: {
-        minLength: 300,
-      },
       cable: { category: 'cat6' },
     },
     {
@@ -790,9 +687,6 @@ export const sampleDiagram = {
       },
       label: 'HA Sync',
       redundancy: 'ha',
-      style: {
-        minLength: 300,
-      },
       cable: { category: 'cat6' },
     },
     {
@@ -958,10 +852,6 @@ export const sampleDiagram = {
       id: 'cloud',
       label: 'Cloud Services',
       children: [],
-      style: {
-        fill: 'accent-blue',
-        strokeDasharray: '5 5',
-      },
       spec: {
         kind: 'service',
         vendor: 'aws',
@@ -979,9 +869,6 @@ export const sampleDiagram = {
       id: 'perimeter',
       label: 'Perimeter (Edge + Security)',
       children: [],
-      style: {
-        fill: 'accent-red',
-      },
       bounds: {
         x: 328.5,
         y: 408,
@@ -993,9 +880,6 @@ export const sampleDiagram = {
       id: 'dmz',
       label: 'DMZ',
       children: [],
-      style: {
-        fill: 'accent-amber',
-      },
       bounds: {
         x: 0,
         y: 1600,
@@ -1007,9 +891,6 @@ export const sampleDiagram = {
       id: 'campus',
       label: 'Campus',
       children: [],
-      style: {
-        fill: 'surface-2',
-      },
       bounds: {
         x: 460,
         y: 1252,
@@ -1022,9 +903,6 @@ export const sampleDiagram = {
       label: 'Edge (HA Routers)',
       children: [],
       parent: 'perimeter',
-      style: {
-        fill: 'surface-2',
-      },
       bounds: {
         x: 348.5,
         y: 456,
@@ -1037,9 +915,6 @@ export const sampleDiagram = {
       label: 'Security',
       children: [],
       parent: 'perimeter',
-      style: {
-        fill: 'accent-red',
-      },
       bounds: {
         x: 355,
         y: 924,
@@ -1052,9 +927,6 @@ export const sampleDiagram = {
       label: 'NOC',
       children: [],
       parent: 'campus',
-      style: {
-        fill: 'accent-blue',
-      },
       bounds: {
         x: 815,
         y: 1300,
@@ -1068,9 +940,6 @@ export const sampleDiagram = {
       children: [],
       parent: 'campus',
       direction: 'TB',
-      style: {
-        fill: 'accent-green',
-      },
       bounds: {
         x: 480,
         y: 1848,
@@ -1084,9 +953,6 @@ export const sampleDiagram = {
       children: [],
       parent: 'campus',
       direction: 'TB',
-      style: {
-        fill: 'accent-amber',
-      },
       bounds: {
         x: 940,
         y: 1768,

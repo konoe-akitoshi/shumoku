@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { onRequest } from '../../functions/index'
-import { languagePreferenceCookie, languageRedirect, preferredLanguage } from './index'
+import { onRequest } from '../../functions/[[path]]'
+import {
+  languagePreferenceCookie,
+  languageRedirect,
+  preferredLanguage,
+  unprefixedPage,
+} from './index'
 
 describe('entry language negotiation', () => {
   it.each([
@@ -39,11 +44,56 @@ describe('entry language negotiation', () => {
     expect(response.headers.get('vary')).toBe('Accept-Language, Cookie')
     expect(response.headers.has('set-cookie')).toBe(false)
   })
-  it('uses the same response on Cloudflare', () => {
-    const response = onRequest({
+  it('uses the same response on Cloudflare', async () => {
+    const response = await onRequest({
       request: new Request('https://docs.shumoku.dev/', { headers: { 'accept-language': 'ja' } }),
+      env: { ASSETS: { fetch: async () => new Response('home', { status: 200 }) } },
     })
     expect(response.headers.get('location')).toBe('/ja')
     expect(response.headers.get('cache-control')).toContain('no-store')
+  })
+})
+
+describe('unprefixed deep links', () => {
+  // The static site: the pages that exist, and a 404 for everything else.
+  const site = (pages: string[]) => ({
+    fetch: async (request: Request) =>
+      pages.includes(new URL(request.url).pathname)
+        ? new Response('page', { status: 200 })
+        : new Response('not found', { status: 404 }),
+  })
+  const pages = ['/en/library/yaml', '/ja/library/yaml', '/robots.txt', '/en/only']
+  const get = (path: string, language?: string) =>
+    new Request(`https://docs.shumoku.dev${path}`, {
+      headers: language ? { 'accept-language': language } : {},
+    })
+
+  it("sends a known page to the visitor's language, keeping the query", async () => {
+    const response = await unprefixedPage(get('/library/yaml?x=1', 'ja'), site(pages))
+    expect(response.status).toBe(307)
+    expect(response.headers.get('location')).toBe('/ja/library/yaml?x=1')
+    expect(response.headers.get('vary')).toBe('Accept-Language, Cookie')
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+  })
+  it('sends a crawler, which names no language, to English', async () => {
+    const response = await unprefixedPage(get('/library/yaml'), site(pages))
+    expect(response.headers.get('location')).toBe('/en/library/yaml')
+  })
+  it('serves a file that exists at the path itself', async () => {
+    expect((await unprefixedPage(get('/robots.txt', 'ja'), site(pages))).status).toBe(200)
+  })
+  it('keeps an unknown path a 404 instead of redirecting to one', async () => {
+    expect((await unprefixedPage(get('/no/such/page', 'ja'), site(pages))).status).toBe(404)
+    expect((await unprefixedPage(get('/only', 'ja'), site(pages))).status).toBe(404)
+  })
+  it('never redirects a URL that names its language', async () => {
+    expect((await unprefixedPage(get('/en/missing', 'ja'), site(pages))).status).toBe(404)
+  })
+  it('answers the same way on Cloudflare, and passes other methods through', async () => {
+    const env = { ASSETS: site(pages) }
+    const response = await onRequest({ request: get('/library/yaml', 'ja'), env })
+    expect(response.headers.get('location')).toBe('/ja/library/yaml')
+    const post = new Request('https://docs.shumoku.dev/library/yaml', { method: 'POST' })
+    expect((await onRequest({ request: post, env })).status).toBe(404)
   })
 })

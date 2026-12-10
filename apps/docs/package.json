@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "docs:generate": "bun --cwd ../../tooling/docs generate",
-    "build": "bun run docs:generate && astro build && bun ../../tooling/docs/src/generate-machine-docs.ts && pagefind --site dist && bun scripts/check-site-identity.ts",
+    "build": "bun run docs:generate && astro build && bun scripts/write-routes.ts && bun ../../tooling/docs/src/generate-machine-docs.ts && pagefind --site dist && bun scripts/check-site-identity.ts",
     "check": "bun run build && bun --cwd ../../tooling/docs check",
     "dev": "bun run docs:generate && astro dev",
     "preview": "astro preview",
@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@shumoku/site-i18n": "workspace:*",
-    "astro": "^7.3.3"
+    "astro": "^7.4.13"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",

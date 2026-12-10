@@ -7,6 +7,8 @@
   import { createKit, type TextMetrics } from './measure.js'
   import NodeCard from './NodeCard.svelte'
   import Port from './Port.svelte'
+  import PortCaption from './PortCaption.svelte'
+  import { drawnPortKey } from './port-look.js'
   import type { Scene } from './scene.js'
   import { kitStyles } from './styles.js'
   import type { Base } from './tokens.js'
@@ -92,7 +94,7 @@
 
   <g class="viewport">
     {#each scene.groups as item (item.group.id)}
-      <GroupFrame group={item.group} box={item.box} {colors} {tokens} />
+      <GroupFrame group={item.group} box={item.box} depth={item.depth} {colors} {tokens} />
       {@render groupOverlay?.(item)}
     {/each}
     {#each scene.hulls ?? [] as hull}
@@ -117,9 +119,12 @@
       <NodeCard node={item.node} box={item.box} header={item.header} {colors} {kit} />
       {@render nodeOverlay?.(item)}
     {/each}
-    {#each scene.ports ?? [] as port (port.id)}
+    {#each scene.ports ?? [] as port (drawnPortKey(port))}
       <Port {...port} {colors} {kit} />
       {@render portOverlay?.(port)}
+    {/each}
+    {#each scene.captions ?? [] as caption (`${caption.nodeId}|${caption.side}`)}
+      <PortCaption {...caption} {colors} {kit} />
     {/each}
     {@render top?.()}
   </g>

@@ -121,7 +121,7 @@ jobs:
       # PR / main push: build the image to validate the Dockerfile, no push.
       - name: Build (validate)
         if: needs.setup.outputs.release != 'true'
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: apps/server/Dockerfile
@@ -143,7 +143,7 @@ jobs:
       - name: Build and push by digest
         id: push
         if: needs.setup.outputs.release == 'true'
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: apps/server/Dockerfile
@@ -192,7 +192,7 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build amd64 image (loaded locally for scanning)
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: apps/server/Dockerfile
@@ -221,7 +221,7 @@ jobs:
 
       - name: Upload Trivy SARIF
         if: always()
-        uses: github/codeql-action/upload-sarif@1c5b675653bb5c22dbe9b12b556ec555138e09fd # v4.38.1
+        uses: github/codeql-action/upload-sarif@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2
         with:
           sarif_file: trivy-results.sarif
           category: trivy
@@ -336,6 +336,15 @@ jobs:
             exit 1
           fi
           helm push "${packages[0]}" "oci://${REGISTRY}/${{ github.repository_owner }}/charts"
+
+  publish-chart-http:
+    needs: [setup, publish-chart]
+    if: needs.setup.outputs.release == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-helm-http.yml
+    with:
+      version: ${{ needs.setup.outputs.version }}
 
   docs-artifact:
     needs: setup

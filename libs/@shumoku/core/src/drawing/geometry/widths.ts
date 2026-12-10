@@ -38,7 +38,16 @@ const cornerRoom = (plan: Pick<Plan, 'tracks' | 'corner'>, key: LaneKey): number
 function columnWidths(
   plan: Pick<
     Plan,
-    'metrics' | 'corridors' | 'tracks' | 'isFrame' | 'ported' | 'haloLane' | 'lineOfLane' | 'corner'
+    | 'metrics'
+    | 'corridors'
+    | 'tracks'
+    | 'isGroup'
+    | 'ported'
+    | 'haloLane'
+    | 'lineOfLane'
+    | 'corner'
+    | 'problem'
+    | 'byLine'
   >,
   xAxis: Axis,
 ): Constraints {
@@ -54,18 +63,18 @@ function columnWidths(
     const offLeft =
       near.left === undefined
         ? 0
-        : plan.isFrame(near.left)
+        : plan.isGroup(near.left)
           ? whiteOf(metrics)
           : keepOff(metrics, plan.ported(near.left, 'right'))
     const offRight =
       near.right === undefined
         ? 0
-        : plan.isFrame(near.right)
+        : plan.isGroup(near.right)
           ? whiteOf(metrics)
           : keepOff(metrics, plan.ported(near.right, 'left'))
     const gap =
-      (near.left !== undefined && plan.isFrame(near.left)) ||
-      (near.right !== undefined && plan.isFrame(near.right))
+      (near.left !== undefined && plan.isGroup(near.left)) ||
+      (near.right !== undefined && plan.isGroup(near.right))
         ? metrics.groupGap
         : metrics.gap
     if (leftEdge && rightEdge) sep.push(after(leftEdge, rightEdge, gap))
@@ -103,10 +112,14 @@ function columnWidths(
 
 /**
  * Siblings with nothing to do with each other stand apart; those that share ranks are held
- * apart by the columns between them.
+ * apart by the columns between them. Two boxes in ranks apart cannot meet whatever their x, so
+ * only a frame, which reaches over its ranks, is held beside a sibling in other ranks. Holding
+ * boxes too would put them in the order the frame's children came in, which nothing chose: the
+ * order is searched for fewer crossings rank by rank, and one rank's box is not counted against
+ * another's, so a box hanging from one stood beside its neighbour instead of under it.
  */
 function siblingsApart(
-  plan: Pick<Plan, 'metrics' | 'ranks' | 'problem' | 'kidsOf' | 'isFrame'>,
+  plan: Pick<Plan, 'metrics' | 'ranks' | 'problem' | 'kidsOf' | 'isGroup'>,
   xAxis: Axis,
 ): Constraints {
   const { metrics, ranks } = plan
@@ -117,11 +130,12 @@ function siblingsApart(
       for (const b of kids.slice(i + 1)) {
         const [sa, sb] = [ranks.span.get(a), ranks.span.get(b)]
         if (!sa || !sb || (sa[1] >= sb[0] && sb[1] >= sa[0]) || ranks.ordered(a, b)) continue
+        if (!plan.isGroup(a) && !plan.isGroup(b)) continue
         sep.push(
           after(
             xAxis.highRef(a),
             xAxis.lowRef(b),
-            plan.isFrame(a) || plan.isFrame(b) ? metrics.groupGap : metrics.gap,
+            plan.isGroup(a) || plan.isGroup(b) ? metrics.groupGap : metrics.gap,
           ),
         )
       }

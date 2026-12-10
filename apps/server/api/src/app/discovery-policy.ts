@@ -1,8 +1,3 @@
-import {
-  bulkSetDeepReadConfig,
-  listDeepReadConfigs,
-  upsertDeepReadConfig,
-} from '../services/deep-read-config.js'
 import type { TopologyService } from '../services/topology.js'
 import type { DiscoveryPolicyApplicationService } from './services.js'
 
@@ -11,14 +6,14 @@ export function createDiscoveryPolicyApplicationService(
 ): DiscoveryPolicyApplicationService {
   return {
     getTopology: (id) => topologies.get(id),
-    getParsedGraph: async (id) => (await topologies.getParsed(id))?.graph ?? null,
+    getParsed: async (id) => {
+      const parsed = await topologies.getParsed(id)
+      return parsed ? { model: parsed.model, record: parsed.record } : null
+    },
     clearCache: (id) => topologies.clearCacheEntry(id),
     readOverlay: (id) => topologies.readProjectOverlay(id),
     writeOverlay: async (id, overlay) => {
       await topologies.writeProjectOverlay(id, overlay)
     },
-    listConfigs: listDeepReadConfigs,
-    bulkSetConfig: bulkSetDeepReadConfig,
-    upsertConfig: upsertDeepReadConfig,
   }
 }

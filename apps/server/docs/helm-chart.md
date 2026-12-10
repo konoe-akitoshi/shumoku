@@ -25,8 +25,26 @@ helm upgrade --install shumoku oci://ghcr.io/konoe-akitoshi/charts/shumoku -f my
 
 ```bash
 helm upgrade --install shumoku oci://ghcr.io/konoe-akitoshi/charts/shumoku \
-  --version 0.3.0-beta.2
+  --version 0.3.0
 ```
+
+## HTTP Helm repository
+
+OCI に対応していないツールでは、同じ公開済みチャートを HTTP で取得できます。
+
+```bash
+helm repo add shumoku https://raw.githubusercontent.com/konoe-akitoshi/shumoku/helm-repo
+helm repo update shumoku
+helm search repo shumoku/shumoku --versions
+```
+
+一覧にあるバージョンを選び、`helm install shumoku shumoku/shumoku --version <version>`
+のように固定してインストールしてください。
+
+Server のリリース時に、OCI に公開済みのチャートを `helm-repo` ブランチへコピーし、
+`index.yaml` を更新します。過去のバージョンは残し、同じバージョンの内容は上書きしません。
+既存バージョンの追加や失敗した転送の再実行には、`Publish HTTP Helm repository`
+ワークフローを `version` 指定で手動実行します。新しい Server イメージは公開しません。
 
 ## Configuration
 
@@ -206,7 +224,7 @@ helm template test oci://ghcr.io/konoe-akitoshi/charts/shumoku
 
 # config や ingress 有効時のプレビュー
 helm template test oci://ghcr.io/konoe-akitoshi/charts/shumoku \
-  --version 0.3.0-beta.2 --values my-values.yaml
+  --version 0.3.0 --values my-values.yaml
 
 # dry-run でインストールをシミュレーション（クラスタ必要）
 helm install shumoku oci://ghcr.io/konoe-akitoshi/charts/shumoku --dry-run

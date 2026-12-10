@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { sampleNetworkModel } from '@shumoku/core'
 import { TopologyService } from '../../src/services/topology.ts'
 import { getDatabase, setupTempDb, type TempDb } from './helper.ts'
 
@@ -57,5 +58,18 @@ describe('Phase 3 materialized resolved graph (composition_revision)', () => {
     expect(artifactRevision(topo.id)).toBe(rev) // stale until next read
     await svc.getParsed(topo.id)
     expect(artifactRevision(topo.id)).toBe(rev + 1)
+  })
+
+  test('a read from the artifact serves what the bake made: the model, its record, graph and scene', async () => {
+    const topo = await svc.create({ name: 'rc4' })
+    await svc.writeProjectOverlay(topo.id, { network: sampleNetworkModel().config })
+    const baked = await svc.getParsed(topo.id)
+    expect(baked?.model.config.nodes.length).toBeGreaterThan(0)
+    // a new service has nothing in memory, so it reads the artifact back
+    const read = await new TopologyService().getParsed(topo.id)
+    expect(read?.model).toEqual(baked?.model)
+    expect(read?.record).toEqual(baked?.record)
+    expect(read?.graph).toEqual(baked?.graph)
+    expect(read?.scene).toEqual(baked?.scene)
   })
 })

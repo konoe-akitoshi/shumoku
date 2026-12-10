@@ -14,7 +14,7 @@ import type { NetworkGraph } from '@shumoku/core'
 import { getDatabase, timestamp } from '../../src/db/index.ts'
 import { ingestNetwork } from '../../src/services/contribution-store.ts'
 import { adoptOrMintForGraph } from '../../src/services/entity-registry.ts'
-import { attachSource, insertDataSource, setupTempDb, sourceOf } from './helper.ts'
+import { attachSource, graphToSource, insertDataSource, setupTempDb } from './helper.ts'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -44,7 +44,13 @@ function ingestAndRegister(
        WHERE topology_id = ? AND data_source_id = ? AND purpose = 'topology'`,
     )
     .get(topologyId, sourceId)
-  ingestNetwork(topologyId, sourceId, sourceOf(graph), { attachmentId: attach?.id ?? null }, db)
+  ingestNetwork(
+    topologyId,
+    sourceId,
+    graphToSource(graph),
+    { attachmentId: attach?.id ?? null },
+    db,
+  )
   adoptOrMintForGraph(topologyId, sourceId, db)
 }
 
@@ -134,9 +140,9 @@ describe('entity_element persistence', () => {
 
     const rows = getEntityElements(db, topologyId, dsId)
     const portRows = rows.filter((r) => r.kind === 'port')
-    // composite keys are `${nodeLocalId}:${portLocalId}`
+    // composite keys are `${nodeLocalId}:${portName}`; a port's name is its interface name
     const portKeys = portRows.map((r) => r.local_id).sort()
-    expect(portKeys).toEqual(['n1:p0', 'n1:p1'])
+    expect(portKeys).toEqual(['n1:Gi0/0', 'n1:Gi0/1'])
   })
 
   test('re-ingest replaces entity_element rows (no accumulation)', () => {

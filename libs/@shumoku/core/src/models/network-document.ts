@@ -4,24 +4,21 @@
 import { z } from 'zod'
 import type { GraphSettings, Link, NetworkGraph, Node, NodePort, Subgraph } from './types.js'
 
-/** Stored owned port facts; display placement belongs to presentation. */
-export type TopologyNodePort = Omit<NodePort, 'placement'> & { placement?: never }
-/** Stored node facts. Geometry, appearance and port placement belong to presentation. */
-export type TopologyNode = Omit<Node, 'position' | 'size' | 'shape' | 'style' | 'ports'> & {
+// The split a format v4 archive and the Editor's one-row-per-entity cache (DB v2-v6) kept: the
+// graph's facts apart from its appearance. Read only to bring such data forward; the coordinates,
+// port placements, group directions, node shapes and the colours, edges and dashes written on
+// nodes, links and groups those stores held are accepted and dropped: the drawing decides them.
+
+/** Stored owned port facts. */
+export type TopologyNodePort = NodePort
+/** Stored node facts. */
+export type TopologyNode = Omit<Node, 'ports'> & {
   ports?: TopologyNodePort[]
-  position?: never
-  size?: never
-  shape?: never
-  style?: never
 }
-/** Stored connection facts. A styled link requires a stable id. */
-export type TopologyLink = Omit<Link, 'style'> & { style?: never }
-/** Stored group facts; bounds are derived and are never persisted. */
-export type TopologySubgraph = Omit<Subgraph, 'style' | 'direction' | 'bounds'> & {
-  style?: never
-  direction?: never
-  bounds?: never
-}
+/** Stored connection facts. */
+export type TopologyLink = Link
+/** Stored group facts. */
+export type TopologySubgraph = Omit<Subgraph, 'style'> & { style?: never }
 export type NetworkTopology = Omit<NetworkGraph, 'nodes' | 'links' | 'subgraphs' | 'settings'> & {
   settings?: never
   nodes: TopologyNode[]
@@ -94,6 +91,7 @@ const portPresentationSchema = z.strictObject({
 })
 export type PortPresentation = z.infer<typeof portPresentationSchema>
 const portOverridesSchema = z.tuple([portPresentationSchema]).rest(portPresentationSchema)
+// An older store's node and link styles: accepted, never composed.
 const nodeStyleSchema = z.strictObject({
   fill: z.string().optional(),
   stroke: z.string().optional(),
@@ -111,6 +109,8 @@ const linkStyleSchema = z.strictObject({
   opacity: z.number().finite().min(0).max(1).optional(),
   minLength: nonnegative.optional(),
 })
+/** A group's look is the drawing's, so an older store's colours and label placement are
+ * accepted here and dropped on composition; only the padding is kept. */
 const subgraphStyleSchema = z.strictObject({
   fill: z.string().optional(),
   stroke: z.string().optional(),
@@ -122,6 +122,7 @@ const subgraphStyleSchema = z.strictObject({
   nodeSpacing: nonnegative.optional(),
   rankSpacing: nonnegative.optional(),
 })
+// An older store's node shape: accepted, never composed.
 const shapeSchema = z.enum([
   'rect',
   'rounded',
@@ -158,8 +159,8 @@ const subgraphPresentationSchema = z.union([
   z.strictObject({ ...subgraphFields, direction: directionSchema }),
 ])
 
-/** Saved geometry, appearance and/or owned port placement. At least one field is required.
- * Coordinates and display size retain Node's convention, not physical dimensions. */
+/** Saved appearance. At least one field is required. An older store's geometry and port
+ * placements are accepted here and dropped on composition. */
 export type NodePresentation = z.infer<typeof nodePresentationSchema>
 export type LinkPresentation = z.infer<typeof linkPresentationSchema>
 export type SubgraphPresentation = z.infer<typeof subgraphPresentationSchema>
@@ -228,44 +229,22 @@ export function parseNetworkPresentation(value: unknown): NetworkPresentation {
   return parsed
 }
 
-/** Split a structured-cloneable runtime node into independent storage values.
- * @throws For invalid IDs, removed rank, invalid presentation or uncloneable values.
- * Reactive callers must provide a plain snapshot. No automatic values are generated.
+/** A node is all facts: its look is the drawing's, so nothing is split off.
+ * @throws For invalid IDs, removed rank or uncloneable values. Reactive callers must provide a
+ * plain snapshot.
  */
 export function separateNodePresentation(node: Node): {
   node: TopologyNode
   presentation?: NodePresentation
 } {
-  const { position, size, shape, style, ports, ...facts } = structuredClone(node)
+  const facts = structuredClone(node)
   idSchema.parse(facts.id)
   if (Object.hasOwn(facts, 'rank')) throw new Error('Node.rank is no longer supported')
   assertUnique(
-    (ports ?? []).map((port) => port.id),
+    (facts.ports ?? []).map((port) => port.id),
     'topology port',
   )
-  const portOverrides: PortPresentation[] = []
-  const topologyPorts = ports?.map(({ placement, ...port }) => {
-    if (placement !== undefined)
-      portOverrides.push(portPresentationSchema.parse({ portId: port.id, placement }))
-    return port
-  })
-  const supplied = Object.fromEntries(
-    Object.entries({
-      position,
-      size,
-      shape,
-      style,
-      ports: portOverrides.length > 0 ? portOverrides : undefined,
-    }).filter(([, value]) => value !== undefined),
-  )
-  return {
-    node: { ...facts, ...(topologyPorts === undefined ? {} : { ports: topologyPorts }) },
-    ...(Object.keys(supplied).length === 0
-      ? {}
-      : {
-          presentation: nodePresentationSchema.parse({ nodeId: facts.id, ...supplied }),
-        }),
-  }
+  return { node: facts }
 }
 /** Compose an independent runtime node without changing stored payloads.
  * @throws For presentation in topology, removed rank, invalid IDs/overrides or
@@ -281,75 +260,56 @@ export function combineNodePresentation(node: TopologyNode, presentation?: NodeP
   )
   for (const port of node.ports ?? []) assertNoPresentation(port, ['placement'], 'port')
   if (!presentation) return structuredClone(node)
-  const { nodeId, ports, ...overrides } = nodePresentationSchema.parse(presentation)
+  // Coordinates, port placements, shapes and styles an older store kept are checked and dropped:
+  // the drawing decides them.
+  const { nodeId, ports } = nodePresentationSchema.parse(presentation)
   if (nodeId !== node.id) throw new Error('Node presentation ID does not match node')
   assertUnique(
     (ports ?? []).map((port) => port.portId),
     'port presentation',
   )
-  const targets = new Map((ports ?? []).map((port) => [port.portId, port.placement]))
-  const result: Node = { ...structuredClone(node), ...overrides }
-  if (result.ports)
-    result.ports = result.ports.map((port) => {
-      const placement = targets.get(port.id)
-      targets.delete(port.id)
-      return placement === undefined ? port : { ...port, placement }
-    })
-  if (targets.size > 0) throw new Error(`Missing presentation port: ${targets.keys().next().value}`)
-  return result
+  for (const port of ports ?? []) {
+    if (!node.ports?.some((p) => p.id === port.portId))
+      throw new Error(`Missing presentation port: ${port.portId}`)
+  }
+  return structuredClone(node)
 }
 
-/** Split connection style from facts. Unstyled idless links are preserved.
- * @throws For invalid presentation or a styled link without a stable ID.
- */
+/** A connection is all facts: its look is the drawing's, so nothing is split off. */
 export function separateLinkPresentation(link: Link): {
   link: TopologyLink
   presentation?: LinkPresentation
 } {
-  const { style, ...facts } = structuredClone(link)
+  const facts = structuredClone(link)
   if (facts.id !== undefined) idSchema.parse(facts.id)
-  if (style !== undefined && facts.id === undefined)
-    throw new Error('Styled links require a stable ID')
-  return {
-    link: facts,
-    ...(style === undefined
-      ? {}
-      : {
-          presentation: linkPresentationSchema.parse({ linkId: facts.id, style }),
-        }),
-  }
+  return { link: facts }
 }
-/** Compose an independent connection; style does not change endpoints or physical data.
- * @throws For style in topology, invalid style/ID, or a mismatched target ID.
+/** Compose a connection; the style an older store kept beside it is checked and dropped.
+ * @throws For style in topology, an invalid stored style/ID, or a mismatched target ID.
  */
 export function combineLinkPresentation(link: TopologyLink, presentation?: LinkPresentation): Link {
   assertNoPresentation(link, ['style'], 'link')
   if (link.id !== undefined) idSchema.parse(link.id)
-  if (!presentation) return structuredClone(link)
-  const parsed = linkPresentationSchema.parse(presentation)
-  if (parsed.linkId !== link.id) throw new Error('Link presentation ID does not match link')
-  return { ...structuredClone(link), style: parsed.style }
+  if (presentation) {
+    const parsed = linkPresentationSchema.parse(presentation)
+    if (parsed.linkId !== link.id) throw new Error('Link presentation ID does not match link')
+  }
+  return structuredClone(link)
 }
-/** Split group style/direction from facts; discard runtime-derived bounds.
+/** Split group style from facts.
  * @throws For invalid group IDs or display values.
  */
 export function separateSubgraphPresentation(subgraph: Subgraph): {
   subgraph: TopologySubgraph
   presentation?: SubgraphPresentation
 } {
-  const { style, direction, bounds: _bounds, ...facts } = structuredClone(subgraph)
+  const { style, ...facts } = structuredClone(subgraph)
   idSchema.parse(facts.id)
   return {
     subgraph: facts,
-    ...(style === undefined && direction === undefined
+    ...(style === undefined
       ? {}
-      : {
-          presentation: subgraphPresentationSchema.parse({
-            subgraphId: facts.id,
-            ...(style === undefined ? {} : { style }),
-            ...(direction === undefined ? {} : { direction }),
-          }),
-        }),
+      : { presentation: subgraphPresentationSchema.parse({ subgraphId: facts.id, style }) }),
   }
 }
 /** Compose an independent group with its display override.
@@ -362,15 +322,18 @@ export function combineSubgraphPresentation(
   assertNoPresentation(subgraph, ['style', 'direction', 'bounds'], 'subgraph')
   idSchema.parse(subgraph.id)
   if (!presentation) return structuredClone(subgraph)
-  const { subgraphId, ...overrides } = subgraphPresentationSchema.parse(presentation)
+  // A group's direction and look an older store kept are dropped: the drawing decides them itself.
+  const { subgraphId, style } = subgraphPresentationSchema.parse(presentation)
   if (subgraphId !== subgraph.id)
     throw new Error('Subgraph presentation ID does not match subgraph')
-  return { ...structuredClone(subgraph), ...overrides }
+  return {
+    ...structuredClone(subgraph),
+    ...(style?.padding !== undefined && { style: { padding: style.padding } }),
+  }
 }
 
-/** Separate geometry, shape, styles, port placement and graph settings from facts.
- * Derived group bounds are discarded; physical records are copied unchanged.
- * @throws For duplicate/invalid IDs, styled idless links, removed rank, invalid display
+/** Separate the graph settings and a group's padding from facts; physical records are copied unchanged.
+ * @throws For duplicate/invalid IDs, removed rank, invalid display
  * values or uncloneable inputs such as reactive proxies.
  * @example
  * const json = JSON.stringify(separateNetworkGraph(graph))

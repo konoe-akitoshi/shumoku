@@ -7,9 +7,17 @@ import type { NodeId } from '../../structure/types.js'
 import { dummyIn, frameIn, frameKey } from '../keys.js'
 import { must } from '../must.js'
 import type { FrameId, ItemId } from '../problem.js'
+import { inHintOrder } from './order.js'
 import type { Basis, Cluster, Row, State, Wires } from './types.js'
 
-/** The order the hints name, laid over the movable children of a frame. */
+/**
+ * The order the hints name, laid over the movable children of a frame: the named children stand
+ * in the hint's order, and the fewest of them are moved to get there. Those already in that order
+ * (the longest such run) stay where they are; each of the rest is taken out and put just after
+ * the child the hint names before it, or, named first, just before the one it names after it.
+ * Children the hint does not name keep their places; names it has that the frame lacks are
+ * ignored. Without a hint for the frame the children are returned as they came.
+ */
 export function pinned(
   basis: Pick<Basis, 'hints'>,
   frame: FrameId,
@@ -17,14 +25,56 @@ export function pinned(
 ): readonly Cluster[] {
   const hint = basis.hints.order?.get(frame)
   if (!hint) return movable
-  const slots = movable.flatMap((c, i) => (hint.includes(c.anchor) ? [i] : []))
-  const named = movable
-    .filter((c) => hint.includes(c.anchor))
-    .sort((p, q) => hint.indexOf(p.anchor) - hint.indexOf(q.anchor))
-  const out = [...movable]
-  for (const [i, slot] of slots.entries()) {
-    const c = named[i]
-    if (c) out[slot] = c
+  const wanted = new Map(hint.map((id, i) => [id, i] as const))
+  const named = movable.filter((c) => wanted.has(c.anchor))
+  if (named.length < 2) return movable
+  const rankOf = (c: Cluster) => wanted.get(c.anchor) ?? -1
+  const kept = inHintOrder(
+    named.map((c) => c.anchor),
+    hint,
+  )
+
+  // the rest, in the hint's order, each put beside what the hint names next to it
+  let out = movable.filter((c) => !wanted.has(c.anchor) || kept.has(c.anchor))
+  const movers = named.filter((c) => !kept.has(c.anchor)).sort((p, q) => rankOf(p) - rankOf(q))
+  for (const c of movers) {
+    const placed = new Map(out.map((d, i) => [d.anchor, i] as const))
+    const before = hint
+      .slice(0, rankOf(c))
+      .reverse()
+      .find((id) => placed.has(id))
+    const after = hint.slice(rankOf(c) + 1).find((id) => placed.has(id))
+    const at =
+      before !== undefined
+        ? (placed.get(before) ?? -1) + 1
+        : after !== undefined
+          ? (placed.get(after) ?? 0)
+          : out.length
+    out = [...out.slice(0, at), c, ...out.slice(at)]
+  }
+  return out
+}
+
+/**
+ * The children of a frame that stand in the columns of a folded fan: the boxes `under` names and
+ * the boxes they stand under, and the dummies of the lines that end at a box that stands under
+ * another. The fold decided their order (`startOf` makes it); a search for fewer crossings does not
+ * count it in what it moves, since the lines of a fan cross nothing whichever way its columns turn
+ * and a length estimate that packs to the left would only pull the dummies to one side.
+ */
+export function columnKeys(
+  basis: Pick<Basis, 'hints' | 'problem'> & Pick<Wires, 'dummies'>,
+): ReadonlySet<string> {
+  const under = basis.hints.under
+  const out = new Set<string>()
+  if (!under || under.size === 0) return out
+  for (const [item, lead] of under) {
+    out.add(item)
+    out.add(lead)
+  }
+  const ends = new Map(basis.problem.lines.map((l) => [l.id, [l.a.item, l.b.item]]))
+  for (const d of basis.dummies.values()) {
+    if (d.lines.some((id) => (ends.get(id) ?? []).some((i) => under.has(i)))) out.add(d.key)
   }
   return out
 }
@@ -65,6 +115,14 @@ export function startOf(basis: StartIn): State {
   for (const id of problem.boundary.filter((i) => items.has(i))) walk(id)
   for (const id of ids.filter((i) => rankOf(i) === 0)) walk(id)
   for (const id of ids) walk(id)
+  // a box dealt to a later row of a folded fan starts just after the box above it in its column,
+  // and the dummy of its line just before it, so the rows interleave and make a block
+  const columnVisit = (item: string, rank: number): number | undefined => {
+    const lead = basis.hints.under?.get(item)
+    if (lead === undefined) return undefined
+    const rows = Math.max(1, rankOf(item) - rankOf(lead))
+    return must(visit, lead, 'visit of item') + (1 - 1 / (rows + 1)) - (rankOf(item) - rank) * 0.001
+  }
   const firstVisit = (key: string): number => {
     const f = frameIn(frameOfKey, key)
     if (f !== undefined)
@@ -75,11 +133,15 @@ export function startOf(basis: StartIn): State {
     const d = dummyIn(basis.dummies, key)
     if (d) {
       const l = problem.lines.find((x) => x.id === d.lines[0])
+      const column = l
+        ? (columnVisit(l.a.item, d.rank) ?? columnVisit(l.b.item, d.rank))
+        : undefined
+      if (column !== undefined) return column
       return l
         ? (must(visit, l.a.item, 'visit of item') + must(visit, l.b.item, 'visit of item')) / 2
         : 0
     }
-    return must(visit, key, 'visit of item')
+    return columnVisit(key, rankOf(key)) ?? must(visit, key, 'visit of item')
   }
 
   const rows: Map<FrameId, Row> = new Map()

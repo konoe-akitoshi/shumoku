@@ -3,7 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { frameKey } from '../keys.js'
-import { flowRoom, keepOff, whiteOf } from '../kin.js'
+import { flowRoom, keepOff, pitchOf, whiteOf } from '../kin.js'
 import type { Lanes } from '../lane-order.js'
 import { must } from '../must.js'
 import { ROOT } from '../problem.js'
@@ -44,8 +44,12 @@ function flowHeights(
         if (!ranks.ordered(u, l) || !(plan.isFrame(u) || plan.isFrame(l))) continue
         const [su, sl] = [ranks.span.get(u), ranks.span.get(l)]
         if (!su || !sl) continue
-        const [up, down] = su[1] < sl[0] ? [u, l] : [l, u]
-        sep.push(after(yAxis.highRef(up), yAxis.lowRef(down), metrics.groupGap))
+        // Only rows that lie wholly one above the other are stacked: where the ranks left the two
+        // sharing a row, stacking them would ask the rank bands for the opposite order.
+        const pair: readonly [string, string] | undefined =
+          su[1] < sl[0] ? [u, l] : sl[1] < su[0] ? [l, u] : undefined
+        if (!pair) continue
+        sep.push(after(yAxis.highRef(pair[0]), yAxis.lowRef(pair[1]), metrics.groupGap))
       }
     }
   }
@@ -65,6 +69,11 @@ function flowHeights(
   return { sep, equal, pair: [] }
 }
 
+/** How far the names of the ports on a side reach out past the lead-out a line is given. */
+function extraReach(plan: Pick<Plan, 'metrics' | 'reach'>, id: string, side: 'top' | 'bottom') {
+  return Math.max(0, plan.reach(id, side) - keepOff(plan.metrics, true))
+}
+
 /**
  * Every rank is a band: its boxes lie between the band's top and bottom, and the band of the
  * next rank begins the room of a flow below. This is the one place a rank is put above the next,
@@ -72,7 +81,10 @@ function flowHeights(
  * in the band of its gap, so that a vertical leg only passes the bands of the two gaps it joins,
  * and a row with nothing over or under a run cannot let it fall anywhere.
  */
-function rankBands(plan: Pick<Plan, 'problem' | 'ranks' | 'metrics'>, yAxis: Axis): Constraints {
+function rankBands(
+  plan: Pick<Plan, 'problem' | 'ranks' | 'metrics' | 'reach'>,
+  yAxis: Axis,
+): Constraints {
   const { problem, ranks } = plan
   const room = flowRoom(plan.metrics)
   const { top, bottom } = yAxis.bands
@@ -86,14 +98,21 @@ function rankBands(plan: Pick<Plan, 'problem' | 'ranks' | 'metrics'>, yAxis: Axi
   }
   for (let r = 0; r < ranks.max; r++) {
     const [b, t] = [bottom[r], top[r + 1]]
-    if (b && t) sep.push(after(b, t, room))
+    // the names of the ports on the facing sides may reach out past a lead-out
+    const out = problem.items
+      .filter((i) => ranks.rank.get(i.id) === r)
+      .map((i) => extraReach(plan, i.id, 'bottom'))
+    const into = problem.items
+      .filter((i) => ranks.rank.get(i.id) === r + 1)
+      .map((i) => extraReach(plan, i.id, 'top'))
+    if (b && t) sep.push(after(b, t, room + Math.max(0, ...out) + Math.max(0, ...into)))
   }
   return { sep, equal: [], pair: [] }
 }
 
 /** The runs along the rows lie between what is over them and what is under. */
 function laneHeights(
-  plan: Pick<Plan, 'metrics' | 'tolerance' | 'frames' | 'corridors' | 'haloLane' | 'ported'>,
+  plan: Pick<Plan, 'metrics' | 'tolerance' | 'frames' | 'corridors' | 'haloLane' | 'reach'>,
   xAxis: Axis,
   yAxis: Axis,
   xValues: Float64Array,
@@ -121,16 +140,12 @@ function laneHeights(
       for (const b of cell.over) {
         if (!touches(b)) continue
         if (b.frame) sep.push(after(yAxis.highRef(b.key), y, whiteOf(metrics) + h))
-        else
-          sep.push(
-            after(yAxis.highRef(b.key), y, keepOff(metrics, plan.ported(b.key, 'bottom')) + h),
-          )
+        else sep.push(after(yAxis.highRef(b.key), y, plan.reach(b.key, 'bottom') + h))
       }
       for (const b of cell.under) {
         if (!touches(b)) continue
         if (b.frame) sep.push(after(y, yAxis.lowRef(b.key), h + whiteOf(metrics)))
-        else
-          sep.push(after(y, yAxis.lowRef(b.key), h + keepOff(metrics, plan.ported(b.key, 'top'))))
+        else sep.push(after(y, yAxis.lowRef(b.key), h + plan.reach(b.key, 'top')))
       }
       if (cell.frame !== ROOT) {
         const fk = frameKey(cell.frame)
@@ -145,11 +160,34 @@ function laneHeights(
   return { sep, equal: [], pair: [] }
 }
 
+/**
+ * The lines bent between two boxes side by side turn in the column one after another, in the order
+ * the tracks gave (`Bundle`); each lands a pitch clear of where the next to turn leaves (`Step`).
+ * Without it their heights are free of the order they turn in, and two of them cross, or run on
+ * one another where a port of one box happens to stand level with a port of the other.
+ */
+function bundleSteps(plan: Pick<Plan, 'tracks' | 'byLine' | 'metrics'>, yAxis: Axis): Constraints {
+  const sep: Sep[] = []
+  for (const { above, below, lines } of plan.tracks.steps) {
+    const [p, q] = lines.map((id) => must(plan.byLine, id, 'line of step'))
+    if (!p || !q) continue
+    sep.push(
+      after(
+        yAxis.at({ kind: 'port', id: above }),
+        yAxis.at({ kind: 'port', id: below }),
+        pitchOf(plan.metrics, p, q),
+      ),
+    )
+  }
+  return { sep, equal: [], pair: [] }
+}
+
 /** What the heights read of the plan. */
 export type YPlan = Parameters<typeof flowHeights>[0] &
   Parameters<typeof rankBands>[0] &
   Parameters<typeof laneHeights>[0] &
   Parameters<typeof portChain>[0] &
+  Parameters<typeof bundleSteps>[0] &
   Parameters<typeof solveCompact>[0]
 
 /**
@@ -171,11 +209,16 @@ export function placeY(
       rankBands(plan, yAxis),
       laneHeights(plan, xAxis, yAxis, xValues, lanes),
       portChain(plan, yAxis, 'y'),
+      bundleSteps(plan, yAxis),
     ),
   )
   const room = flowRoom(plan.metrics)
   const spread = plan.problem.above.map(({ upper, lower }) => ({
-    ...after(yAxis.highRef(upper), yAxis.lowRef(lower), room),
+    ...after(
+      yAxis.highRef(upper),
+      yAxis.lowRef(lower),
+      room + extraReach(plan, upper, 'bottom') + extraReach(plan, lower, 'top'),
+    ),
     w: 1,
   }))
   return {

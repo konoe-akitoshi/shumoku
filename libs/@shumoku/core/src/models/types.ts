@@ -22,16 +22,10 @@ export interface IconDimensions {
 // ============================================
 
 /**
- * Where a node / link / port / subgraph value came from in the
- * observation model. A `NetworkGraph` snapshot returned by a discovery
- * source stamps its `<sourceId>` here. The resolver fills `state` when
- * folding multiple snapshots into a resolved graph. See
- * `apps/server/docs/design/topology-foundation*.md` for the full design.
- *
- * The field is optional on every entity — a NetworkGraph that doesn't
- * use the observation model (legacy YAML import, hand-authored without
- * a binding) simply omits it, and consumers fall back to the
- * pre-existing behavior.
+ * Where a node / link / port / group value came from, in the observation record kept beside a
+ * model (`ObservationLayer`). A source's contribution may stamp its `<sourceId>` here; the merge
+ * (`resolveNetwork`) fills `state` when folding contributions. It is never part of a drawn
+ * graph. See `apps/server/docs/design/topology-foundation*.md` for the full design.
  *
  * `source` is an open string (not a union) so external plugins can
  * supply their own identifier without core edits — same regime as
@@ -51,7 +45,10 @@ export interface Provenance {
    * - `intrinsic-only`: only the project's own contribution asserts it
    * - `discovered-only`: only external feed(s) assert it
    * - `confirmed`: both
-   * - `conflicting`: external feeds disagree (no intrinsic value to settle it)
+   * - `conflicting`: external feeds disagree (no intrinsic value to settle it), or, on a link,
+   *   the record and an observation put the same cable on different ports: it is drawn as
+   *   observed, and the record's ports are kept in its observation (`metadata.recordedPorts`,
+   *   end for end with the link's endpoints)
    */
   state?: 'confirmed' | 'intrinsic-only' | 'discovered-only' | 'conflicting'
   /** Unix ms — when the source observed this value. */
@@ -59,29 +56,25 @@ export interface Provenance {
 }
 
 /**
- * Stable identifiers used to match the same physical entity across
- * multiple snapshots and across sources. The display `id` on each
- * entity is opaque to consumers; identity keys here are what the
- * resolver uses to cluster observations.
- *
- * Node keys (device-identifying): `mgmtIp`, `chassisId`, `sysName`,
- * `vendorIds`. Port keys (interface-identifying): `ifName`, `ifIndex`,
- * `mac`. `ifIndex` is intentionally treated as a weak fallback because
- * many devices renumber it across reboots — see
- * `apps/server/docs/design/topology-foundation-identity.md`.
+ * The keys a hosts or metrics source reports for a host or one of its interfaces, so a node or a
+ * port of the configuration can be matched to it: a host's `mgmtIp` is matched against a node's
+ * `address`, `chassisId` / `sysName` / `mac` against the node's own; an interface's `ifName`
+ * against a port's name, `mac` against its `mac`. Not part of a network: what identifies a
+ * device in the network is written on the node itself (`inputModel.Node`), and a source's own
+ * identifiers ride in its observation (`NodeObservation.vendorIds`, `PortObservation.ifIndex`).
  */
 export interface Identity {
-  /** Management IP (v4 or v6 as a string). Node key. */
+  /** Management IP (v4 or v6 as a string). */
   mgmtIp?: string
-  /** LLDP chassisId (MAC or vendor string). Node key. */
+  /** LLDP chassisId (MAC or vendor string). */
   chassisId?: string
-  /** SNMP sysName. Node key (fallback). */
+  /** SNMP sysName. */
   sysName?: string
-  /** ifIndex — weak Port key (unstable across reboots). */
+  /** ifIndex, the SNMP agent's numbering of the interface. */
   ifIndex?: number
-  /** ifName ("GigabitEthernet1/0/1"). Strong Port key. */
+  /** ifName ("GigabitEthernet1/0/1"). */
   ifName?: string
-  /** Interface MAC. Aux Port key; for shared-MAC chassis, Node aux too. */
+  /** Interface MAC, or the device's own. */
   mac?: string
   /** Source-specific identifiers, e.g. `{ 'netbox-device-id': '42' }`. */
   vendorIds?: Record<string, string>
@@ -116,27 +109,6 @@ export function asEntityId(id: string): EntityId {
 // ============================================
 // Node Types
 // ============================================
-
-export type NodeShape =
-  | 'rect' // Rectangle [text]
-  | 'rounded' // Rounded rectangle (text)
-  | 'circle' // Circle ((text))
-  | 'diamond' // Diamond {text}
-  | 'hexagon' // Hexagon {{text}}
-  | 'cylinder' // Database cylinder [(text)]
-  | 'stadium' // Stadium/pill shape ([text])
-  | 'trapezoid' // Trapezoid [/text/]
-
-export interface NodeStyle {
-  fill?: string
-  stroke?: string
-  strokeWidth?: number
-  strokeDasharray?: string
-  textColor?: string
-  fontSize?: number
-  fontWeight?: 'normal' | 'bold'
-  opacity?: number
-}
 
 // ============================================
 // Physical / logical node ports
@@ -199,7 +171,11 @@ export type CableConnector = 'rj45' | 'lc' | 'sc' | 'mpo' | (string & {})
  * here — `NodePort.poe` is just the per-port capability flag derived
  * from the catalog's `PortGroup.poe`.
  */
-/** Observation layer of a port: what Server's merge of sources adds. */
+/**
+ * The observation record of a port: what a source said of it beyond the configuration, and what
+ * the merge of sources adds. A port is recognized across sources by its name (the interface
+ * name) and its `mac`, both written in the configuration; this record holds the rest.
+ */
 export interface PortObservation {
   /**
    * Observation provenance (which source last asserted this port).
@@ -207,13 +183,13 @@ export interface PortObservation {
    */
   provenance?: Provenance
   /**
-   * Identity keys for cross-source / cross-rescan matching. Filled by
-   * discovery plugins (SNMP → ifIndex/ifName/mac, etc.). See `Identity`.
+   * The SNMP agent's number for the interface, as the source read it. An agent may renumber
+   * across reboots, so it is the source's own identifier, not a fact of the configuration.
    */
-  identity?: Identity
+  ifIndex?: number
   /**
    * Access / policy / metrics-binding attachments on this port. Link metric
-   * bindings (`kind: 'metrics-binding'`) live here, keyed by port identity, so
+   * bindings (`kind: 'metrics-binding'`) live here, keyed by port name, so
    * the resolver folds them across re-scans like node attachments. See
    * `Attachment` and `attachmentKey`.
    */
@@ -231,8 +207,14 @@ export interface PortObservation {
   entityId?: EntityId
 }
 
-/** Design layer of a port: what the device's product says about it. */
-export interface PortDesign {
+/**
+ * A port as drawn: its name and what is known of the receptacle (the configuration's `Port`).
+ * A port's id is its name, which a link end writes. What the sources said of it is not here:
+ * that is the observation record kept beside the model.
+ */
+export interface NodePort {
+  /** The port's name, as the device calls it and a link end writes it. */
+  id: string
   /** Display/canonical port label, e.g. "Gi1/0/1", "ge-0/0/0", "wan". May be empty. */
   label: string
   /** Physical faceplate marking, e.g. "1". Defaults to `label`. */
@@ -255,35 +237,9 @@ export interface PortDesign {
    * `PowerProperties` (poe_in / poe_out). */
   poe?: boolean
   source?: 'catalog' | 'custom'
-  disabled?: boolean
+  /** The port's hardware address (the configuration's `Port.mac`). */
+  mac?: string
   notes?: string
-}
-
-/** Drawing layer of a port: where it sits on its node. */
-export interface PortDrawing {
-  /**
-   * User override for where this port lives on the node, used when
-   * the default rules (side from link direction, order from peer
-   * position) place it somewhere the user doesn't want. Either
-   * field can be set independently:
-   *
-   *   - `side` — pin the port to a specific edge; overrides the
-   *     direction-derived default. Absent → side is auto.
-   *   - `order` — index along the side, low → first. Ports with an
-   *     `order` lock to their position; ports without one fill the
-   *     remaining slots in their default peer-position order.
-   *     Sparse / non-integer values are fine (10, 20, 25, 30…) so
-   *     inserting between two pinned ports doesn't have to renumber.
-   */
-  placement?: {
-    side?: 'top' | 'bottom' | 'left' | 'right'
-    order?: number
-  }
-}
-
-export interface NodePort extends PortObservation, PortDesign, PortDrawing {
-  /** Stable generated ID, e.g. "port-...". Links should reference this. */
-  id: string
 }
 
 /**
@@ -430,9 +386,9 @@ export function specDeviceType(spec: NodeSpec | undefined): DeviceType | undefin
  *
  * History: an earlier revision had a fourth mode `manual-only` meaning
  * "the operator's content is authoritative". That collapses onto
- * `disabled` once you realise the project overlay (the top-priority
- * contribution) is independent of discovery mode — the resolver always
- * folds it in. Keeping `manual-only` around invited an impossible state.
+ * `disabled` once you realise the project overlay (the first contribution
+ * in the merge's ordering) is independent of discovery mode — the resolver
+ * always folds it in. Keeping `manual-only` around invited an impossible state.
  */
 export type DiscoveryMode = 'auto' | 'observe' | 'disabled'
 
@@ -531,7 +487,7 @@ export interface MetricsBindingAttachment extends AttachmentMeta {
  * binding per (source, element) is the invariant; extend with a role segment
  * if per-metric-role binding is ever needed, don't overload the slot); every
  * other kind keys by its `kind`. The resolver merges attachments by this key
- * (highest-priority contribution wins per key) and the human suppresses by it
+ * (the first contribution in the ordering wins per key) and the human suppresses by it
  * (`suppressedAttachments`). One definition so merge and suppression never
  * disagree on what "the same attachment slot" means.
  */
@@ -545,16 +501,15 @@ export function attachmentKey(a: Attachment): string {
 // Layers
 // ============================================
 //
-// The configuration is the input (see ../input/model.ts), as the YAML writes it. Other data rides
-// on it in layers, by who writes it, keyed by the ids of the merged network (see NetworkModel).
-// `Node`, `Link`, `Subgraph` and `NetworkGraph` are the graph drawn from both: they join every
-// layer, so one graph can carry everything.
-//
-// - Observation: what Server adds when it merges sources: identity, provenance, attachments.
-// - Design: what Editor adds for physical design: products, cable runs, terminations.
-// - Drawing: where and how it is drawn. Geometry is written by layout or by Editor.
+// The configuration is the input (see ../input/model.ts), as the YAML writes it: the network, its
+// ports, plugs, cables and terminations, and the attributes a device is recognized by (address,
+// chassis id, sysName, hardware addresses). The drawing layer (looks and order) rides on it, keyed
+// by its ids (see NetworkModel); the observation record (what each source said, where a value came
+// from, a source's own identifiers) is kept beside the model, not in it. `Node`, `Link`, `Subgraph`
+// and `NetworkGraph` are the graph drawn from these: configuration and drawing joined, and nothing
+// of the observation record, so a drawing carries no identity.
 
-/** Observation layer of a node: what Server's merge of sources adds. */
+/** The observation record of a node: what a source said of it, and what the merge adds. */
 export interface NodeObservation {
   /**
    * Presence claim this contribution makes about the node (resolve input only):
@@ -576,11 +531,19 @@ export interface NodeObservation {
   provenance?: Provenance
 
   /**
-   * Identity keys for cross-source / cross-rescan matching. Discovery
-   * plugins fill mgmtIp / chassisId / sysName / vendorIds. The resolver
-   * clusters observations by these. See `Identity`.
+   * The source's own identifiers for the node, by namespace, e.g. `{ 'netbox-device-id': '42' }`.
+   * A key the source alone understands: the merge matches on it as on the configuration's
+   * attributes (address, chassisId, sysName, mac), and it never reaches the drawing.
    */
-  identity?: Identity
+  vendorIds?: Record<string, string>
+
+  /**
+   * The address the device answered on when this source read it from the device itself (over
+   * SNMP, say): not an address it reported, but the one it was reached at. What the device said
+   * there (its chassis, its name) is then its own claim to that address, so whatever knows the
+   * device by that address and whatever knows it by its chassis are one device.
+   */
+  answeredAt?: string
 
   /**
    * Authored overlay for this node: access (how to read it) and policy
@@ -593,19 +556,9 @@ export interface NodeObservation {
   attachments?: Attachment[]
 
   /**
-   * Per-field provenance stamped by `resolve()`: maps a field name
-   * (`label` / `spec` / `parent` …) to the source id that won it in the
-   * priority merge. `'intrinsic'` means the project's own contribution supplied
-   * the value. Diagnostic / UI affordance (e.g. show whether the displayed name
-   * is a project override or the observed name) — not load-bearing for
-   * rendering. Omitted on nodes that never went through resolve.
-   */
-  fieldSources?: Record<string, string>
-
-  /**
    * Attachment keys (see `attachmentKey`) the human has explicitly removed —
    * the negative counterpart to `attachments`. A node is one thing every
-   * source contributes to; the human (top priority) can add / override a
+   * source contributes to; the human (first in the ordering) can add / override a
    * value (`attachments`) AND remove one a source supplied (here). There are
    * no observed/authored layers — this is just the human asserting "no
    * attachment of this key". `resolve()` drops any merged attachment whose
@@ -622,68 +575,14 @@ export interface NodeObservation {
   entityId?: EntityId
 }
 
-/** Design layer of a node: what Editor adds for physical design. */
-export interface NodeDesign {
+export interface Node {
+  id: string
+
   /**
-   * Project-local product definition assigned to this design node.
-   * The node keeps `spec` as a snapshot so diagrams remain usable without
-   * the project product library.
+   * The product in the project's own library that this node is (the configuration's
+   * `productId`). `spec` is what the node is; this is which library entry it is bound to.
    */
   productId?: string
-
-  /**
-   * Marks this node as a passive cable termination point (wall outlet,
-   * EPS / vertical riser, patch panel) or a user-drawn bend on a
-   * scene cable run, rather than an active device. Cables physically
-   * transit through these via `Link.via`. Absent = regular device.
-   *
-   * Roles:
-   *   - 'outlet' / 'eps' / 'panel' — physical infrastructure picked
-   *     by the user; show in routing dialogs and BOMs.
-   *   - 'bend' — anonymous waypoint inserted by drag-to-bend on the
-   *     scene canvas. Hidden from BOM and routing pickers; rendered
-   *     only as a tiny anchor so a marquee selection can drag the
-   *     bend along with its neighbors.
-   */
-  termination?: { role: 'outlet' | 'eps' | 'panel' | 'bend' }
-}
-
-/** Presentation layer of a node: where and how it is drawn. */
-export interface NodeDrawing {
-  /**
-   * Node shape. Optional — the renderer defaults to `'rounded'` when
-   * omitted (and uses `spec.icon` / `specDeviceType(spec)` to overlay
-   * the right device icon on top). Producers should only set this
-   * when they actually want a non-default background (e.g. `'cylinder'`
-   * for a database, `'cloud'` for a cloud boundary). The default
-   * carries shape away from being "data the plugin must invent".
-   */
-  shape?: NodeShape
-
-  /**
-   * Custom style
-   */
-  style?: NodeStyle
-
-  /**
-   * Absolute center position.
-   * Not read by the drawing engine (`drawNetwork`) or the renderers; the drawing decides
-   * positions itself and carries them in the Scene. Only the Editor's scene mode (floor plan)
-   * reads it.
-   */
-  position?: Position
-
-  /**
-   * Rendered footprint (width × height).
-   * Not read by the drawing engine (`drawNetwork`) or the renderers; the drawing decides sizes
-   * itself and carries them in the Scene. `computeNodeBodySize(node)` gives a content-only
-   * estimate.
-   */
-  size?: Size
-}
-
-export interface Node extends NodeObservation, NodeDesign, NodeDrawing {
-  id: string
 
   /**
    * Display label - can be single line or multiple lines
@@ -709,11 +608,6 @@ export interface Node extends NodeObservation, NodeDesign, NodeDrawing {
   ports?: NodePort[]
 
   /**
-   * Additional metadata
-   */
-  metadata?: Record<string, unknown>
-
-  /**
    * The drawn node it runs on, such as a VM's hypervisor. Hosting is not a link: no line or
    * port is drawn for it, and layout keeps the node beside its host.
    */
@@ -733,15 +627,6 @@ export interface Node extends NodeObservation, NodeDesign, NodeDrawing {
 export type LinkType =
   | 'dashed' // Dashed line (a virtual link)
   | 'dotted' // Dotted line (a link assumed rather than confirmed)
-
-export interface LinkStyle {
-  stroke?: string
-  strokeWidth?: number
-  strokeDasharray?: string
-  opacity?: number
-  /** Minimum length for this link (controls node spacing for HA pairs) */
-  minLength?: number
-}
 
 /**
  * Module / transceiver attached to one end of a link. Each endpoint owns
@@ -849,45 +734,6 @@ export interface LinkObservation {
   entityId?: EntityId
 }
 
-/** Design layer of a link: the physical cable run Editor designs. */
-export interface LinkDesign {
-  /**
-   * Ordered list of passive termination point node ids the cable
-   * physically transits between `from` and `to` (wall outlet → EPS →
-   * wall outlet → patch panel, etc.). Used by scene-derived length to
-   * sum per-segment polylines and by BOM to break the run into
-   * structured/patch cable segments. Logical diagrams ignore `via`.
-   */
-  via?: string[]
-
-  /**
-   * Visual-only bend waypoints along the cable's polyline. Each
-   * entry has its own coordinates and an `afterIndex` slot:
-   *
-   *   afterIndex = -1     → bend lies between `from` and `via[0]`
-   *                          (or between `from` and `to` if `via` is empty)
-   *   afterIndex =  i     → bend lies between `via[i]` and `via[i+1]`
-   *                          (or between `via[i]` and `to` if i is the
-   *                          last via index)
-   *
-   * Within the same slot the order of `bends` entries is the order
-   * they're rendered along the wire. Bends never affect cable length
-   * accounting at the segment level — they're routing-only artifacts
-   * to push the polyline around obstacles on the floor plan.
-   *
-   * Unlike `via`, bend ids are NOT Node ids — they live entirely
-   * inside the link record. The scene canvas synthesizes virtual
-   * Svelte-Flow nodes from this array so drag / select continue to
-   * work, but no entry appears in `NetworkGraph.nodes`.
-   */
-  bends?: Array<{
-    id: string
-    x: number
-    y: number
-    afterIndex: number
-  }>
-}
-
 /** Presentation layer of a link: how it is drawn. */
 export interface LinkDrawing {
   /**
@@ -899,11 +745,6 @@ export interface LinkDrawing {
    * Link type
    */
   type?: LinkType
-
-  /**
-   * Custom style
-   */
-  style?: LinkStyle
 }
 
 /**
@@ -923,8 +764,16 @@ export interface DiagramAnnotation {
   about?: 'hosting'
 }
 
-export interface Link extends LinkObservation, LinkDesign, LinkDrawing {
+export interface Link extends LinkDrawing {
   id?: string
+
+  /**
+   * The terminations the cable physically passes between `from` and `to`, in order (wall outlet,
+   * riser, patch panel), by id; the configuration's `via`. Scene-derived length sums the run
+   * per segment and the BOM breaks it into structured and patch cables. The network drawing
+   * ignores it.
+   */
+  via?: string[]
 
   /**
    * Facts from the configuration, for display: `toNetworkGraph` builds them, and they are not
@@ -974,11 +823,6 @@ export interface Link extends LinkObservation, LinkDesign, LinkDrawing {
    * Single VLAN for access ports, multiple for trunk ports
    */
   vlan?: number[]
-
-  /**
-   * Custom metadata for extensions
-   */
-  metadata?: Record<string, unknown>
 }
 
 /**
@@ -993,27 +837,13 @@ export function getNodeId(endpoint: LinkEndpoint): string {
 // Subgraph Types
 // ============================================
 
+/**
+ * What a drawing may say about one group. How a group looks (its surface, edge and heading) is
+ * not said here: the drawing decides it from the group's depth, and the theme gives the colours.
+ */
 export interface SubgraphStyle {
-  /**
-   * Fill color - can be a hex color or a surface token (e.g., "surface-1", "accent-blue")
-   * Surface tokens are resolved to actual colors based on the current theme
-   */
-  fill?: string
-  /**
-   * Stroke color - can be a hex color or a surface token
-   * If using a surface token, the stroke color from that token is used
-   */
-  stroke?: string
-  strokeWidth?: number
-  strokeDasharray?: string
-  labelPosition?: 'top' | 'bottom' | 'left' | 'right'
-  labelFontSize?: number
   /** Padding inside this subgraph (like CSS padding) */
   padding?: number
-  /** Horizontal spacing between nodes in this subgraph. Not read by the drawing engine (`drawNetwork`) or the renderers; the drawing decides positions and sizes itself. */
-  nodeSpacing?: number
-  /** Vertical spacing between layers in this subgraph. Not read by the drawing engine (`drawNetwork`) or the renderers; the drawing decides positions and sizes itself. */
-  rankSpacing?: number
 }
 
 /**
@@ -1031,15 +861,11 @@ export interface RegionIdentity {
 }
 
 /**
- * Membership rule deciding whether a node belongs to a region, INDEPENDENT of
- * which source placed the node. A node with no explicit `parent` joins the
- * region if it matches ANY of the region's criteria — this is what lets a
- * lower-priority source's node land in a region an upper source scooped even
- * when the upper source never saw that node.
+ * One rule of a topology's {@link ScopeFilter}, matched against a node whichever source placed it.
  *
- * - `name`     — `value` (a regex) matches the node's label or `identity.sysName`.
- * - `subnet`   — the node's `identity.mgmtIp` falls inside the IPv4 CIDR `value`.
- * - `metadata` — `node.metadata[key]` equals `value` (string compare).
+ * - `name`     — `value` (a regex) matches the node's label or its `sysName`.
+ * - `subnet`   — the node's `address` falls inside the IPv4 CIDR `value`.
+ * - `metadata` — the node's observation `metadata[key]` equals `value` (string compare).
  */
 export interface MembershipCriterion {
   attr: 'name' | 'subnet' | 'metadata'
@@ -1050,8 +876,7 @@ export interface MembershipCriterion {
 
 /**
  * A topology-level scope: the SINGLE, plugin-independent definition of which
- * nodes the topology covers, expressed as the same {@link MembershipCriterion}
- * predicate the region machinery uses. A node is in scope when it matches an
+ * nodes the topology covers, as a list of {@link MembershipCriterion} rules. A node is in scope when it matches an
  * `include` criterion (or `include` is empty) AND no `exclude` criterion.
  * Both empty → no scoping (open-world union).
  *
@@ -1072,13 +897,6 @@ export interface SubgraphObservation {
    * subgraphs from other sources (any-key match). See {@link RegionIdentity}.
    */
   identity?: RegionIdentity
-
-  /**
-   * Membership criteria — when set, this subgraph acts as a region whose member
-   * nodes are decided by rule, not just enumerated `parent` edges. See
-   * {@link MembershipCriterion}.
-   */
-  membership?: MembershipCriterion[]
 
   /**
    * Scope marker (resolve input only). `'closed'` makes this region a closed
@@ -1108,26 +926,12 @@ export interface SubgraphObservation {
 /** Presentation layer of a subgraph: how it is drawn. */
 export interface SubgraphDrawing {
   /**
-   * Layout direction within this subgraph.
-   * Not read by the drawing engine (`drawNetwork`); the drawing decides directions itself. The
-   * Editor shows and edits it as a property only.
-   */
-  direction?: Direction
-
-  /**
    * Custom style
    */
   style?: SubgraphStyle
-
-  /**
-   * Absolute bounds.
-   * Not read by the drawing engine (`drawNetwork`) or the renderers; the drawing decides a
-   * group's frame itself and carries it in the Scene (`Scene.groups[].box`).
-   */
-  bounds?: Bounds
 }
 
-export interface Subgraph extends SubgraphObservation, SubgraphDrawing {
+export interface Subgraph extends SubgraphDrawing {
   id: string
 
   /**
@@ -1357,31 +1161,22 @@ export interface GraphSettings {
   /**
    * Where the network meets what lies beyond it (ids of nodes, segments or routing domains),
    * which the drawing's direction is measured from. The drawing (`boundaryOf`) takes, in this
-   * order, and an earlier step wins: (1) this setting; (2) the structure's own candidates, the
-   * nodes that have both a cable and a virtual link; (3) the `external` or `cloud` nodes and the
-   * routing domains that links reach (`internet` is not among them); (4) for each connected
-   * part that none of these reaches, a guessed upstream (by node type, else the node ending the
-   * fastest link, else the graph centre), also when other parts have a boundary; a lone node
-   * gets nothing. A choice of how to draw, not a fact of the configuration, so it lives in the
-   * drawing layer only.
+   * order, and an earlier step wins: (1) this setting; (2) the `internet`, `external` or `cloud`
+   * nodes and the routing domains that links reach; (3) for each part the cables join that
+   * neither reaches, one guessed top (the first device tier present, else the node ending the
+   * fastest cable, else any node; of those the most central, then the one with the most links),
+   * also when other parts have a boundary; a lone node gets nothing. A choice of how to draw,
+   * not a fact of the configuration, so it lives in the drawing layer only.
    */
   boundary?: string[]
 }
 
 /**
- * Physical cabling termination — a passive transit point on a wire
- * path. Includes wall outlets, EPS (electrical pipe shaft) risers,
- * and patch panels. Unlike `Node`, terminations carry no logical
- * configuration, no ports, and no data role — they're cabling-plan
- * waypoints with stable identity (multiple wires can transit the
- * same EPS, and the user labels them).
- *
- * Lives in its own `NetworkGraph.terminations` array (separate from
- * `nodes`) so consumers of the logical topology — JSON export,
- * the network drawing, BOM "Equipment" — don't see them as devices.
- * `Link.via` still references terminations by id; the scene canvas
- * synthesizes draggable handles from this array so the UX of
- * placing / labelling / moving them on a floor plan is unchanged.
+ * A passive point a cable runs through: a wall outlet, a riser (EPS) or a patch panel; the
+ * configuration's `Termination`, as drawn. Unlike a `Node` it carries no ports and no logical
+ * role. It lives in `NetworkGraph.terminations`, apart from `nodes`, so the logical topology
+ * (JSON export, the network drawing, the BOM's equipment) does not see it as a device;
+ * `Link.via` names it by id. Where it sits on a floor plan is the Editor's scene data.
  */
 export interface Termination {
   id: string
@@ -1390,49 +1185,10 @@ export interface Termination {
   /** Termination kind — drives the rendered glyph. */
   role: 'eps' | 'outlet' | 'panel'
   /**
-   * Position on the scene canvas. Like bends, terminations carry
-   * their own coordinates rather than relying on per-scene
-   * `nodePlacements`. Multiple scenes referencing the same
-   * termination share one position.
+   * Set on an outlet a routing dialog made for one link's run through one riser, as
+   * `<linkId>:<epsId>`, so unrouting the run finds and removes the outlet again.
    */
-  position?: { x: number; y: number }
-  /**
-   * Free-form metadata. The auto-outlet flow (EpsRoutingModal,
-   * NodeRoutingModal) stores `{ autoFor: "<linkId>:<epsId>" }` here
-   * so the inverse op (uncheck → cleanup) can find and remove the
-   * matching outlet without a separate registry.
-   */
-  metadata?: Record<string, unknown>
-}
-
-/** Observation layer of a graph: what Server's merge of sources adds. */
-export interface NetworkGraphObservation {
-  /**
-   * Topology-wide default attachments (access / policy). Root of the
-   * `topology default → subgraph → node` inheritance chain. Subgraphs and
-   * nodes override per field; absent values fall back to the runtime
-   * defaults in `computeEffectivePolicy()`.
-   */
-  attachments?: Attachment[]
-
-  /**
-   * Hidden nodes — "discovered but junk, don't show it". Each entry is an
-   * identity (mgmtIp / chassisId / sysName); `resolve()` drops any cluster
-   * whose identity matches, no matter which source observed it. Identity-keyed
-   * (not node id) so a hide survives a re-scan that re-numbers ephemeral ids.
-   * This is NOT an attachment / overlay — it's a topology-level exclusion list.
-   */
-  exclusions?: NodeExclusion[]
-}
-
-/** Design layer of a graph: the physical cabling Editor designs. */
-export interface NetworkGraphDesign {
-  /**
-   * Physical cabling terminations referenced by `Link.via`. Each
-   * entry has stable identity so multiple wires can pass through
-   * the same EPS / patch panel.
-   */
-  terminations?: Termination[]
+  autoFor?: string
 }
 
 /** Presentation layer of a graph: how the whole is drawn. */
@@ -1443,19 +1199,20 @@ export interface NetworkGraphDrawing {
   settings?: GraphSettings
 }
 
-export interface NetworkGraph
-  extends NetworkGraphObservation,
-    NetworkGraphDesign,
-    NetworkGraphDrawing {
+export interface NetworkGraph extends NetworkGraphDrawing {
   version: string
   name?: string
   description?: string
 
   /**
+   * The passive points cables run through, referenced by `Link.via`; the configuration's
+   * `terminations`. Each has a stable id so several wires can pass the same riser or panel.
+   */
+  terminations?: Termination[]
+
+  /**
    * All nodes (flat list). Only logical entities — devices, compute,
-   * services. Physical cabling waypoints live separately:
-   * - bends → `Link.bends`
-   * - EPS / Outlet / Panel → `NetworkGraph.terminations`
+   * services. Physical cabling waypoints live in `NetworkGraph.terminations`.
    */
   nodes: Node[]
 
@@ -1471,10 +1228,11 @@ export interface NetworkGraph
 }
 
 /**
- * One hidden-node rule. Matches a resolved cluster when ANY present key
- * equals the cluster's corresponding identity value (mgmtIp / chassisId /
- * sysName). At least one key should be set; an all-empty entry matches
- * nothing (ignored).
+ * One hidden-node rule, kept in the project's observation record (`ObservationLayer.exclusions`).
+ * Matches a merged node when ANY present key equals the node's attribute in the configuration:
+ * `mgmtIp` its `address`, `chassisId` its `chassisId`, `sysName` its `sysName`. Keyed by those
+ * rather than by node id so a hide survives a re-scan that re-numbers ephemeral ids. At least one
+ * key should be set; an all-empty entry matches nothing (ignored).
  */
 export interface NodeExclusion {
   mgmtIp?: string
@@ -1513,7 +1271,7 @@ export enum DeviceType {
 }
 
 // ============================================
-// Layout Result Types
+// Geometry (the Scene's and the Editor's; never kept in the network)
 // ============================================
 
 export interface Position {

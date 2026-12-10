@@ -44,9 +44,13 @@ export class ManualPlugin implements DataSourcePlugin {
 
 export function registerManualPlugin(registry: PluginRegistryInterface): void {
   // No configSchema: Manual has no upstream and no config form.
-  registry.registerDescriptor({ type: 'manual', displayName: 'Manual', capabilities: [] }, () => {
-    const plugin = new ManualPlugin()
-    plugin.initialize({})
-    return plugin
-  })
+  // What a person draws is a record of how the network is meant to be.
+  registry.registerDescriptor(
+    { type: 'manual', displayName: 'Manual', capabilities: [], claims: 'record' },
+    () => {
+      const plugin = new ManualPlugin()
+      plugin.initialize({})
+      return plugin
+    },
+  )
 }

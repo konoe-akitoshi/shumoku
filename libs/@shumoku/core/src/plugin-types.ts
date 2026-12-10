@@ -11,6 +11,7 @@
 
 import type { SourceNetwork } from './models/network-model.js'
 import type { Identity } from './models/types.js'
+import type { SourceClaims } from './observation/resolve-network.js'
 
 // ============================================
 // Capability Types
@@ -367,8 +368,9 @@ export interface AlertQueryOptions {
 // ============================================
 
 /**
- * Plugin can provide topology: the network it discovered, in the input's shape, with how each
- * node is recognized across sources in the observation layer.
+ * Plugin can provide topology: the network it discovered, in the configuration's shape (nodes
+ * with their ports, links, groups), with how each node is recognized across sources beside it in
+ * the observation layer.
  */
 export interface TopologyCapable {
   /**
@@ -737,6 +739,13 @@ export interface PluginDescriptor {
   configSchema?: PluginConfigSchema
   /** Per-use options schema (e.g. topology groupBy/filters), rendered on the Sources page. */
   optionsSchema?: PluginConfigSchema
+  /**
+   * What the topology it supplies says: `record` for what is written down to be so (an
+   * inventory, a design), `observation` (the default) for what the devices say now (LLDP, a
+   * device read). Where a record and an observation put the same cable on different ports, the
+   * merge draws the observed line and keeps the record's ports beside it.
+   */
+  claims?: SourceClaims
   /**
    * Declares this plugin ingests webhooks; the host then shows the generic
    * `/api/webhooks/:type/:id` URL via `getConnectionInfo`. Consumed in Phase 5 (F6).

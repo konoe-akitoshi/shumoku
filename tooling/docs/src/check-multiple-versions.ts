@@ -61,14 +61,19 @@ try {
       if (!href) continue
       const url = new URL(href, `https://docs.shumoku.dev/${file}`)
       if (url.origin !== 'https://docs.shumoku.dev') continue
-      const target = path.join(docs, 'dist', decodeURIComponent(url.pathname))
+      const pathname = decodeURIComponent(url.pathname)
+      // An unprefixed path is redirected to the reader's language (functions/[[path]].ts).
+      const targets = [path.join(docs, 'dist', pathname)]
+      if (!/^\/(en|ja)(\/|$)/.test(pathname)) targets.push(path.join(docs, 'dist/en', pathname))
       const exists = await Promise.all(
-        [target, path.join(target, 'index.html'), `${target}.html`].map((candidate) =>
-          access(candidate).then(
-            () => true,
-            () => false,
+        targets
+          .flatMap((target) => [target, path.join(target, 'index.html'), `${target}.html`])
+          .map((candidate) =>
+            access(candidate).then(
+              () => true,
+              () => false,
+            ),
           ),
-        ),
       )
       if (!exists.some(Boolean)) throw new Error(`${file}: broken link ${href}`)
     }

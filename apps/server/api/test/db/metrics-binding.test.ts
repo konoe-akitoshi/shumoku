@@ -7,9 +7,10 @@ import { TopologyService } from '../../src/services/topology.ts'
 import {
   attachSource,
   getDatabase,
+  graphToSource,
   insertDataSource,
+  parsedGraph,
   setupTempDb,
-  sourceOf,
   type TempDb,
 } from './helper.ts'
 
@@ -33,25 +34,23 @@ async function fixture(
       {
         id: 'a',
         label: 'A',
-        shape: 'rect',
         identity: { mgmtIp: '10.0.0.1' },
         ports: [{ id: 'pa', label: 'Gi0/1', connectors: ['rj45'], identity: { ifName: 'Gi0/1' } }],
       },
       {
         id: 'b',
         label: 'B',
-        shape: 'rect',
         identity: { mgmtIp: '10.0.0.2' },
         ports: [{ id: 'pb', label: 'Gi0/2', connectors: ['rj45'], identity: { ifName: 'Gi0/2' } }],
       },
     ],
     links: [{ id: 'L1', from: { node: 'a', port: 'pa' }, to: { node: 'b', port: 'pb' } }],
   } as NetworkGraph
-  await svc.writeProjectOverlay(topo.id, sourceOf(graph))
+  await svc.writeProjectOverlay(topo.id, graphToSource(graph))
   const metricsId = insertDataSource('zabbix', `zbx_${name}`)
   attachSource(topo.id, metricsId, 'metrics')
   const parsed = await svc.getParsed(topo.id)
-  const nodeAId = parsed?.graph.nodes.find((n) => n.identity?.mgmtIp === '10.0.0.1')?.id ?? ''
+  const nodeAId = parsedGraph(parsed).nodes.find((n) => n.identity?.mgmtIp === '10.0.0.1')?.id ?? ''
   // Phase 3: the resolved link id IS the entity id, so the wire key is derived
   // from the flipped resolved graph, not the authored 'L1'.
   const linkKey = parsed?.graph.links[0]?.id ?? 'link-0'
@@ -110,14 +109,14 @@ async function netboxishFixture(
     version: '1',
     name,
     nodes: [
-      { id: 'a', label: 'A', shape: 'rect', ...(nodeAIdentity ? { identity: nodeAIdentity } : {}) },
-      { id: 'b', label: 'B', shape: 'rect', identity: { mgmtIp: '10.5.0.2' } },
+      { id: 'a', label: 'A', ...(nodeAIdentity ? { identity: nodeAIdentity } : {}) },
+      { id: 'b', label: 'B', identity: { mgmtIp: '10.5.0.2' } },
     ],
     links: [
       { id: 'L1', from: { node: 'a', port: 'ge-0/0/1' }, to: { node: 'b', port: 'ge-0/0/2' } },
     ],
   } as NetworkGraph
-  await svc.writeProjectOverlay(topo.id, sourceOf(graph))
+  await svc.writeProjectOverlay(topo.id, graphToSource(graph))
   attachSource(topo.id, insertDataSource('netbox', `nb_${name}`), 'metrics')
   const parsed = await svc.getParsed(topo.id)
   // Use the resolved endpoint id + link key (resolve re-keys the node, and Phase 3
@@ -146,14 +145,14 @@ describe('link bindings to identity-less ports (issue #548)', () => {
     expect(m?.links?.[linkKey]?.bandwidth).toBe(1000)
   })
 
-  test('updateMapping reports link bindings it cannot anchor (skipped is honest)', async () => {
-    // Node 'a' has no node identity, so even a stamped port can't anchor the
-    // binding — it must be counted, not silently dropped.
+  test('a link binding on a node written with no attributes anchors on its entity', async () => {
+    // Node 'a' has no attribute it is recognized by, but it is registered, and the merge carries
+    // its entity out: the binding anchors instead of being counted as skipped.
     const { topoId, nodeAId, linkKey } = await netboxishFixture('mb-skip', undefined)
     const { skipped } = await svc.updateMapping(topoId, {
       nodes: {},
       links: { [linkKey]: { monitoredNodeId: nodeAId, interface: 'ge-0/0/1' } },
     })
-    expect(skipped.links).toBe(1)
+    expect(skipped.links).toBe(0)
   })
 })

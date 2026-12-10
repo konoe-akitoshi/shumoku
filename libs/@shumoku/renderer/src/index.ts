@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-export { type DrawOptions, drawNetworkScene } from './draw.js'
+export { type DrawOptions, drawNetworkScene, layoutNetwork } from './draw.js'
 // The kit: draws a drawing scene (`drawNetwork` in core makes one) as SVG, the same component
 // for the interactive viewer and, rendered on the server, for `@shumoku/renderer/static`.
 export { default as Diagram } from './kit/Diagram.svelte'
@@ -11,7 +11,15 @@ export { createKit, type Kit, type Size, type TextMetrics } from './kit/measure.
 export type { Box, Point, Scene, Side } from './kit/scene.js'
 export type { Base } from './kit/tokens.js'
 // Camera (pan/zoom) — opt-in for host apps
-export { attachCamera, type Camera, type CameraOptions, type PanFilter } from './lib/camera.js'
+export {
+  attachCamera,
+  type Camera,
+  type CameraOptions,
+  type Motion,
+  type MotionHandle,
+  type WheelBehavior,
+  type WheelChoice,
+} from './lib/camera.js'
 // Utilities for consuming apps
 export type {
   LinkOverlayContext,
@@ -27,6 +35,14 @@ export type {
 } from './lib/overlays.js'
 // Browser {@html} icon sanitization (defense-in-depth)
 export { sanitizeInlineIcon } from './lib/sanitize-icon.js'
+// SpaceMouse (WebHID) as a camera input, for every diagram on the page
+export {
+  attachSpaceMouse,
+  connectSpaceMouse,
+  onSpaceMouseChange,
+  spaceMouseConnected,
+  spaceMouseOffer,
+} from './lib/spacemouse-input.js'
 export {
   offsetPolyline,
   polylineOffsetPath,

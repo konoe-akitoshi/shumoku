@@ -33,7 +33,10 @@ flowchart LR
 **2 つのコレクション**で完結：
 
 - **Product 配列** — プロジェクト固有の機材定義（device / module / cable）
-- **NetworkModel** — ネットワークの正本。構成（YAML の形）と、その上の観測・設計・描画の層。画面はここから描いた **NetworkGraph** を編集し、コミットごとに `applyGraphEdits` で層ごとに書き戻す。Node / LinkModule / LinkCable が `productId` で Product を参照する（設計の層）
+- **NetworkModel** — ネットワークの正本。`config`（構成データ。YAML の形そのもの：ノードとそのポート、リンクとその両端の plug・ケーブル・`via`、グループ、セグメント、terminations）と `drawing`（見た目と並び順：shape / style / icon / link の label・type・style / group の style・spec / settings / `order`）の二つだけ。座標はどこにも持たない。画面はここから描いた **NetworkGraph** を編集し、コミットごとに `applyGraphEdits` で構成と描画に書き戻す。Node（`productId`）/ LinkModule（`plug.module.productId`）/ LinkCable（`cable.productId`）が Product を参照するのも構成の一部
+- **Scene 配列** — フロアプランごとの座標：ノードと termination の置き場所（`nodePlacements`、`scale` 付き）、各リンクの線の曲がり（`wires[].bends`）と太さ（`wires[].wireScale`）。座標は Scene にしか無い
+
+Server が各ソースから得た `SourceNetwork` は同じ `config` の形で持つ。機器を同定する属性（ノードの `address`・`sysName`・`chassisId`・`mac`、ポートの `mac`）は構成データそのものであり、`resolveNetwork` はそれら（と各ソース固有の `vendorIds`）でノードを照合して構成同士を合流させ、`{ model, observation }` を返す。`observation` にはソースが構成以外に語ったこと（provenance・attachments・`vendorIds`・ポートの `ifIndex`）だけが入り、`toNetworkGraph(model)` が描く NetworkGraph には一切乗らない。Editor は `observation` を扱わない。
 
 「在庫」「BOM 表」は別 table を持たない。**Product.requiredQty（target）** と **diagram から派生する placedCount（実績）** の差分で表現する。
 
@@ -62,14 +65,13 @@ classDiagram
     spec?: NodeSpec
     productId?: string
     ports?: NodePort[]
-    position?: Position
   }
 
   class NodePort {
     id: string
     label: string
     role?: PortRole
-    cage?: PortConnector
+    connectors: PortConnector[]
     speed?: string
     poe?: boolean
   }
@@ -79,6 +81,7 @@ classDiagram
     from: LinkEndpoint
     to: LinkEndpoint
     cable?: LinkCable
+    via?: string[]
     redundancy?: string
     vlan?: number[]
   }
@@ -126,7 +129,7 @@ classDiagram
   LinkPlug --> "0..1" LinkModule
 ```
 
-`productId` を持てる場所は **Node / LinkModule / LinkCable** の 3 箇所。
+`productId` を持てる場所は **Node / LinkModule / LinkCable** の 3 箇所。どれも構成（`config`）の一部で、YAML では `nodes[].productId` / `endpoints[].plug.module.productId` / `cable.productId` に書かれる。`NetworkGraph` は `toNetworkGraph(model)` が構成と描画から毎回組み立てる表示用の形で、座標は持たない。
 
 #### Node.spec と Node.productId の関係
 
@@ -206,10 +209,11 @@ classDiagram
   }
 
   class NetedProject {
-    version: 5
+    version: 6
     name: string
     products: Product[]
     model: NetworkModel
+    scenes: Scene[]
   }
 
   class AssignmentTarget {
@@ -243,13 +247,14 @@ classDiagram
 ## 3. ランタイム state（`context.svelte.ts`）
 
 ```ts
-let model: NetworkModel           // プロジェクトの正本: 構成 (YAML) とその層
+let model: NetworkModel           // プロジェクトの正本: 構成 (YAML) と描画
 let drawn: NetworkGraph           // 前回書き戻したときのグラフ。次の書き戻しの差分の基準
 let products: Product[]
+let scenes: Scene[]               // フロアプランごとの座標（置き場所・線の曲がり・大きさ）
 let diagram: { nodes: SvelteMap, links, subgraphs, settings, terminations }  // model から描いたグラフ（座標・ポート位置・経路は持たない）
 ```
 
-図の配置は state に持たない。画面は `drawNetworkScene(currentModel())` が毎回 Scene を引き直す。ドラッグは座標ではなく並び順のヒント（`model.drawing.order`: グループ id（トップは `ROOT_FRAME`）→ 兄弟 id の左右順）と所属グループ（`config.group`）として残る。シート（子シート・`currentSheetId`・`sheetCache`）は廃止した。
+図の配置は state に持たない。画面は `layoutNetwork(currentModel())` が毎回 `{ scene, arrangement }` を引き直す。Scene が描くもの、Arrangement（枠ごとの子の左右順と行、座標なし）が次のドロップを読む相手。ドラッグは座標ではなく、変わった事実だけを残す：所属グループ（`config.group`、構成の編集）と、枠の兄弟の疎な並び順（`model.drawing.order`: グループ id（トップは `ROOT_FRAME`）→ 名指しした id の左右順。エンジンが自分で読む）。元の場所に戻しただけなら何も書かない。設計は [arrangement.md](./arrangement.md)。シート（子シート・`currentSheetId`・`sheetCache`）は廃止した。
 
 
 `diagramState` の Materials 周り API：
@@ -331,7 +336,7 @@ snapshot のおかげで、Product を消した後も diagram は読める（壊
 
 ```ts
 interface NetedProject {
-  version: 5
+  version: 6
   name: string
   settings?: Record<string, unknown>
   products: Product[]
@@ -409,7 +414,8 @@ Product 編集時に紐付き Node の spec を都度上書きする。これに
 ## 8. 関連 doc
 
 - `connection-model.md` — Port / Link / LinkModule / LinkCable
-- `layout-model.md` — Sugiyama pipeline + 配置 API
+- `arrangement.md` — 相対配置（Arrangement）とドラッグの意図
+- `layout-model.md` — （廃止済みの）Sugiyama pipeline + 配置 API の設計記録
 - `sheet-model.md` — （廃止済みの）drill-down / sheetView / sheetCache の設計記録
 - `../pages/materials.md` — Materials ページの操作フローと UI
 - `../pages/bom.md` — BOM 派生ロジック

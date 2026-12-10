@@ -198,7 +198,7 @@ const sampleDiagramWithBindings: NetworkGraph = {
   }),
 }
 
-/** Sample project — bundled products and positioned diagram. */
+/** Sample project — bundled products and diagram. */
 export const sampleProject: NetedProject = {
   version: NETED_FORMAT_VERSION,
   name: 'Sample Network',

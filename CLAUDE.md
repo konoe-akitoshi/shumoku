@@ -113,13 +113,29 @@ The public website and browser Playground live in the separate
   `routingDomains`. The YAML reference in the docs is generated from these types' comments.
 
 **Models** (`src/models/`)
-- `NetworkModel` - the project's truth: `config` (the YAML as written) + `sources` + the
-  `observation` / `design` / `drawing` layers keyed by id
+- `NetworkModel` - the project's truth, two things: `config` (the configuration data, in the
+  YAML's shape: nodes with their `ports`, `productId`, `platform` / `service` / `resource`, and
+  the attributes a device is recognized by — `address`, `sysName`, `chassisId`, `mac`, a port's
+  `mac`; links with each end's `plug`, the `cable` and `via`; `terminations`) and `drawing`
+  (looks, icons and `order`, keyed by id). No coordinates, no observation. Every contribution,
+  the project's configuration and each source's discoveries alike, is a `SourceNetwork` of the
+  same shape (`network` + `observation` + `drawing`); `resolveNetwork(project, snapshots)`
+  matches nodes on the configuration's attributes (plus a source's own `vendorIds` in its
+  observation) and returns `{ model, observation }`, the observation record (provenance,
+  attachments, vendor ids, a port's `ifIndex`, exclusions) beside the model. `toNetworkGraph(model)`
+  draws the model alone: the graph, the Scene and the renderers carry no identity, provenance,
+  attachments or entity ids; the Server keeps those in the record beside the baked graph
+  (`apps/server/api/src/services/resolved-record.ts`). The Editor keeps coordinates in its
+  scenes only
+- `DrawingLayer.order` - the one intent a person adds before coordinates: by frame (group id, or
+  `ROOT_FRAME` `''`), a sparse list of the nodes, redundancy sets and groups whose relative order
+  was chosen. Ids the drawing has no child for are ignored, not removed; `drawNetwork` reads it
 - `readNetworkModel()` / `writeNetworkModel()` - YAML text ⇄ `NetworkModel`
-- `toNetworkGraph()` - draws a model as a `NetworkGraph` for layout and the renderers;
-  `fromNetworkGraph()` splits a graph back; `applyGraphEdits()` writes edits made on a
+- `toNetworkGraph(model)` - draws a model as a `NetworkGraph` for layout and the
+  renderers; `fromNetworkGraph()` splits a graph back into a model;
+  `graphToSource()` makes a contribution of it; `applyGraphEdits()` writes edits made on a
   drawn graph back into the model, keeping what the graph cannot say
-- `resolveNetwork()` - merges sources in the input's shape
+- `resolveNetwork()` - merges contributions in the configuration's shape
 - `NetworkGraph` (`Node`, `Link`, `Subgraph`) - the drawing graph; not an input format
 
 **Drawing** (`src/drawing/`): the serial drawing engine. Everything discrete (ranks, left-right
@@ -127,21 +143,27 @@ order, corridors, routes, line order) is decided from relations before any coord
 coordinates are then solved once per axis. Up/down is measured from the boundary, which
 `boundaryOf` (`drawing/draw.ts`) decides in this order, an earlier step winning: (1)
 `drawing.settings.boundary` (no YAML field or UI sets it today; only code that builds the
-model); (2) the structure's candidates, the nodes with both a cable and a
-virtual link (`structure/orientation.ts`); (3) `type: external` / `cloud` nodes and the routing
-domains that links reach (`type: internet` is not included); (4) for each connected part that
-none of (1)-(3) reaches, a guessed upstream (`drawing/upstream.ts`): by node type (router /
-firewall / vpn / cpe, then l3-switch / load-balancer, then l2-switch, then access-point), else
-the node(s) ending the fastest link, else the graph centre. (4) applies per part, also when
-other parts have a boundary; a lone node gets nothing.
-- `drawNetwork(model, { metrics, hints? })` - a `NetworkModel` → `Scene` (boxes, ports, wires).
-  `metrics` is a function `(model) => Metrics`; in practice use `drawNetworkScene(model)` from
-  `@shumoku/renderer`, which supplies the kit's metrics
-- `layoutDrawing()` - the layout behind it; `DrawHints` (`siblings`) fix the order of a frame's children
-- `drawNetwork` does not read `model.drawing.order`: a caller converts it to
-  `hints: { siblings }` (keyed by group id, or `ROOT_FRAME` `''` for the top level). The Editor
-  does (`apps/editor/src/lib/context.svelte.ts`); the Server bake passes none
-  (`apps/server/api/src/services/derive-worker.ts`), so the Server's drawing ignores `drawing.order`
+model); (2) `type: internet` / `external` / `cloud` nodes and the routing domains that links
+reach; (3) for each part the cables join that neither reaches, one guessed top
+(`drawing/upstream.ts`): the first rung of the type ladder present (router, then firewall / vpn /
+cpe, then l3-switch / load-balancer, then l2-switch, then access-point), else the node(s) ending
+the fastest link, else every node, and of those the most central. (3) applies per part, also when
+other parts have a boundary; a lone node gets nothing. A node with both a cable and a virtual link
+is not taken as a top. Two linked nodes as far from the top are put one above the other by device
+tier (`TIERS` in `drawing/tiers.ts`); only a pair the types do not tell apart stands side by
+side. Every group is a frame in the one drawing; no group is solved on its own.
+- `layoutNetwork(model, { metrics })` - a `NetworkModel` → `Drawing`: the `Scene` (boxes, ports,
+  wires) and the `Arrangement` it was solved from (each frame's children left to right with the
+  rows they hold, by id, no coordinate; plus `unmet`, the order hints the structure overrode).
+  `drawNetwork` is the same keeping the scene. `metrics` is a function `(model) => Metrics`; in
+  practice use `layoutNetwork(model)` / `drawNetworkScene(model)` from `@shumoku/renderer`,
+  which supply the kit's metrics
+- `layoutDrawing()` - the layout behind it; `DrawHints` (`siblings`) is what `drawing.order` becomes
+- `layoutNetwork` reads `model.drawing.order` itself, so the Editor
+  (`apps/editor/src/routes/project/[id]/diagram/+page.svelte`) and the Server bake
+  (`apps/server/api/src/services/derive.ts`) draw one model the same way. The Editor reads a drop
+  against the last `Arrangement` (`apps/editor/src/lib/state/order-hints.ts`) and writes only
+  what changed: the group (a configuration edit) and the frame's order (an intent)
 - The old tiered engine and ELK are gone; do not reintroduce either
 
 **Plugin Types** (`src/plugin-types.ts`): All capability interfaces
@@ -209,8 +231,10 @@ Plugins implement `DataSourcePlugin` from `@shumoku/core` and depend only on cor
   Bundled plugins self-describe via `registerDescriptor({...configSchema}, factory)`.
 - Topology plugins obey the **identity contract** (checked by
   `validateTopologyIdentityContract` from plugin-kit; every topology plugin has a
-  test running it over fixture output): every node ≥1 identity key; ports carry
-  `ifName` when they carry any port key. Semantically, `identity.sysName` is the
+  test running it over fixture output): every node carries at least one of the
+  configuration's device attributes (`address`, `chassisId`, `sysName`, `mac`, via
+  `deviceAttributes(...)`) or a non-empty `vendorIds` entry in its observation; every
+  port has a non-empty name, which is its interface name. Semantically, `sysName` is the
   device's *self-reported* sysname — never an operator display string (those go
   in `label`); polluted sysName mints duplicate entities (#581).
 

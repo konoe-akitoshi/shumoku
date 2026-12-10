@@ -6,63 +6,66 @@ import type * as input from '../input/model.js'
 import type {
   Attachment,
   GraphSettings,
-  LinkCable,
-  LinkDesign,
   LinkDrawing,
   LinkObservation,
-  LinkPlug,
-  NodeDesign,
-  NodeDrawing,
   NodeExclusion,
   NodeObservation,
   NodeSpec,
-  PortDesign,
-  PortDrawing,
   PortObservation,
   SubgraphDrawing,
   SubgraphObservation,
-  Termination,
 } from './types.js'
 
 /**
- * The network as kept: its configuration, as the YAML writes it, what each source discovered in
- * the same shape, and the layers that ride on them.
+ * The network as kept: its configuration data, in the shape the YAML has, and how it is drawn.
  *
- * Server merges the configuration with the sources into one network of the same shape. A node
- * that is written in the configuration keeps its id there; one only a source found gets a stable
- * id of its own. The layers are keyed by the ids of that merged network: a node's, a group's or a
- * link's id, so a layer can be dropped or rebuilt without touching the configuration. Without
- * sources, the merged network is the configuration itself.
+ * The configuration holds everything a network is made of: nodes with their ports, links with
+ * their plugs and cables, groups, segments, terminations. Every source describes what it found in
+ * this same shape (`SourceNetwork`), and `resolveNetwork` merges the project's configuration and
+ * the sources' into one network of the shape, the sources ordered among themselves. A node the
+ * project writes keeps its id through the merge; one only a source found gets a stable id of its
+ * own. The drawing is keyed by those ids, so it can be dropped or rebuilt without touching the
+ * configuration. Without sources, the merged network is the configuration itself.
+ *
+ * What identifies a device is configuration: a node's `address`, `chassisId`, `sysName` and
+ * `mac`, a port's name and `mac`, and the merge matches on them. What each source said beyond
+ * that (where a value came from, its own identifiers, attachments) is not part of the model: it
+ * is the merge's input (`SourceNetwork.observation`) and its record (`ObservationLayer`, returned
+ * beside the merged model).
  */
 export interface NetworkModel {
-  /** What people write. */
+  /** The network's configuration data, in the shape the YAML has. */
   readonly config: input.Network
-  /** What each source discovered, by source id. */
-  readonly sources?: Readonly<Record<string, SourceNetwork>>
-  readonly observation?: ObservationLayer
-  readonly design?: DesignLayer
   readonly drawing?: DrawingLayer
 }
 
 /**
- * What one source, such as a monitoring system or a scan, discovered: the network in the
- * input's shape, with how each of its nodes is recognized across sources, keyed by the source's
- * own ids. A node written in the configuration is recognized through the top-level observation
- * layer instead.
+ * One contribution to a network, in the configuration's shape: what one source found, or the
+ * project's own configuration, with what the source says of it beyond the configuration (its own
+ * identifiers, provenance, attachments) and how it would have the network drawn. Keyed by the
+ * contributor's own ids.
  */
 export interface SourceNetwork {
   readonly network: input.Network
   readonly observation?: ObservationLayer
-  /** What the source knows of the hardware, such as each port's speed, role and notes. */
-  readonly design?: DesignLayer
-  /** How the source would have its nodes drawn, such as the icons it knows. */
+  /** How the contributor would have its nodes drawn, such as the icons it knows. */
   readonly drawing?: DrawingLayer
+}
+
+/** A model and the observation record kept beside it. */
+export interface ObservedModel {
+  readonly model: NetworkModel
+  readonly observation?: ObservationLayer
 }
 
 /** Ports are keyed by the port name a link end writes, such as `ge-0/0/1`. */
 type ByPort<T> = Readonly<Record<string, T>>
 
-/** What Server adds about the network: how nodes are recognized, where facts came from. */
+/**
+ * What the sources said beyond the configuration: provenance, a source's own identifiers,
+ * attachments, exclusions. A contribution carries its own; the merge returns the merged record
+ * beside the model. Nothing of it is drawn.
+ */
 export interface ObservationLayer {
   readonly nodes?: Readonly<
     Record<
@@ -89,56 +92,22 @@ export interface ObservationLayer {
   readonly exclusions?: readonly NodeExclusion[]
 }
 
-/** What Editor adds for physical design. */
-export interface DesignLayer {
-  readonly nodes?: Readonly<
-    Record<
-      input.NodeId,
-      NodeDesign & {
-        /** The ports its product has, including those no link uses. */
-        readonly ports?: ByPort<PortDesign>
-        /**
-         * What the product catalog says it is, as a snapshot: a VM's platform or a cloud
-         * service's name, beyond the type and product the configuration names.
-         */
-        readonly spec?: NodeSpec
-      }
-    >
-  >
-  readonly links?: Readonly<
-    Record<
-      input.LinkId,
-      LinkDesign & {
-        /** What is plugged in at each end, in the order of the link's endpoints. */
-        readonly ends?: readonly [LinkEndDesign, LinkEndDesign]
-        /**
-         * The cable as designed: its medium and grade, and its product. The configuration names
-         * its type and length.
-         */
-        readonly cable?: Omit<LinkCable, 'length_m'>
-      }
-    >
-  >
-  readonly terminations?: readonly Termination[]
-}
-
-/** What is plugged into the port at one end of a link: its form factor and transceiver. */
-export interface LinkEndDesign {
-  readonly plug?: LinkPlug
-}
-
 /**
- * How it is drawn: the looks, icons and order the person chose. Where things sit is drawn from
- * the network each time, not kept. Sheets were removed in the engine swap; revisit as a view.
+ * How it is drawn, beyond what the network says: an icon in place of the one a node's type gives,
+ * a link's caption, what a group stands for and its padding, the settings, and the order a
+ * person chose. A node's, a link's and a group's look (shape, colours, edges, dashes, widths) is
+ * not here: the drawing decides it from what each is. Where things sit is drawn from
+ * the network each time, not kept: the configuration gives the structure, the structure the
+ * relative placement (frames, rows, order), and `order` is the one thing a person adds to that
+ * before the coordinates are solved. Sheets were removed in the engine swap; revisit as a view.
  */
 export interface DrawingLayer {
   readonly nodes?: Readonly<
     Record<
       input.NodeId,
-      NodeDrawing & {
+      {
         /** An icon to draw instead of the one its type and product give: SVG or a URL. */
         readonly icon?: string
-        readonly ports?: ByPort<PortDrawing>
       }
     >
   >
@@ -154,13 +123,59 @@ export interface DrawingLayer {
   >
   readonly settings?: GraphSettings
   /**
-   * The left-to-right order the person put siblings in by dragging, by the frame they sit in: a
-   * group's id, or `ROOT_FRAME` for the top level. Each list names the nodes and groups of that
-   * frame; the drawing reads it as the order within a row. Positions are never stored: the
-   * drawing solves them each time.
+   * The left-to-right order a person put siblings in by dragging, by the frame they sit in: a
+   * group's id, or `ROOT_FRAME` for the top level. Each list is sparse: it names only the nodes,
+   * redundancy sets and groups whose relative order was chosen, and the drawing holds those in
+   * that order (one order of a frame's children serves every row of it) and places the rest
+   * itself. A name the drawing has no child for is ignored, not removed, so a node a source
+   * stops reporting for a while comes back to its place; one the structure places otherwise is
+   * reported in the drawing's `Arrangement.unmet`. `drawNetwork` reads this itself, so the Editor
+   * and the Server draw one model the same way. Positions are never stored.
    */
   readonly order?: Readonly<Record<string, readonly string[]>>
 }
 
 /** The key of `DrawingLayer.order` for the top level, which no group id can be. */
 export const ROOT_FRAME = ''
+
+/**
+ * A drawing layer an older store kept, as the drawing holds one today: the fields it no longer
+ * has (node shapes and styles, link styles, group colours and directions, coordinates) are
+ * dropped, and what is left empty goes. For reading stored drawings, which are not checked.
+ */
+export function currentDrawing(stored: DrawingLayer | undefined): DrawingLayer | undefined {
+  if (!stored) return undefined
+  const kept = <T extends object>(entries: [string, T][]) => {
+    const full = entries.filter(([, v]) => Object.keys(v).length > 0)
+    return full.length > 0 ? Object.fromEntries(full) : undefined
+  }
+  const nodes = kept(
+    Object.entries(stored.nodes ?? {}).map(([id, n]) => [id, n.icon ? { icon: n.icon } : {}]),
+  )
+  const links = kept(
+    Object.entries(stored.links ?? {}).map(([id, l]) => [
+      id,
+      {
+        ...(l.label !== undefined && { label: l.label }),
+        ...(l.type !== undefined && { type: l.type }),
+      },
+    ]),
+  )
+  const groups = kept(
+    Object.entries(stored.groups ?? {}).map(([id, g]) => [
+      id,
+      {
+        ...(g.spec && { spec: g.spec }),
+        ...(g.style?.padding !== undefined && { style: { padding: g.style.padding } }),
+      },
+    ]),
+  )
+  const drawing: DrawingLayer = {
+    ...(nodes && { nodes }),
+    ...(links && { links }),
+    ...(groups && { groups }),
+    ...(stored.settings && { settings: stored.settings }),
+    ...(stored.order && Object.keys(stored.order).length > 0 && { order: stored.order }),
+  }
+  return Object.keys(drawing).length > 0 ? drawing : undefined
+}
