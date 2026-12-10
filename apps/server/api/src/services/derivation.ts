@@ -16,6 +16,7 @@
 
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { Worker } from 'node:worker_threads'
 import type { DeriveResult, TopologyService } from './topology.js'
 
 /** Hard ceiling — a runaway layout must not pin a core forever. */
@@ -86,7 +87,7 @@ export function kickDerivation(topologyId: string, svc: TopologyService): Promis
   if (!inputs) return Promise.resolve()
   const startedRevision = svc.compositionRevisionOf(topologyId)
 
-  const worker = new Worker(deriveWorkerUrl().href)
+  const worker = new Worker(deriveWorkerUrl())
   let settle: () => void = () => {}
   const promise = new Promise<void>((done) => {
     let settled = false
@@ -106,8 +107,8 @@ export function kickDerivation(topologyId: string, svc: TopologyService): Promis
       jobs.delete(topologyId)
       done()
     }
-    worker.onmessage = (event: MessageEvent) => {
-      const msg = event.data as
+    worker.on('message', (data: unknown) => {
+      const msg = data as
         | { type: 'progress'; stage: DeriveStage }
         | ({ type: 'result' } & DeriveResult)
         | { type: 'error'; message: string }
@@ -143,11 +144,11 @@ export function kickDerivation(topologyId: string, svc: TopologyService): Promis
       if (svc.compositionRevisionOf(topologyId) !== startedRevision) {
         void kickDerivation(topologyId, svc)
       }
-    }
-    worker.onerror = (event: ErrorEvent) => {
-      svc.recordDeriveError(topologyId, startedRevision, event.message || 'derive worker crashed')
+    })
+    worker.on('error', (error: Error) => {
+      svc.recordDeriveError(topologyId, startedRevision, error.message || 'derive worker crashed')
       settle()
-    }
+    })
   })
 
   jobs.set(topologyId, {

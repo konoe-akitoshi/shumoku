@@ -19,7 +19,7 @@ await esbuild.build({
   target: 'esnext',
   format: 'esm',
   outfile: 'dist/bundle.js',
-  external: ['bun:sqlite', 'bun', '@resvg/resvg-js', 'jsdom'],
+  external: ['bun:sqlite', 'bun', '@resvg/resvg-js', '@node-rs/argon2', 'jsdom'],
   define: buildInfoDefines,
   loader: { '.sql': 'text' },
   alias: {

@@ -87,7 +87,7 @@ WORKDIR /app/apps/server/api
 RUN bun run esbuild.config.js
 
 # Preserve the exact installed dependency graph for external runtime packages.
-# jsdom needs sibling worker/resource files; resvg needs its native N-API module.
+# jsdom needs sibling worker/resource files; resvg and argon2 need their native N-API modules.
 RUN bun scripts/materialize-runtime.js
 
 # ============================================

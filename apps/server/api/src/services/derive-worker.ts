@@ -3,7 +3,7 @@
 
 /**
  * Derivation worker — runs the CPU-heavy half of a topology parse
- * (resolve → display filter → drawing, see `derive.ts`) in a Bun Worker so
+ * (resolve → display filter → drawing, see `derive.ts`) in a worker thread so
  * the serving event loop stays responsive. A large drawing can take minutes;
  * on the main thread that froze every API request (the "Loading topology..."
  * hang after a big Sync).
@@ -17,21 +17,23 @@
  *   { type: 'error', message }
  */
 
+import { parentPort } from 'node:worker_threads'
 import { type DeriveRequest, derive } from './derive.js'
 
 export type { DeriveRequest }
 
-declare var self: Worker
+const port = parentPort
+if (!port) throw new Error('derive-worker must run in a worker thread')
 
-self.onmessage = (event: MessageEvent) => {
-  const req = event.data as DeriveRequest
+port.on('message', (data: unknown) => {
+  const req = data as DeriveRequest
   try {
-    const result = derive(req, (stage) => self.postMessage({ type: 'progress', stage }))
-    self.postMessage({ type: 'result', ...result })
+    const result = derive(req, (stage) => port.postMessage({ type: 'progress', stage }))
+    port.postMessage({ type: 'result', ...result })
   } catch (err) {
-    self.postMessage({
+    port.postMessage({
       type: 'error',
       message: err instanceof Error ? err.message : String(err),
     })
   }
-}
+})

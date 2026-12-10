@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
+    "@node-rs/argon2": "^2.2.2",
     "@shumoku/catalog": "workspace:*",
     "@shumoku/core": "workspace:*",
     "@shumoku/renderer": "workspace:*",
@@ -26,8 +27,10 @@
     "abort-controller": "^3.0.0",
     "adm-zip": "^0.6.1",
     "buffer": "^6.0.3",
+    "dompurify": "^3.5.0",
     "hono": "^4.13.23",
     "js-yaml": "^4.3.2",
+    "jsdom": "^26.0.0",
     "nanoid": "^5.1.16",
     "net-snmp": "^3.29.3",
     "quickjs-wasi": "^3.7.1",
@@ -41,15 +44,13 @@
     "shumoku-plugin-prometheus": "workspace:*",
     "shumoku-plugin-zabbix": "workspace:*",
     "tar": "^7.5.22",
-    "zod": "^4.6.7",
-    "dompurify": "^3.5.0",
-    "jsdom": "^26.0.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",
     "@types/js-yaml": "^4.0.9",
+    "@types/jsdom": "^21.1.7",
     "@types/net-snmp": "^3.23.0",
-    "esbuild": "^0.28.2",
-    "@types/jsdom": "^21.1.7"
+    "esbuild": "^0.28.2"
   }
 }

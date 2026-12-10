@@ -53,6 +53,6 @@ function link(name, target, directory) {
   symlinkSync(path.relative(path.dirname(destination), target), destination, 'dir')
 }
 
-for (const name of ['jsdom', '@resvg/resvg-js']) {
+for (const name of ['jsdom', '@resvg/resvg-js', '@node-rs/argon2']) {
   link(name, materialize(resolvePackage(name, process.cwd())), output)
 }
