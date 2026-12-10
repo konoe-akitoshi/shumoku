@@ -18,15 +18,15 @@ Shumoku Server は Bun ランタイムで動作するリアルタイムネット
 
 ```bash
 # リポジトリルートから
-bun install
-bun run build
+pnpm install
+pnpm run build
 ```
 
 ### 開発サーバーの起動
 
 ```bash
 cd apps/server
-bun run dev    # API + Web UI を同時起動
+pnpm run dev    # API + Web UI を同時起動
 ```
 
 - **http://localhost:5173** にアクセス（Web開発サーバー、HMR有効）
@@ -37,18 +37,18 @@ bun run dev    # API + Web UI を同時起動
 ```bash
 # ターミナル1: APIサーバーのみ
 cd apps/server/api
-bun run dev
+pnpm run dev
 
 # ターミナル2: Web UIのみ
 cd apps/server/web
-bun run dev
+pnpm run dev
 ```
 
 **APIのみ開発時**
 
 ```bash
 cd apps/server/api
-bun run dev
+pnpm run dev
 ```
 
 - **http://localhost:8080** でAPIのみ起動
@@ -122,9 +122,10 @@ docker compose down
 
 ### ビルドの仕組み
 
-1. **ビルドステージ** (oven/bun:1)
+1. **ビルドステージ** (node:<版>-bookworm-slim)
+   - pnpm と Bun を npm で入れる（Bun は renderer-html の IIFE のバンドルに使う）
    - monorepo の必要パッケージをコピー
-   - `bun install` で依存関係インストール
+   - `pnpm install` で依存関係インストール
    - TypeScript コンパイル
    - esbuild でバンドル (`dist/bundle.js`)
    - SvelteKit ビルド
@@ -139,8 +140,8 @@ docker compose down
 BuildKit のキャッシュマウントを使用:
 
 ```dockerfile
-RUN --mount=type=cache,target=/root/.bun/install/cache \
-    bun install
+RUN --mount=type=cache,target=/pnpm/store \
+    pnpm install --frozen-lockfile --ignore-scripts --store-dir /pnpm/store
 ```
 
 ## API エンドポイント
@@ -274,9 +275,9 @@ const ws = new WebSocket('/ws')
 }
 ```
 
-- `bun run dev` - docs を含む全パッケージを起動
-- `bun run dev:server` - API + Web UI のみ起動（推奨）
-- `bun run build:all` - server を含めてビルド
+- `pnpm run dev` - docs を含む全パッケージを起動
+- `pnpm run dev:server` - API + Web UI のみ起動（推奨）
+- `pnpm run build:all` - server を含めてビルド
 
 ## トラブルシューティング
 
@@ -291,7 +292,7 @@ error: Failed to start server. Is port 8080 in use?
 # プロセス確認
 lsof -i :8080
 # または環境変数でポート変更
-PORT=9000 bun run dev
+PORT=9000 pnpm run dev
 ```
 
 ### データベースロック

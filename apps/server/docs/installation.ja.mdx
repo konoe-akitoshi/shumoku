@@ -138,7 +138,7 @@ VPS や Apple Silicon でも同じタグがそのまま動きます。
 
 ### 前提条件
 
-- [Bun](https://bun.sh) ランタイム
+- ビルドに使う Node.js と pnpm、実行に使う [Bun](https://bun.sh)。版はリポジトリの `mise.toml` にあり、クローンした後に `mise install` で 3 つとも入る
 - Git
 
 ### インストール
@@ -149,8 +149,8 @@ cd /opt/shumoku/apps/server
 
 make setup
 
-# bun をシステム全体で使えるようにする（サービスからは ~/.bun が見えない）
-sudo cp "$(command -v bun)" /usr/local/bin/bun
+# bun をシステム全体で使えるようにする（サービスからは ~/.bun や mise が見えない）
+sudo cp "$(mise which bun 2>/dev/null || command -v bun)" /usr/local/bin/bun
 
 sudo cp scripts/shumoku.service /etc/systemd/system/
 sudo install -d -m 700 /etc/shumoku /etc/systemd/system/shumoku.service.d

@@ -7,16 +7,16 @@ HTTP + WebSocket API for the Shumoku [server](../README.md). Bun + [Hono](https:
 From the repo root (recommended — starts API + web together):
 
 ```bash
-bun run dev:server
+pnpm run dev:server
 ```
 
 Or just the API, from here:
 
 ```bash
 cd apps/server/api
-bun run dev      # API only, session authentication, → :8080
-bun run start    # production
-bun run build
+pnpm run dev      # API only, session authentication, → :8080
+pnpm run start    # production
+pnpm run build
 ```
 
 For development automation, use the server-level launcher instead. It binds the
@@ -25,8 +25,8 @@ API exits:
 
 ```bash
 # From the repo root
-bun run dev:server
-bun run dev:server:request -- GET /api/topologies
+pnpm run dev:server
+pnpm run dev:server:request -- GET /api/topologies
 ```
 
 The direct API command does not create an automation credential. See the
@@ -54,8 +54,8 @@ Scripts: `dev`, `start`, `build`, `typecheck`, `lint`, `format`, and tests (`tes
 repository root, inspect it without handling the development credential directly:
 
 ```bash
-bun run dev:server:request -- GET /api/openapi.json
-bun run dev:server:request -- GET /api/admin/status
+pnpm run dev:server:request -- GET /api/openapi.json
+pnpm run dev:server:request -- GET /api/admin/status
 ```
 
 The OpenAPI document is the authoritative contract for every HTTP API route, including
@@ -66,8 +66,8 @@ Regenerate both after changing a route schema:
 
 ```bash
 # From the repository root
-bun run openapi:generate
-bun run openapi:check
+pnpm run openapi:generate
+pnpm run openapi:check
 ```
 
 This updates `apps/server/api/openapi.json` and

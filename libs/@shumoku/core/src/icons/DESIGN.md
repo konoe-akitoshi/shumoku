@@ -169,8 +169,8 @@
    ```sh
    cd libs/@shumoku/core
    bun src/icons/build-icons.ts
-   bun x biome check src/icons
-   bun run typecheck
+   pnpm exec biome check src/icons
+   pnpm run typecheck
    ```
 5. PR の説明には、どのキーラインに整列させたか / どの archetype を参考にしたかを書く
 
@@ -188,8 +188,8 @@
    ```
 5. **Verify**:
    ```sh
-   bun x biome check src/icons
-   bun run typecheck
+   pnpm exec biome check src/icons
+   pnpm run typecheck
    ```
 
 評価で迷った場合は、細部のリアリティよりも「トポロジ図での読みやすさ」「同色グループ内の形状差」「ラベルなしの device class 識別」を優先する。

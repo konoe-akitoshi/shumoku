@@ -80,9 +80,9 @@ Large single batches currently require narrower account scope; adaptive splittin
 is not implemented. Error messages exclude upstream bodies and credentials.
 
 ```sh
-bun run --cwd libs/plugins/newrelic build
-bun run --cwd libs/plugins/newrelic test --run
-bun run --cwd libs/plugins/newrelic typecheck
+pnpm --dir libs/plugins/newrelic run build
+pnpm --dir libs/plugins/newrelic run test --run
+pnpm --dir libs/plugins/newrelic run typecheck
 # Database tests need the API's bunfig.toml SQL loader:
 cd apps/server/api
 bun test test/db/source-bindings.test.ts test/db/metrics-mapping.test.ts

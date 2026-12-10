@@ -38,15 +38,15 @@ served over HTTPS. API tokens remain valid in proxy mode: give API token request
 
 ### Development automation
 
-When the Server is started from the repository with `bun run dev:server`, the
+When the Server is started from the repository with `pnpm run dev:server`, the
 launcher binds the API to loopback and creates an ephemeral 256-bit development
 credential. Agents and local scripts should use the request wrapper; they do not
 need to handle or print the credential:
 
 ```bash
-bun run dev:server:request -- GET /api/topologies
-bun run dev:server:request -- POST /api/topologies/example/rebuild
-bun run dev:server:request -- GET /api/topologies/example/devices
+pnpm run dev:server:request -- GET /api/topologies
+pnpm run dev:server:request -- POST /api/topologies/example/rebuild
+pnpm run dev:server:request -- GET /api/topologies/example/devices
 ```
 
 The wrapper uses the standard `Authorization: Bearer` scheme. This path is
@@ -56,7 +56,7 @@ send the generated credential to any remote HTTP or HTTPS origin. Production
 accepts local sessions or opt-in proxy authentication; proxy mode ignores this development credential. The credential is stored in a
 gitignored owner-only file while the API is running and is removed on shutdown.
 
-Starting `apps/server/api` directly with `bun run dev` does not create this
+Starting `apps/server/api` directly with `pnpm run dev` does not create this
 credential; use the server-level command above when automating API access.
 
 ### Machine-readable contract
@@ -65,14 +65,14 @@ credential; use the server-level command above when automating API access.
 `workspace:read` permission through a local session, proxy identity, API token, or development Bearer credential:
 
 ```bash
-bun run dev:server:request -- GET /api/openapi.json
+pnpm run dev:server:request -- GET /api/openapi.json
 ```
 
 Request and response schemas are the source of truth for every HTTP route, and
 request schemas also perform runtime validation. The document covers management,
 sharing, discovery, rendering, mapping, sync, plugins, and webhook ingress.
 
-For repository development, `bun run openapi:generate` writes the deterministic
+For repository development, `pnpm run openapi:generate` writes the deterministic
 `apps/server/api/openapi.json` snapshot and the web client's generated TypeScript
 definitions. The web client consumes those definitions with `openapi-fetch`;
 raw fetch is reserved for multipart upload and the tagged-Map view payload.

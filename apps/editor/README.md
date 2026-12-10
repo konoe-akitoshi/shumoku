@@ -23,18 +23,18 @@ time.
 ## Develop
 
 ```bash
-bun install            # from the repo root
+pnpm install            # from the repo root
 cd apps/editor
-bun run dev            # http://localhost:5173
+pnpm run dev            # http://localhost:5173
 ```
 
 | Script | Purpose |
 |--------|---------|
-| `bun run dev` | Vite dev server |
-| `bun run build` | Production build (SvelteKit) |
-| `bun run preview` | Preview the production build |
-| `bun run test` | Vitest regression tests |
-| `bun run typecheck` | `svelte-check` + `tsc` |
+| `pnpm run dev` | Vite dev server |
+| `pnpm run build` | Production build (SvelteKit) |
+| `pnpm run preview` | Preview the production build |
+| `pnpm run test` | Vitest regression tests |
+| `pnpm run typecheck` | `svelte-check` + `tsc` |
 
 Versioning and release tag conventions are documented in
 [`docs/releasing.md`](../../docs/releasing.md).

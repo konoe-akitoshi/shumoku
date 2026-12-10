@@ -119,8 +119,8 @@ docker compose up -d
 ### From the repo root (Bun, dev)
 
 ```bash
-bun install
-bun run dev:server     # turbo: API (:8080) + web UI (:5173, HMR)
+pnpm install
+pnpm run dev:server     # turbo: API (:8080) + web UI (:5173, HMR)
 ```
 
 The development command binds the API to `127.0.0.1`, generates a fresh 256-bit
@@ -130,9 +130,9 @@ credential-aware request wrapper when debugging or automating the development
 server:
 
 ```bash
-bun run dev:server:request -- GET /api/topologies
-bun run dev:server:request -- POST /api/topologies/example/rebuild
-bun run dev:server:request -- PATCH /api/topologies/example/discovery-policy \
+pnpm run dev:server:request -- GET /api/topologies
+pnpm run dev:server:request -- POST /api/topologies/example/rebuild
+pnpm run dev:server:request -- PATCH /api/topologies/example/discovery-policy \
   --json '{"nodes":[]}'
 ```
 
@@ -149,8 +149,8 @@ underlying standard.
 ```bash
 cd apps/server
 make setup     # first run: install deps + build
-make dev       # dev server (or: bun run dev)
-make start     # production (or: bun run start)
+make dev       # dev server (or: pnpm run dev)
+make start     # production (or: pnpm run start)
 make help      # list all targets
 ```
 
@@ -210,7 +210,7 @@ Base path `/api`. (`/api/auth` and `/api/share` are public; everything else requ
 The OpenAPI document is generated from the same Zod schemas that validate every
 HTTP route at runtime. It is the source of truth for management, sharing,
 discovery, rendering, mapping, sync, plugin, and webhook operations.
-`bun run openapi:generate` (from the repository root) writes the committed
+`pnpm run openapi:generate` (from the repository root) writes the committed
 OpenAPI snapshot and typed web client definitions. CI rejects stale artifacts
 and any runtime route missing from the contract. Every operation receives a
 deterministic, unique `operationId`, and CI uses `oasdiff` to reject breaking
@@ -305,7 +305,7 @@ password in `config.yaml`, a Helm ConfigMap, the image, or source control. The
 server hashes it with Argon2id and stores only the hash in SQLite. Existing
 authentication is never replaced on restart.
 
-The browser setup endpoint is disabled by default. `bun run dev` enables it
+The browser setup endpoint is disabled by default. `pnpm run dev` enables it
 while binding the API to loopback; do not set `SHUMOKU_ALLOW_WEB_SETUP=true` on
 an externally reachable server.
 
@@ -380,14 +380,15 @@ helm upgrade --install shumoku oci://ghcr.io/konoe-akitoshi/charts/shumoku \
 
 ### Systemd (Linux)
 
-Requires [Bun](https://bun.sh) and Git.
+Requires Git, plus Node.js and pnpm to build and [Bun](https://bun.sh) to run, at the
+versions in `mise.toml` (`mise install` in the clone installs all three).
 
 ```bash
 git clone https://github.com/konoe-akitoshi/shumoku.git /opt/shumoku
 cd /opt/shumoku/apps/server
 make setup
 
-sudo cp "$(command -v bun)" /usr/local/bin/bun   # the service does not see ~/.bun
+sudo cp "$(mise which bun 2>/dev/null || command -v bun)" /usr/local/bin/bun   # the service does not see ~/.bun or mise
 
 sudo cp scripts/shumoku.service /etc/systemd/system/
 sudo systemctl daemon-reload

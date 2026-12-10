@@ -144,7 +144,7 @@ same tags run on ARM VPSes and Apple Silicon.
 
 ### Prerequisites
 
-- [Bun](https://bun.sh) runtime
+- Node.js and pnpm to build, and the [Bun](https://bun.sh) runtime to run, at the versions in the repository's `mise.toml` (`mise install` in the clone installs all three)
 - Git
 
 ### Install
@@ -155,8 +155,8 @@ cd /opt/shumoku/apps/server
 
 make setup
 
-# Make bun available system-wide (the service does not see ~/.bun)
-sudo cp "$(command -v bun)" /usr/local/bin/bun
+# Make bun available system-wide (the service does not see ~/.bun or mise)
+sudo cp "$(mise which bun 2>/dev/null || command -v bun)" /usr/local/bin/bun
 
 sudo cp scripts/shumoku.service /etc/systemd/system/
 sudo install -d -m 700 /etc/shumoku /etc/systemd/system/shumoku.service.d

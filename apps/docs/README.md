@@ -17,15 +17,15 @@ Every build runs `scripts/check-site-identity.ts` to verify the emitted icons ma
 canonical sources, manifest references exist, and all HTML pages include shared identity.
 
 ```bash
-bun run dev
-bun run typecheck
-bun run build
+pnpm run dev
+pnpm run typecheck
+pnpm run build
 ```
 
 Each command first runs the deterministic reference generator in `tooling/docs`.
 `build` then creates `dist/` and indexes it with Pagefind. Search assets do not
-exist during `astro dev`, so it shows an availability notice. Use `bun run build`
-followed by `bun run preview` to test search. Pagefind loads the current HTML
+exist during `astro dev`, so it shows an availability notice. Use `pnpm run build`
+followed by `pnpm run preview` to test search. Pagefind loads the current HTML
 language's index. Global search includes shared documents and the current public
 Server release; versioned Server pages search only their selected version.
 
@@ -79,7 +79,7 @@ A digest on translated guides makes `docs:check` fail with an actionable message
 when the canonical text changes. Concept and operations guides do not need to
 invent a journey when no UI flow exists.
 
-From the repository root, `bun run docs:check` builds the production site, confirms the source
+From the repository root, `pnpm run docs:check` builds the production site, confirms the source
 inventory, regenerates references a second time to catch nondeterministic output, and validates
 all internal links in the built HTML. It also requires the legacy route inventory
 to match every English MDX page still served by the website.

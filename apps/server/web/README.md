@@ -7,16 +7,16 @@ SvelteKit web UI for the Shumoku [server](../README.md) — topology viewer with
 From the repo root (recommended — brings up the API first, then this):
 
 ```bash
-bun run dev:server
+pnpm run dev:server
 ```
 
 Or just the web UI, from here (needs the API running on `:8080`):
 
 ```bash
 cd apps/server/web
-bun run dev       # Vite dev server on :5173 — proxies /api and /ws → :8080
-bun run build
-bun run preview
+pnpm run dev       # Vite dev server on :5173 — proxies /api and /ws → :8080
+pnpm run build
+pnpm run preview
 ```
 
 Scripts: `dev`, `build`, `preview`, `typecheck`, `check`, `lint`, `format`, `test`.

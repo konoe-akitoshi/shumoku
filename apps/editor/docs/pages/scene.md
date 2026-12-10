@@ -85,8 +85,8 @@ Svelte Flow の機器・端子・折れ点マーカーそのもののドラッ�
 | `scene/wire-drag.ts` | 操作対象の判定、折れ点の挿入、開始位置からの移動計算 |
 | `components/scene/wire-edit.ts` | ポインター処理、取消、Undo のトランザクション |
 
-リポジトリルートから `bun run --cwd apps/editor test` と
-`bun run --cwd apps/editor typecheck` を実行する。
+リポジトリルートから `pnpm --dir apps/editor run test` と
+`pnpm --dir apps/editor run typecheck` を実行する。
 `node-geometry.test.ts`、`wire-drag.test.ts`、`wire-edit.test.ts` が
 倍率補正・移動計算・区間内の順序・取消・Undo を検証する。
 

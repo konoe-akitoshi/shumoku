@@ -5,7 +5,7 @@ Astro consumes that model, but the extractor does not depend on Astro and can be
 different documentation frontend later.
 
 ```bash
-bun run docs:generate
+pnpm run docs:generate
 ```
 
 The current vertical slices:
@@ -32,7 +32,7 @@ backlog rather than suppressing them globally.
 Generation is deterministic and must not call AI or LLM services. Human-authored guides remain
 separate from this pipeline.
 
-`docs.sources.json` is the minimal source inventory. `bun run docs:check` from the repository
+`docs.sources.json` is the minimal source inventory. `pnpm run docs:check` from the repository
 root builds the site and checks that every inventoried source/output exists, the getting-started
 example parses, lays out, and renders to SVG, a second generation produces identical output, and
 every internal link in the built HTML resolves.

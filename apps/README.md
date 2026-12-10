@@ -16,9 +16,9 @@ containers, and Editor Vercel deployments do not share one product version. See
 Each app has its own README with setup and usage. Most run from the repo root via Turborepo:
 
 ```bash
-bun install
-bun run dev            # every app in dev mode
-bun run dev:server     # just the server (API :8080 + web UI :5173)
+pnpm install
+pnpm run dev            # every app in dev mode
+pnpm run dev:server     # just the server (API :8080 + web UI :5173)
 ```
 
 See the root [README](../README.md) and [CONTRIBUTING](../CONTRIBUTING.md).

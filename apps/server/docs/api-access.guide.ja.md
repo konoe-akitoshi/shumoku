@@ -36,10 +36,10 @@ Terraform・CI・スクリプトには、管理者がSettings画面の「API Tok
 
 ## 開発時のAPI操作
 
-`bun run dev:server`はloopback限定の一時credentialを生成します。credentialを表示・転記せず、専用wrapperを使います。
+`pnpm run dev:server`はloopback限定の一時credentialを生成します。credentialを表示・転記せず、専用wrapperを使います。
 
 ```bash
-bun run dev:server:request -- GET /api/topologies
+pnpm run dev:server:request -- GET /api/topologies
 ```
 
 この経路はdevelopmentかつloopbackでのみ有効です。本番環境の自動操作にはAPIトークンを利用します。プロキシ認証中は開発用Bearerを無視します。

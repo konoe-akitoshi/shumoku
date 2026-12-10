@@ -48,25 +48,29 @@ prioritization are at the discretion of the maintainers and Project Lead — see
 
 ## Development setup
 
-Shumoku is a [Bun](https://bun.sh) workspaces + [Turborepo](https://turbo.build)
-monorepo.
+Shumoku is a [pnpm](https://pnpm.io) workspaces + [Turborepo](https://turbo.build)
+monorepo. The Server and the repository scripts run on [Bun](https://bun.sh), and Bun
+bundles the CLI and the renderer-html IIFE; pnpm and the other builds and tests run on Node.js.
+[mise](https://mise.jdx.dev) installs the pinned versions of Node.js, pnpm, and Bun
+from `mise.toml`.
 
 ```bash
 # Clone
 git clone https://github.com/konoe-akitoshi/shumoku.git
 cd shumoku
 
-# Install (requires Bun — see packageManager in package.json for the version)
-bun install
+# Install the toolchain (mise.toml), then the dependencies
+mise install
+pnpm install
 
 # Install git hooks (runs format/lint/typecheck on commit)
-bunx lefthook install
+pnpm exec lefthook install
 
 # Build all libraries (excludes the server app)
-bun run build
+pnpm run build
 
 # Run the static documentation site
-cd apps/docs && bun run dev
+cd apps/docs && pnpm run dev
 ```
 
 ### Project structure
@@ -95,20 +99,20 @@ Website and Playground contributions belong in
 Run these from the repository root before opening a pull request:
 
 ```bash
-bun run typecheck   # Type check all packages
-bun run lint        # Lint (Biome)
-bun run format      # Auto-format (Biome)
-bun run test        # Run tests across packages
-bun run build       # Build all libraries
+pnpm run typecheck   # Type check all packages
+pnpm run lint        # Lint (Biome)
+pnpm run format      # Auto-format (Biome)
+pnpm run test        # Run tests across packages
+pnpm run build       # Build all libraries
 ```
 
 You can also lint only the files you changed:
 
 ```bash
-bunx biome check <changed-files>
+pnpm exec biome check <changed-files>
 ```
 
-If you installed the git hooks (`bunx lefthook install`), format, lint, and
+If you installed the git hooks (`pnpm exec lefthook install`), format, lint, and
 typecheck also run automatically on commit.
 
 ## Code style
@@ -126,7 +130,7 @@ typecheck also run automatically on commit.
 2. **Keep PRs small and focused.** One logical change per PR is much easier to
    review and merge than a large, mixed change. If a change is large, consider
    splitting it or opening an issue to discuss the plan first.
-3. **Run** `bun run typecheck && bun run lint && bun run test` and make sure the
+3. **Run** `pnpm run typecheck && pnpm run lint && pnpm run test` and make sure the
    build passes.
 4. **Sign off your commits** for the DCO (see below) — use `git commit -s`.
 5. **Open the pull request** against `main` and fill out the
@@ -145,8 +149,8 @@ typecheck also run automatically on commit.
   without one:
 
   ```bash
-  bun run changeset            # pick the package(s) + bump type (patch for 0.x)
-  bun x changeset add --empty  # for changes that need no release (tests, internal refactors)
+  pnpm run changeset            # pick the package(s) + bump type (patch for 0.x)
+  pnpm exec changeset add --empty  # for changes that need no release (tests, internal refactors)
   ```
 
   Do **not** hand-edit version numbers. See [docs/releasing.md](docs/releasing.md)
