@@ -8,7 +8,7 @@
  * configuration node and port, a source's own ids under `vendorIds`, and `ifIndex` as the port's
  * observation. Rows are written here in the pre-036 layout by hand, as the old codec wrote them.
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import {
   addResolvedRecordColumn,
   liftIdentityIntoConfiguration,

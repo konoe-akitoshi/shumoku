@@ -8,7 +8,7 @@
  * deletion and the sample a credential test probes.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { createCredentialApplicationService } from '../../src/app/credentials.ts'
 import type { Probe } from '../../src/discovery/credential-trial.ts'
 import { getAccessMethod, normalizeParams } from '../../src/services/access-methods.ts'

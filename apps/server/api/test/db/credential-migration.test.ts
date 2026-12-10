@@ -8,12 +8,12 @@
  * used it, devices pointed at it, `disabled` rows kept as enabled = 0.
  */
 
-import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { describe, expect, test } from 'vitest'
 import { type Database, openDatabase } from '../../src/db/sqlite.js'
 
-const MIGRATIONS = join(import.meta.dir, '../../src/db/migrations')
+const MIGRATIONS = join(import.meta.dirname, '../../src/db/migrations')
 const sql = (name: string) => readFileSync(join(MIGRATIONS, name), 'utf8')
 
 /** An in-memory database as it stood after 032: just the tables 031/032/037 touch. */

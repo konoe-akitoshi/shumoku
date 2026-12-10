@@ -15,10 +15,10 @@
  *   - discard removes the orphan row
  *   - registry reset clears the tables and a subsequent resolve re-mints
  *
- * Run with: cd apps/server/api && bun test test/db/entity-lifecycle.test.ts
+ * Run with: cd apps/server/api && pnpm exec vitest run test/db/entity-lifecycle.test.ts
  */
 
-import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import { RETIRE_THRESHOLD_SYNCS } from '../../src/services/entity-registry.ts'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { TopologyService } from '../../src/services/topology.ts'
@@ -39,7 +39,7 @@ let obs: ObservationsService
 let clock = Date.now()
 let restoreClock: (() => void) | undefined
 beforeAll(() => {
-  const mockedClock = spyOn(Date, 'now').mockImplementation(() => clock)
+  const mockedClock = vi.spyOn(Date, 'now').mockImplementation(() => clock)
   restoreClock = () => mockedClock.mockRestore()
   db_ = setupTempDb()
   svc = new TopologyService()

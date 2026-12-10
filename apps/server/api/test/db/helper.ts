@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Shared setup for DB-backed tests (run under `bun test`, not vitest — they need
- * `bun:sqlite`). Each test file inits a fresh temp database in `beforeAll` and
- * tears it down in `afterAll`; the DB connection is a process singleton, so
- * files run sequentially and each closes before the next inits.
+ * Shared setup for DB-backed tests. Each test file inits a fresh temp database in
+ * `beforeAll` and tears it down in `afterAll`; the DB connection is a process
+ * singleton, and vitest runs each file in its own worker.
  */
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'

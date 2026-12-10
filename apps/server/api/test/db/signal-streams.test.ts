@@ -1,8 +1,8 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { gunzipSync } from 'node:zlib'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { getDatabase } from '../../src/db/index.ts'
 import { aggregateMetricsData } from '../../src/services/metrics-merge.ts'
 import { RETENTION, SignalStreamsService } from '../../src/services/signal-streams.ts'

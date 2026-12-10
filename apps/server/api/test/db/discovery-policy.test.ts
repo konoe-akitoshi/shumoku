@@ -8,13 +8,13 @@
  * mirror the entity registry (chassisId case-preserving; address / sysName
  * case-insensitive) so the match agrees with clustering.
  *
- * Lives under test/db (bun test) because importing the route module transitively
- * pulls in `bun:sqlite`; the predicate itself needs no database.
+ * Lives under test/db because importing the route module transitively pulls in
+ * the database module; the predicate itself needs no database.
  *
- * Run with: cd apps/server/api && bun test test/db/discovery-policy.test.ts
+ * Run with: cd apps/server/api && pnpm exec vitest run test/db/discovery-policy.test.ts
  */
 
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { nodeIdentitiesMatch } from '../../src/app/node-identity.ts'
 import type { DeviceAttributes } from '../../src/services/resolved-record.ts'
 

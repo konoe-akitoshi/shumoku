@@ -1,12 +1,19 @@
 import { defineConfig } from 'vitest/config'
 
-// Vitest runs the pure unit tests under `src/`. DB-backed tests live in `test/`
-// and run under `bun test` instead, because they import `bun:sqlite` (via the
-// migration runner / services) which the Node-based vitest runtime can't load.
-// See the `test` script (`vitest run && bun test ./test`).
+// `src/` holds the unit tests; `test/` holds the tests that open a temporary database.
 export default defineConfig({
+  plugins: [
+    {
+      // Migrations import their `.sql` files as text, as the esbuild bundle does (`loader`).
+      name: 'sql-as-text',
+      transform(code, id) {
+        if (!id.endsWith('.sql')) return null
+        return { code: `export default ${JSON.stringify(code)}`, map: null }
+      },
+    },
+  ],
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
     passWithNoTests: true,
   },
 })

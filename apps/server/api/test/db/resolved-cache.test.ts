@@ -1,8 +1,8 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { sampleNetworkModel } from '@shumoku/core'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { TopologyService } from '../../src/services/topology.ts'
 import { getDatabase, setupTempDb, type TempDb } from './helper.ts'
 

@@ -37,6 +37,18 @@ function deriveWorkerUrl(): URL {
   return new URL('./derive-worker.ts', import.meta.url)
 }
 
+/**
+ * Starts the bake worker. The TS source needs a loader outside Bun: a worker does not inherit
+ * the transform of the test runner or the dev server that started it.
+ */
+function startDeriveWorker(): Worker {
+  const url = deriveWorkerUrl()
+  if (process.versions['bun'] || !url.pathname.endsWith('.ts')) return new Worker(url)
+  return new Worker(url, {
+    execArgv: [...process.execArgv, '--import', import.meta.resolve('tsx')],
+  })
+}
+
 export type DeriveStage = 'resolve' | 'layout'
 
 interface DeriveJob {
@@ -87,7 +99,7 @@ export function kickDerivation(topologyId: string, svc: TopologyService): Promis
   if (!inputs) return Promise.resolve()
   const startedRevision = svc.compositionRevisionOf(topologyId)
 
-  const worker = new Worker(deriveWorkerUrl())
+  const worker = startDeriveWorker()
   let settle: () => void = () => {}
   const promise = new Promise<void>((done) => {
     let settled = false

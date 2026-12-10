@@ -9,9 +9,9 @@
     "build": "tsc && bun -e \"import{cpSync}from'fs';cpSync('src/db/migrations','dist/api/src/db/migrations',{recursive:true})\"",
     "dev": "HOST=127.0.0.1 SHUMOKU_ALLOW_WEB_SETUP=true NODE_ENV=development bun --watch src/index.ts",
     "start": "bun dist/api/src/index.js",
-    "test": "vitest run && bun test ./test",
-    "test:unit": "vitest run",
-    "test:db": "bun test ./test",
+    "test": "vitest run",
+    "test:unit": "vitest run src/",
+    "test:db": "vitest run test/",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write ."
@@ -51,6 +51,7 @@
     "@types/js-yaml": "^4.0.9",
     "@types/jsdom": "^21.1.7",
     "@types/net-snmp": "^3.23.0",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15"
   }
 }

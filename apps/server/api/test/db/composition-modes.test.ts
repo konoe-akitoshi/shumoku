@@ -1,13 +1,13 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { SourceNetwork } from '@shumoku/core'
 /**
  * Composition — service round-trips. Scope (020) and the merge method (022) are
  * topology-level: scopeMode persists, scopeSourceId only sticks for 'closed', and
  * compositionMode persists. Nothing about either is per source.
  */
-import { afterAll, beforeAll, expect, test } from 'bun:test'
-import type { SourceNetwork } from '@shumoku/core'
+import { afterAll, beforeAll, expect, test } from 'vitest'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { TopologyService } from '../../src/services/topology.ts'
 import { getDatabase, insertDataSource, setupTempDb, type TempDb } from './helper.ts'

@@ -4,11 +4,11 @@
 /**
  * Port matching in the entity registry: which observed ports are one port.
  *
- * Run with: cd apps/server/api && bun test test/db/entity-registry-ports.test.ts
+ * Run with: cd apps/server/api && pnpm exec vitest run test/db/entity-registry-ports.test.ts
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { NetworkGraph } from '@shumoku/core'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { getDatabase, timestamp } from '../../src/db/index.ts'
 import type { Database } from '../../src/db/sqlite.js'
 import { ingestNetwork } from '../../src/services/contribution-store.ts'

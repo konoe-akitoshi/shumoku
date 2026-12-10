@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test'
 import type { NetworkGraph, SourceNetwork } from '@shumoku/core'
+import { afterAll, beforeAll, expect, test } from 'vitest'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { bindSourceHosts } from '../../src/services/source-topology.ts'
 import { TopologyService } from '../../src/services/topology.ts'

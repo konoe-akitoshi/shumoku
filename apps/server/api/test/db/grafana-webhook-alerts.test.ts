@@ -1,9 +1,9 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { hasAlertsCapability } from '@shumoku/core'
 import { register as registerGrafana } from 'shumoku-plugin-grafana'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { createDataSourceOperationsService } from '../../src/app/data-source-operations.ts'
 import { createShareApplicationService } from '../../src/app/share.ts'
 import { createWebhookApplicationService } from '../../src/app/webhooks.ts'

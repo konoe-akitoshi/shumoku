@@ -7,7 +7,7 @@
  * bite — the codec (ingestNetwork/buildNetwork) is tested separately. See
  * apps/server/docs/design/db-native-persistence.md.
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { getDatabase, setupTempDb, type TempDb } from './helper.ts'
 
 let db_: TempDb

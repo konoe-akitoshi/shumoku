@@ -8,8 +8,8 @@
  * skip the revision bump — and with it the multi-minute layout re-bake.
  */
 
-import { afterAll, beforeAll, expect, test } from 'bun:test'
 import type { NetworkGraph } from '@shumoku/core'
+import { afterAll, beforeAll, expect, test } from 'vitest'
 import { ObservationsService } from '../../src/services/observations.ts'
 import {
   attachSource,

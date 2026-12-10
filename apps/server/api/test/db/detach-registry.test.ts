@@ -5,7 +5,7 @@
  * Detaching a source: the registry keys it wrote no longer match, so a new source's device is not
  * absorbed into an entity only the detached source had bound; re-attaching re-adopts its entities.
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { TopologyService } from '../../src/services/topology.ts'
 import { TopologySourcesService } from '../../src/services/topology-sources.ts'

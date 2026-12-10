@@ -4,7 +4,7 @@
 
 /** Device access: the per-device row that points at a (linked) credential. */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { createCredential } from '../../src/services/credentials.ts'
 import {
   listDeviceAccess,
