@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import config from '../.changeset/config.json'
+import manifestOfRoot from '../package.json'
 import { hasPendingReleases } from './changeset-status'
 
 const require = createRequire(import.meta.url)
@@ -22,28 +23,32 @@ function fixture(changeset?: string): string {
     JSON.stringify({
       name: 'release-fixture',
       private: true,
-      packageManager: 'bun@1.3.4',
-      workspaces: ['packages/*'],
+      packageManager: manifestOfRoot.packageManager,
     }),
+  )
+  // The repository's linking rule: published packages name each other by version range.
+  writeFileSync(
+    join(cwd, 'pnpm-workspace.yaml'),
+    'packages:\n  - packages/*\nlinkWorkspacePackages: true\n',
   )
   symlinkSync(resolve(import.meta.dir, '../node_modules'), join(cwd, 'node_modules'), 'dir')
   writeFileSync(join(cwd, '.gitignore'), 'node_modules\n')
   writeFileSync(join(cwd, '.changeset/config.json'), JSON.stringify(config))
   for (const [directory, manifest] of [
-    ['core', { name: '@fixture/core', version: '1.2.3' }],
+    ['core', { name: '@fixture/core', version: '0.6.1' }],
     [
       'wrapper',
       {
         name: '@fixture/wrapper',
-        version: '4.5.6',
-        dependencies: { '@fixture/core': 'workspace:*' },
+        version: '0.3.1',
+        dependencies: { '@fixture/core': '^0.6.1' },
       },
     ],
     ['server', { name: '@fixture/server', version: '7.8.9', private: true }],
   ] as const) {
     writeFileSync(join(cwd, `packages/${directory}/package.json`), JSON.stringify(manifest))
   }
-  execFileSync('bun', ['install', '--lockfile-only', '--ignore-scripts'], { cwd, stdio: 'pipe' })
+  pnpm(cwd, ['install', '--lockfile-only', '--ignore-scripts'])
   execFileSync('git', ['init', '--initial-branch=main'], { cwd, stdio: 'pipe' })
   execFileSync('git', ['config', 'user.email', 'fixture@example.invalid'], { cwd })
   execFileSync('git', ['config', 'user.name', 'Release fixture'], { cwd })
@@ -54,6 +59,14 @@ function fixture(changeset?: string): string {
   })
   if (changeset !== undefined) writeFileSync(join(cwd, '.changeset/change.md'), changeset)
   return cwd
+}
+
+function pnpm(cwd: string, args: string[]) {
+  return spawnSync('pnpm', args, { cwd, encoding: 'utf8' })
+}
+
+function frozenInstall(cwd: string) {
+  return pnpm(cwd, ['install', '--frozen-lockfile', '--lockfile-only', '--ignore-scripts'])
 }
 
 function run(cwd: string, args: string[], extraEnv: Record<string, string> = {}) {
@@ -71,7 +84,8 @@ function manifest(cwd: string, name: string) {
   }
 }
 
-const patch = '---\n"@fixture/core": patch\n---\n\nFix the fixture.\n'
+// A 0.x minor leaves the dependent's `^` range, as a breaking core release does in the repository.
+const minor = '---\n"@fixture/core": minor\n---\n\nChange the fixture.\n'
 
 afterEach(() => {
   for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true })
@@ -79,33 +93,33 @@ afterEach(() => {
 
 describe('Changesets v3 with the repository release configuration', () => {
   test('versions independent packages, updates dependents, and leaves private products alone', () => {
-    const cwd = fixture(patch)
+    const cwd = fixture(minor)
     expect(hasPendingReleases(cwd)).toBe(true)
     const result = run(cwd, ['version'])
     expect(result.stderr + result.stdout).not.toContain('Internal Error')
     expect(result.status).toBe(0)
-    const frozen = spawnSync(
-      'bun',
-      ['install', '--frozen-lockfile', '--lockfile-only', '--ignore-scripts'],
-      { cwd, encoding: 'utf8' },
-    )
-    expect(frozen.stderr).not.toContain('lockfile had changes')
-    expect(frozen.status).toBe(0)
-    expect(manifest(cwd, 'core').version).toBe('1.2.4')
-    expect(manifest(cwd, 'wrapper').version).toBe('4.5.7')
+    expect(manifest(cwd, 'core').version).toBe('0.7.0')
+    expect(manifest(cwd, 'wrapper').version).toBe('0.3.2')
+    expect(manifest(cwd, 'wrapper').dependencies?.['@fixture/core']).toBe('^0.7.0')
+    // The lockfile records the old range, so `version-packages` refreshes it after versioning.
+    expect(frozenInstall(cwd).status).not.toBe(0)
+    expect(pnpm(cwd, ['install', '--lockfile-only', '--ignore-scripts']).status).toBe(0)
+    expect(frozenInstall(cwd).status).toBe(0)
     expect(manifest(cwd, 'server').version).toBe('7.8.9')
     expect(readFileSync(join(cwd, 'packages/core/CHANGELOG.md'), 'utf8')).toContain(
-      'Fix the fixture.',
+      'Change the fixture.',
     )
   })
 
   test('creates beta snapshots with the existing naming and workspace dependency policy', () => {
-    const cwd = fixture(patch)
+    const cwd = fixture(minor)
     expect(hasPendingReleases(cwd)).toBe(true)
     expect(run(cwd, ['version', '--snapshot', 'beta']).status).toBe(0)
     expect(manifest(cwd, 'core').version).toMatch(/^0\.0\.0-beta-\d{14}$/)
     expect(manifest(cwd, 'wrapper').version).toBe(manifest(cwd, 'core').version)
-    expect(manifest(cwd, 'wrapper').dependencies?.['@fixture/core']).toBe('workspace:*')
+    expect(manifest(cwd, 'wrapper').dependencies?.['@fixture/core']).toBe(
+      manifest(cwd, 'core').version,
+    )
     expect(manifest(cwd, 'server').version).toBe('7.8.9')
   })
 
@@ -122,7 +136,7 @@ describe('Changesets v3 with the repository release configuration', () => {
     expect(readFileSync(output, 'utf8')).toBe('has-releases=false\n')
     // v3 returns 1 for no changesets; the beta workflow must skip before calling version.
     if (changeset === undefined) expect(run(cwd, ['version']).status).toBe(1)
-    expect(manifest(cwd, 'core').version).toBe('1.2.3')
+    expect(manifest(cwd, 'core').version).toBe('0.6.1')
   })
 
   test('does not treat malformed changesets as an empty release', () => {
@@ -141,12 +155,12 @@ describe('Changesets v3 with the repository release configuration', () => {
       .map((line) => JSON.parse(line))
     expect(events).toContainEqual({
       type: 'git-tag',
-      tag: '@fixture/core@1.2.3',
+      tag: '@fixture/core@0.6.1',
       packageName: '@fixture/core',
     })
     expect(events).toContainEqual({
       type: 'git-tag',
-      tag: '@fixture/wrapper@4.5.6',
+      tag: '@fixture/wrapper@0.3.1',
       packageName: '@fixture/wrapper',
     })
     expect(events).toHaveLength(2)

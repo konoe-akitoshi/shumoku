@@ -22,26 +22,26 @@ else
 endif
 
 build: ## Build the server (API + Web UI and their dependencies)
-	cd $(ROOT_DIR) && bun x turbo run build --filter=@shumoku/server-api --filter=@shumoku/server-web
+	cd $(ROOT_DIR) && pnpm exec turbo run build --filter=@shumoku/server-api --filter=@shumoku/server-web
 
 build-server: ## Build API server only
-	cd api && bun run build
+	cd api && pnpm run build
 
 build-web: ## Build web UI only
-	cd $(WEB_DIR) && bun run build
+	cd $(WEB_DIR) && pnpm run build
 
 # =============================================================================
 # Development
 # =============================================================================
 
 dev: ## Start development server (with hot reload)
-	bun run dev
+	pnpm run dev
 
 dev-web: ## Start web UI dev server
-	cd $(WEB_DIR) && bun run dev
+	cd $(WEB_DIR) && pnpm run dev
 
 start: ## Start production server
-	bun run start
+	pnpm run start
 
 # =============================================================================
 # Docker
@@ -74,10 +74,10 @@ clean: ## Clean build artifacts
 	rm -rf $(WEB_DIR)/.svelte-kit
 
 typecheck: ## Run type checking (API + Web UI)
-	bun run typecheck
+	pnpm run typecheck
 
 lint: ## Run linter
-	bun run lint
+	pnpm run lint
 
 # =============================================================================
 # Help

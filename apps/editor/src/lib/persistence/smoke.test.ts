@@ -1,5 +1,5 @@
 // Smoke test for the .neted zip writer/reader. Run with:
-//   bunx vitest run src/lib/persistence/smoke.test.ts
+//   pnpm exec vitest run src/lib/persistence/smoke.test.ts
 // Asserts that an export round-trips through import without losing
 // data, including content-addressed image assets.
 

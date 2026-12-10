@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "docs:generate": "bun --cwd ../../tooling/docs generate",
-    "build": "bun run docs:generate && astro build && bun scripts/write-routes.ts && bun ../../tooling/docs/src/generate-machine-docs.ts && pagefind --site dist && bun scripts/check-site-identity.ts",
-    "check": "bun run build && bun --cwd ../../tooling/docs check",
-    "dev": "bun run docs:generate && astro dev",
+    "docs:generate": "pnpm --dir ../../tooling/docs run generate",
+    "build": "pnpm run docs:generate && astro build && bun scripts/write-routes.ts && bun ../../tooling/docs/src/generate-machine-docs.ts && pagefind --site dist && bun scripts/check-site-identity.ts",
+    "check": "pnpm run build && pnpm --dir ../../tooling/docs run check",
+    "dev": "pnpm run docs:generate && astro dev",
     "preview": "astro preview",
-    "typecheck": "bun run docs:generate && astro check",
+    "typecheck": "pnpm run docs:generate && astro check",
     "lint": "biome check .",
     "format": "biome check --write ."
   },

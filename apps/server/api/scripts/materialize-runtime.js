@@ -7,7 +7,7 @@ const copied = new Map()
 function resolvePackage(name, from) {
   let directory = from
   while (true) {
-    for (const modules of ['node_modules', 'node_modules/.bun/node_modules']) {
+    for (const modules of ['node_modules', 'node_modules/.pnpm/node_modules']) {
       const candidate = path.join(directory, modules, name)
       if (existsSync(path.join(candidate, 'package.json'))) return realpathSync(candidate)
     }

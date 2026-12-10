@@ -19,7 +19,7 @@ export function parseArgs(args: string[]): CliOptions {
   const method = rawMethod?.toUpperCase()
   if (!method || !ALLOWED_METHODS.has(method) || !pathname) {
     throw new Error(
-      'Usage: bun run dev:request -- <GET|POST|PUT|PATCH|DELETE> /api/path [--json JSON] [--base-url URL]',
+      'Usage: pnpm run dev:request -- <GET|POST|PUT|PATCH|DELETE> /api/path [--json JSON] [--base-url URL]',
     )
   }
   if (!pathname.startsWith('/api/')) {
@@ -99,7 +99,7 @@ async function readCredential(): Promise<string> {
       throw error
     }
     throw new Error(
-      'Development API credential not found; start the server with bun run dev:server',
+      'Development API credential not found; start the server with pnpm run dev:server',
     )
   }
 }

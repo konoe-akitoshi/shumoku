@@ -264,7 +264,7 @@ async function checkArtifacts(artifacts: Map<string, string>): Promise<void> {
 
   console.error('OpenAPI artifacts are stale:')
   for (const path of stale) console.error(`- ${path}`)
-  console.error('Run: bun run openapi:generate')
+  console.error('Run: pnpm run openapi:generate')
   process.exitCode = 1
 }
 

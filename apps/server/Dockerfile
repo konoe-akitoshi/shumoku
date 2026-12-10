@@ -3,7 +3,12 @@
 # ============================================
 # Build stage
 # ============================================
-FROM oven/bun:1.4.2 AS builder
+# The build installs with pnpm on Node.js. Bun runs the build scripts and
+# bundles the renderer-html IIFE (Bun.build). Keep these versions equal to mise.toml
+# (pnpm also to packageManager).
+FROM node:26.14.0-bookworm-slim AS builder
+
+RUN npm install -g pnpm@12.25.1 bun@1.4.2
 
 ARG SHUMOKU_VERSION=dev
 ARG SHUMOKU_COMMIT=unknown
@@ -17,11 +22,11 @@ ENV SHUMOKU_CHANNEL=$SHUMOKU_CHANNEL
 WORKDIR /app
 
 # --- Dependency layer -------------------------------------------------------
-# Copy ONLY manifests first so `bun install` caches independently of source
+# Copy ONLY manifests first so `pnpm install` caches independently of source
 # edits: a code-only change no longer busts the install layer. Keep this list in
 # sync with the source COPY below — a new workspace needs its package.json added
-# here for bun to resolve the workspace graph.
-COPY package.json bun.lock turbo.json tsconfig.base.json ./
+# here for pnpm to resolve the workspace graph.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.json ./
 COPY libs/@shumoku/core/package.json ./libs/@shumoku/core/
 COPY libs/@shumoku/catalog/package.json ./libs/@shumoku/catalog/
 COPY libs/@shumoku/renderer/package.json ./libs/@shumoku/renderer/
@@ -44,8 +49,8 @@ COPY apps/server/web/package.json ./apps/server/web/
 
 # --ignore-scripts: containers don't need git hooks, so skip lifecycle scripts
 # (e.g. lefthook's postinstall). Avoids running JS that isn't needed for the build.
-RUN --mount=type=cache,target=/root/.bun/install/cache \
-    bun install --ignore-scripts
+RUN --mount=type=cache,target=/pnpm/store \
+    pnpm install --frozen-lockfile --ignore-scripts --store-dir /pnpm/store
 
 # --- Source layer -----------------------------------------------------------
 # Copied AFTER install so source-only changes reuse the cached dependency layer.
@@ -67,24 +72,15 @@ RUN cd apps/server/web/static && \
 # Build library packages (turborepo handles dependency order). The turbo cache
 # mount lets unchanged packages hit turbo's local cache across builds.
 RUN --mount=type=cache,target=/app/.turbo \
-    bunx turbo run build --filter=@shumoku/core --filter=@shumoku/catalog --filter=@shumoku/renderer --filter=@shumoku/renderer-svg --filter=@shumoku/renderer-html --filter=@shumoku/renderer-png --filter=@shumoku/plugin-sdk --filter='./libs/plugins/**'
-
-# Create workspace symlinks for server packages (bun may skip these when some workspace dirs are missing)
-RUN mkdir -p /app/apps/server/node_modules/@shumoku && \
-    ln -s /app/libs/@shumoku/core /app/apps/server/node_modules/@shumoku/core && \
-    ln -s /app/libs/@shumoku/catalog /app/apps/server/node_modules/@shumoku/catalog && \
-    ln -s /app/libs/@shumoku/renderer /app/apps/server/node_modules/@shumoku/renderer && \
-    ln -s /app/libs/@shumoku/renderer-svg /app/apps/server/node_modules/@shumoku/renderer-svg && \
-    ln -s /app/libs/@shumoku/renderer-html /app/apps/server/node_modules/@shumoku/renderer-html && \
-    ln -s /app/libs/@shumoku/renderer-png /app/apps/server/node_modules/@shumoku/renderer-png
+    pnpm exec turbo run build --filter=@shumoku/core --filter=@shumoku/catalog --filter=@shumoku/renderer --filter=@shumoku/renderer-svg --filter=@shumoku/renderer-html --filter=@shumoku/renderer-png --filter=@shumoku/plugin-sdk --filter='./libs/plugins/**'
 
 # Build API server (tsc)
 WORKDIR /app/apps/server/api
-RUN bun run build
+RUN pnpm run build
 
 # Build web UI
 WORKDIR /app/apps/server/web
-RUN bun run build
+RUN pnpm run build
 
 # Bundle server into single file
 WORKDIR /app/apps/server/api

@@ -30,7 +30,7 @@
     "src"
   ],
   "scripts": {
-    "build": "tsc && bun run build:css && bun run build:iife && bun run build:iife-string",
+    "build": "tsc && pnpm run build:css && pnpm run build:iife && pnpm run build:iife-string",
     "build:css": "bun src/build-css.ts",
     "build:iife": "bun src/build-iife.ts",
     "build:iife-string": "bun src/build-iife-string.ts",
