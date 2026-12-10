@@ -24,13 +24,13 @@
  * Single process (as the metrics hub and the WS client table are).
  */
 
-import type { Database } from 'bun:sqlite'
 import type { Alert, AlertQueryOptions } from '@shumoku/core'
 import {
   meetsAlertsContract,
   severityAtLeast,
   validateAlertsContract,
 } from '@shumoku/core/plugin-kit'
+import type { Database } from '../db/sqlite.js'
 
 export type AlertSourceStateName = 'ok' | 'failing' | 'never' | 'off'
 

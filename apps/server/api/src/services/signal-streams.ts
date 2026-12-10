@@ -12,9 +12,9 @@
  * `record*` helpers that swallow + log.
  */
 
-import type { Database } from 'bun:sqlite'
 import type { MetricsData } from '@shumoku/core'
 import { getDatabase } from '../db/index.js'
+import type { Database } from '../db/sqlite.js'
 
 // Retention defaults (ms). Deliberately module constants for now — the
 // design reserves a settings surface, but none of these need live tuning

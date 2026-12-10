@@ -20,10 +20,10 @@
  *   - apps/server/docs/design/topology-foundation.md
  */
 
-import type { Database } from 'bun:sqlite'
 import { createHash } from 'node:crypto'
 import type { SourceNetwork } from '@shumoku/core'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
+import type { Database } from '../db/sqlite.js'
 import { buildNetwork, ingestNetwork } from './contribution-store.js'
 import { adoptOrMintForGraph, retireStaleEntities } from './entity-registry.js'
 import { normalizeObservationSource } from './observation-graph.js'
@@ -185,7 +185,7 @@ export class ObservationsService {
     // Canonical contribution + audit row in ONE transaction so they can never
     // diverge: either both land or neither does. The contribution is the diagram's
     // source of truth; the audit row is its history twin. (ingestNetwork runs its own
-    // transaction — bun:sqlite nests it as a SAVEPOINT, so a failure here rolls back
+    // transaction — Database.transaction nests it as a SAVEPOINT, so a failure here rolls back
     // both writes together.)
     let contributionChanged = false
     const persist = this.db.transaction(() => {

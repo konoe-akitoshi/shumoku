@@ -27,7 +27,6 @@
  *    the observation names every port the source has.
  */
 
-import type { Database } from 'bun:sqlite'
 import type {
   Attachment,
   DrawingLayer,
@@ -36,6 +35,7 @@ import type {
   ObservationLayer,
   SourceNetwork,
 } from '@shumoku/core'
+import type { Database } from './sqlite.js'
 
 type Network = inputModel.Network
 type NodeObservationEntry = NonNullable<ObservationLayer['nodes']>[string]

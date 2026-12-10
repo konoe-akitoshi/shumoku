@@ -1,7 +1,6 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Database } from 'bun:sqlite'
 /**
  * Shared setup for DB-backed tests (run under `bun test`, not vitest — they need
  * `bun:sqlite`). Each test file inits a fresh temp database in `beforeAll` and
@@ -19,6 +18,7 @@ import {
   type ObservedNode,
   type ObservedPort,
 } from '../../src/db/legacy/observed-graph.ts'
+import type { Database } from '../../src/db/sqlite.js'
 import { readLinkEntities } from '../../src/services/entity-registry.ts'
 import {
   deviceAttributesOf,

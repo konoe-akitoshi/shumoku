@@ -1,10 +1,10 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Database } from 'bun:sqlite'
 import { ingestNetwork } from '../contribution-codec.js'
 import { buildLegacyGraph } from '../legacy/contribution-graph.js'
 import { type ObservedGraph, observedGraphToSource } from '../legacy/observed-graph.js'
+import type { Database } from '../sqlite.js'
 
 /**
  * Rewrite every stored contribution, and every observation in the audit log, in the network

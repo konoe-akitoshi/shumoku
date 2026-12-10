@@ -8,17 +8,17 @@
  * used it, devices pointed at it, `disabled` rows kept as enabled = 0.
  */
 
-import { Database } from 'bun:sqlite'
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { type Database, openDatabase } from '../../src/db/sqlite.js'
 
 const MIGRATIONS = join(import.meta.dir, '../../src/db/migrations')
 const sql = (name: string) => readFileSync(join(MIGRATIONS, name), 'utf8')
 
 /** An in-memory database as it stood after 032: just the tables 031/032/037 touch. */
 function databaseBefore037(): Database {
-  const db = new Database(':memory:')
+  const db = openDatabase(':memory:')
   db.exec('CREATE TABLE topologies (id TEXT PRIMARY KEY, name TEXT NOT NULL)')
   db.exec('CREATE TABLE entity_registry (id TEXT PRIMARY KEY, topology_id TEXT)')
   db.exec(sql('031_discovery_config.sql'))

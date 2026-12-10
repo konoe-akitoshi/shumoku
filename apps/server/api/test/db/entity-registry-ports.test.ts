@@ -7,10 +7,10 @@
  * Run with: cd apps/server/api && bun test test/db/entity-registry-ports.test.ts
  */
 
-import type { Database } from 'bun:sqlite'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { NetworkGraph } from '@shumoku/core'
 import { getDatabase, timestamp } from '../../src/db/index.ts'
+import type { Database } from '../../src/db/sqlite.js'
 import { ingestNetwork } from '../../src/services/contribution-store.ts'
 import { adoptOrMintForGraph } from '../../src/services/entity-registry.ts'
 import { ObservationsService } from '../../src/services/observations.ts'

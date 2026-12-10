@@ -7,9 +7,9 @@
  * Run with: cd apps/server/api && bun test test/db/entity-registry.test.ts
  */
 
-import type { Database } from 'bun:sqlite'
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { getDatabase, timestamp } from '../../src/db/index.ts'
+import type { Database } from '../../src/db/sqlite.js'
 import { ingestNetwork } from '../../src/services/contribution-store.ts'
 import { adoptOrMintForGraph, generateUlid } from '../../src/services/entity-registry.ts'
 import type { ObservedGraph as NetworkGraph } from './helper.ts'

@@ -1,12 +1,13 @@
 import { fetchSourceTopology } from './source-topology.js'
+
 /**
  * Data Source Service
  * Manages data source connections using plugin architecture
  */
 
-import type { Database } from 'bun:sqlite'
 import type { Alert, AlertQueryOptions, DataSourcePlugin, SourceNetwork } from '@shumoku/core'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
+import type { Database } from '../db/sqlite.js'
 import {
   hasAlertsCapability,
   hasHostsCapability,

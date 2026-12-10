@@ -1,7 +1,6 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Database } from 'bun:sqlite'
 import type { Identity, inputModel, SourceNetwork } from '@shumoku/core'
 import { ingestNetwork } from '../contribution-codec.js'
 import {
@@ -9,6 +8,7 @@ import {
   type IdentityNetwork,
   type IdentityNodeEntry,
 } from '../legacy/contribution-identity.js'
+import type { Database } from '../sqlite.js'
 
 /**
  * Move the device attributes a contribution kept in its observation record into its configuration,

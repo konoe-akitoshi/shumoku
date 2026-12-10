@@ -1,10 +1,10 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Database } from 'bun:sqlite'
 import type { SourceNetwork } from '@shumoku/core'
 import { ingestNetwork } from '../contribution-codec.js'
 import { buildLayeredNetwork, type LayeredNetwork } from '../legacy/contribution-layers.js'
+import type { Database } from '../sqlite.js'
 
 /**
  * Fold the design layer a contribution carried into its configuration, and drop what nothing
