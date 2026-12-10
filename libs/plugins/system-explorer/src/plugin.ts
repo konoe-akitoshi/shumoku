@@ -18,6 +18,14 @@
 // spec) described by `src/scenario/schema.ts`. Packet *bytes* are not built
 // here — that stays in the standalone viewer so this plugin has no dependency
 // on the renderer/packet-builder.
+//
+// Data comes from one of two sources (same layout, same validation gate):
+//   - bundled snapshot (default): `data/` + `generated-data.ts`, synced from
+//     hop-common-manual by `scripts/sync-data.mjs` (pinned SHA).
+//   - remote (`dataUrl` config): the flow data published by hop-common-manual
+//     at `<dataUrl>/manifest.json` + `<dataUrl>/<sample>/topology.yaml` +
+//     `<dataUrl>/<sample>/scenario/<name>.yml` (GitLab Pages `explorer/data/`).
+//     Lets a deployed Shumoku server consume the data without a repo checkout.
 
 import {
   type ConnectionResult,
@@ -32,10 +40,18 @@ import { SCENARIO_JSON_SCHEMA, type ScenarioDoc, type ScenarioSummary } from './
 import type { SystemExplorerPluginConfig } from './types.js'
 
 /** Map a scenario data key (`<sample>-<name>`) to its owning sample id. */
-function sampleOfScenarioKey(key: string): string | undefined {
-  return Object.keys(topologies)
+function sampleOfScenarioKey(key: string, topologyIds: string[]): string | undefined {
+  return topologyIds
     .filter((id) => key === id || key.startsWith(`${id}-`))
     .sort((a, b) => b.length - a.length)[0]
+}
+
+/** A set of flow data regardless of where it came from. */
+interface Bundle {
+  topologies: Record<string, string>
+  /** scenario data key (`<sample>-<name>`) → scenario YAML */
+  scenarios: Record<string, string>
+  origin: string
 }
 
 export class SystemExplorerPlugin implements DataSourcePlugin, TopologyCapable {
@@ -44,25 +60,28 @@ export class SystemExplorerPlugin implements DataSourcePlugin, TopologyCapable {
   readonly capabilities = ['topology', 'scenario'] as const
 
   private config: SystemExplorerPluginConfig = {}
+  private remoteBundle: Promise<Bundle> | null = null
 
   initialize(config: unknown): void {
     this.config = (config ?? {}) as SystemExplorerPluginConfig
   }
 
   async testConnection(): Promise<ConnectionResult> {
+    const b = await this.bundle()
     return {
       success: true,
-      message: `System Explorer: ${Object.keys(topologies).length} samples, ${
-        Object.keys(scenarios).length
-      } scenarios bundled`,
+      message: `System Explorer: ${Object.keys(b.topologies).length} samples, ${
+        Object.keys(b.scenarios).length
+      } scenarios (${b.origin})`,
     }
   }
 
   // ---- TopologyCapable -------------------------------------------------
 
   async fetchTopology(): Promise<SourceNetwork> {
-    const id = this.config.sample ?? Object.keys(topologies)[0]
-    const yaml = id ? topologies[id] : undefined
+    const b = await this.bundle()
+    const id = this.config.sample ?? Object.keys(b.topologies)[0]
+    const yaml = id ? b.topologies[id] : undefined
     if (!id || !yaml) throw new Error(`unknown sample '${String(id)}'`)
     const model = readNetworkModel(yaml)
     return { network: model.config }
@@ -70,9 +89,10 @@ export class SystemExplorerPlugin implements DataSourcePlugin, TopologyCapable {
 
   // ---- scenario capability (open; documented for consumers) -----------
 
-  /** All bundled scenarios, keyed by their (globally unique) scenario id. */
-  listScenarios(): ScenarioSummary[] {
-    return this.allDocs().map((doc) => ({
+  /** All scenarios, keyed by their (globally unique) scenario id. */
+  async listScenarios(): Promise<ScenarioSummary[]> {
+    const b = await this.bundle()
+    return this.docsFrom(b).map((doc) => ({
       id: doc.id,
       topology: doc.topology ?? '',
       name: doc.name,
@@ -84,8 +104,9 @@ export class SystemExplorerPlugin implements DataSourcePlugin, TopologyCapable {
   }
 
   /** One scenario doc by its id. */
-  getScenario(id: string): ScenarioDoc {
-    const doc = this.allDocs().find((d) => d.id === id)
+  async getScenario(id: string): Promise<ScenarioDoc> {
+    const b = await this.bundle()
+    const doc = this.docsFrom(b).find((d) => d.id === id)
     if (!doc) throw new Error(`unknown scenario '${id}'`)
     return doc
   }
@@ -96,8 +117,9 @@ export class SystemExplorerPlugin implements DataSourcePlugin, TopologyCapable {
   }
 
   /** Sample ids available for the `topology` capability. */
-  listTopologies(): string[] {
-    return Object.keys(topologies)
+  async listTopologies(): Promise<string[]> {
+    const b = await this.bundle()
+    return Object.keys(b.topologies)
   }
 
   // ---- nativeApi escape hatch (generic path for external consumers) ---
@@ -117,9 +139,62 @@ export class SystemExplorerPlugin implements DataSourcePlugin, TopologyCapable {
     }
   }
 
-  private allDocs(): ScenarioDoc[] {
-    return Object.entries(scenarios).map(([key, yaml]) =>
-      parseScenarioDoc(yaml, sampleOfScenarioKey(key)),
+  // ---- data sourcing ---------------------------------------------------
+
+  /** Resolve the active bundle: remote when `dataUrl` is configured, else the bundled snapshot. */
+  private async bundle(): Promise<Bundle> {
+    const dataUrl = this.config.dataUrl
+    if (dataUrl) return this.loadRemote(dataUrl)
+    return { topologies, scenarios, origin: 'bundled snapshot' }
+  }
+
+  /** Fetch the published data layout (single-flight; cached for the plugin's lifetime). */
+  private loadRemote(dataUrl: string): Promise<Bundle> {
+    const base = dataUrl.replace(/\/+$/, '')
+    if (!this.remoteBundle) {
+      this.remoteBundle = (async () => {
+        const manifest = await this.fetchJson<{
+          samples: Array<{ id: string; scenarios: Array<{ file: string }> }>
+        }>(`${base}/manifest.json`)
+        const topologies: Record<string, string> = {}
+        const scenarios: Record<string, string> = {}
+        for (const s of manifest.samples ?? []) {
+          const tid = String(s.id)
+          topologies[tid] = await this.fetchText(`${base}/${tid}/topology.yaml`)
+          for (const sc of s.scenarios ?? []) {
+            const file = String(sc.file)
+            // Same key convention as the bundled snapshot (`<sample>-<basename>`),
+            // so `sampleOfScenarioKey` resolves the owning topology either way.
+            const scBase = file.split('/').pop() ?? file
+            const key = `${tid}-${scBase.replace(/\.(ya?ml)$/, '')}`
+            scenarios[key] = await this.fetchText(`${base}/${file}`)
+          }
+        }
+        if (Object.keys(topologies).length === 0) {
+          throw new Error(`dataUrl ${base}: manifest has no samples`)
+        }
+        return { topologies, scenarios, origin: `remote ${base}` }
+      })()
+    }
+    return this.remoteBundle
+  }
+
+  private async fetchText(url: string): Promise<string> {
+    const res = await fetch(url)
+    if (!res.ok) throw new Error(`dataUrl fetch failed: HTTP ${res.status} for ${url}`)
+    return res.text()
+  }
+
+  private async fetchJson<T>(url: string): Promise<T> {
+    const res = await fetch(url)
+    if (!res.ok) throw new Error(`dataUrl fetch failed: HTTP ${res.status} for ${url}`)
+    return (await res.json()) as T
+  }
+
+  private docsFrom(b: Bundle): ScenarioDoc[] {
+    const ids = Object.keys(b.topologies)
+    return Object.entries(b.scenarios).map(([key, yaml]) =>
+      parseScenarioDoc(yaml, sampleOfScenarioKey(key, ids)),
     )
   }
 }

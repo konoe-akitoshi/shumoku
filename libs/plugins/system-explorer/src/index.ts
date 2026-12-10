@@ -28,9 +28,10 @@ export {
 export type { SystemExplorerPluginConfig } from './types.js'
 
 /**
- * Connection config. `sample` picks which bundled topology `fetchTopology()`
- * returns; `viewerUrl` is a standalone system_explorer deployment the host can
- * hand to the Embed widget.
+ * Connection config. `sample` picks which topology `fetchTopology()` returns;
+ * `viewerUrl` is a standalone system_explorer deployment the host can hand to
+ * the Embed widget; `dataUrl` points at a published flow data layout so the
+ * server consumes the same (CI-validated) data as the static site.
  */
 const configSchema: PluginConfigSchema = {
   type: 'object',
@@ -38,13 +39,19 @@ const configSchema: PluginConfigSchema = {
     sample: {
       type: 'string',
       title: 'Sample',
-      help: 'Which bundled sample to expose as the topology (default: the first).',
+      help: 'Which sample to expose as the topology (default: the first).',
     },
     viewerUrl: {
       type: 'string',
       format: 'uri',
       title: 'Standalone viewer URL',
       help: 'Base URL of a deployed system_explorer (hash-routed SPA) for embedding.',
+    },
+    dataUrl: {
+      type: 'string',
+      format: 'uri',
+      title: 'Flow data URL',
+      help: 'Published data layout (manifest.json + topology/scenario YAML), e.g. the hop-common-manual Pages explorer/data/ URL. Default: the bundled snapshot.',
     },
   },
 }

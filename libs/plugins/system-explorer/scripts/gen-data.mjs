@@ -42,10 +42,10 @@ const banner = [
 const body = [
   banner,
   '/** Sample id -> topology YAML (input.Network shape, see @shumoku/core readNetworkModel). */',
-  'export const topologies: Record<string, string> = ' + JSON.stringify(topologies, null, 2) + ';',
+  `export const topologies: Record<string, string> = ${JSON.stringify(topologies, null, 2)};`,
   '',
   '/** Sample id -> scenario YAML (declarative scenario doc, see src/scenario/schema.ts). */',
-  'export const scenarios: Record<string, string> = ' + JSON.stringify(scenarios, null, 2) + ';',
+  `export const scenarios: Record<string, string> = ${JSON.stringify(scenarios, null, 2)};`,
   '',
 ].join('\n')
 
