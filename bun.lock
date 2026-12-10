@@ -121,6 +121,7 @@
         "shumoku-plugin-network-scan": "workspace:*",
         "shumoku-plugin-newrelic": "workspace:*",
         "shumoku-plugin-prometheus": "workspace:*",
+        "shumoku-plugin-system-explorer": "workspace:*",
         "shumoku-plugin-zabbix": "workspace:*",
         "tar": "^7.5.22",
         "zod": "^4.6.7",
@@ -310,6 +311,17 @@
       "version": "0.2.32",
       "dependencies": {
         "@shumoku/core": "^0.6.0",
+      },
+    },
+    "libs/plugins/system-explorer": {
+      "name": "shumoku-plugin-system-explorer",
+      "version": "0.1.0",
+      "dependencies": {
+        "@shumoku/core": "^0.6.0",
+        "js-yaml": "^4.3.2",
+      },
+      "devDependencies": {
+        "@types/js-yaml": "^4.0.9",
       },
     },
     "libs/plugins/zabbix": {
@@ -1857,6 +1869,8 @@
     "shumoku-plugin-newrelic": ["shumoku-plugin-newrelic@workspace:libs/plugins/newrelic"],
 
     "shumoku-plugin-prometheus": ["shumoku-plugin-prometheus@workspace:libs/plugins/prometheus"],
+
+    "shumoku-plugin-system-explorer": ["shumoku-plugin-system-explorer@workspace:libs/plugins/system-explorer"],
 
     "shumoku-plugin-zabbix": ["shumoku-plugin-zabbix@workspace:libs/plugins/zabbix"],
 

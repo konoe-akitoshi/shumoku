@@ -7,6 +7,7 @@ import {
   ChartLineIcon,
   CpuIcon,
   DatabaseIcon,
+  GlobeIcon,
   HeartIcon,
   TreeStructureIcon,
   WarningIcon,
@@ -15,6 +16,7 @@ import type { WidgetDefinition } from './widget-types'
 import AlertsWidget from './widgets/AlertsWidget.svelte'
 import DataSourceWidget from './widgets/DataSourceWidget.svelte'
 import DeviceStatusWidget from './widgets/DeviceStatusWidget.svelte'
+import EmbedWidget from './widgets/EmbedWidget.svelte'
 import HealthWidget from './widgets/HealthWidget.svelte'
 import MetricsWidget from './widgets/MetricsWidget.svelte'
 import TopologyWidget from './widgets/TopologyWidget.svelte'
@@ -200,6 +202,36 @@ export const WIDGETS: readonly WidgetDefinition[] = [
     // The server-wide list of data sources: not for anonymous viewers.
     shareable: false,
     component: DataSourceWidget,
+  },
+  {
+    type: 'embed',
+    displayName: 'Embed (iframe)',
+    description: 'Embed an external app, e.g. a standalone system_explorer viewer',
+    icon: GlobeIcon,
+    defaultSize: { w: 6, h: 4 },
+    minSize: { w: 3, h: 2 },
+    configSchema: {
+      type: 'object',
+      required: ['url'],
+      properties: {
+        url: {
+          type: 'string',
+          title: 'Viewer URL',
+          placeholder: 'https://…',
+          help: 'Base URL of the app to embed (a hash-routed SPA).',
+        },
+        path: {
+          type: 'string',
+          title: 'Hash route',
+          default: 'view',
+          help: 'Route after `#` (e.g. `view`, or `<scenario>/<step>`).',
+        },
+        title: { ...TITLE('Embedded app') },
+      },
+    },
+    shareable: true,
+    bleed: true,
+    component: EmbedWidget,
   },
 ]
 
