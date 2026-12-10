@@ -168,7 +168,7 @@
 4. 再生成して lint:
    ```sh
    cd libs/@shumoku/core
-   bun src/icons/build-icons.ts
+   node src/icons/build-icons.ts
    pnpm exec biome check src/icons
    pnpm run typecheck
    ```
@@ -184,7 +184,7 @@
 4. **Regenerate**:
    ```sh
    cd libs/@shumoku/core
-   bun src/icons/build-icons.ts
+   node src/icons/build-icons.ts
    ```
 5. **Verify**:
    ```sh

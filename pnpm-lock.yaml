@@ -234,6 +234,9 @@ importers:
       '@shumoku/renderer-png':
         specifier: workspace:*
         version: link:../../libs/@shumoku/renderer-png
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
 
   apps/docs:
     dependencies:
@@ -546,6 +549,9 @@ importers:
       '@types/js-yaml':
         specifier: ^4.0.9
         version: 4.0.9
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
 
   libs/@shumoku/core:
     dependencies:
@@ -611,6 +617,13 @@ importers:
       '@shumoku/renderer-svg':
         specifier: ^0.3.1
         version: link:../renderer-svg
+    devDependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
 
   libs/@shumoku/renderer-png:
     dependencies:

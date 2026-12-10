@@ -4,7 +4,7 @@
 
 /**
  * Built-in catalog entries — re-exports auto-generated data from YAML files.
- * To regenerate: bun src/build-data.ts
+ * To regenerate: pnpm run build:data
  */
 
 export { builtinData as builtinEntries } from './builtin-data.js'

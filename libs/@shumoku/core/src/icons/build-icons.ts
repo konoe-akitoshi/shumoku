@@ -4,7 +4,7 @@
 
 /**
  * Build script to convert default SVG icons to TypeScript
- * Run with: bun src/icons/build-icons.ts
+ * Run with: node src/icons/build-icons.ts
  */
 
 import * as fs from 'node:fs'

@@ -4,7 +4,7 @@
 
 /**
  * Build script: reads YAML data files and generates builtin-data.ts
- * Run: bun src/build-data.ts
+ * Run: pnpm run build:data
  */
 
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -31,7 +31,7 @@ const files = collectYamlFiles(dataDir)
 const entries = files.map((f) => parseCatalogYaml(readFileSync(f, 'utf-8')))
 
 const code = `// Auto-generated from YAML data files — do not edit manually
-// Run: bun src/build-data.ts
+// Run: pnpm run build:data
 
 import type { CatalogEntry } from './types.js'
 

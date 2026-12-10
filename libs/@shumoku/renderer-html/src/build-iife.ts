@@ -7,22 +7,16 @@
  */
 
 import { join } from 'node:path'
+import { build } from 'esbuild'
 
-const result = await Bun.build({
-  entrypoints: [join(import.meta.dir, 'html', 'iife-entry.ts')],
-  outdir: join(import.meta.dir, '..', 'dist'),
-  naming: 'shumoku-interactive.iife.js',
+// esbuild prints the errors and rejects when the build fails.
+await build({
+  entryPoints: [join(import.meta.dirname, 'html', 'iife-entry.ts')],
+  outfile: join(import.meta.dirname, '..', 'dist', 'shumoku-interactive.iife.js'),
+  bundle: true,
   format: 'iife',
-  target: 'browser',
+  platform: 'browser',
   minify: true,
 })
-
-if (!result.success) {
-  console.error('Build failed:')
-  for (const log of result.logs) {
-    console.error(log)
-  }
-  process.exit(1)
-}
 
 console.log('IIFE bundle written to dist/shumoku-interactive.iife.js')
