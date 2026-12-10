@@ -6,7 +6,7 @@
 # App-level changes only (path-scoped, grouped by Conventional Commit type via
 # git-cliff). npm library changes are NOT re-listed here — they ship with their
 # own Changesets CHANGELOGs; this just records which library versions the build
-# bundles. Requires: git (full history + tags), bunx.
+# bundles. Requires: git (full history + tags), node, pnpm.
 set -euo pipefail
 
 product="${1:?usage: release-notes.sh <server|editor> <tag>}"
@@ -51,7 +51,7 @@ EOF
 esac
 
 # App-level changelog, scoped to the product's own paths.
-changes="$(bunx "$cliff_version" --config .github/cliff.toml \
+changes="$(pnpm dlx "$cliff_version" --config .github/cliff.toml \
   --include-path "$scope" --tag-pattern "${prefix}[0-9].*" \
   --latest --strip all 2>/dev/null || true)"
 [ -z "${changes//[$'\n\r\t ']/}" ] && changes="_No app-level changes in this release._"
@@ -59,7 +59,7 @@ changes="$(bunx "$cliff_version" --config .github/cliff.toml \
 # Library versions bundled in this build (scoped @shumoku/* public packages).
 bundled="$(
   for pj in libs/@shumoku/*/package.json; do
-    bun -e 'const p=JSON.parse(await Bun.file(process.argv[1]).text());
+    node -e 'const p=JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
       if(p.name?.startsWith("@shumoku/") && !p.private && p.version) console.log(`${p.name}@${p.version}`)' "$pj" 2>/dev/null
   done | sort | sed 's/^/- `/; s/$/`/'
 )"

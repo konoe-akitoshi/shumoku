@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process'
+
 export interface ProductReleaseVersion {
   core: [number, number, number]
   beta?: number
@@ -59,12 +61,11 @@ export function validateProductReleaseOrder(targetTag: string, existingTags: str
 }
 
 export function readProductReleaseTags(product: 'server' | 'editor'): string[] {
-  const result = Bun.spawnSync(['git', 'tag', '--list', `${product}-v*`])
-  if (result.exitCode !== 0) {
-    throw new Error(new TextDecoder().decode(result.stderr).trim() || 'Failed to read Git tags')
+  const result = spawnSync('git', ['tag', '--list', `${product}-v*`], { encoding: 'utf8' })
+  if (result.status !== 0) {
+    throw new Error(result.stderr.trim() || 'Failed to read Git tags')
   }
-  return new TextDecoder()
-    .decode(result.stdout)
+  return result.stdout
     .split('\n')
     .map((tag) => tag.trim())
     .filter(Boolean)

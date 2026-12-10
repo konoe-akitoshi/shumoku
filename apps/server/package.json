@@ -2,14 +2,15 @@
   "name": "@shumoku/server",
   "version": "0.3.0",
   "private": true,
+  "type": "module",
   "description": "Real-time network topology visualization server with Zabbix integration",
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,green \"pnpm run dev:api\" \"pnpm run dev:web\"",
-    "dev:api": "bun scripts/dev-api-server.ts",
-    "dev:request": "bun scripts/dev-api-request.ts",
+    "dev:api": "tsx scripts/dev-api-server.ts",
+    "dev:request": "tsx scripts/dev-api-request.ts",
     "dev:web": "wait-on http://127.0.0.1:8080/api/health && pnpm --dir web run dev",
-    "openapi:generate": "bun scripts/openapi.ts",
-    "openapi:check": "bun scripts/openapi.ts --check",
+    "openapi:generate": "tsx scripts/openapi.ts",
+    "openapi:check": "tsx scripts/openapi.ts --check",
     "build": "pnpm --dir api run build && pnpm --dir web run build",
     "start": "pnpm --dir api run start",
     "test": "vitest run scripts",
@@ -25,6 +26,7 @@
     "@types/bun": "^1.4.2",
     "concurrently": "^10.0.5",
     "openapi-typescript": "^7.13.0",
+    "tsx": "^4.23.15",
     "wait-on": "^9.1.0"
   }
 }

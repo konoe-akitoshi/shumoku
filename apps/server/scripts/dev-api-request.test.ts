@@ -16,6 +16,16 @@ describe('development API request CLI', () => {
     })
   })
 
+  it('skips the -- that pnpm run passes on', () => {
+    vi.stubEnv('SHUMOKU_DEV_API_URL', 'http://127.0.0.1:8080')
+    expect(parseArgs(['--', 'GET', '/api/health'])).toEqual({
+      method: 'GET',
+      pathname: '/api/health',
+      body: undefined,
+      baseUrl: 'http://127.0.0.1:8080',
+    })
+  })
+
   it('rejects paths outside the management API', () => {
     vi.stubEnv('SHUMOKU_DEV_API_URL', 'http://127.0.0.1:8080')
     expect(() => parseArgs(['GET', '/topology/example'])).toThrow('must start with /api/')

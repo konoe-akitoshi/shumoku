@@ -15,7 +15,8 @@ interface CliOptions {
 }
 
 export function parseArgs(args: string[]): CliOptions {
-  const [rawMethod, pathname, ...rest] = args
+  // `pnpm run dev:request -- GET ...` passes the `--` on to the script; Node keeps it in argv.
+  const [rawMethod, pathname, ...rest] = args[0] === '--' ? args.slice(1) : args
   const method = rawMethod?.toUpperCase()
   if (!method || !ALLOWED_METHODS.has(method) || !pathname) {
     throw new Error(
@@ -133,7 +134,7 @@ async function main(): Promise<void> {
   }
 }
 
-if (import.meta.main) {
+if (process.argv[1] === import.meta.filename) {
   main().catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error)
     console.error(`[Dev API] ${message}`)

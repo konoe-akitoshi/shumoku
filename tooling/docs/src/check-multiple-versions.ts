@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { access, readFile, writeFile } from 'node:fs/promises'
+import { access, glob, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createVersionsModel, parseArtifact } from './sync-server-versions'
@@ -14,8 +14,8 @@ const source = JSON.parse(
 )
 
 function run(args: string[], cwd = docs) {
-  const result = spawnSync('bun', args, { cwd, stdio: 'inherit' })
-  if (result.status !== 0) throw new Error(`Failed: bun ${args.join(' ')}`)
+  const result = spawnSync('pnpm', ['exec', ...args], { cwd, stdio: 'inherit' })
+  if (result.status !== 0) throw new Error(`Failed: pnpm exec ${args.join(' ')}`)
 }
 
 // Build complete, deterministic versions from real generated contracts, without GitHub access.
@@ -45,11 +45,11 @@ const fixtures = ['0.0.1', '0.0.2', '0.0.3-beta.1'].map((version) => {
 
 try {
   await writeFile(modelPath, JSON.stringify(createVersionsModel(fixtures)))
-  run(['x', '--no-install', 'astro', 'build'])
-  run(['src/generate-machine-docs.ts'], path.join(root, 'tooling/docs'))
-  run(['x', '--no-install', 'pagefind', '--site', 'dist'])
-  run(['src/check-server-versions.ts'], path.join(root, 'tooling/docs'))
-  for await (const file of new Bun.Glob('**/*.html').scan(path.join(docs, 'dist'))) {
+  run(['astro', 'build'])
+  run(['tsx', 'src/generate-machine-docs.ts'], path.join(root, 'tooling/docs'))
+  run(['pagefind', '--site', 'dist'])
+  run(['tsx', 'src/check-server-versions.ts'], path.join(root, 'tooling/docs'))
+  for await (const file of glob('**/*.html', { cwd: path.join(docs, 'dist') })) {
     const html = await readFile(path.join(docs, 'dist', file), 'utf8')
     for (const filter of html.matchAll(/data-pagefind-filter="([^"]+)"/g)) {
       if (/:[^"\n]*,/.test(filter[1] ?? '')) {

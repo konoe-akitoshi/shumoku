@@ -48,7 +48,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         shell: bash
         run: |
-          bun scripts/server-release-intent.ts "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$BEFORE" >> "$GITHUB_OUTPUT"
+          node scripts/server-release-intent.ts "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$BEFORE" >> "$GITHUB_OUTPUT"
           echo "built_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
 
       - name: Verify release version
@@ -454,7 +454,7 @@ jobs:
           TAG: ${{ needs.setup.outputs.tag }}
           VERSION: ${{ needs.setup.outputs.version }}
         shell: bash
-        run: bun tooling/docs/src/upload-server-docs.ts "$TAG" "release-assets/server-docs-${VERSION}.json"
+        run: node tooling/docs/src/upload-server-docs.ts "$TAG" "release-assets/server-docs-${VERSION}.json"
 
       - name: Rebuild documentation after artifact publication
         env:

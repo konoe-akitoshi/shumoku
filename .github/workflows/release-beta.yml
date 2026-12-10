@@ -34,7 +34,7 @@ jobs:
 
       - name: Verify pending changesets
         id: pending
-        run: bun scripts/changeset-status.ts
+        run: pnpm exec tsx scripts/changeset-status.ts
 
       - name: Create snapshot versions
         if: steps.pending.outputs.has-releases == 'true'

@@ -165,9 +165,9 @@ async function checkReleaseTag(product: ProductName, tag: string): Promise<void>
   validateProductReleaseOrder(tag, readProductReleaseTags(product))
 }
 
-const product = getProduct(Bun.argv[2])
-const argument = Bun.argv[3]
-const releaseTag = Bun.argv[4]
+const product = getProduct(process.argv[2])
+const argument = process.argv[3]
+const releaseTag = process.argv[4]
 
 if (argument === '--check') {
   await checkProduct(product)
@@ -178,6 +178,6 @@ if (argument === '--check') {
   await setProductVersion(product, argument.replace(/^(?:server|editor)-v/, ''))
 } else {
   throw new Error(
-    'Usage: bun scripts/product-version.ts <server|editor> <X.Y.Z[-beta.N]|--check|--check-release TAG>',
+    'Usage: pnpm exec tsx scripts/product-version.ts <server|editor> <X.Y.Z[-beta.N]|--check|--check-release TAG>',
   )
 }
