@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { YAML } from 'bun'
+import { describe, expect, test } from 'vitest'
+import { parseAllDocuments, parse as parseYaml } from 'yaml'
 import manifest from '../package.json'
 
 interface ReleaseStep {
@@ -16,24 +16,24 @@ interface ReleaseStep {
 
 const root = new URL('../', import.meta.url)
 const workspacePatterns = (
-  YAML.parse(readFileSync(new URL('pnpm-workspace.yaml', root), 'utf8')) as { packages: string[] }
+  parseYaml(readFileSync(new URL('pnpm-workspace.yaml', root), 'utf8')) as { packages: string[] }
 ).packages
 
 /** The workspace's package.json paths, relative to the repository root. */
 function workspaceManifests(): string[] {
-  return workspacePatterns.flatMap((pattern) => [
-    ...new Bun.Glob(`${pattern}/package.json`).scanSync({ cwd: fileURLToPath(root) }),
-  ])
+  return workspacePatterns.flatMap((pattern) =>
+    globSync(`${pattern}/package.json`, { cwd: fileURLToPath(root) }),
+  )
 }
 
 /** The `.changeset/*.md` files other than the README, relative to the repository root. */
 function changesetFiles(): string[] {
-  return [
-    ...new Bun.Glob('.changeset/*.md').scanSync({ cwd: fileURLToPath(root), dot: true }),
-  ].filter((file) => !file.endsWith('README.md'))
+  return globSync('.changeset/*.md', { cwd: fileURLToPath(root) }).filter(
+    (file) => !file.endsWith('README.md'),
+  )
 }
 
-const workflow = YAML.parse(
+const workflow = parseYaml(
   readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8'),
 ) as {
   on: Record<string, unknown>
@@ -76,7 +76,7 @@ describe('npm release workflow compatibility', () => {
       'gh workflow run server-release.yml --ref changeset-release/main',
     ])
     for (const filename of ['ci.yml', 'server-release.yml']) {
-      const validationWorkflow = YAML.parse(
+      const validationWorkflow = parseYaml(
         readFileSync(new URL(`../.github/workflows/${filename}`, import.meta.url), 'utf8'),
       ) as { on: Record<string, unknown> }
       expect(validationWorkflow.on).toHaveProperty('workflow_dispatch')
@@ -93,7 +93,7 @@ describe('npm release workflow compatibility', () => {
   })
 })
 
-const beta = YAML.parse(
+const beta = parseYaml(
   readFileSync(new URL('../.github/workflows/release-beta.yml', import.meta.url), 'utf8'),
 ) as { jobs: { publish: { steps: (ReleaseStep & { name?: string; if?: string })[] } } }
 
@@ -244,7 +244,9 @@ test('every dependency on a workspace package is linked to the workspace copy', 
   )
   type Importer = Record<string, Record<string, { specifier: string; version: string }> | undefined>
   // pnpm-lock.yaml holds two documents: pnpm's own version, then the project's dependencies.
-  const documents = YAML.parse(readFileSync(new URL('pnpm-lock.yaml', root), 'utf8')) as {
+  const documents = parseAllDocuments(readFileSync(new URL('pnpm-lock.yaml', root), 'utf8')).map(
+    (document) => document.toJS(),
+  ) as {
     settings?: unknown
     importers: Record<string, Importer>
   }[]

@@ -212,6 +212,9 @@ importers:
       vitest:
         specifier: ^5.0.1
         version: 5.0.1(@types/node@26.6.2)(jsdom@26.1.0(supports-color@10.2.2))(vite@8.4.1(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   apps/cli:
     dependencies:
@@ -729,9 +732,6 @@ importers:
       '@shumoku/renderer':
         specifier: workspace:*
         version: link:../../libs/@shumoku/renderer
-      '@types/bun':
-        specifier: ^1.4.2
-        version: 1.4.2
       '@types/turndown':
         specifier: ^5.0.6
         version: 5.0.6

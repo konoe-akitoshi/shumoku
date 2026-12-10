@@ -15,7 +15,7 @@
     "check": "tsx src/check.ts && tsx src/check-server-versions.ts",
     "check:versions": "tsx src/check-multiple-versions.ts",
     "typecheck": "tsc --noEmit",
-    "test": "bun test src/*.test.ts",
+    "test": "vitest run",
     "lint": "biome check .",
     "format": "biome check --write ."
   },
@@ -24,7 +24,6 @@
     "@biomejs/biome": "^2.5.14",
     "@shumoku/core": "workspace:*",
     "@shumoku/renderer": "workspace:*",
-    "@types/bun": "^1.4.2",
     "@types/turndown": "^5.0.6",
     "cheerio": "^1.2.0",
     "tsx": "^4.23.15",

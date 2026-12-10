@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, test } from 'vitest'
 import type { RepositoryDocsModel, ServerDocsArtifact } from './model/docs-model'
 import { docsNavigation, docsSections } from './model/navigation'
 

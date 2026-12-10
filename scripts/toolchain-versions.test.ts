@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
+import { expect, test } from 'vitest'
 import manifest from '../package.json'
 
 // mise.toml is the one place the toolchain versions are chosen. pnpm also reads `packageManager`:

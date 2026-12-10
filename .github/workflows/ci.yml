@@ -74,7 +74,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Verify release workflow compatibility
-        run: bun test ./scripts/release-workflow.test.ts ./scripts/changeset-cli.test.ts
+        run: pnpm exec vitest run scripts/release-workflow.test.ts scripts/changeset-cli.test.ts
 
       - name: Verify product versions
         run: pnpm run version:products:check
@@ -109,10 +109,10 @@ jobs:
         run: pnpm run test
 
       - name: Test release version ordering
-        run: bun test ./scripts/release-version-order.test.ts
+        run: pnpm exec vitest run scripts/release-version-order.test.ts
 
       - name: Test Server release intent
-        run: bun test ./scripts/server-release-intent.test.ts
+        run: pnpm exec vitest run scripts/server-release-intent.test.ts
 
   knip:
     needs: build

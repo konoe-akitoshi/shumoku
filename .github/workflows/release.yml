@@ -33,7 +33,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Verify release workflow compatibility
-        run: bun test ./scripts/release-workflow.test.ts
+        run: pnpm exec vitest run scripts/release-workflow.test.ts
 
       - name: Build packages
         run: pnpm run build:packages

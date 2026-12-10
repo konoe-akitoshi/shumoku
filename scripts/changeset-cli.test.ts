@@ -1,9 +1,9 @@
-import { afterEach, describe, expect, test } from 'bun:test'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { afterEach, describe, expect, test } from 'vitest'
 import config from '../.changeset/config.json'
 import manifestOfRoot from '../package.json'
 import { hasPendingReleases } from './changeset-status'
@@ -31,7 +31,7 @@ function fixture(changeset?: string): string {
     join(cwd, 'pnpm-workspace.yaml'),
     'packages:\n  - packages/*\nlinkWorkspacePackages: true\n',
   )
-  symlinkSync(resolve(import.meta.dir, '../node_modules'), join(cwd, 'node_modules'), 'dir')
+  symlinkSync(resolve(import.meta.dirname, '../node_modules'), join(cwd, 'node_modules'), 'dir')
   writeFileSync(join(cwd, '.gitignore'), 'node_modules\n')
   writeFileSync(join(cwd, '.changeset/config.json'), JSON.stringify(config))
   for (const [directory, manifest] of [
@@ -127,11 +127,15 @@ describe('Changesets v3 with the repository release configuration', () => {
     const cwd = fixture(changeset)
     expect(hasPendingReleases(cwd)).toBe(false)
     const output = join(cwd, 'github-output')
-    const result = spawnSync('bun', [resolve(import.meta.dir, 'changeset-status.ts')], {
-      cwd,
-      env: { ...process.env, GITHUB_OUTPUT: output },
-      encoding: 'utf8',
-    })
+    const result = spawnSync(
+      process.execPath,
+      [resolve(import.meta.dirname, 'changeset-status.ts')],
+      {
+        cwd,
+        env: { ...process.env, GITHUB_OUTPUT: output },
+        encoding: 'utf8',
+      },
+    )
     expect(result.status).toBe(0)
     expect(readFileSync(output, 'utf8')).toBe('has-releases=false\n')
     // v3 returns 1 for no changesets; the beta workflow must skip before calling version.
