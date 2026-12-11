@@ -50,5 +50,5 @@ npx serve .
 
 → http://localhost:3000/libs/@shumoku/renderer/catalog/
 
-kit を直したら、いつもの `bun run build`（または `dev`）の後にページを再読み込みします。
+kit を直したら、いつもの `pnpm run build`（または `dev`）の後にページを再読み込みします。
 見本のネットワークは `catalog/specimens.js`。

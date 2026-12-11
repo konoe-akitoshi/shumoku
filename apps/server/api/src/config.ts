@@ -17,7 +17,7 @@ const getDefaultDataDir = (): string => {
   if (process.env['DATA_DIR']) {
     return process.env['DATA_DIR']
   }
-  let dir = import.meta.dir
+  let dir = import.meta.dirname
   while (!fs.existsSync(path.join(dir, 'package.json'))) {
     const parent = path.dirname(dir)
     if (parent === dir) {

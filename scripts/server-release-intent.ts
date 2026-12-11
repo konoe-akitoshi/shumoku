@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 
 export interface ServerReleaseIntent {
@@ -34,17 +35,19 @@ export function resolveServerReleaseIntent(
 
 function readPreviousVersion(before: string | undefined): string | undefined {
   if (!before) return undefined
-  const result = Bun.spawnSync(['git', 'show', `${before}:apps/server/package.json`])
-  if (result.exitCode !== 0) return undefined
+  const result = spawnSync('git', ['show', `${before}:apps/server/package.json`], {
+    encoding: 'utf8',
+  })
+  if (result.status !== 0) return undefined
 
-  const manifest = JSON.parse(new TextDecoder().decode(result.stdout)) as { version?: string }
+  const manifest = JSON.parse(result.stdout) as { version?: string }
   return manifest.version
 }
 
-if (import.meta.main) {
-  const eventName = Bun.argv[2] ?? ''
-  const ref = Bun.argv[3] ?? ''
-  const before = Bun.argv[4]
+if (process.argv[1] === import.meta.filename) {
+  const eventName = process.argv[2] ?? ''
+  const ref = process.argv[3] ?? ''
+  const before = process.argv[4]
   const manifest = JSON.parse(await readFile('apps/server/package.json', 'utf8')) as {
     version?: string
   }

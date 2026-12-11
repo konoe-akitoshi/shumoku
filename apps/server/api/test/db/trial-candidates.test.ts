@@ -7,7 +7,7 @@
  * trial result lands on a device's row, and the derived device state.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { trialDevices } from '../../src/discovery/credential-trial.ts'
 import {
   createCredential,

@@ -1,10 +1,10 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import openapiTS, { astToString, type OpenAPI3 } from 'openapi-typescript'
 import type { AppServices } from '../api/src/app/services.js'
 import { createOpenApiDocument } from '../api/src/openapi/document.js'
 
-const serverRoot = resolve(import.meta.dir, '..')
+const serverRoot = resolve(import.meta.dirname, '..')
 const documentPath = resolve(serverRoot, 'api/openapi.json')
 const typesPath = resolve(serverRoot, 'web/src/lib/api.generated.ts')
 const generatedHeader = `// Copyright (C) 2026-present Akitoshi Saeki
@@ -264,7 +264,7 @@ async function checkArtifacts(artifacts: Map<string, string>): Promise<void> {
 
   console.error('OpenAPI artifacts are stale:')
   for (const path of stale) console.error(`- ${path}`)
-  console.error('Run: bun run openapi:generate')
+  console.error('Run: pnpm run openapi:generate')
   process.exitCode = 1
 }
 
@@ -272,7 +272,7 @@ const artifacts = await generateArtifacts()
 if (process.argv.includes('--check')) {
   await checkArtifacts(artifacts)
 } else {
-  for (const [path, contents] of artifacts) await Bun.write(path, contents)
+  for (const [path, contents] of artifacts) await writeFile(path, contents)
   console.log(`Generated ${documentPath}`)
   console.log(`Generated ${typesPath}`)
 }

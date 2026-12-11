@@ -4,12 +4,12 @@
 /**
  * Tests for the entity registry (adopt-or-mint, and the entities a bake names elements by).
  *
- * Run with: cd apps/server/api && bun test test/db/entity-registry.test.ts
+ * Run with: cd apps/server/api && pnpm exec vitest run test/db/entity-registry.test.ts
  */
 
-import type { Database } from 'bun:sqlite'
-import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import { getDatabase, timestamp } from '../../src/db/index.ts'
+import type { Database } from '../../src/db/sqlite.js'
 import { ingestNetwork } from '../../src/services/contribution-store.ts'
 import { adoptOrMintForGraph, generateUlid } from '../../src/services/entity-registry.ts'
 import type { ObservedGraph as NetworkGraph } from './helper.ts'
@@ -671,7 +671,7 @@ describe('entity registry', () => {
 
       const entityBId = db
         .query<{ id: string }, [string, string]>(
-          'SELECT er.id FROM entity_registry er JOIN entity_identity_key eik ON eik.entity_id = er.id WHERE er.topology_id = ? AND eik.key = "sysName" AND eik.value = ?',
+          "SELECT er.id FROM entity_registry er JOIN entity_identity_key eik ON eik.entity_id = er.id WHERE er.topology_id = ? AND eik.key = 'sysName' AND eik.value = ?",
         )
         .get(topologyId, 'live-device')?.id
       expect(entityBId).toBeTruthy()
@@ -708,7 +708,7 @@ describe('entity registry', () => {
       // B's mgmtIp replaced to 10.2.2.1 from this source (singleton replacement)
       const bMgmtIp = db
         .query<{ value: string }, [string, string]>(
-          'SELECT value FROM entity_identity_key WHERE entity_id = ? AND key = "address" AND source_id = ?',
+          "SELECT value FROM entity_identity_key WHERE entity_id = ? AND key = 'address' AND source_id = ?",
         )
         .get(entityBId ?? '', src)?.value
       expect(bMgmtIp).toBe('10.2.2.1')
@@ -902,7 +902,7 @@ describe('entity registry', () => {
 
       // Observation matches A on mgmtIp and B on sysName — one MUTABLE key each,
       // no strong key, only 1 shared class per candidate → merge guard refuses.
-      const warnSpy = spyOn(console, 'warn')
+      const warnSpy = vi.spyOn(console, 'warn')
       try {
         ingestAndRegister(db, topologyId, src, {
           name: 'gObs',
@@ -1366,7 +1366,7 @@ describe('entity registry', () => {
       const getIp = (eid: string, sid: string) =>
         db
           .query<{ value: string }, [string, string]>(
-            'SELECT value FROM entity_identity_key WHERE entity_id = ? AND key = "address" AND source_id = ?',
+            "SELECT value FROM entity_identity_key WHERE entity_id = ? AND key = 'address' AND source_id = ?",
           )
           .get(eid, sid)?.value
 
@@ -1423,7 +1423,7 @@ describe('entity registry', () => {
       // swallow srcB's row here.
       const rows = db
         .query<{ source_id: string }, [string, string]>(
-          'SELECT source_id FROM entity_identity_key WHERE entity_id = ? AND key = "address" AND value = ? ORDER BY source_id',
+          "SELECT source_id FROM entity_identity_key WHERE entity_id = ? AND key = 'address' AND value = ? ORDER BY source_id",
         )
         .all(entityId ?? '', '10.7.7.1')
       expect(rows.map((r) => r.source_id).sort()).toEqual([srcA, srcB].sort())
@@ -1450,7 +1450,7 @@ describe('entity registry', () => {
 
       // Simulate a pre-migration-029 row: unknown provenance.
       db.query(
-        'UPDATE entity_identity_key SET source_id = ? WHERE entity_id = ? AND key = "address"',
+        "UPDATE entity_identity_key SET source_id = ? WHERE entity_id = ? AND key = 'address'",
       ).run('', entityId ?? '')
 
       // Source reports a NEW IP → the legacy row must be replaced, not accreted.
@@ -1469,7 +1469,7 @@ describe('entity registry', () => {
 
       const ips = db
         .query<{ value: string; source_id: string }, [string]>(
-          'SELECT value, source_id FROM entity_identity_key WHERE entity_id = ? AND key = "address"',
+          "SELECT value, source_id FROM entity_identity_key WHERE entity_id = ? AND key = 'address'",
         )
         .all(entityId ?? '')
       expect(ips.length).toBe(1)

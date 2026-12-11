@@ -4,8 +4,8 @@
     "outDir": "./dist",
     "rootDir": "..",
     "composite": true,
-    "types": ["bun"],
-    "lib": ["ES2022", "ESNext.Disposable", "DOM", "DOM.Iterable"]
+    "types": ["node"],
+    "lib": ["ES2022", "ESNext.Disposable", "ESNext.TypedArrays", "DOM", "DOM.Iterable"]
   },
   "include": ["src/**/*", "../plugins/**/*"],
   "exclude": ["src/**/*.test.ts", "src/**/*.spec.ts"]

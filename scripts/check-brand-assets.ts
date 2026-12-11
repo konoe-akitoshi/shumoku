@@ -4,12 +4,12 @@
  * all (symlink, plain copy, and TS mirror — each for a different tooling
  * constraint) and for the update checklist.
  *
- * Run: bun scripts/check-brand-assets.ts   (CI runs this in the lint job)
+ * Run: pnpm run check:brand-assets   (CI runs this in the lint job)
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
-const root = resolve(import.meta.dir, '..')
+const root = resolve(import.meta.dirname, '..')
 
 /**
  * Read a file, following git symlinks by hand when needed: on Windows

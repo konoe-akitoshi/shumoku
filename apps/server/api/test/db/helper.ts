@@ -1,12 +1,10 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Database } from 'bun:sqlite'
 /**
- * Shared setup for DB-backed tests (run under `bun test`, not vitest — they need
- * `bun:sqlite`). Each test file inits a fresh temp database in `beforeAll` and
- * tears it down in `afterAll`; the DB connection is a process singleton, so
- * files run sequentially and each closes before the next inits.
+ * Shared setup for DB-backed tests. Each test file inits a fresh temp database in
+ * `beforeAll` and tears it down in `afterAll`; the DB connection is a process
+ * singleton, and vitest runs each file in its own worker.
  */
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -19,6 +17,7 @@ import {
   type ObservedNode,
   type ObservedPort,
 } from '../../src/db/legacy/observed-graph.ts'
+import type { Database } from '../../src/db/sqlite.js'
 import { readLinkEntities } from '../../src/services/entity-registry.ts'
 import {
   deviceAttributesOf,

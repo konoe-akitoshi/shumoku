@@ -37,10 +37,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - name: Setup toolchain (mise.toml)
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          bun-version: latest
+          version: 2026.12.5
 
       - name: Resolve build information
         id: build
@@ -48,15 +48,20 @@ jobs:
           BEFORE: ${{ github.event.before }}
         shell: bash
         run: |
-          bun scripts/server-release-intent.ts "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$BEFORE" >> "$GITHUB_OUTPUT"
+          node scripts/server-release-intent.ts "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$BEFORE" >> "$GITHUB_OUTPUT"
           echo "built_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
+
+      # version:server:check-release runs with tsx, a devDependency.
+      - name: Install dependencies
+        if: steps.build.outputs.release == 'true'
+        run: pnpm install --frozen-lockfile
 
       - name: Verify release version
         if: steps.build.outputs.release == 'true'
         env:
           TAG: ${{ steps.build.outputs.tag }}
         shell: bash
-        run: bun run version:server:check-release "$TAG"
+        run: pnpm run version:server:check-release "$TAG"
 
       - name: Create release tag
         if: steps.build.outputs.release == 'true' && github.ref == 'refs/heads/main'
@@ -358,16 +363,16 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - name: Setup toolchain (mise.toml)
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          bun-version: latest
+          version: 2026.12.5
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Build documentation generator dependencies
-        run: bun x turbo run build --filter=@shumoku/core --filter=@shumoku/renderer --filter=@shumoku/plugin-sdk
+        run: pnpm exec turbo run build --filter=@shumoku/core --filter=@shumoku/renderer --filter=@shumoku/plugin-sdk
 
       - name: Generate release-matched Server documentation
         env:
@@ -375,7 +380,7 @@ jobs:
           SHUMOKU_DOCS_CHANNEL: ${{ needs.setup.outputs.channel }}
           SHUMOKU_DOCS_TAG: ${{ needs.setup.outputs.tag }}
           SHUMOKU_DOCS_COMMIT: ${{ github.sha }}
-        run: bun --cwd tooling/docs generate
+        run: pnpm --dir tooling/docs run generate
 
       - name: Name immutable documentation artifact
         env:
@@ -403,10 +408,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - name: Setup toolchain (mise.toml)
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          bun-version: latest
+          version: 2026.12.5
 
       - name: Download documentation artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -454,7 +459,7 @@ jobs:
           TAG: ${{ needs.setup.outputs.tag }}
           VERSION: ${{ needs.setup.outputs.version }}
         shell: bash
-        run: bun tooling/docs/src/upload-server-docs.ts "$TAG" "release-assets/server-docs-${VERSION}.json"
+        run: node tooling/docs/src/upload-server-docs.ts "$TAG" "release-assets/server-docs-${VERSION}.json"
 
       - name: Rebuild documentation after artifact publication
         env:

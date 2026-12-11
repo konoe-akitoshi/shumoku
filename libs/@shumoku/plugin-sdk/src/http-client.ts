@@ -14,8 +14,8 @@
  * - normalizes `baseUrl` + path joining and query-string building,
  * - applies an auth strategy (Bearer / Token / Basic / none),
  * - enforces a per-request timeout (default 10s) via AbortSignal,
- * - supports `insecure` TLS in BOTH Bun and Node (Bun `tls`, Node undici
- *   `dispatcher`) — never the Bun-only form,
+ * - supports `insecure` TLS in BOTH Bun and Node (Bun `tls`; on Node, undici's
+ *   own `fetch` with its `dispatcher`) — never the Bun-only form,
  * - throws a typed `HttpError` on non-2xx,
  * - NEVER logs credentials.
  */
@@ -74,6 +74,18 @@ export class HttpError extends Error {
 /** RequestInit plus the runtime-specific insecure-TLS escapes. */
 type FetchInit = RequestInit & { dispatcher?: unknown; tls?: { rejectUnauthorized: boolean } }
 
+/**
+ * How an insecure request is sent: the init to add, and on Node the `fetch` to send it with.
+ * Node's built-in `fetch` bundles its own undici, which refuses an `Agent` from the `undici`
+ * package of another major version, so the request goes through that package's `fetch`. That
+ * `fetch` ignores `NODE_USE_ENV_PROXY`, so its dispatcher reads `HTTP_PROXY` / `HTTPS_PROXY` /
+ * `NO_PROXY` itself.
+ */
+interface InsecureTransport {
+  init: FetchInit
+  fetch?: typeof fetch
+}
+
 function isBun(): boolean {
   return typeof (globalThis as { Bun?: unknown }).Bun !== 'undefined'
 }
@@ -121,8 +133,8 @@ function authHeader(auth: AuthStrategy | undefined): Record<string, string> {
 export class HttpClient {
   private readonly options: HttpClientOptions
   private readonly fetchImpl: typeof fetch
-  /** Memoized insecure-TLS init (async because Node needs `import('undici')`). */
-  private insecureInit?: Promise<FetchInit>
+  /** Memoized insecure-TLS transport (async because Node needs `import('undici')`). */
+  private insecureTransport?: Promise<InsecureTransport>
 
   constructor(options: HttpClientOptions) {
     this.options = options
@@ -156,14 +168,19 @@ export class HttpClient {
     }
 
     const init: FetchInit = { method, headers, body }
-    if (this.options.insecure) Object.assign(init, await this.resolveInsecureInit())
+    let fetchImpl = this.fetchImpl
+    if (this.options.insecure) {
+      const insecure = await this.resolveInsecureTransport()
+      Object.assign(init, insecure.init)
+      if (insecure.fetch && !this.options.fetchImpl) fetchImpl = insecure.fetch
+    }
 
     const { signal, cancel } = withTimeout(timeoutMs, opts.signal)
     init.signal = signal
     this.options.debug?.(`${method} ${url}`) // no auth header here — credentials never logged
 
     try {
-      const response = await this.fetchImpl(url, init)
+      const response = await fetchImpl(url, init)
       if (!response.ok) {
         const bodyText = await safeReadBody(response)
         throw new HttpError(response.status, url, bodyText)
@@ -182,9 +199,11 @@ export class HttpClient {
     return (text ? JSON.parse(text) : undefined) as T
   }
 
-  private resolveInsecureInit(): Promise<FetchInit> {
-    if (!this.insecureInit) this.insecureInit = buildInsecureInit(this.options.debug)
-    return this.insecureInit
+  private resolveInsecureTransport(): Promise<InsecureTransport> {
+    if (!this.insecureTransport) {
+      this.insecureTransport = buildInsecureTransport(this.options.debug)
+    }
+    return this.insecureTransport
   }
 }
 
@@ -192,14 +211,23 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
   return new HttpClient(options)
 }
 
-async function buildInsecureInit(debug?: (m: string) => void): Promise<FetchInit> {
-  if (isBun()) return { tls: { rejectUnauthorized: false } }
+async function buildInsecureTransport(debug?: (m: string) => void): Promise<InsecureTransport> {
+  if (isBun()) return { init: { tls: { rejectUnauthorized: false } } }
   try {
-    const { Agent } = await import('undici')
-    return { dispatcher: new Agent({ connect: { rejectUnauthorized: false } }) }
+    const undici = await import('undici')
+    const unverified = { rejectUnauthorized: false }
+    // `connect` covers a direct connection; `requestTls` the origin behind a proxy.
+    const dispatcher = new undici.EnvHttpProxyAgent({
+      connect: unverified,
+      requestTls: unverified,
+    } as ConstructorParameters<typeof undici.EnvHttpProxyAgent>[0])
+    return {
+      init: { dispatcher },
+      fetch: undici.fetch as unknown as typeof fetch,
+    }
   } catch {
     debug?.('insecure TLS requested but undici is unavailable; using default verification')
-    return {}
+    return { init: {} }
   }
 }
 

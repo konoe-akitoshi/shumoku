@@ -13,21 +13,14 @@
     "url": "https://github.com/konoe-akitoshi/shumoku/issues"
   },
   "license": "AGPL-3.0-only",
-  "packageManager": "bun@1.4.2",
-  "workspaces": [
-    "libs/**",
-    "libs/plugins/*",
-    "apps/*",
-    "apps/server/api",
-    "apps/server/web",
-    "tooling/*"
-  ],
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
     "dev": "turbo run dev",
     "dev:server": "turbo run dev --filter=@shumoku/server",
-    "dev:server:request": "bun apps/server/scripts/dev-api-request.ts",
-    "openapi:generate": "cd apps/server && bun run openapi:generate",
-    "openapi:check": "cd apps/server && bun run openapi:check",
+    "dev:server:request": "tsx apps/server/scripts/dev-api-request.ts",
+    "openapi:generate": "pnpm --dir apps/server run openapi:generate",
+    "openapi:check": "pnpm --dir apps/server run openapi:check",
     "build": "turbo run build --filter='!@shumoku/server'",
     "build:all": "turbo run build",
     "test": "turbo run test",
@@ -35,18 +28,20 @@
     "format": "biome check --write .",
     "typecheck": "turbo run typecheck",
     "changeset": "changeset",
-    "version-packages": "changeset version",
+    "version-packages": "changeset version && pnpm install --lockfile-only",
     "build:packages": "turbo run build --filter='./libs/**' --filter=@shumoku/cli",
-    "version:server": "bun scripts/product-version.ts server",
-    "version:server:check": "bun scripts/product-version.ts server --check",
-    "version:server:check-release": "bun scripts/product-version.ts server --check-release",
-    "version:editor": "bun scripts/product-version.ts editor",
-    "version:editor:check": "bun scripts/product-version.ts editor --check",
-    "version:products:check": "bun run version:server:check && bun run version:editor:check",
-    "check:brand-assets": "bun scripts/check-brand-assets.ts",
-    "docs:generate": "bun --cwd tooling/docs generate",
-    "docs:check": "bun --cwd apps/docs check",
-    "release": "bun run build:packages && changeset publish"
+    "version:server": "tsx scripts/product-version.ts server",
+    "version:server:check": "tsx scripts/product-version.ts server --check",
+    "version:server:check-release": "tsx scripts/product-version.ts server --check-release",
+    "version:editor": "tsx scripts/product-version.ts editor",
+    "version:editor:check": "tsx scripts/product-version.ts editor --check",
+    "version:products:check": "pnpm run version:server:check && pnpm run version:editor:check",
+    "check:brand-assets": "tsx scripts/check-brand-assets.ts",
+    "docs:generate": "pnpm --dir tooling/docs run generate",
+    "docs:check": "pnpm --dir apps/docs run check",
+    "release": "pnpm run build:packages && changeset publish",
+    "test:scripts": "vitest run --dir scripts",
+    "knip": "knip"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
@@ -54,8 +49,10 @@
     "@types/node": "^26.6.2",
     "knip": "^6.37.0",
     "lefthook": "^2.1.14",
+    "tsx": "^4.23.15",
     "turbo": "^2.11.2",
     "typescript": "^6.0.3",
-    "vitest": "^5.0.1"
+    "vitest": "^5.0.1",
+    "yaml": "^2.9.1"
   }
 }

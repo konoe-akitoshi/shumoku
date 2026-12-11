@@ -4,7 +4,7 @@
 
 /** Finding the working credential by trying: the pure trial (no database). */
 
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { type Probe, probeDevices, trialDevices } from '../../src/discovery/credential-trial.ts'
 
 describe('trialDevices', () => {

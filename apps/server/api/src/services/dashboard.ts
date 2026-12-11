@@ -3,8 +3,8 @@
  * Manages dashboard CRUD operations
  */
 
-import type { Database } from 'bun:sqlite'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
+import type { Database } from '../db/sqlite.js'
 import type { Dashboard, DashboardInput } from '../types.js'
 
 interface DashboardRow {

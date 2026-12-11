@@ -5,7 +5,8 @@
     "declarationMap": false,
     "incremental": false,
     "noEmit": true,
-    "types": ["bun"]
+    "types": ["node"],
+    "lib": ["ES2022", "ESNext.Disposable", "ESNext.TypedArrays", "DOM", "DOM.Iterable"]
   },
   "include": ["scripts/**/*.ts", "api/src/db/sql.d.ts"]
 }

@@ -8,7 +8,7 @@
  * rules, `fieldSources`) is dropped. Rows are written here in the pre-035 layout by hand, as
  * the old codec wrote them.
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import {
   migrateContributionsToConfiguration,
   migrateObservationsToConfiguration,

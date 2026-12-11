@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { YAML } from 'bun'
+import { describe, expect, test } from 'vitest'
+import { parseAllDocuments, parse as parseYaml } from 'yaml'
 import manifest from '../package.json'
 
 interface ReleaseStep {
@@ -14,7 +14,26 @@ interface ReleaseStep {
   env?: Record<string, unknown>
 }
 
-const workflow = YAML.parse(
+const root = new URL('../', import.meta.url)
+const workspacePatterns = (
+  parseYaml(readFileSync(new URL('pnpm-workspace.yaml', root), 'utf8')) as { packages: string[] }
+).packages
+
+/** The workspace's package.json paths, relative to the repository root. */
+function workspaceManifests(): string[] {
+  return workspacePatterns.flatMap((pattern) =>
+    globSync(`${pattern}/package.json`, { cwd: fileURLToPath(root) }),
+  )
+}
+
+/** The `.changeset/*.md` files other than the README, relative to the repository root. */
+function changesetFiles(): string[] {
+  return globSync('.changeset/*.md', { cwd: fileURLToPath(root) }).filter(
+    (file) => !file.endsWith('README.md'),
+  )
+}
+
+const workflow = parseYaml(
   readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8'),
 ) as {
   on: Record<string, unknown>
@@ -34,8 +53,8 @@ describe('npm release workflow compatibility', () => {
     expect(changesets?.with).toEqual({
       // biome-ignore lint/suspicious/noTemplateCurlyInString: literal GitHub Actions expression
       'github-token': '${{ secrets.GITHUB_TOKEN }}',
-      'publish-script': 'bun run release',
-      'version-script': 'bun run version-packages',
+      'publish-script': 'pnpm run release',
+      'version-script': 'pnpm run version-packages',
       'pr-title': 'chore: release packages',
       'commit-message': 'chore: release packages',
       'create-github-releases': false,
@@ -57,7 +76,7 @@ describe('npm release workflow compatibility', () => {
       'gh workflow run server-release.yml --ref changeset-release/main',
     ])
     for (const filename of ['ci.yml', 'server-release.yml']) {
-      const validationWorkflow = YAML.parse(
+      const validationWorkflow = parseYaml(
         readFileSync(new URL(`../.github/workflows/${filename}`, import.meta.url), 'utf8'),
       ) as { on: Record<string, unknown> }
       expect(validationWorkflow.on).toHaveProperty('workflow_dispatch')
@@ -65,23 +84,31 @@ describe('npm release workflow compatibility', () => {
   })
 
   test('keeps versioning separate from publishing', () => {
-    expect(manifest.scripts['version-packages']).toBe('changeset version')
-    expect(manifest.scripts.release).toBe('bun run build:packages && changeset publish')
+    // `changeset version` rewrites the `^X.Y.Z` ranges between published packages, and the
+    // lockfile records those ranges, so the release PR refreshes the lockfile in the same commit.
+    expect(manifest.scripts['version-packages']).toBe(
+      'changeset version && pnpm install --lockfile-only',
+    )
+    expect(manifest.scripts.release).toBe('pnpm run build:packages && changeset publish')
   })
 })
 
-const beta = YAML.parse(
+const beta = parseYaml(
   readFileSync(new URL('../.github/workflows/release-beta.yml', import.meta.url), 'utf8'),
 ) as { jobs: { publish: { steps: (ReleaseStep & { name?: string; if?: string })[] } } }
 
-test('both release workflows explicitly configure Node 24 and npm authentication', () => {
+test('both release workflows install the mise.toml toolchain and configure npm authentication', () => {
   for (const steps of [workflow.jobs.release.steps, beta.jobs.publish.steps]) {
-    const node = steps.find((step) => step.uses?.startsWith('actions/setup-node@'))
-    expect(node?.with).toMatchObject({
-      'node-version': 24,
-      'registry-url': 'https://registry.npmjs.org',
-      'package-manager-cache': false,
-    })
+    const mise = steps.findIndex((step) => step.uses?.startsWith('jdx/mise-action@'))
+    const auth = steps.findIndex((step) => step.name === 'Configure npm registry authentication')
+    const install = steps.findIndex((step) => step.run === 'pnpm install --frozen-lockfile')
+    expect(steps.some((step) => step.uses?.startsWith('actions/setup-node@'))).toBe(false)
+    expect(mise).toBeGreaterThanOrEqual(0)
+    expect(auth).toBeGreaterThan(mise)
+    expect(install).toBeGreaterThan(auth)
+    // The token is resolved from NODE_AUTH_TOKEN when publishing, never written to the file.
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: literal npmrc environment reference
+    expect(steps[auth]?.run).toContain("'//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}'")
   }
 })
 
@@ -100,10 +127,7 @@ test('beta skips version, build, and publish without pending releases', () => {
 // (@shumoku/renderer 0.1.5 and the NetBox and Zabbix plugins 0.2.30 went out that way). A
 // package that is published names its workspace dependencies by version range instead.
 test('a published package names its workspace dependencies by version range', () => {
-  const root = new URL('../', import.meta.url)
-  const workspaces = (manifest.workspaces as string[]).flatMap((pattern) => [
-    ...new Bun.Glob(`${pattern}/package.json`).scanSync({ cwd: fileURLToPath(root) }),
-  ])
+  const workspaces = workspaceManifests()
   const offenders: string[] = []
   for (const file of workspaces) {
     const pkg = JSON.parse(readFileSync(new URL(file, root), 'utf8')) as {
@@ -128,12 +152,8 @@ test('a published package names its workspace dependencies by version range', ()
 // names one is never used up. The release action sees it as pending for ever and keeps opening an
 // empty release pull request instead of publishing.
 test('no changeset names a private package', () => {
-  const root = new URL('../', import.meta.url)
   const privateNames = new Set(
-    (manifest.workspaces as string[])
-      .flatMap((pattern) => [
-        ...new Bun.Glob(`${pattern}/package.json`).scanSync({ cwd: fileURLToPath(root) }),
-      ])
+    workspaceManifests()
       .map(
         (file) =>
           JSON.parse(readFileSync(new URL(file, root), 'utf8')) as {
@@ -145,11 +165,7 @@ test('no changeset names a private package', () => {
       .map((pkg) => pkg.name),
   )
   const offenders: string[] = []
-  for (const file of new Bun.Glob('.changeset/*.md').scanSync({
-    cwd: fileURLToPath(root),
-    dot: true,
-  })) {
-    if (file.endsWith('README.md')) continue
+  for (const file of changesetFiles()) {
     const front = readFileSync(new URL(file, root), 'utf8').split('---')[1] ?? ''
     for (const line of front.split('\n')) {
       const name = line
@@ -169,7 +185,6 @@ test('no changeset names a private package', () => {
 // releases a package that such a bundle holds, directly or through its dependencies, a changeset
 // releases the bundle as well.
 test('a package that bundles workspace packages is released with them', () => {
-  const root = new URL('../', import.meta.url)
   type Pkg = {
     name: string
     private?: boolean
@@ -177,23 +192,15 @@ test('a package that bundles workspace packages is released with them', () => {
     devDependencies?: Record<string, string>
   }
   const packages = new Map<string, Pkg>()
-  for (const pattern of manifest.workspaces as string[]) {
-    for (const file of new Bun.Glob(`${pattern}/package.json`).scanSync({
-      cwd: fileURLToPath(root),
-    })) {
-      const pkg = JSON.parse(readFileSync(new URL(file, root), 'utf8')) as Pkg
-      packages.set(pkg.name, pkg)
-    }
+  for (const file of workspaceManifests()) {
+    const pkg = JSON.parse(readFileSync(new URL(file, root), 'utf8')) as Pkg
+    packages.set(pkg.name, pkg)
   }
   const workspaceNames = (deps: Record<string, string> | undefined) =>
     Object.keys(deps ?? {}).filter((name) => packages.has(name))
 
   const released = new Set<string>()
-  for (const file of new Bun.Glob('.changeset/*.md').scanSync({
-    cwd: fileURLToPath(root),
-    dot: true,
-  })) {
-    if (file.endsWith('README.md')) continue
+  for (const file of changesetFiles()) {
     const front = readFileSync(new URL(file, root), 'utf8').split('---')[1] ?? ''
     for (const line of front.split('\n')) {
       const name = line
@@ -223,5 +230,41 @@ test('a package that bundles workspace packages is released with them', () => {
     }
   }
   expect(bundles.map((pkg) => pkg.name)).toContain('@shumoku/cli')
+  expect(offenders).toEqual([])
+})
+
+// Published packages name each other by `^X.Y.Z`, and `linkWorkspacePackages` links a range to the
+// workspace copy only while the copy's version satisfies it. Otherwise pnpm installs the package
+// from npm without an error, and builds and tests run against the published version.
+test('every dependency on a workspace package is linked to the workspace copy', () => {
+  const names = new Set(
+    workspaceManifests().map(
+      (file) => (JSON.parse(readFileSync(new URL(file, root), 'utf8')) as { name: string }).name,
+    ),
+  )
+  type Importer = Record<string, Record<string, { specifier: string; version: string }> | undefined>
+  // pnpm-lock.yaml holds two documents: pnpm's own version, then the project's dependencies.
+  const documents = parseAllDocuments(readFileSync(new URL('pnpm-lock.yaml', root), 'utf8')).map(
+    (document) => document.toJS(),
+  ) as {
+    settings?: unknown
+    importers: Record<string, Importer>
+  }[]
+  const lockfile = documents.find((document) => document.settings !== undefined)
+  if (!lockfile) throw new Error('pnpm-lock.yaml has no project document')
+  const edges: string[] = []
+  const offenders: string[] = []
+  for (const [importer, groups] of Object.entries(lockfile.importers)) {
+    for (const type of ['dependencies', 'devDependencies', 'optionalDependencies']) {
+      for (const [name, entry] of Object.entries(groups[type] ?? {})) {
+        if (!names.has(name)) continue
+        edges.push(`${importer} → ${name}`)
+        if (!entry.version.startsWith('link:')) {
+          offenders.push(`${importer} → ${name}@${entry.specifier} resolved to ${entry.version}`)
+        }
+      }
+    }
+  }
+  expect(edges.length).toBeGreaterThan(20)
   expect(offenders).toEqual([])
 })

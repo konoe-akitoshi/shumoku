@@ -5,11 +5,11 @@
  * A Rebuild re-fetches and draws again; it deletes nothing first, so a source whose fetch fails
  * keeps what it had.
  *
- * Run with: cd apps/server/api && bun test test/db/rebuild-keeps-data.test.ts
+ * Run with: cd apps/server/api && pnpm exec vitest run test/db/rebuild-keeps-data.test.ts
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { SourceNetwork } from '@shumoku/core'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { createTopologySyncApplicationService } from '../../src/app/topology-sync.ts'
 import { getDatabase } from '../../src/db/index.ts'
 import type { DataSourceService } from '../../src/services/datasource.ts'

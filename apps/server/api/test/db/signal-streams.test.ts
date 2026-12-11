@@ -1,7 +1,8 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { gunzipSync } from 'node:zlib'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { getDatabase } from '../../src/db/index.ts'
 import { aggregateMetricsData } from '../../src/services/metrics-merge.ts'
 import { RETENTION, SignalStreamsService } from '../../src/services/signal-streams.ts'
@@ -64,7 +65,7 @@ describe('metrics stream — raw history + hourly trends', () => {
         'SELECT payload FROM metrics_history WHERE topology_id = ? ORDER BY captured_at LIMIT 1',
       )
       .get('topo1') as { payload: Uint8Array }
-    const decoded = JSON.parse(Buffer.from(Bun.gunzipSync(row.payload)).toString())
+    const decoded = JSON.parse(gunzipSync(row.payload).toString())
     expect(decoded.links.l1.utilization).toBe(10)
   })
 
@@ -93,7 +94,7 @@ describe('metrics stream — raw history + hourly trends', () => {
     const row = getDatabase()
       .query('SELECT payload FROM metrics_history WHERE topology_id = ? AND captured_at = ?')
       .get('redundant', at) as { payload: Uint8Array }
-    const decoded = JSON.parse(Buffer.from(Bun.gunzipSync(row.payload)).toString())
+    const decoded = JSON.parse(gunzipSync(row.payload).toString())
     expect(decoded.nodes.n1.status).toBe('up')
     expect(decoded.nodes.n1.monitoring).toBe('degraded')
     expect(

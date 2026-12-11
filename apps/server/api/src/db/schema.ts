@@ -1,10 +1,9 @@
 /**
  * Database Migration System
- * SQL migrations are imported as strings via esbuild text loader,
- * so they are embedded in the bundle and work in both dev and Docker.
+ * SQL migrations are imported as strings: esbuild's text loader embeds them in the bundle, and
+ * scripts/sql-text-hooks.mjs (or vitest.config.ts under tests) loads them when running from
+ * source or the tsc output.
  */
-
-import type { Database } from 'bun:sqlite'
 
 // Import migration SQL files (esbuild text loader embeds them as strings)
 import migration001 from './migrations/001_initial.sql'
@@ -59,6 +58,7 @@ import migration041 from './migrations/041_bake_keeps_model.sql'
 import migration042 from './migrations/042_identity_keys_by_field.sql'
 import migration043 from './migrations/043_snmp_source.sql'
 import migration044 from './migrations/044_api_tokens.sql'
+import type { Database } from './sqlite.js'
 
 /** A migration: SQL to run, or code for a change SQL can't express, such as reshaping JSON. */
 type Migration = { name: string; sql: string } | { name: string; run: (db: Database) => void }

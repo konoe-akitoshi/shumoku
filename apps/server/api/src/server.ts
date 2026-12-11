@@ -1,13 +1,12 @@
 ﻿/**
- * HTTP + WebSocket Server using Hono + Bun
+ * HTTP + WebSocket Server using Hono
  */
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { hasAlertsCapability, linkSpeedBps } from '@shumoku/core'
-import type { Server as BunServer, ServerWebSocket } from 'bun'
 import { Hono } from 'hono'
-import { serveStatic } from 'hono/bun'
+import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { createAuthApplicationService } from './app/auth.js'
@@ -31,6 +30,7 @@ import { createWebhookApplicationService } from './app/webhooks.js'
 import { getProxyAuthConfig } from './auth/proxy-auth.js'
 import { admitWebSocketUpgrade } from './auth/resolve-principal.js'
 import { closeDatabase, getDatabase, initDatabase } from './db/index.js'
+import { type HttpServer, type LiveSocket, serveHttp, serveStaticFiles } from './http-server.js'
 import { MockMetricsProvider } from './mock-metrics.js'
 import { apiError } from './openapi/common.js'
 import { createApiRouter } from './openapi/router.js'
@@ -84,9 +84,9 @@ export class Server {
   private topologySourcesService: TopologySourcesService | null = null
   private dataSourceService: DataSourceService | null = null
   private metricsProvider: MockMetricsProvider
-  private clients: Map<ServerWebSocket<ClientState>, ClientState> = new Map()
+  private clients: Map<LiveSocket, ClientState> = new Map()
   /** Who watches which topology on `/ws`, and what each is sent. */
-  private readonly live = new LiveClients<ServerWebSocket<ClientState>>(
+  private readonly live = new LiveClients<LiveSocket>(
     {
       exists: (topology) => this.topologyService?.get(topology) !== undefined,
       revisionOf: (topology) => this.topologyService?.servedRevisionOf(topology) ?? 0,
@@ -121,7 +121,7 @@ export class Server {
   private housekeepingInterval: ReturnType<typeof setInterval> | null = null
   /** Tells each client when a topology it watches was drawn again or its mapping changed. */
   private versionInterval: ReturnType<typeof setInterval> | null = null
-  private bunServer: BunServer<ClientState> | null = null
+  private httpServer: HttpServer | null = null
   private dbTopologyMetrics: Map<string, MetricsData> = new Map()
   private startedAt = Date.now()
 
@@ -146,11 +146,19 @@ export class Server {
     })
     this.app.notFound((c) => apiError(c, 'Not found', 404))
     this.app.use('*', cors())
+    // Bun.serve's default limit on a request body; Node sets none.
+    this.app.use(
+      '*',
+      bodyLimit({
+        maxSize: 128 * 1024 * 1024,
+        onError: (c) => apiError(c, 'Request body too large', 413),
+      }),
+    )
   }
 
   private setupStaticFileServing(): void {
     // Skip static file serving in development mode
-    if (process.env.NODE_ENV === 'development') {
+    if (process.env['NODE_ENV'] === 'development') {
       console.log(
         '[Server] Development mode - skipping static file serving (use the apps/server/web dev server)',
       )
@@ -172,7 +180,7 @@ export class Server {
       }
 
       // Serve static assets
-      this.app.use('/*', serveStatic({ root: webBuildPath }))
+      this.app.use('/*', serveStaticFiles(webBuildPath))
 
       // SPA fallback - serve index.html for all non-API routes
       this.app.get('*', async (c) => {
@@ -187,7 +195,7 @@ export class Server {
         return c.text('Not found', 404)
       })
     } else {
-      throw new Error('[Server] Web UI not found. Run "bun run build" in apps/server/web first.')
+      throw new Error('[Server] Web UI not found. Run "pnpm run build" in apps/server/web first.')
     }
   }
 
@@ -210,15 +218,14 @@ export class Server {
     return null
   }
 
-  private handleWebSocketOpen(ws: ServerWebSocket<ClientState>): void {
-    const state: ClientState = { principal: ws.data.principal }
-    ws.data = state
+  private handleWebSocketOpen(ws: LiveSocket, principal: ClientState['principal']): void {
+    const state: ClientState = { principal }
     this.clients.set(ws, state)
     this.live.add(ws)
     console.log(`[WebSocket] Client connected (total: ${this.clients.size})`)
   }
 
-  private handleClientMessage(ws: ServerWebSocket<ClientState>, data: string): void {
+  private handleClientMessage(ws: LiveSocket, data: string): void {
     if (data.length > 16_384) {
       ws.close(1009, 'Message too large')
       return
@@ -230,7 +237,7 @@ export class Server {
     }
   }
 
-  private handleWebSocketClose(ws: ServerWebSocket<ClientState>): void {
+  private handleWebSocketClose(ws: LiveSocket): void {
     this.clients.delete(ws)
     this.live.remove(ws)
     console.log(`[WebSocket] Client disconnected (remaining: ${this.clients.size})`)
@@ -740,53 +747,30 @@ export class Server {
   async start(): Promise<void> {
     await this.initialize()
 
-    const self = this
-
     // Start HTTP server before metrics polling so /api/health is available immediately
-    this.bunServer = Bun.serve({
+    this.httpServer = serveHttp({
       port: this.config.server.port,
       hostname: this.config.server.host,
 
-      // Bun's default idleTimeout is 10s — the connection is closed if no
-      // data flows for that long. SNMP-LLDP `/sync` requests stay quiet
-      // for tens of seconds while the per-device walks (and LLDP walks)
-      // run, then write the response in one go. With the default the
-      // browser saw `ERR_EMPTY_RESPONSE` mid-scan even though the scan
-      // was still running server-side. 5 minutes is a comfortable ceiling
-      // for any single sync — the scheduler's MIN_SYNC_INTERVAL_MS is
-      // also 5 minutes, so the same window applies.
-      idleTimeout: 255, // seconds — Bun caps idleTimeout at 255
-      fetch(req, server) {
-        // Handle WebSocket upgrade
-        if (new URL(req.url).pathname === '/ws') {
-          // AUTH GATE: the live-metrics socket requires an authenticated
-          // principal with workspace read permission.
-          // It bypasses Hono (and thus authMiddleware), so without this check ANY
-          // anonymous client could otherwise subscribe to ANY topology id and
-          // receive its live metrics + internal warnings — a data leak.
-          const principal = admitWebSocketUpgrade(req, getSessionPrincipal, isSetupComplete())
-          if (principal instanceof Response) return principal
-          const upgraded = server.upgrade(req, {
-            data: { principal },
-          })
-          if (upgraded) return undefined
-          return new Response('WebSocket upgrade failed', { status: 400 })
-        }
-
-        // Handle regular HTTP requests with Hono
-        return self.app.fetch(req)
-      },
+      // SNMP-LLDP `/sync` requests stay quiet for tens of seconds while the
+      // per-device walks (and LLDP walks) run, then write the response in one
+      // go. With a 10s idle timeout the browser saw `ERR_EMPTY_RESPONSE`
+      // mid-scan even though the scan was still running server-side. 5 minutes
+      // matches the scheduler's MIN_SYNC_INTERVAL_MS.
+      idleTimeoutSeconds: 300,
+      fetch: (req) => this.app.fetch(req),
 
       websocket: {
-        open(ws) {
-          self.handleWebSocketOpen(ws)
-        },
-        message(ws, message) {
-          self.handleClientMessage(ws, String(message))
-        },
-        close(ws) {
-          self.handleWebSocketClose(ws)
-        },
+        path: '/ws',
+        // AUTH GATE: the live-metrics socket requires an authenticated
+        // principal with workspace read permission.
+        // It bypasses Hono (and thus authMiddleware), so without this check ANY
+        // anonymous client could otherwise subscribe to ANY topology id and
+        // receive its live metrics + internal warnings — a data leak.
+        admit: (req) => admitWebSocketUpgrade(req, getSessionPrincipal, isSetupComplete()),
+        open: (ws, principal) => this.handleWebSocketOpen(ws, principal),
+        message: (ws, text) => this.handleClientMessage(ws, text),
+        close: (ws) => this.handleWebSocketClose(ws),
       },
     })
 
@@ -834,9 +818,9 @@ export class Server {
     }
     this.clients.clear()
 
-    if (this.bunServer) {
-      this.bunServer.stop()
-      this.bunServer = null
+    if (this.httpServer) {
+      this.httpServer.stop()
+      this.httpServer = null
     }
 
     closeDatabase()

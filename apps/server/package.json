@@ -2,19 +2,20 @@
   "name": "@shumoku/server",
   "version": "0.3.0",
   "private": true,
+  "type": "module",
   "description": "Real-time network topology visualization server with Zabbix integration",
   "scripts": {
-    "dev": "concurrently -k -n api,web -c blue,green \"bun run dev:api\" \"bun run dev:web\"",
-    "dev:api": "bun scripts/dev-api-server.ts",
-    "dev:request": "bun scripts/dev-api-request.ts",
-    "dev:web": "wait-on http://127.0.0.1:8080/api/health && cd web && bun run dev",
-    "openapi:generate": "bun scripts/openapi.ts",
-    "openapi:check": "bun scripts/openapi.ts --check",
-    "build": "cd api && bun run build && cd ../web && bun run build",
-    "start": "cd api && bun run start",
+    "dev": "concurrently -k -n api,web -c blue,green \"pnpm run dev:api\" \"pnpm run dev:web\"",
+    "dev:api": "tsx scripts/dev-api-server.ts",
+    "dev:request": "tsx scripts/dev-api-request.ts",
+    "dev:web": "wait-on http://127.0.0.1:8080/api/health && pnpm --dir web run dev",
+    "openapi:generate": "tsx scripts/openapi.ts",
+    "openapi:check": "tsx scripts/openapi.ts --check",
+    "build": "pnpm --dir api run build && pnpm --dir web run build",
+    "start": "pnpm --dir api run start",
     "test": "vitest run scripts",
-    "typecheck": "bun run openapi:check && bun x tsc -p tsconfig.scripts.json && cd api && bun run typecheck && cd ../web && bun run check",
-    "lint": "cd api && bun run lint",
+    "typecheck": "pnpm run openapi:check && tsc -p tsconfig.scripts.json && pnpm --dir api run typecheck && pnpm --dir web run check",
+    "lint": "pnpm --dir api run lint",
     "format": "biome check --write ."
   },
   "dependencies": {
@@ -22,9 +23,9 @@
     "@shumoku/server-web": "workspace:*"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.2",
     "concurrently": "^10.0.5",
     "openapi-typescript": "^7.13.0",
+    "tsx": "^4.23.15",
     "wait-on": "^9.1.0"
   }
 }

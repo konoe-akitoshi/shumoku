@@ -77,7 +77,7 @@ the repository LICENSE and do not grant official or endorsed status.
 - The renderer maintains a TypeScript mirror of `brand.ts` because its package rootDir
   does not allow imports from this directory.
 
-`bun run check:brand-assets` verifies the symlinks/copies and renderer mirror in CI.
+`pnpm run check:brand-assets` verifies the symlinks/copies and renderer mirror in CI.
 Public application filenames are unchanged by this organization. The old horizontal
 logo is not a fourth recommended variant; do not use it for new work.
 
@@ -87,6 +87,6 @@ logo is not a fourth recommended variant; do not use it for new work.
 2. Update any application or slide copies that consume it.
 3. If the symbol changes, refresh the root favicon exports and `brand.ts`/renderer mirror.
    A published renderer code change requires its own changeset.
-4. Run `bun run check:brand-assets`.
+4. Run `pnpm run check:brand-assets`.
 
 See [the name and logo origin](../docs/ORIGIN.md).

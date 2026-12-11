@@ -138,7 +138,7 @@ VPS や Apple Silicon でも同じタグがそのまま動きます。
 
 ### 前提条件
 
-- [Bun](https://bun.sh) ランタイム
+- Node.js と pnpm。版はリポジトリの `mise.toml` にあり、クローンした後に `mise install` で両方とも入る
 - Git
 
 ### インストール
@@ -149,8 +149,10 @@ cd /opt/shumoku/apps/server
 
 make setup
 
-# bun をシステム全体で使えるようにする（サービスからは ~/.bun が見えない）
-sudo cp "$(command -v bun)" /usr/local/bin/bun
+# node をシステム全体で使えるようにする（サービスからは mise が見えない）
+sudo cp "$(mise which node 2>/dev/null || command -v node)" /usr/local/bin/node
+# 表示された版が、リポジトリの mise.toml にある node の版と同じか確かめる
+/usr/local/bin/node --version
 
 sudo cp scripts/shumoku.service /etc/systemd/system/
 sudo install -d -m 700 /etc/shumoku /etc/systemd/system/shumoku.service.d
@@ -199,8 +201,12 @@ cd /opt/shumoku
 git pull
 cd apps/server
 make setup
+sudo cp scripts/shumoku.service /etc/systemd/system/
+sudo systemctl daemon-reload
 sudo systemctl restart shumoku
 ```
+
+Server 0.3.0 以前は Bun で動いていました。0.3.0 以前の版から上げるときは、インストールの手順と同じく `node` を `/usr/local/bin` にコピーしてから再起動します。unit ファイルも Node.js で起動する内容に変わったので、上のようにコピーし直します。
 
 ## 手動
 
@@ -299,6 +305,7 @@ WebSocket（`/ws`）には上記の `Upgrade` / `Connection` ヘッダーが、S
 | `SHUMOKU_PROXY_AUTH_ROLE_MAP` | `group:role,group:role` 形式のグループ→role対応 | — |
 | `SHUMOKU_PLUGIN_MEMORY_MB` | 外部プラグインのデータソース1つあたりのメモリ上限（MB、16〜1024） | `64` |
 | `SHUMOKU_PLUGIN_CALL_TIMEOUT_SEC` | 外部プラグインの呼び出し1回あたりの上限時間（秒、1〜600） | `60` |
+| `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | データソースなど外部への HTTP 接続に使うプロキシと、プロキシを通さない宛先 | — |
 | `SHUMOKU_PLUGIN_GC_THRESHOLD_PERCENT` | 外部プラグインの自動 GC を始める使用量（メモリ上限に対する%、10〜90） | `50` |
 
 ## 認証と公開デモ

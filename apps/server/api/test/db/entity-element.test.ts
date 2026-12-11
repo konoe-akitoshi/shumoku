@@ -5,13 +5,13 @@
  * Tests for entity_element persistence (migration 030) and the
  * registry-driven fold input that readObservedSnapshots produces.
  *
- * Run with: cd apps/server/api && bun test test/db/entity-element.test.ts
+ * Run with: cd apps/server/api && pnpm exec vitest run test/db/entity-element.test.ts
  */
 
-import type { Database } from 'bun:sqlite'
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { NetworkGraph } from '@shumoku/core'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { getDatabase, timestamp } from '../../src/db/index.ts'
+import type { Database } from '../../src/db/sqlite.js'
 import { ingestNetwork } from '../../src/services/contribution-store.ts'
 import { adoptOrMintForGraph } from '../../src/services/entity-registry.ts'
 import { attachSource, graphToSource, insertDataSource, setupTempDb } from './helper.ts'

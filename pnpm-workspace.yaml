@@ -1,0 +1,21 @@
+packages:
+  - libs/**
+  - apps/*
+  - apps/server/api
+  - apps/server/web
+  - tooling/*
+
+# Published packages name each other by version range (`^X.Y.Z`), because
+# `changeset publish` must not ship the `workspace:` protocol. Link those
+# ranges to the workspace copy instead of fetching the package from npm.
+linkWorkspacePackages: true
+
+# Dependencies allowed to run install scripts: esbuild checks its platform
+# binary, lefthook installs the git hooks.
+allowBuilds:
+  esbuild: true
+  lefthook: true
+
+# `pnpm run` checks the installed dependencies before it runs a script. Warn instead of
+# installing: CI runs scripts in jobs that install nothing, and after `changeset version`.
+verifyDepsBeforeRun: warn

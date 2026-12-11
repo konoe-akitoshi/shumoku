@@ -7,7 +7,6 @@
  * server's database.
  */
 
-import type { Database } from 'bun:sqlite'
 import type { SourceNetwork } from '@shumoku/core'
 import {
   buildNetwork as build,
@@ -15,6 +14,7 @@ import {
   ingestNetwork as ingest,
 } from '../db/contribution-codec.js'
 import { getDatabase } from '../db/index.js'
+import type { Database } from '../db/sqlite.js'
 
 export type { IngestOptions }
 

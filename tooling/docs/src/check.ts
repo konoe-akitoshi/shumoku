@@ -148,9 +148,11 @@ for (const entry of inventory) {
   before.set(entry.generated, await digest(path.join(repositoryRoot, entry.generated)))
 }
 
-const generation = spawnSync(process.execPath, ['run', 'generate'], {
+const generation = spawnSync('pnpm', ['run', 'generate'], {
   cwd: toolingRoot,
   stdio: 'inherit',
+  // pnpm is a .cmd shim on Windows, which only a shell runs.
+  shell: process.platform === 'win32',
 })
 if (generation.status !== 0) throw new Error('Second documentation generation failed')
 

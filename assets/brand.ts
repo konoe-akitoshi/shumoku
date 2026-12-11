@@ -7,7 +7,7 @@
  * Known mirror: libs/@shumoku/renderer-svg/src/brand.ts duplicates
  * LOGO_VIEWBOX / LOGO_PATHS because tsc's rootDir prevents that package from
  * importing outside its own src. Any edit here must be applied there too —
- * CI enforces this via `bun run check:brand-assets` (scripts/check-brand-assets.ts).
+ * CI enforces this via `pnpm run check:brand-assets` (scripts/check-brand-assets.ts).
  */
 
 export const LOGO_VIEWBOX = '0 0 457.24 408.26'

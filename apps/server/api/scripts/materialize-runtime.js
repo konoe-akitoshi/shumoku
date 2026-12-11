@@ -7,7 +7,7 @@ const copied = new Map()
 function resolvePackage(name, from) {
   let directory = from
   while (true) {
-    for (const modules of ['node_modules', 'node_modules/.bun/node_modules']) {
+    for (const modules of ['node_modules', 'node_modules/.pnpm/node_modules']) {
       const candidate = path.join(directory, modules, name)
       if (existsSync(path.join(candidate, 'package.json'))) return realpathSync(candidate)
     }
@@ -53,6 +53,6 @@ function link(name, target, directory) {
   symlinkSync(path.relative(path.dirname(destination), target), destination, 'dir')
 }
 
-for (const name of ['jsdom', '@resvg/resvg-js']) {
+for (const name of ['jsdom', '@resvg/resvg-js', '@node-rs/argon2']) {
   link(name, materialize(resolvePackage(name, process.cwd())), output)
 }

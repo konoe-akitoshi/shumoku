@@ -1,5 +1,5 @@
 // Smoke test for the .neted zip writer/reader. Run with:
-//   bunx vitest run src/lib/persistence/smoke.test.ts
+//   pnpm exec vitest run src/lib/persistence/smoke.test.ts
 // Asserts that an export round-trips through import without losing
 // data, including content-addressed image assets.
 
@@ -329,7 +329,7 @@ test('imported blob URLs survive the load pipeline', async () => {
 const revokedTracking = new Map<object, string>()
 
 test('round-trips a project through .neted', async () => {
-  // URL.createObjectURL polyfill — Bun does not provide it.
+  // Numbered object URLs, so the test can tell which blob each URL names.
   const urls = new Map<object, string>()
   let n = 0
   globalThis.URL.createObjectURL = (b: object) => {

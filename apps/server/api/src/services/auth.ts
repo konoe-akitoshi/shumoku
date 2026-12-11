@@ -11,6 +11,7 @@ import {
   LOCAL_ADMIN_PRINCIPAL,
 } from '../auth/principal.js'
 import { getDatabase } from '../db/index.js'
+import { hashPassword, verifyPasswordHash } from './password-hash.js'
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000 // 1 hour
@@ -36,10 +37,10 @@ export function isSetupComplete(): boolean {
 
 /**
  * Set the password (initial setup or change)
- * Uses Bun's built-in Bun.password API (argon2id by default)
+ * Stores an argon2id hash (see password-hash.ts)
  */
 export async function setPassword(password: string): Promise<void> {
-  const hash = await Bun.password.hash(password)
+  const hash = await hashPassword(password)
   const db = getDatabase()
   db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('auth_password_hash', ?)").run(
     hash,
@@ -172,7 +173,7 @@ export async function verifyPassword(password: string): Promise<boolean> {
     | { value: string }
     | undefined
   if (!row?.value) return false
-  return Bun.password.verify(password, row.value)
+  return verifyPasswordHash(password, row.value)
 }
 
 /**

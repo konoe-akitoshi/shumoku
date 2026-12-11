@@ -11,8 +11,8 @@
  * this format. A frozen copy of the pre-036 codec's read side.
  */
 
-import type { Database } from 'bun:sqlite'
 import type { Attachment, DrawingLayer, Identity, inputModel, NodeExclusion } from '@shumoku/core'
+import type { Database } from '../sqlite.js'
 
 type Network = inputModel.Network
 

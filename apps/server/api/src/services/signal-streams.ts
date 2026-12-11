@@ -12,9 +12,10 @@
  * `record*` helpers that swallow + log.
  */
 
-import type { Database } from 'bun:sqlite'
+import { gzipSync } from 'node:zlib'
 import type { MetricsData } from '@shumoku/core'
 import { getDatabase } from '../db/index.js'
+import type { Database } from '../db/sqlite.js'
 
 // Retention defaults (ms). Deliberately module constants for now — the
 // design reserves a settings surface, but none of these need live tuning
@@ -77,7 +78,7 @@ export class SignalStreamsService {
   recordMetrics(topologyId: string, data: MetricsData): void {
     const at = data.timestamp || Date.now()
     try {
-      const payload = Bun.gzipSync(Buffer.from(JSON.stringify(data)))
+      const payload = gzipSync(JSON.stringify(data))
       this.db
         .query(
           'INSERT OR REPLACE INTO metrics_history (topology_id, captured_at, payload) VALUES (?, ?, ?)',

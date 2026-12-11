@@ -6,10 +6,10 @@
  * served graph's node and link ids are ULIDs, the scene shares them, they are stable across
  * re-bakes, and they round-trip through the metrics mapping.
  *
- * Run with: cd apps/server/api && bun test test/db/entity-id-flip.test.ts
+ * Run with: cd apps/server/api && pnpm exec vitest run test/db/entity-id-flip.test.ts
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { TopologyService } from '../../src/services/topology.ts'
 import {
   attachSource,

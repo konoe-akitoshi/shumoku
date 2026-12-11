@@ -1,12 +1,12 @@
 /**
  * Database Connection
- * SQLite connection management using bun:sqlite
+ * SQLite connection management
  */
 
-import { Database } from 'bun:sqlite'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { getMigrationStatus, runMigrations } from './schema.js'
+import { type Database, openDatabase } from './sqlite.js'
 
 export { getMigrationStatus }
 
@@ -40,7 +40,7 @@ export function initDatabase(dataDir: string = '/data'): Database {
   const dbPath = path.join(dataDir, 'shumoku.db')
   console.log(`[Database] Opening database at: ${dbPath}`)
 
-  db = new Database(dbPath)
+  db = openDatabase(dbPath)
 
   // Connection-level tuning. journal_mode + page_size persist in the file; the
   // rest are per-connection and must be set on every open. We use a single

@@ -7,8 +7,8 @@
  * model's shape (see ../code-migrations.ts); nothing else reads this format.
  */
 
-import type { Database } from 'bun:sqlite'
 import type { Attachment, Identity, NodeExclusion, Termination } from '@shumoku/core'
+import type { Database } from '../sqlite.js'
 import type {
   ObservedLink as Link,
   ObservedGraph as NetworkGraph,

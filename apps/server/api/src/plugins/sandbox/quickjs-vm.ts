@@ -156,7 +156,7 @@ function loadGuestPreludeSource(): Promise<string> {
 /**
  * The prelude for a sandbox module in `dir`. Without a prebuilt bundle, the
  * entry is `.ts` when running from source (dev, tests) and `.js` when running
- * tsc's output (`bun run start`, the systemd unit).
+ * tsc's output (`pnpm run start`, the systemd unit).
  */
 export async function readGuestPreludeSource(dir: URL): Promise<string> {
   const bundled = fileURLToPath(new URL('./guest-prelude.js', dir))
@@ -212,7 +212,7 @@ export async function createSandboxVm(options: SandboxVmOptions): Promise<Sandbo
         throw new Error(
           `Cannot import "${moduleName}": a sandboxed plugin must be a single-file ESM bundle ` +
             'with no imports. Bundle it first, e.g. ' +
-            '`bun build src/index.ts --target=browser --format=esm --external undici --outfile=index.mjs` ' +
+            '`npx esbuild src/index.ts --bundle --platform=browser --format=esm --external:undici --outfile=index.mjs` ' +
             '(see docs/plugin-authoring.md).',
         )
       },

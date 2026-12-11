@@ -38,15 +38,15 @@ Authorization: Bearer shmk_...
 
 ### 開発時の自動操作
 
-リポジトリから`bun run dev:server`でServerを起動すると、ランチャーはAPIを
+リポジトリから`pnpm run dev:server`でServerを起動すると、ランチャーはAPIを
 loopbackへバインドし、一時的な256-bit開発credentialを生成します。AIエージェントや
 ローカルスクリプトはrequest wrapperを使用するため、credentialを直接読み取ったり
 表示したりする必要はありません。
 
 ```bash
-bun run dev:server:request -- GET /api/topologies
-bun run dev:server:request -- POST /api/topologies/example/rebuild
-bun run dev:server:request -- GET /api/topologies/example/devices
+pnpm run dev:server:request -- GET /api/topologies
+pnpm run dev:server:request -- POST /api/topologies/example/rebuild
+pnpm run dev:server:request -- GET /api/topologies/example/devices
 ```
 
 wrapperは標準の`Authorization: Bearer`方式を使用します。この認証経路は
@@ -56,7 +56,7 @@ wrapperは標準の`Authorization: Bearer`方式を使用します。この認�
 プロキシ認証中は開発用credentialを無視します。credentialはAPI実行中のみgitignore済み・所有者限定のファイルへ
 保存され、終了時に削除されます。
 
-`apps/server/api`内で`bun run dev`を直接実行しても、このcredentialは生成されません。
+`apps/server/api`内で`pnpm run dev`を直接実行しても、このcredentialは生成されません。
 APIを自動操作する場合は上記のServer全体のコマンドを使用してください。
 
 ### 機械可読な契約
@@ -65,14 +65,14 @@ APIを自動操作する場合は上記のServer全体のコマンドを使用�
 ローカルセッション・プロキシの身元・APIトークン・開発Bearerのいずれかと`workspace:read`権限が必要です。
 
 ```bash
-bun run dev:server:request -- GET /api/openapi.json
+pnpm run dev:server:request -- GET /api/openapi.json
 ```
 
 request/response schemaはすべてのHTTPルートの唯一の定義で、request schemaは
 実行時検証にも使われます。管理、共有、Discovery、rendering、mapping、sync、plugin、
 Webhook入口まで生成ドキュメントに収録されます。
 
-リポジトリ開発では`bun run openapi:generate`により、決定的な
+リポジトリ開発では`pnpm run openapi:generate`により、決定的な
 `apps/server/api/openapi.json`スナップショットとWebクライアント用TypeScript型を
 生成します。Webクライアントはその型を`openapi-fetch`経由で利用し、生のfetchは
 multipart uploadとMapタグ付きview payloadに限定します。CIは生成物の差分を検査し、

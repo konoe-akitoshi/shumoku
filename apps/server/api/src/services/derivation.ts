@@ -16,6 +16,7 @@
 
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { Worker } from 'node:worker_threads'
 import type { DeriveResult, TopologyService } from './topology.js'
 
 /** Hard ceiling — a runaway layout must not pin a core forever. */
@@ -34,6 +35,18 @@ function deriveWorkerUrl(): URL {
     // non-file URL (unlikely) — fall through to the TS source
   }
   return new URL('./derive-worker.ts', import.meta.url)
+}
+
+/**
+ * Starts the bake worker. The TS source needs tsx: a worker does not inherit the transform of
+ * the test runner that started it.
+ */
+function startDeriveWorker(): Worker {
+  const url = deriveWorkerUrl()
+  if (!url.pathname.endsWith('.ts')) return new Worker(url)
+  return new Worker(url, {
+    execArgv: [...process.execArgv, '--import', import.meta.resolve('tsx')],
+  })
 }
 
 export type DeriveStage = 'resolve' | 'layout'
@@ -86,7 +99,7 @@ export function kickDerivation(topologyId: string, svc: TopologyService): Promis
   if (!inputs) return Promise.resolve()
   const startedRevision = svc.compositionRevisionOf(topologyId)
 
-  const worker = new Worker(deriveWorkerUrl().href)
+  const worker = startDeriveWorker()
   let settle: () => void = () => {}
   const promise = new Promise<void>((done) => {
     let settled = false
@@ -106,8 +119,8 @@ export function kickDerivation(topologyId: string, svc: TopologyService): Promis
       jobs.delete(topologyId)
       done()
     }
-    worker.onmessage = (event: MessageEvent) => {
-      const msg = event.data as
+    worker.on('message', (data: unknown) => {
+      const msg = data as
         | { type: 'progress'; stage: DeriveStage }
         | ({ type: 'result' } & DeriveResult)
         | { type: 'error'; message: string }
@@ -134,8 +147,11 @@ export function kickDerivation(topologyId: string, svc: TopologyService): Promis
         } catch (err) {
           console.error(`[derivation] Failed to persist bake for ${topologyId}:`, err)
         }
-      } else {
+      } else if (msg.type === 'error') {
         svc.recordDeriveError(topologyId, startedRevision, msg.message)
+      } else {
+        // Not the worker's protocol: `node --watch` reports the worker's imports this way.
+        return
       }
       settle()
       // Inputs changed mid-bake → what we just wrote is already stale; bake
@@ -143,11 +159,11 @@ export function kickDerivation(topologyId: string, svc: TopologyService): Promis
       if (svc.compositionRevisionOf(topologyId) !== startedRevision) {
         void kickDerivation(topologyId, svc)
       }
-    }
-    worker.onerror = (event: ErrorEvent) => {
-      svc.recordDeriveError(topologyId, startedRevision, event.message || 'derive worker crashed')
+    })
+    worker.on('error', (error: Error) => {
+      svc.recordDeriveError(topologyId, startedRevision, error.message || 'derive worker crashed')
       settle()
-    }
+    })
   })
 
   jobs.set(topologyId, {

@@ -1,5 +1,5 @@
 // Auto-generated from YAML data files — do not edit manually
-// Run: bun src/build-data.ts
+// Run: pnpm run build:data
 
 import type { CatalogEntry } from './types.js'
 

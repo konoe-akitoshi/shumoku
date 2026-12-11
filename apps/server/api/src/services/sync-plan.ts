@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Sync-all run planning — pure step composition, no DB / plugin imports so it
- * is unit-testable (and importable) outside the Bun runtime.
+ * Sync-all run planning — pure step composition, with no DB or plugin imports,
+ * so a unit test needs neither.
  */
 
 import type { DataSourcePlugin } from '@shumoku/core'

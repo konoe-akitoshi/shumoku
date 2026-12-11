@@ -3,9 +3,9 @@
  * Manages the relationship between topologies and data sources
  */
 
-import type { Database } from 'bun:sqlite'
 import crypto from 'node:crypto'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
+import type { Database } from '../db/sqlite.js'
 import type {
   DataSource,
   DataSourcePurpose,

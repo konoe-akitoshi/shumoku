@@ -1,5 +1,5 @@
-import type { Database } from 'bun:sqlite'
 import { getDatabase } from '../db/index.js'
+import type { Database } from '../db/sqlite.js'
 
 interface SettingRow {
   key: string

@@ -25,7 +25,6 @@
  *     Fed to `resolve()` as the project's own `authored` input.
  */
 
-import type { Database } from 'bun:sqlite'
 import crypto from 'node:crypto'
 import type {
   Attachment,
@@ -49,6 +48,7 @@ import {
   toNetworkGraph,
 } from '@shumoku/core'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
+import type { Database } from '../db/sqlite.js'
 import { pluginRegistry } from '../plugins/registry.js'
 import type {
   LinkContribution,

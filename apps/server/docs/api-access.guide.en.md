@@ -8,7 +8,7 @@ slug: server/api-access
 status: stable
 audience: operator
 owner: server
-canonicalDigest: 0e72aa438ccb60fc36c134267794cd6d3f7605429c52369b12863e07f4d77ca2
+canonicalDigest: 9497f04eb056aa57eb998c8438c51a28a6830dd81a1f02173e41986d0fe217e6
 related:
   - /en/reference/server
 ---
@@ -37,10 +37,10 @@ API tokens stay valid in proxy mode and do not depend on any header the proxy se
 
 ## Development API automation
 
-`bun run dev:server` creates an ephemeral loopback-only credential. Use the wrapper without displaying or copying the credential.
+`pnpm run dev:server` creates an ephemeral loopback-only credential. Use the wrapper without displaying or copying the credential.
 
 ```bash
-bun run dev:server:request -- GET /api/topologies
+pnpm run dev:server:request -- GET /api/topologies
 ```
 
 This route is available only in development on loopback. Production automation uses API tokens. The development bearer credential is ignored in proxy mode.

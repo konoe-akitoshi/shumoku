@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, test } from 'vitest'
 import type { ServerDocsArtifact, ServerVersionsModel } from './model/docs-model'
 import { docsNavigation } from './model/navigation'
 import { correspondingServerPage, selectedServerArtifact } from './model/server-version'

@@ -5,6 +5,11 @@ import * as esbuild from 'esbuild'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
+// Bundled CommonJS dependencies call `require` for Node's built-in modules, which an ES module
+// does not have.
+const requireBanner =
+  "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);"
+
 const buildInfoDefines = {
   __SHUMOKU_VERSION__: JSON.stringify(process.env.SHUMOKU_VERSION ?? 'development'),
   __SHUMOKU_COMMIT__: JSON.stringify(process.env.SHUMOKU_COMMIT ?? ''),
@@ -19,7 +24,8 @@ await esbuild.build({
   target: 'esnext',
   format: 'esm',
   outfile: 'dist/bundle.js',
-  external: ['bun:sqlite', 'bun', '@resvg/resvg-js', 'jsdom'],
+  external: ['@resvg/resvg-js', '@node-rs/argon2', 'jsdom'],
+  banner: { js: requireBanner },
   define: buildInfoDefines,
   loader: { '.sql': 'text' },
   alias: {
@@ -41,7 +47,7 @@ await esbuild.build({
   target: 'esnext',
   format: 'esm',
   outfile: 'dist/derive-worker.js',
-  external: ['bun:sqlite', 'bun'],
+  banner: { js: requireBanner },
   define: buildInfoDefines,
 })
 

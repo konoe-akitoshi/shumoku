@@ -2,13 +2,13 @@ pre-commit:
   jobs:
     - name: biome format
       glob: "*.{js,ts,mjs,mts,jsx,tsx,svelte,json,jsonc}"
-      run: bunx biome check --write {staged_files}
+      run: pnpm exec biome check --write {staged_files}
       stage_fixed: true
 
     - name: biome lint
       glob: "*.{js,ts,mjs,mts,jsx,tsx,svelte,json,jsonc}"
-      run: bun run lint
+      run: pnpm run lint
 
     - name: typecheck
       glob: "*.{ts,mts,tsx,svelte}"
-      run: bun run typecheck
+      run: pnpm run typecheck

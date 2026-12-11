@@ -17,8 +17,8 @@
     "shumoku": "./dist/shumoku.js"
   },
   "scripts": {
-    "build": "bun build src/shumoku.ts --outfile dist/shumoku.js --target node --format esm --external @resvg/resvg-js",
-    "dev": "bun build src/shumoku.ts --outfile dist/shumoku.js --target node --format esm --external @resvg/resvg-js --watch",
+    "build": "esbuild src/shumoku.ts --bundle --platform=node --format=esm --outfile=dist/shumoku.js --external:@resvg/resvg-js",
+    "dev": "esbuild src/shumoku.ts --bundle --platform=node --format=esm --outfile=dist/shumoku.js --external:@resvg/resvg-js --watch",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write ."
@@ -30,7 +30,8 @@
     "@shumoku/core": "workspace:*",
     "@shumoku/renderer": "workspace:*",
     "@shumoku/renderer-html": "workspace:*",
-    "@shumoku/renderer-png": "workspace:*"
+    "@shumoku/renderer-png": "workspace:*",
+    "esbuild": "^0.28.2"
   },
   "publishConfig": {
     "access": "public"

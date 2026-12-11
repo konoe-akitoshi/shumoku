@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { AuthPrincipal } from '../src/auth/principal.js'
 import { createSession, deleteAllSessions, getSessionPrincipal } from '../src/services/auth.js'
 import { setupTempDb, type TempDb } from './db/helper.js'

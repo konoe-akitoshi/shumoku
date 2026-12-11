@@ -2,7 +2,7 @@
 
 Real-time network topology visualization and monitoring server for [Shumoku](https://github.com/konoe-akitoshi/shumoku). Connect data sources, overlay live metrics and alerts on your diagrams, build dashboards, and share read-only views.
 
-A **Bun + [Hono](https://hono.dev)** API with an SQLite store and a **SvelteKit** web UI, split into two workspaces:
+A **Node.js + [Hono](https://hono.dev)** API with an SQLite store and a **SvelteKit** web UI, split into two workspaces:
 
 - [`api/`](api) — `@shumoku/server-api`: HTTP + WebSocket, SQLite, the data-source plugin loader
 - [`web/`](web) — `@shumoku/server-web`: SvelteKit single-page UI
@@ -116,11 +116,11 @@ docker compose pull
 docker compose up -d
 ```
 
-### From the repo root (Bun, dev)
+### From the repo root (dev)
 
 ```bash
-bun install
-bun run dev:server     # turbo: API (:8080) + web UI (:5173, HMR)
+pnpm install
+pnpm run dev:server     # turbo: API (:8080) + web UI (:5173, HMR)
 ```
 
 The development command binds the API to `127.0.0.1`, generates a fresh 256-bit
@@ -130,9 +130,9 @@ credential-aware request wrapper when debugging or automating the development
 server:
 
 ```bash
-bun run dev:server:request -- GET /api/topologies
-bun run dev:server:request -- POST /api/topologies/example/rebuild
-bun run dev:server:request -- PATCH /api/topologies/example/discovery-policy \
+pnpm run dev:server:request -- GET /api/topologies
+pnpm run dev:server:request -- POST /api/topologies/example/rebuild
+pnpm run dev:server:request -- PATCH /api/topologies/example/discovery-policy \
   --json '{"nodes":[]}'
 ```
 
@@ -144,13 +144,13 @@ Browser authentication continues to use the existing session cookie. See the
 and [RFC 6750](https://datatracker.ietf.org/doc/html/rfc6750.html) for the
 underlying standard.
 
-### From apps/server (Bun)
+### From apps/server
 
 ```bash
 cd apps/server
 make setup     # first run: install deps + build
-make dev       # dev server (or: bun run dev)
-make start     # production (or: bun run start)
+make dev       # dev server (or: pnpm run dev)
+make start     # production (or: pnpm run start)
 make help      # list all targets
 ```
 
@@ -210,7 +210,7 @@ Base path `/api`. (`/api/auth` and `/api/share` are public; everything else requ
 The OpenAPI document is generated from the same Zod schemas that validate every
 HTTP route at runtime. It is the source of truth for management, sharing,
 discovery, rendering, mapping, sync, plugin, and webhook operations.
-`bun run openapi:generate` (from the repository root) writes the committed
+`pnpm run openapi:generate` (from the repository root) writes the committed
 OpenAPI snapshot and typed web client definitions. CI rejects stale artifacts
 and any runtime route missing from the contract. Every operation receives a
 deterministic, unique `operationId`, and CI uses `oasdiff` to reject breaking
@@ -277,7 +277,7 @@ See the [YAML Reference](https://docs.shumoku.dev/library/yaml) for the full for
 |----------|-------------|---------|
 | `PORT` | Server port | `8080` |
 | `HOST` | Bind address | `0.0.0.0` |
-| `DATA_DIR` | SQLite data directory | `/data` |
+| `DATA_DIR` | SQLite data directory | `apps/server/data` (the Docker image sets `/data`) |
 | `SHUMOKU_PORT` | External port (Docker Compose) | `8080` |
 | `DEMO_MODE` | Load the sample network on an empty DB (`true`/`false`) | `false` |
 | `SHUMOKU_BOOTSTRAP_ADMIN_PASSWORD_FILE` | Initial administrator password file; used only when auth is unconfigured | — |
@@ -293,6 +293,7 @@ See the [YAML Reference](https://docs.shumoku.dev/library/yaml) for the full for
 | `SHUMOKU_PROXY_AUTH_ROLE_MAP` | `group:role,group:role` mapping of groups to roles | — |
 | `SHUMOKU_UPDATE_CHECK` | Set to `off` to disable GitHub release checks | enabled |
 | `SHUMOKU_GITHUB_TOKEN` | Optional token for a higher GitHub API rate limit | — |
+| `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | Proxy for outbound HTTP requests, such as to data sources, and the hosts that bypass it | — |
 
 Configuration is otherwise stored in SQLite (`$DATA_DIR/shumoku.db`) and managed from the web UI.
 
@@ -305,7 +306,7 @@ password in `config.yaml`, a Helm ConfigMap, the image, or source control. The
 server hashes it with Argon2id and stores only the hash in SQLite. Existing
 authentication is never replaced on restart.
 
-The browser setup endpoint is disabled by default. `bun run dev` enables it
+The browser setup endpoint is disabled by default. `pnpm run dev` enables it
 while binding the API to loopback; do not set `SHUMOKU_ALLOW_WEB_SETUP=true` on
 an externally reachable server.
 
@@ -380,14 +381,15 @@ helm upgrade --install shumoku oci://ghcr.io/konoe-akitoshi/charts/shumoku \
 
 ### Systemd (Linux)
 
-Requires [Bun](https://bun.sh) and Git.
+Requires Git, plus Node.js and pnpm at the versions in `mise.toml` (`mise install` in
+the clone installs both).
 
 ```bash
 git clone https://github.com/konoe-akitoshi/shumoku.git /opt/shumoku
 cd /opt/shumoku/apps/server
 make setup
 
-sudo cp "$(command -v bun)" /usr/local/bin/bun   # the service does not see ~/.bun
+sudo cp "$(mise which node 2>/dev/null || command -v node)" /usr/local/bin/node   # the service does not see mise
 
 sudo cp scripts/shumoku.service /etc/systemd/system/
 sudo systemctl daemon-reload

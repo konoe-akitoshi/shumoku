@@ -9,8 +9,8 @@
  * the live codec; nothing else reads this format.
  */
 
-import type { Database } from 'bun:sqlite'
 import type { Identity } from '@shumoku/core'
+import type { Database } from '../sqlite.js'
 
 /** A contribution as the layered store kept it, untyped: what it held is what the lift reads. */
 export interface LayeredNetwork {

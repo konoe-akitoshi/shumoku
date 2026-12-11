@@ -1,7 +1,7 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import migration042 from '../../src/db/migrations/042_identity_keys_by_field.sql'
 import { getDatabase, setupTempDb, type TempDb } from './helper.ts'
 

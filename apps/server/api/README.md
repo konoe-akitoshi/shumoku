@@ -1,22 +1,22 @@
 # @shumoku/server-api
 
-HTTP + WebSocket API for the Shumoku [server](../README.md). Bun + [Hono](https://hono.dev), with an SQLite store and the data-source plugin loader. In production it also serves the built [web UI](../web).
+HTTP + WebSocket API for the Shumoku [server](../README.md). Node.js + [Hono](https://hono.dev), with an SQLite store and the data-source plugin loader. In production it also serves the built [web UI](../web).
 
 ## Run
 
 From the repo root (recommended — starts API + web together):
 
 ```bash
-bun run dev:server
+pnpm run dev:server
 ```
 
 Or just the API, from here:
 
 ```bash
 cd apps/server/api
-bun run dev      # API only, session authentication, → :8080
-bun run start    # production
-bun run build
+pnpm run dev      # API only, session authentication, → :8080
+pnpm run start    # production
+pnpm run build
 ```
 
 For development automation, use the server-level launcher instead. It binds the
@@ -25,8 +25,8 @@ API exits:
 
 ```bash
 # From the repo root
-bun run dev:server
-bun run dev:server:request -- GET /api/topologies
+pnpm run dev:server
+pnpm run dev:server:request -- GET /api/topologies
 ```
 
 The direct API command does not create an automation credential. See the
@@ -47,15 +47,15 @@ Scripts: `dev`, `start`, `build`, `typecheck`, `lint`, `format`, and tests (`tes
 - `src/db/*` — SQLite access, schema, and ordered migrations
 - `src/discovery/*` — SNMP/LLDP deep-read infrastructure
 - `src/plugins/loader.ts` — discovers bundled plugins and calls each one's `register(pluginRegistry)`
-- `src/config.ts` — reads `PORT` / `HOST` / `DATA_DIR`; SQLite lives at `$DATA_DIR/shumoku.db` (default `/data`)
-- `test/*` — Bun-powered SQLite integration tests; colocated `*.test.ts` files use Vitest
+- `src/config.ts` — reads `PORT` / `HOST` / `DATA_DIR`; SQLite lives at `$DATA_DIR/shumoku.db` (default `apps/server/data`; the Docker image sets `/data`)
+- `test/*` — SQLite integration tests; they and the colocated `*.test.ts` files run on Vitest
 
 `GET /api/openapi.json` serves the authenticated OpenAPI 3.1 document. From the
 repository root, inspect it without handling the development credential directly:
 
 ```bash
-bun run dev:server:request -- GET /api/openapi.json
-bun run dev:server:request -- GET /api/admin/status
+pnpm run dev:server:request -- GET /api/openapi.json
+pnpm run dev:server:request -- GET /api/admin/status
 ```
 
 The OpenAPI document is the authoritative contract for every HTTP API route, including
@@ -66,8 +66,8 @@ Regenerate both after changing a route schema:
 
 ```bash
 # From the repository root
-bun run openapi:generate
-bun run openapi:check
+pnpm run openapi:generate
+pnpm run openapi:check
 ```
 
 This updates `apps/server/api/openapi.json` and

@@ -251,7 +251,7 @@ export function createVersionsModel(artifacts: ServerDocsArtifact[]) {
   }
 }
 
-if (import.meta.main) {
+if (process.argv[1] === import.meta.filename) {
   const argumentsList = process.argv.slice(2)
   const artifacts =
     process.env['SHUMOKU_DOCS_SERVER_RELEASES'] === 'github'

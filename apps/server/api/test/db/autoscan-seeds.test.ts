@@ -12,8 +12,8 @@
  * source identified the device and composition supplied its address.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { NetworkGraph } from '@shumoku/core'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { resolveSeedsForAutoscan } from '../../src/services/source-fetch.ts'
 import { TopologyService } from '../../src/services/topology.ts'

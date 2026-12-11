@@ -30,10 +30,10 @@
     "src"
   ],
   "scripts": {
-    "build": "tsc && bun run build:css && bun run build:iife && bun run build:iife-string",
-    "build:css": "bun src/build-css.ts",
-    "build:iife": "bun src/build-iife.ts",
-    "build:iife-string": "bun src/build-iife-string.ts",
+    "build": "tsc && pnpm run build:css && pnpm run build:iife && pnpm run build:iife-string",
+    "build:css": "tsx src/build-css.ts",
+    "build:iife": "tsx src/build-iife.ts",
+    "build:iife-string": "tsx src/build-iife-string.ts",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
@@ -45,7 +45,10 @@
     "@shumoku/renderer": "^0.3.1",
     "@shumoku/renderer-svg": "^0.3.1"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15"
+  },
   "publishConfig": {
     "access": "public"
   }

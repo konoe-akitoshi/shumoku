@@ -22,7 +22,7 @@ Or, from a clone of this monorepo, build and run the source:
 
 ```bash
 cd apps/cli
-bun run build
+pnpm run build
 node dist/shumoku.js render network.yaml -o diagram.svg
 ```
 

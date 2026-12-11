@@ -168,7 +168,7 @@ look at, not a drawing to accept.
 - [golden.test.ts](golden.test.ts) pins the whole scene (a hash and a few plain numbers) of the
   sample, the examples, the input fixtures, seeded random networks and generated ones. A refactor
   must pass it **unchanged**. For an intended change to a drawing, run
-  `bun x vitest run src/drawing/golden.test.ts -u` from `libs/@shumoku/core`, and read the
+  `pnpm exec vitest run src/drawing/golden.test.ts -u` from `libs/@shumoku/core`, and read the
   snapshot diff to check that exactly the drawings you meant to change changed.
 - When drawings change, bump `RESOLVER_VERSION` in
   `apps/server/api/src/services/topology.ts`; otherwise a deployed Server keeps serving the old
@@ -192,4 +192,4 @@ look at, not a drawing to accept.
   - [upstream.test.ts](upstream.test.ts): the guess never reaches into a part that already has a
     named boundary.
 - Style: no `!`, no `any`, `for...of`, no mutated arguments, no pixels written in code. Run
-  `bun x biome check <files>` before committing.
+  `pnpm exec biome check <files>` before committing.

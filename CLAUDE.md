@@ -4,26 +4,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Shumoku is a modern network topology visualization library for Markdown. It enables network engineers to create interactive network diagrams directly in documentation. The project is a TypeScript monorepo using bun workspaces and Turborepo.
+Shumoku is a modern network topology visualization library for Markdown. It enables network engineers to create interactive network diagrams directly in documentation. The project is a TypeScript monorepo using pnpm workspaces and Turborepo. Toolchain versions
+(Node.js and pnpm) are pinned in `mise.toml` / `mise.lock`.
 
 ## Commands
 
 ### Development
 ```bash
-bun install           # Install all dependencies
-bun run build         # Build all packages (respects dependency order)
-bun run dev           # Run all packages in dev mode
-bun run dev:server    # Run the Server API + Web UI with a loopback dev credential
-bun run dev:server:request -- GET /api/topologies  # Authenticated dev API request
-bun run typecheck     # Type check all packages
-bun run lint          # Lint all packages
-bun run format        # Format with Biome
-bun run test          # Run tests across packages
+mise install           # Install Node.js and pnpm at the versions in mise.toml
+pnpm install           # Install all dependencies
+pnpm run build         # Build all packages (respects dependency order)
+pnpm run dev           # Run all packages in dev mode
+pnpm run dev:server    # Run the Server API + Web UI with a loopback dev credential
+pnpm run dev:server:request -- GET /api/topologies  # Authenticated dev API request
+pnpm run typecheck     # Type check all packages
+pnpm run lint          # Lint all packages
+pnpm run format        # Format with Biome
+pnpm run test          # Run tests across packages
 ```
 
 ### Interacting with a running dev server — prefer the API
 
-Prefer `bun run dev:server:request -- <METHOD> /api/...` over the
+Prefer `pnpm run dev:server:request -- <METHOD> /api/...` over the
 `claude-in-chrome` browser tools for driving a Server dev instance. It's
 faster, headless, and scriptable — creating/attaching sources, syncing,
 resolving graphs, and reading state are all plain `/api/*` calls. Reserve
@@ -32,19 +34,19 @@ verifying a layout/visual change, screenshotting a UI regression, or clicking
 through a flow the API can't drive (drag-to-bend, hover states). Don't open
 Chrome "just to check" something an API GET would answer just as well.
 
-**This only works if the server was started with `bun run dev:server`
-specifically** (not the root `bun run dev`, not `apps/server`'s own `dev`,
-not `bun run dev` inside `apps/server/api`) — those all boot the same API
+**This only works if the server was started with `pnpm run dev:server`
+specifically** (not the root `pnpm run dev`, not `apps/server`'s own `dev`,
+not `pnpm run dev` inside `apps/server/api`) — those all boot the same API
 process but skip the credential-generation step, so no Bearer token exists
 and every `dev:server:request` call fails. Check first:
-`bun run dev:server:request -- GET /api/health`. If it errors with
+`pnpm run dev:server:request -- GET /api/health`. If it errors with
 "Development API credential not found", either the server isn't running the
 `dev:server` way (ask before restarting it — another process may depend on
 the current one) or you'll need the browser / session-cookie login instead.
 
-`bun run dev:server` generates a fresh 256-bit Bearer credential for the API
+`pnpm run dev:server` generates a fresh 256-bit Bearer credential for the API
 process, stored in the gitignored `apps/server/.shumoku/` directory with
-owner-only permissions. Use `bun run dev:server:request -- <METHOD> /api/...`
+owner-only permissions. Use `pnpm run dev:server:request -- <METHOD> /api/...`
 instead of reading or printing the credential yourself. The wrapper refuses
 non-API paths and non-loopback destinations. Never pass the token in a URL,
 command argument, log, or chat message. This credential is `NODE_ENV=development`
@@ -64,13 +66,13 @@ yet, that's a gap to flag/fix, not a reason to reach for `/ws`.
 ### Package-specific
 ```bash
 # Run the static documentation site
-cd apps/docs && bun run dev
+cd apps/docs && pnpm run dev
 
 # Run tests for core package only
-cd libs/@shumoku/core && bun run test
+cd libs/@shumoku/core && pnpm run test
 
 # Watch mode for core development
-cd libs/@shumoku/core && bun run dev
+cd libs/@shumoku/core && pnpm run dev
 ```
 
 ## Architecture
@@ -279,12 +281,12 @@ Plugin fetchTopology() → SourceNetwork → sourceToGraph() → (server resolve
   （npm は release PR のマージ、Server は `server-v*` タグ push、Editor は main マージ）。
   普段の機能 PR では「リリース予約」を積むだけ。
 - **公開パッケージ（`libs/@shumoku/*` か `apps/cli`）を変更したら、同じ PR に
-  changeset を必ず入れる**：`bun run changeset`（対象パッケージ + bump 種別を選ぶ）。
+  changeset を必ず入れる**：`pnpm run changeset`（対象パッケージ + bump 種別を選ぶ）。
   CI の `changeset` ジョブが未添付の PR を落とす。リリース不要な変更（テスト・内部
-  リファクタ）は `bun x changeset add --empty` で明示する。
+  リファクタ）は `pnpm exec changeset add --empty` で明示する。
 - **バージョンを手で書き換えない。** Server/Editor は必ず
-  `bun run version:server <X.Y.Z>` / `bun run version:editor <X.Y.Z>` を使う
-  （`package.json` + Helm Chart + `bun.lock` を一括同期）。CI の
+  `pnpm run version:server <X.Y.Z>` / `pnpm run version:editor <X.Y.Z>` を使う
+  （`package.json` + Helm Chart を一括同期）。CI の
   `version:products:check` が不整合を落とす。
 - **`shumoku` ラッパーから露出するライブラリ群は独立バージョン**（`linked: []`）。
   番号は揃わなくてよい。内部依存は `updateInternalDependencies: patch` で追従する。
@@ -311,7 +313,7 @@ Plugin fetchTopology() → SourceNetwork → sourceToGraph() → (server resolve
 - ESM modules (`"type": "module"`)
 
 ### Lint Rules (IMPORTANT)
-コミット前に必ず `bun x biome check <変更ファイル>` を実行してlintエラーがないか確認する。
+コミット前に必ず `pnpm exec biome check <変更ファイル>` を実行してlintエラーがないか確認する。
 
 - **Non-null assertion (`!`) は使わない** — optional chaining (`?.`) またはガード句 (`if (!x) return/continue`) を使う
 - **`any` は原則使わない** — 外部ライブラリのWASMバインディング等でやむを得ない場合のみ `// biome-ignore lint/suspicious/noExplicitAny: <理由>` で抑制
@@ -354,5 +356,5 @@ const graph = toNetworkGraph(sampleNetworkModel()) // YAML text is `sampleNetwor
 ```
 
 `libs/@shumoku/core/src/drawing/golden.test.ts` pins the drawing of fixed networks. A PR that
-changes a drawing on purpose runs `bun x vitest run src/drawing/golden.test.ts -u` in
+changes a drawing on purpose runs `pnpm exec vitest run src/drawing/golden.test.ts -u` in
 `libs/@shumoku/core` and checks which drawings changed; a pure refactor must pass it unchanged.

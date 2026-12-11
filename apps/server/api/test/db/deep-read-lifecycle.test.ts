@@ -5,11 +5,11 @@
  * A device's reading lives only as long as the device can be read: excluding it, taking its
  * credential away or unlinking the credential from the topology takes the reading out.
  *
- * Run with: cd apps/server/api && bun test test/db/deep-read-lifecycle.test.ts
+ * Run with: cd apps/server/api && pnpm exec vitest run test/db/deep-read-lifecycle.test.ts
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { SourceNetwork } from '@shumoku/core'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { getDatabase, timestamp } from '../../src/db/index.ts'
 import type { DeviceReadSnapshot, DeviceReadTarget } from '../../src/plugins/device-read.ts'
 import { pluginRegistry } from '../../src/plugins/registry.ts'

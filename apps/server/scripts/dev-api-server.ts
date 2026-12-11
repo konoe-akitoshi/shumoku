@@ -1,4 +1,6 @@
+import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
+import { once } from 'node:events'
 import { chmod, mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,18 +42,29 @@ async function main(): Promise<void> {
 
   let exitCode = 1
   try {
-    const child = Bun.spawn(['bun', '--watch', 'src/index.ts'], {
-      cwd: apiDir,
-      env: {
-        ...process.env,
-        HOST: host,
-        NODE_ENV: 'development',
-        SHUMOKU_DEV_API_TOKEN: token,
+    const child = spawn(
+      process.execPath,
+      [
+        '--use-env-proxy',
+        '--import',
+        'tsx',
+        '--import',
+        './scripts/sql-text-hooks.mjs',
+        '--watch',
+        'src/index.ts',
+      ],
+      {
+        cwd: apiDir,
+        env: {
+          ...process.env,
+          HOST: host,
+          NODE_ENV: 'development',
+          SHUMOKU_DEV_API_TOKEN: token,
+        },
+        stdio: 'inherit',
       },
-      stdin: 'inherit',
-      stdout: 'inherit',
-      stderr: 'inherit',
-    })
+    )
+    const exited = once(child, 'exit')
 
     const forward = (signal: NodeJS.Signals) => {
       child.kill(signal)
@@ -59,7 +72,8 @@ async function main(): Promise<void> {
     process.on('SIGINT', () => forward('SIGINT'))
     process.on('SIGTERM', () => forward('SIGTERM'))
 
-    exitCode = await child.exited
+    const [code] = (await exited) as [number | null, NodeJS.Signals | null]
+    exitCode = code ?? 1
   } finally {
     await removeCredential(token)
   }

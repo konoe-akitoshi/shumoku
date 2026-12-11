@@ -15,11 +15,12 @@ interface CliOptions {
 }
 
 export function parseArgs(args: string[]): CliOptions {
-  const [rawMethod, pathname, ...rest] = args
+  // `pnpm run dev:request -- GET ...` passes the `--` on to the script; Node keeps it in argv.
+  const [rawMethod, pathname, ...rest] = args[0] === '--' ? args.slice(1) : args
   const method = rawMethod?.toUpperCase()
   if (!method || !ALLOWED_METHODS.has(method) || !pathname) {
     throw new Error(
-      'Usage: bun run dev:request -- <GET|POST|PUT|PATCH|DELETE> /api/path [--json JSON] [--base-url URL]',
+      'Usage: pnpm run dev:request -- <GET|POST|PUT|PATCH|DELETE> /api/path [--json JSON] [--base-url URL]',
     )
   }
   if (!pathname.startsWith('/api/')) {
@@ -99,7 +100,7 @@ async function readCredential(): Promise<string> {
       throw error
     }
     throw new Error(
-      'Development API credential not found; start the server with bun run dev:server',
+      'Development API credential not found; start the server with pnpm run dev:server',
     )
   }
 }
@@ -133,7 +134,7 @@ async function main(): Promise<void> {
   }
 }
 
-if (import.meta.main) {
+if (process.argv[1] === import.meta.filename) {
   main().catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error)
     console.error(`[Dev API] ${message}`)

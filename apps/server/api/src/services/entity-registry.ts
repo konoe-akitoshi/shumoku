@@ -61,15 +61,15 @@
  * See apps/server/docs/design/topology-foundation-entity-registry.md §2.
  */
 
-import type { Database } from 'bun:sqlite'
 import { randomBytes } from 'node:crypto'
 import type { DeviceKeys, EntityId, inputModel, ObservationLayer, PortKeys } from '@shumoku/core'
 import { addressKey, asEntityId, segmentAddressesOf } from '@shumoku/core'
 import { timestamp } from '../db/index.js'
+import type { Database } from '../db/sqlite.js'
 import { buildNetwork } from './contribution-store.js'
 
 // ---------------------------------------------------------------------------
-// ULID generator (synchronous - safe to call inside bun:sqlite transactions)
+// ULID generator (synchronous - safe to call inside SQLite transactions)
 // ---------------------------------------------------------------------------
 
 const BASE32_CHARS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'

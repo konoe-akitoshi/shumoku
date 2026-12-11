@@ -23,8 +23,8 @@
 
 - [ ] I have read the [CONTRIBUTING](../CONTRIBUTING.md) guidelines
 - [ ] My commits are signed off for the DCO (`git commit -s`)
-- [ ] My code follows the project's code style (`bun run lint`)
+- [ ] My code follows the project's code style (`pnpm run lint`)
 - [ ] I have added tests that prove my fix/feature works
-- [ ] All new and existing tests pass (`bun run test`)
-- [ ] I added a changeset if I changed a published package (`bun run changeset`)
+- [ ] All new and existing tests pass (`pnpm run test`)
+- [ ] I added a changeset if I changed a published package (`pnpm run changeset`)
 - [ ] I have updated the documentation if needed

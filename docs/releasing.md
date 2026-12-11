@@ -16,7 +16,7 @@ Public libraries and `@shumoku/cli` use independent versions managed by
 Changesets:
 
 ```bash
-bun run changeset
+pnpm run changeset
 ```
 
 Merging the Changesets release PR publishes affected packages under npm's
@@ -38,18 +38,19 @@ CI and Server container validation on `changeset-release/main`. This uses the
 built-in `GITHUB_TOKEN` with `actions: write`; no extra token or empty commit is
 needed. Dispatched validation never publishes packages or Server images. npm
 publication still requires merging the release PR into `main`.
-Use Node.js 24 locally for release commands as well; Bun continues to install
-workspace dependencies and run the package scripts. The Action, CLI, and workflow
+Release commands run on the toolchain in `mise.toml` (Node.js and pnpm), the same
+versions CI installs with `jdx/mise-action`. The Action, CLI, and workflow
 inputs are validated together in `scripts/release-workflow.test.ts`. Review that
 contract before changing the pinned Action revision.
 
-Both stable and beta publishing configure npm authentication with `setup-node`
-and `NODE_AUTH_TOKEN`. The stable Action receives `github-token` explicitly and
+Both stable and beta publishing write an npm registry entry to `~/.npmrc` that
+reads the token from `NODE_AUTH_TOKEN` at publish time. `changeset publish` packs
+and publishes each package with `pnpm`. The stable Action receives `github-token` explicitly and
 uses v2 inputs (`version-script`, `publish-script`, `pr-title`, `commit-message`,
 and `create-github-releases`). The publish script preserves `CHANGESETS_OUTPUT`,
 which v2 uses to discover package tags. npm GitHub Releases remain disabled.
 
-PR CI runs the real CLI against temporary Bun workspaces to verify stable
+PR CI runs the real CLI against temporary pnpm workspaces to verify stable
 versioning, independent package versions, private-product exclusion, beta
 snapshots, empty changesets, invalid changesets, and the Action's tag output.
 These tests do not publish packages. Changesets' own formatting is disabled;
@@ -64,11 +65,14 @@ pending releases, including empty changesets. Invalid release plans still fail.
 
 These each stopped a release once (core 0.5.0, November 2026):
 
-- **Workspace dependencies by version range.** `changeset publish` does not rewrite the
-  `workspace:` protocol. A published package that depends on `workspace:*` cannot be
-  installed (`@shumoku/renderer` 0.1.5 and the NetBox and Zabbix plugins 0.2.30 went out that
-  way). Published packages name their workspace dependencies as `^X.Y.Z`. Checked by
-  `scripts/release-workflow.test.ts`.
+- **Workspace dependencies by version range.** A published package that depends on
+  `workspace:*` cannot be installed (`@shumoku/renderer` 0.1.5 and the NetBox and Zabbix
+  plugins 0.2.30 went out that way, when the repository used Bun). Published packages name
+  their workspace dependencies as `^X.Y.Z`. `linkWorkspacePackages` in `pnpm-workspace.yaml`
+  links those ranges to the workspace copy, and `version-packages` refreshes `pnpm-lock.yaml`
+  after `changeset version` rewrites them. Checked by `scripts/release-workflow.test.ts`,
+  which also fails when a range no longer matches the workspace version and pnpm would
+  install the package from npm instead.
 - **No changeset for a private package.** `privatePackages.version` is `false`, so a changeset
   naming a private package is never consumed. The Action then keeps opening an empty release PR
   instead of publishing. Checked by the same test.
@@ -109,14 +113,14 @@ Snapshot versions are never committed and never update npm's `latest` tag.
 Server and Editor versions may be stable or numbered beta versions:
 
 ```bash
-bun run version:server 0.2.0-beta.1
-bun run version:editor 0.2.0-beta.1
-bun run version:products:check
+pnpm run version:server 0.2.0-beta.1
+pnpm run version:editor 0.2.0-beta.1
+pnpm run version:products:check
 ```
 
 The Server command also synchronizes the Helm chart and server versions in
-`apps/server/README.md` and `apps/server/docs/helm-chart.md`. Both commands synchronize
-the corresponding workspace entry in `bun.lock`. API and web implementation
+`apps/server/README.md` and `apps/server/docs/helm-chart.md`. `pnpm-lock.yaml` does not
+record workspace versions, so it does not change. API and web implementation
 workspaces remain at `0.0.0`.
 
 ## Shumoku Server
@@ -128,8 +132,8 @@ Prepare the version in a pull request:
 ```bash
 # Use X.Y.(Z+1)-beta.1 after X.Y.Z has become stable. Never publish another
 # X.Y.Z-beta.N after X.Y.Z.
-bun run version:server 0.2.0-beta.1
-git add apps/server/package.json apps/server/chart/shumoku/Chart.yaml apps/server/README.md apps/server/docs/helm-chart.md bun.lock
+pnpm run version:server 0.2.0-beta.1
+git add apps/server/package.json apps/server/chart/shumoku/Chart.yaml apps/server/README.md apps/server/docs/helm-chart.md
 git commit -m "chore(server): release 0.2.0-beta.1"
 ```
 
@@ -186,8 +190,8 @@ Create a branch, set a numbered beta version, and push it:
 
 ```bash
 git switch -c release/editor-0.2.0-beta.1
-bun run version:editor 0.2.0-beta.1
-git add apps/editor/package.json bun.lock
+pnpm run version:editor 0.2.0-beta.1
+git add apps/editor/package.json
 git commit -m "chore(editor): release 0.2.0-beta.1"
 git push -u origin HEAD
 ```
@@ -210,8 +214,8 @@ deployment.
 Change the version to stable in the same release pull request:
 
 ```bash
-bun run version:editor 0.2.0
-git add apps/editor/package.json bun.lock
+pnpm run version:editor 0.2.0
+git add apps/editor/package.json
 git commit -m "chore(editor): release 0.2.0"
 git push
 ```

@@ -28,7 +28,7 @@ export function hasPendingReleases(cwd: string): boolean {
   }
 }
 
-if (import.meta.main) {
+if (process.argv[1] === import.meta.filename) {
   const pending = hasPendingReleases(process.cwd())
   // biome-ignore lint/suspicious/noUndeclaredEnvVars: standalone GitHub Actions step, outside Turbo
   const output = process.env.GITHUB_OUTPUT

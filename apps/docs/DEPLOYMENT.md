@@ -20,10 +20,10 @@ either deployment from this repository root.
 
 | Unit | Root directory | Build command | Output | Purpose |
 | --- | --- | --- | --- | --- |
-| Website | [`shumoku-dev/shumoku-website`](https://github.com/shumoku-dev/shumoku-website) | `bun run build` | `.vercel/output` | SvelteKit homepage and Playground; compatibility routes |
-| Docs | `apps/docs` | `bun run build` | `dist` | Fully static Astro documentation and Pagefind index |
+| Website | [`shumoku-dev/shumoku-website`](https://github.com/shumoku-dev/shumoku-website) | `pnpm run build` | `.vercel/output` | SvelteKit homepage and Playground; compatibility routes |
+| Docs | `apps/docs` | `pnpm run build` | `dist` | Fully static Astro documentation and Pagefind index |
 
-Install Docs dependencies from this repository root with `bun install --frozen-lockfile`.
+Install Docs dependencies from this repository root with `pnpm install --frozen-lockfile`.
 The Website installs from its own repository. Give each deployment its own cache and
 environment-variable scope; Docs does not require the Website's runtime variables.
 
@@ -33,8 +33,13 @@ environment-variable scope; Docs does not require the Website's runtime variable
   `shumoku-dev/shumoku-website` at its repository root. The project name is historical.
 - Docs: Cloudflare Pages `shumoku-docs`, with custom domain `docs.shumoku.dev`.
 - Docs production branch: `main` (the website/docs split has been merged).
-- Cloudflare root: repository root; output: `apps/docs/dist`; `BUN_VERSION=1.3.4`.
-  Build command: `bun install --frozen-lockfile && bun x turbo run build --filter=@shumoku/docs --env-mode=loose`.
+- Cloudflare root: repository root; output: `apps/docs/dist`.
+  Build command: `pnpm install --frozen-lockfile && pnpm exec turbo run build --filter=@shumoku/docs --env-mode=loose`.
+  The toolchain follows the repository. Cloudflare installs Node.js from `.node-version`; leave
+  `NODE_VERSION` unset in the dashboard. Set `PNPM_VERSION` to any pnpm 12: it switches to the
+  version in `packageManager`, so the setting needs no change when `packageManager` moves.
+  Cloudflare's default pnpm 10 cannot make that switch. `scripts/toolchain-versions.test.ts` checks
+  `.node-version` and `packageManager` against `mise.lock`.
   Building through Turbo builds the workspace dependencies before reference generation.
 
 - Bootstrap publication uses `next`. Existing Server releases do not yet have docs
@@ -97,7 +102,7 @@ repository secret. Configure it with the Docs project's Cloudflare Pages Deploy 
 deployment migration, targeting the production branch. Without it the workflow
 emits a notice and an explicit rebuild is still required.
 CI builds stable, archived stable, and beta fixtures without network access via
-`bun --cwd tooling/docs check:versions`, including version switch and internal links.
+`pnpm --dir tooling/docs run check:versions`, including version switch and internal links.
 Use `GITHUB_TOKEN` only when the unauthenticated GitHub API rate limit is too low.
 Release assets are produced by `server-release.yml`; production never presents
 the current `main` checkout as `latest`.
@@ -136,7 +141,7 @@ are deliberately not committed here. Website deployment and rollback procedures 
 
 ## Cutover checklist
 
-1. Run `bun run docs:check` at the commit being deployed.
+1. Run `pnpm run docs:check` at the commit being deployed.
 2. Accept the Cloudflare Pages deployment, including a mobile-width pass.
 3. Attach `docs.shumoku.dev` and verify TLS and cache headers.
 4. Apply redirects from the website only for rows marked `ready` in

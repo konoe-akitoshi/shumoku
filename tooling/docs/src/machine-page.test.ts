@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, test } from 'vitest'
 import { machinePage, xmlEscape } from './machine-page'
 
 const document = (body: string, head = '') =>

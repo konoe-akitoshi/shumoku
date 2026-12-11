@@ -3,7 +3,6 @@
  * Manages webhook-received alerts in SQLite
  */
 
-import type { Database } from 'bun:sqlite'
 import {
   buildAlertTitle,
   extractHost,
@@ -12,6 +11,7 @@ import {
   severityRank,
 } from '@shumoku/core'
 import { getDatabase } from '../db/index.js'
+import type { Database } from '../db/sqlite.js'
 import type { Alert, AlertQueryOptions, AlertSeverity } from '../plugins/types.js'
 
 export interface GrafanaWebhookPayload {

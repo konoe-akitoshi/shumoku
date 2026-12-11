@@ -1,8 +1,8 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { describe, expect, test } from 'bun:test'
 import type { DrawingScene, NetworkGraph } from '@shumoku/core'
+import { describe, expect, test } from 'vitest'
 import { createShareApplicationService } from '../src/app/share.ts'
 import type { DashboardService } from '../src/services/dashboard.ts'
 import type { DataSourceService } from '../src/services/datasource.ts'

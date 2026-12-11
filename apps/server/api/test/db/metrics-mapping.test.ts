@@ -8,11 +8,11 @@
  * merge, orphan surfacing, the one-shot binding→rows backfill, honest skipped
  * counts, the poller view on artifact hydrate, and no-change-path registration.
  *
- * Run with: cd apps/server/api && bun test test/db/metrics-mapping.test.ts
+ * Run with: cd apps/server/api && pnpm exec vitest run test/db/metrics-mapping.test.ts
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { type Attachment, type NetworkGraph, sourceToGraph } from '@shumoku/core'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { TopologyService } from '../../src/services/topology.ts'
 import {
