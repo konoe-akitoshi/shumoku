@@ -83,7 +83,7 @@ RUN pnpm run build
 
 # Bundle server into single file
 WORKDIR /app/apps/server/api
-RUN node esbuild.config.js
+RUN node build-bundles.js
 
 # Preserve the exact installed dependency graph for external runtime packages.
 # jsdom needs sibling worker/resource files; resvg and argon2 need their native N-API modules.

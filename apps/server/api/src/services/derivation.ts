@@ -25,7 +25,7 @@ const DERIVE_TIMEOUT_MS = 30 * 60_000
 /**
  * Worker entry path. In the bundled production image the worker ships as a
  * sibling bundle of the server entry (`/app/derive-worker.js`, see
- * esbuild.config.js + Dockerfile); in dev we run the TS source directly.
+ * build-bundles.js + Dockerfile); in dev we run the TS source directly.
  */
 function deriveWorkerUrl(): URL {
   const bundled = new URL('./derive-worker.js', import.meta.url)

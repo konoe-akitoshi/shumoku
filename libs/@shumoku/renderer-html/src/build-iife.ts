@@ -7,16 +7,17 @@
  */
 
 import { join } from 'node:path'
-import { build } from 'esbuild'
+import { build } from 'rolldown'
 
-// esbuild prints the errors and rejects when the build fails.
+// Rolldown prints the errors and rejects when the build fails.
 await build({
-  entryPoints: [join(import.meta.dirname, 'html', 'iife-entry.ts')],
-  outfile: join(import.meta.dirname, '..', 'dist', 'shumoku-interactive.iife.js'),
-  bundle: true,
-  format: 'iife',
+  input: join(import.meta.dirname, 'html', 'iife-entry.ts'),
   platform: 'browser',
-  minify: true,
+  output: {
+    file: join(import.meta.dirname, '..', 'dist', 'shumoku-interactive.iife.js'),
+    format: 'iife',
+    minify: true,
+  },
 })
 
 console.log('IIFE bundle written to dist/shumoku-interactive.iife.js')

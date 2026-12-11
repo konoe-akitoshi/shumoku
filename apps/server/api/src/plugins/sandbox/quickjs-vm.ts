@@ -94,7 +94,7 @@ const NATIVE_EXTENSIONS = ['url', 'encoding', 'headers'] as const
 
 /**
  * Files this module reads next to the running bundle in production. The
- * build (esbuild.config.js) places them there and the Docker image copies
+ * build (build-bundles.js) places them there and the Docker image copies
  * them; both read this list, so a new asset can't be forgotten in one place.
  * `package` is where the file lives in node_modules, for the build to copy
  * from (the prelude is built from source instead).
@@ -118,7 +118,7 @@ let compiledModules: CompiledModules | undefined
 
 /**
  * In production the WASM files ship next to the running bundle (see
- * esbuild.config.js and the Dockerfile); in dev and tests they come from the
+ * build-bundles.js and the Dockerfile); in dev and tests they come from the
  * installed package. Mirrors how guest-prelude.js and derive-worker.js are
  * found.
  */
@@ -144,9 +144,9 @@ function getCompiledModules(): CompiledModules {
 let guestPreludeSource: Promise<string> | undefined
 
 /**
- * In production the prelude ships as a sibling bundle (see esbuild.config.js);
+ * In production the prelude ships as a sibling bundle (see build-bundles.js);
  * elsewhere no such file sits next to this module, so the entry is bundled
- * once via esbuild's JS API and cached for the life of the process.
+ * once via Rolldown's JS API and cached for the life of the process.
  */
 function loadGuestPreludeSource(): Promise<string> {
   guestPreludeSource ??= readGuestPreludeSource(new URL('.', import.meta.url))
@@ -165,22 +165,20 @@ export async function readGuestPreludeSource(dir: URL): Promise<string> {
     .map((file) => fileURLToPath(new URL(`./${file}`, dir)))
     .find((path) => existsSync(path))
   if (!entry) throw new Error(`No guest prelude or its entry in ${fileURLToPath(dir)}`)
-  const esbuild = await import('esbuild')
-  const result = await esbuild.build({
-    entryPoints: [entry],
-    bundle: true,
-    // `neutral` + `main`: `--platform=browser` makes esbuild pick
+  const { build } = await import('rolldown')
+  const result = await build({
+    input: entry,
+    // `neutral` + `main`: `platform: 'browser'` makes Rolldown pick
     // abort-controller's `browser` build, a passthrough that assumes a
     // native AbortController already exists.
     platform: 'neutral',
-    mainFields: ['main'],
-    target: 'esnext',
-    format: 'iife',
+    resolve: { mainFields: ['main'] },
+    output: { format: 'iife', codeSplitting: false },
     write: false,
   })
-  const [output] = result.outputFiles
-  if (!output) throw new Error(`esbuild produced no output for ${entry}`)
-  return output.text
+  const [output] = result.output
+  if (!output) throw new Error(`Rolldown produced no output for ${entry}`)
+  return output.code
 }
 
 export async function createSandboxVm(options: SandboxVmOptions): Promise<SandboxVm> {

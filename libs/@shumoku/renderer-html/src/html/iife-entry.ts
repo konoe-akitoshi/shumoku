@@ -12,5 +12,3 @@ const ShumokuInteractive = { initInteractive }
 
 ;(window as unknown as { ShumokuInteractive: typeof ShumokuInteractive }).ShumokuInteractive =
   ShumokuInteractive
-
-export { ShumokuInteractive }

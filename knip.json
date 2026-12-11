@@ -46,7 +46,7 @@
     "apps/server/api": {
       "entry": [
         "src/index.ts",
-        "esbuild.config.js",
+        "build-bundles.js",
         "src/plugins/sandbox/guest-prelude-entry.ts",
         "scripts/materialize-runtime.js"
       ],
