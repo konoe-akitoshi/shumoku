@@ -76,6 +76,9 @@ jobs:
       - name: Verify release workflow compatibility
         run: pnpm exec vitest run scripts/release-workflow.test.ts scripts/changeset-cli.test.ts
 
+      - name: Verify toolchain versions
+        run: pnpm exec vitest run scripts/toolchain-versions.test.ts
+
       - name: Verify product versions
         run: pnpm run version:products:check
 

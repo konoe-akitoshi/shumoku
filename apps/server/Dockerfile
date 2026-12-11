@@ -3,8 +3,8 @@
 # ============================================
 # Build stage
 # ============================================
-# The build installs with pnpm on Node.js. Keep these versions equal to mise.toml
-# (pnpm also to packageManager), and the Node.js version to the production stage.
+# The build installs with pnpm on Node.js. The versions here and in the production stage
+# follow mise.lock; scripts/toolchain-versions.test.ts checks them.
 FROM node:26.14.0-bookworm-slim AS builder
 
 RUN npm install -g pnpm@12.25.1
