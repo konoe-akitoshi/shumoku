@@ -157,6 +157,8 @@ make setup
 
 # Make node available system-wide (the service does not see mise)
 sudo cp "$(mise which node 2>/dev/null || command -v node)" /usr/local/bin/node
+# Check that this prints the node version in the repository's mise.toml
+/usr/local/bin/node --version
 
 sudo cp scripts/shumoku.service /etc/systemd/system/
 sudo install -d -m 700 /etc/shumoku /etc/systemd/system/shumoku.service.d

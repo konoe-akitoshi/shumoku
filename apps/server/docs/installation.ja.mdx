@@ -151,6 +151,8 @@ make setup
 
 # node をシステム全体で使えるようにする（サービスからは mise が見えない）
 sudo cp "$(mise which node 2>/dev/null || command -v node)" /usr/local/bin/node
+# 表示された版が、リポジトリの mise.toml にある node の版と同じか確かめる
+/usr/local/bin/node --version
 
 sudo cp scripts/shumoku.service /etc/systemd/system/
 sudo install -d -m 700 /etc/shumoku /etc/systemd/system/shumoku.service.d
