@@ -22,7 +22,7 @@ else
 endif
 
 build: ## Build the server (API + Web UI and their dependencies)
-	cd $(ROOT_DIR) && pnpm exec turbo run build --filter=@shumoku/server-api --filter=@shumoku/server-web
+	cd $(ROOT_DIR) && pnpm exec vp run --filter '@shumoku/server-api...' --filter '@shumoku/server-web...' build
 
 build-server: ## Build API server only
 	cd api && pnpm run build

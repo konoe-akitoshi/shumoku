@@ -5,11 +5,9 @@
   "type": "module",
   "scripts": {
     "docs:generate": "pnpm --dir ../../tooling/docs run generate",
-    "build": "pnpm run docs:generate && astro build && tsx scripts/write-routes.ts && tsx ../../tooling/docs/src/generate-machine-docs.ts && pagefind --site dist && tsx scripts/check-site-identity.ts",
-    "check": "pnpm run build && pnpm --dir ../../tooling/docs run check",
+    "check": "vp run build && pnpm --dir ../../tooling/docs run check",
     "dev": "pnpm run docs:generate && astro dev",
     "preview": "astro preview",
-    "typecheck": "pnpm run docs:generate && astro check",
     "lint": "biome check .",
     "format": "biome check --write ."
   },

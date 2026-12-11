@@ -120,7 +120,7 @@ docker compose up -d
 
 ```bash
 pnpm install
-pnpm run dev:server     # turbo: API (:8080) + web UI (:5173, HMR)
+pnpm run dev:server     # vp run: API (:8080) + web UI (:5173, HMR)
 ```
 
 The development command binds the API to `127.0.0.1`, generates a fresh 256-bit

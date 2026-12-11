@@ -27,7 +27,7 @@ pnpm install
 
 echo ""
 echo "[2/2] Building server (API + Web UI and their dependencies)..."
-pnpm exec turbo run build --filter=@shumoku/server-api --filter=@shumoku/server-web
+pnpm exec vp run --filter '@shumoku/server-api...' --filter '@shumoku/server-web...' build
 
 echo ""
 echo "=== Setup Complete ==="

@@ -13,7 +13,7 @@ Release streams are independent: npm packages (including CLI), Server
 containers, and Editor Vercel deployments do not share one product version. See
 [`docs/releasing.md`](../docs/releasing.md).
 
-Each app has its own README with setup and usage. Most run from the repo root via Turborepo:
+Each app has its own README with setup and usage. Most run from the repo root via `vp run` (Vite+):
 
 ```bash
 pnpm install
