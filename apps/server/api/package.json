@@ -44,7 +44,7 @@
     "shumoku-plugin-newrelic": "workspace:*",
     "shumoku-plugin-prometheus": "workspace:*",
     "shumoku-plugin-zabbix": "workspace:*",
-    "tar": "^7.5.22",
+    "tar": "^8.1.5",
     "ws": "^8.22.2",
     "zod": "^4.6.7"
   },
