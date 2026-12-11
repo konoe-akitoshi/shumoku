@@ -40,8 +40,6 @@ environment-variable scope; Docs does not require the Website's runtime variable
   version in `packageManager`, so the setting needs no change when `packageManager` moves.
   Cloudflare's default pnpm 10 cannot make that switch. `scripts/toolchain-versions.test.ts` checks
   `.node-version` and `packageManager` against `mise.lock`.
-  While branches that build with Bun remain, the dashboard runs this command when `pnpm-lock.yaml`
-  exists and the Bun one otherwise; `BUN_VERSION=1.4.2` is only for those branches.
   Building through Turbo builds the workspace dependencies before reference generation.
 
 - Bootstrap publication uses `next`. Existing Server releases do not yet have docs
