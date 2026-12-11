@@ -57,53 +57,26 @@ pnpm run dev
 ## ディレクトリ構成
 
 ```
-apps/
-├── server/               # API サーバー
-│   ├── src/
-│   │   ├── index.ts      # エントリーポイント
-│   │   ├── server.ts     # Hono（http-server.ts で @hono/node-server と ws に載せる）
-│   │   ├── layout.ts     # Bun互換レイアウトラッパー ⚠️
-│   │   ├── config.ts     # 設定読み込み
-│   │   ├── topology.ts   # ファイルベーストポロジー管理
-│   │   ├── db/
-│   │   │   ├── index.ts  # SQLite 初期化（sqlite.ts が node:sqlite を包む）
-│   │   │   └── schema.ts # マイグレーション
-│   │   ├── services/
-│   │   │   ├── datasource.ts # データソースCRUD
-│   │   │   └── topology.ts   # トポロジーCRUD + レイアウト
-│   │   ├── api/
-│   │   │   └── index.ts  # REST APIルート
-│   │   └── zabbix/
-│   │       └── ...       # Zabbix連携
-│   ├── Dockerfile
-│   └── compose.yaml
-└── web/                  # SvelteKit フロントエンド（独立パッケージ）
-    ├── src/
-    │   ├── routes/       # ページコンポーネント
-    │   └── lib/          # 共通コンポーネント・ストア
-    └── vite.config.ts    # API プロキシ設定
+apps/server/
+├── api/          # API サーバー（Hono と node:sqlite）。src の構成は api/README.md の「Layout」
+├── web/          # SvelteKit の Web UI（独立パッケージ）
+├── scripts/      # 開発サーバーの起動、セットアップ、OpenAPI の生成と検査のスクリプトと、systemd の unit
+├── chart/        # Helm chart
+├── docs/         # 利用者向けのドキュメントと設計メモ
+├── Dockerfile
+└── compose.yaml
 ```
 
 ## データベース
 
 ### 場所
 
-- 開発: `./data/shumoku.db` (存在しない場合は自動作成)
-- Docker: `/data/shumoku.db` (ボリュームマウント)
+- 開発: `apps/server/data/shumoku.db`（ない場合は自動作成）
+- Docker: `/data/shumoku.db`（ボリュームマウント）
 
 ### マイグレーション
 
-`src/db/schema.ts` で自動実行。`schema_version` で管理。
-
-```typescript
-// 新しいマイグレーション追加例
-if (currentVersion < 2) {
-  db.exec(`
-    ALTER TABLE topologies ADD COLUMN new_field TEXT;
-  `)
-  setVersion(2)
-}
-```
+マイグレーションの仕組みと足し方は、[docs/database.md の「Migrations」](docs/database.md#migrations) を参照する。
 
 ## Docker ビルド
 

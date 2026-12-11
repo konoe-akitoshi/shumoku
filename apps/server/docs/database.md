@@ -284,18 +284,22 @@ data sources, both settings-guarded one-shots.)
 
 1. Create `src/db/migrations/NNN_description.sql` (increment number)
 2. Write SQL statements (CREATE TABLE, ALTER TABLE, etc.)
-3. Restart server - migration applies automatically
+3. Import the file in `src/db/schema.ts` and append it to `MIGRATIONS`
+4. Restart server - migration applies automatically
+
+A change SQL cannot express, such as reshaping JSON, is a `.ts` migration that exports a
+function; `MIGRATIONS` takes it as `run` (see `036_device_attributes.ts`).
 
 **Note:** Migrations are tracked in the `migrations` table, not `settings`.
 
 ## TypeScript Interfaces
 
-See `apps/server/src/types.ts` for corresponding TypeScript interfaces:
+See `apps/server/api/src/types.ts` for corresponding TypeScript interfaces:
 
 - `DataSource` - data_sources table
 - `Topology` - topologies table (shell)
 - `TopologyDataSource` - topology_data_sources table
-- `TopologyObservation` - topology_observations table
+- `TopologyObservation` (`api/src/services/observations.ts`) - topology_observations table
 - `Dashboard` - dashboards table
 - `MetricsMapping` (core `plugin-types.ts`) - the mapping shape derived from
   `metrics-binding` attachments at read/poll time (no longer a stored column)

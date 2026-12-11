@@ -1,7 +1,8 @@
 /**
  * Database Migration System
- * SQL migrations are imported as strings via esbuild text loader,
- * so they are embedded in the bundle and work in both dev and Docker.
+ * SQL migrations are imported as strings: esbuild's text loader embeds them in the bundle, and
+ * scripts/sql-text-hooks.mjs (or vitest.config.ts under tests) loads them when running from
+ * source or the tsc output.
  */
 
 // Import migration SQL files (esbuild text loader embeds them as strings)
