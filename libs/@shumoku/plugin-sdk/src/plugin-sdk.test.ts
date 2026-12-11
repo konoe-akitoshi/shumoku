@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { describe, expect, it } from 'vitest'
+import { createServer, type IncomingMessage } from 'node:http'
+import { type AddressInfo, connect } from 'node:net'
+import type { Duplex } from 'node:stream'
+import { describe, expect, it, vi } from 'vitest'
 import { createHttpClient, HttpError } from './http-client.js'
 import { type Page, paginate } from './paginate.js'
 
@@ -121,6 +124,46 @@ describe('HttpClient', () => {
     }).json('/x')
     expect(logs.join('\n')).not.toContain('topsecret')
     expect(logs.join('\n')).toContain('GET https://a/x')
+  })
+
+  it('sends an insecure request through HTTP_PROXY on Node', async () => {
+    const origin = createServer((_req, res) => res.end('{"via":"proxy"}'))
+    await new Promise<void>((resolve) => origin.listen(0, '127.0.0.1', resolve))
+    // A proxy that tunnels every CONNECT to the origin above, recording where it was asked to go.
+    const tunnels: string[] = []
+    const proxy = createServer()
+    proxy.on('connect', (req: IncomingMessage, client: Duplex) => {
+      tunnels.push(req.url ?? '')
+      const upstream = connect((origin.address() as AddressInfo).port, '127.0.0.1', () => {
+        client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
+        upstream.pipe(client).pipe(upstream)
+      })
+    })
+    await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve))
+    vi.stubEnv('HTTP_PROXY', `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`)
+    try {
+      const client = createHttpClient({ baseUrl: 'http://upstream.invalid', insecure: true })
+      expect(await client.json('/x')).toEqual({ via: 'proxy' })
+      expect(tunnels).toEqual(['upstream.invalid:80'])
+    } finally {
+      vi.unstubAllEnvs()
+      proxy.closeAllConnections()
+      proxy.close()
+      origin.closeAllConnections()
+      origin.close()
+    }
+  })
+
+  it('sends an insecure request on Node', async () => {
+    const server = createServer((_req, res) => res.end('{"ok":true}'))
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const { port } = server.address() as AddressInfo
+      const client = createHttpClient({ baseUrl: `http://127.0.0.1:${port}`, insecure: true })
+      expect(await client.json('/x')).toEqual({ ok: true })
+    } finally {
+      server.close()
+    }
   })
 })
 
