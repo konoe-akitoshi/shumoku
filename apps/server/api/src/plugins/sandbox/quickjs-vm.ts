@@ -212,7 +212,7 @@ export async function createSandboxVm(options: SandboxVmOptions): Promise<Sandbo
         throw new Error(
           `Cannot import "${moduleName}": a sandboxed plugin must be a single-file ESM bundle ` +
             'with no imports. Bundle it first, e.g. ' +
-            '`bun build src/index.ts --target=browser --format=esm --external undici --outfile=index.mjs` ' +
+            '`npx esbuild src/index.ts --bundle --platform=browser --format=esm --external:undici --outfile=index.mjs` ' +
             '(see docs/plugin-authoring.md).',
         )
       },
