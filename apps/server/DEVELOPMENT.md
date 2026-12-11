@@ -100,7 +100,7 @@ docker compose down
    - monorepo の必要パッケージをコピー
    - `pnpm install` で依存関係インストール
    - TypeScript コンパイル
-   - esbuild でバンドル (`dist/bundle.js`)
+   - Rolldown でバンドル (`dist/bundle.js`)
    - SvelteKit ビルド
 
 2. **本番ステージ** (node:<版>-bookworm-slim)
