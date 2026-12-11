@@ -5,7 +5,7 @@
  * Idempotent: every object is looked up by its natural key (slug, name, cid, ...) and created
  * only when missing, so re-running changes nothing.
  *
- *   NETBOX_URL=http://127.0.0.1:8001 NETBOX_TOKEN=... bun libs/plugins/netbox/live/seed.ts
+ *   NETBOX_URL=http://127.0.0.1:8001 NETBOX_TOKEN=... node libs/plugins/netbox/live/seed.ts
  *
  * Deviations from the spec are marked `DEVIATION` below and listed in README.md.
  */

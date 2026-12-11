@@ -202,7 +202,7 @@ Apple HIG キーラインを背景に重ねた一覧 HTML を以下のスクリ�
 # build-gallery.mjs は SVG ファイルを読み、各 icon の周りに
 # squircle / square / circle / vertical-rect / horizontal-rect の
 # キーラインを薄いストロークで重ねた HTML を出力する。
-bun build-gallery.mjs
+node build-gallery.mjs
 ```
 
 （スクリプトは `C:\Users\...\AppData\Local\Temp\build-gallery.mjs` にある。プロジェクトに固定で置きたい場合は `libs/@shumoku/core/src/icons/build-gallery.ts` として追加してもよい。）

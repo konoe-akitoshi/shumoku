@@ -28,8 +28,8 @@ the bearer value is `nbt_<key>.<token>`. Give it write access.
 ```bash
 export NETBOX_URL=http://127.0.0.1:8001
 export NETBOX_TOKEN='nbt_...'
-bun libs/plugins/netbox/live/seed.ts     # idempotent; safe to re-run
-bun libs/plugins/netbox/live/record.ts   # writes src/fixtures/fictional-corp/*.json
+node libs/plugins/netbox/live/seed.ts     # idempotent; safe to re-run
+node libs/plugins/netbox/live/record.ts   # writes src/fixtures/fictional-corp/*.json
 ```
 
 `record.ts` fetches full (not `?fields=`-trimmed) lists with `limit=1000` and strips `created`,

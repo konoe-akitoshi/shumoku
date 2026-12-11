@@ -7,7 +7,7 @@
  * `{ count, next: null, previous: null, results }`. Volatile fields (`created`, `last_updated`,
  * `url`, `display_url`) are dropped so the files stay stable; ids are kept.
  *
- *   NETBOX_URL=http://127.0.0.1:8001 NETBOX_TOKEN=... bun libs/plugins/netbox/live/record.ts
+ *   NETBOX_URL=http://127.0.0.1:8001 NETBOX_TOKEN=... node libs/plugins/netbox/live/record.ts
  */
 
 import { mkdir, writeFile } from 'node:fs/promises'

@@ -277,7 +277,7 @@ See the [YAML Reference](https://docs.shumoku.dev/library/yaml) for the full for
 |----------|-------------|---------|
 | `PORT` | Server port | `8080` |
 | `HOST` | Bind address | `0.0.0.0` |
-| `DATA_DIR` | SQLite data directory | `/data` |
+| `DATA_DIR` | SQLite data directory | `apps/server/data` (the Docker image sets `/data`) |
 | `SHUMOKU_PORT` | External port (Docker Compose) | `8080` |
 | `DEMO_MODE` | Load the sample network on an empty DB (`true`/`false`) | `false` |
 | `SHUMOKU_BOOTSTRAP_ADMIN_PASSWORD_FILE` | Initial administrator password file; used only when auth is unconfigured | — |
