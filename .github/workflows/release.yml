@@ -52,7 +52,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           # Emit npm provenance attestations (requires id-token: write above).
           # Links each published package to this source commit and build.
-          NPM_CONFIG_PROVENANCE: "true"
+          PNPM_CONFIG_PROVENANCE: "true"
 
       # GITHUB_TOKEN updates do not automatically run ordinary PR validation.
       # workflow_dispatch is supported with this token and needs no extra secret.
