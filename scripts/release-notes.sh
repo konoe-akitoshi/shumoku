@@ -51,7 +51,7 @@ EOF
 esac
 
 # App-level changelog, scoped to the product's own paths.
-changes="$(pnpm dlx "$cliff_version" --config .github/cliff.toml \
+changes="$(pnpm --silent dlx "$cliff_version" --config .github/cliff.toml \
   --include-path "$scope" --tag-pattern "${prefix}[0-9].*" \
   --latest --strip all 2>/dev/null || true)"
 [ -z "${changes//[$'\n\r\t ']/}" ] && changes="_No app-level changes in this release._"
