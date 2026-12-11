@@ -51,6 +51,11 @@ jobs:
           node scripts/server-release-intent.ts "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$BEFORE" >> "$GITHUB_OUTPUT"
           echo "built_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
 
+      # version:server:check-release runs with tsx, a devDependency.
+      - name: Install dependencies
+        if: steps.build.outputs.release == 'true'
+        run: pnpm install --frozen-lockfile
+
       - name: Verify release version
         if: steps.build.outputs.release == 'true'
         env:
