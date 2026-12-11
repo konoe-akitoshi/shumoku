@@ -7,8 +7,8 @@
   "main": "./dist/api/src/index.js",
   "scripts": {
     "build": "tsc && node -e \"require('node:fs').cpSync('src/db/migrations','dist/api/src/db/migrations',{recursive:true})\"",
-    "dev": "HOST=127.0.0.1 SHUMOKU_ALLOW_WEB_SETUP=true NODE_ENV=development node --import tsx --import ./scripts/sql-text-hooks.mjs --watch src/index.ts",
-    "start": "node --import ./scripts/sql-text-hooks.mjs dist/api/src/index.js",
+    "dev": "HOST=127.0.0.1 SHUMOKU_ALLOW_WEB_SETUP=true NODE_ENV=development node --use-env-proxy --import tsx --import ./scripts/sql-text-hooks.mjs --watch src/index.ts",
+    "start": "node --use-env-proxy --import ./scripts/sql-text-hooks.mjs dist/api/src/index.js",
     "test": "vitest run",
     "test:unit": "vitest run src/",
     "test:db": "vitest run test/",

@@ -19,7 +19,7 @@ StateDirectory=shumoku
 WorkingDirectory=/opt/shumoku/apps/server/api
 # `node` must be on the system PATH (e.g. `sudo cp "$(mise which node)" /usr/local/bin/`).
 # The hook loads the migrations' .sql files, which tsc's output imports.
-ExecStart=/usr/bin/env node --import ./scripts/sql-text-hooks.mjs dist/api/src/index.js
+ExecStart=/usr/bin/env node --use-env-proxy --import ./scripts/sql-text-hooks.mjs dist/api/src/index.js
 Restart=on-failure
 RestartSec=5
 

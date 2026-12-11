@@ -293,6 +293,7 @@ See the [YAML Reference](https://docs.shumoku.dev/library/yaml) for the full for
 | `SHUMOKU_PROXY_AUTH_ROLE_MAP` | `group:role,group:role` mapping of groups to roles | — |
 | `SHUMOKU_UPDATE_CHECK` | Set to `off` to disable GitHub release checks | enabled |
 | `SHUMOKU_GITHUB_TOKEN` | Optional token for a higher GitHub API rate limit | — |
+| `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | Proxy for outbound HTTP requests, such as to data sources, and the hosts that bypass it | — |
 
 Configuration is otherwise stored in SQLite (`$DATA_DIR/shumoku.db`) and managed from the web UI.
 

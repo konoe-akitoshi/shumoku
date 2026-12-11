@@ -303,6 +303,7 @@ WebSocket（`/ws`）には上記の `Upgrade` / `Connection` ヘッダーが、S
 | `SHUMOKU_PROXY_AUTH_ROLE_MAP` | `group:role,group:role` 形式のグループ→role対応 | — |
 | `SHUMOKU_PLUGIN_MEMORY_MB` | 外部プラグインのデータソース1つあたりのメモリ上限（MB、16〜1024） | `64` |
 | `SHUMOKU_PLUGIN_CALL_TIMEOUT_SEC` | 外部プラグインの呼び出し1回あたりの上限時間（秒、1〜600） | `60` |
+| `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | データソースなど外部への HTTP 接続に使うプロキシと、プロキシを通さない宛先 | — |
 | `SHUMOKU_PLUGIN_GC_THRESHOLD_PERCENT` | 外部プラグインの自動 GC を始める使用量（メモリ上限に対する%、10〜90） | `50` |
 
 ## 認証と公開デモ

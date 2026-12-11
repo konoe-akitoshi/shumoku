@@ -44,7 +44,15 @@ async function main(): Promise<void> {
   try {
     const child = spawn(
       process.execPath,
-      ['--import', 'tsx', '--import', './scripts/sql-text-hooks.mjs', '--watch', 'src/index.ts'],
+      [
+        '--use-env-proxy',
+        '--import',
+        'tsx',
+        '--import',
+        './scripts/sql-text-hooks.mjs',
+        '--watch',
+        'src/index.ts',
+      ],
       {
         cwd: apiDir,
         env: {
