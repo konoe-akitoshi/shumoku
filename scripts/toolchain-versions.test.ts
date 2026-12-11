@@ -7,6 +7,7 @@ import manifest from '../package.json'
 // - pnpm reads `packageManager`: when it names another version, pnpm downloads that version and
 //   runs it instead of the one mise installed, without an error.
 // - The Server's Dockerfile installs the tools itself.
+// - Cloudflare Pages builds the Docs on the Node.js version in `.node-version`.
 
 function read(path: string): string {
   return readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -48,6 +49,10 @@ function dockerfileVersions(): NamedVersion[] {
 
 test('packageManager names the pnpm version in mise.lock', () => {
   expect(manifest.packageManager).toBe(`pnpm@${lockedVersions()['pnpm']}`)
+})
+
+test('.node-version names the Node.js version in mise.lock', () => {
+  expect(read('.node-version').trim()).toBe(lockedVersions()['node'])
 })
 
 test("the Server's Dockerfile names the versions in mise.lock", () => {
