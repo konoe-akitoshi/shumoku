@@ -41,14 +41,14 @@
     "docs:check": "pnpm --dir apps/docs run check",
     "release": "pnpm run build:packages && changeset publish",
     "test:scripts": "vitest run --dir scripts",
-    "knip": "knip"
+    "knip": "knip",
+    "prepare": "vp config --no-agent"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
     "@changesets/cli": "^3.0.3",
     "@types/node": "^26.6.2",
     "knip": "^6.37.0",
-    "lefthook": "^2.1.14",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vite-plus": "^1.9.0",

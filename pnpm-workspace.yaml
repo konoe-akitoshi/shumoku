@@ -6,10 +6,9 @@ packages:
   - tooling/*
 
 # Dependencies allowed to run install scripts: esbuild, which tsx depends on,
-# checks its platform binary, lefthook installs the git hooks.
+# checks its platform binary.
 allowBuilds:
   esbuild: true
-  lefthook: true
 
 # `pnpm run` checks the installed dependencies before it runs a script. Warn instead of
 # installing: CI runs scripts in jobs that install nothing, and after `changeset version`.
