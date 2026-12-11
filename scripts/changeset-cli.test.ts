@@ -26,11 +26,7 @@ function fixture(changeset?: string): string {
       packageManager: manifestOfRoot.packageManager,
     }),
   )
-  // The repository's linking rule: published packages name each other by version range.
-  writeFileSync(
-    join(cwd, 'pnpm-workspace.yaml'),
-    'packages:\n  - packages/*\nlinkWorkspacePackages: true\n',
-  )
+  writeFileSync(join(cwd, 'pnpm-workspace.yaml'), 'packages:\n  - packages/*\n')
   symlinkSync(resolve(import.meta.dirname, '../node_modules'), join(cwd, 'node_modules'), 'dir')
   writeFileSync(join(cwd, '.gitignore'), 'node_modules\n')
   writeFileSync(join(cwd, '.changeset/config.json'), JSON.stringify(config))
@@ -41,7 +37,8 @@ function fixture(changeset?: string): string {
       {
         name: '@fixture/wrapper',
         version: '0.3.1',
-        dependencies: { '@fixture/core': '^0.6.1' },
+        // Published packages name each other by `workspace:` and a version range.
+        dependencies: { '@fixture/core': 'workspace:^0.6.1' },
       },
     ],
     ['server', { name: '@fixture/server', version: '7.8.9', private: true }],
@@ -100,7 +97,7 @@ describe('Changesets v3 with the repository release configuration', () => {
     expect(result.status).toBe(0)
     expect(manifest(cwd, 'core').version).toBe('0.7.0')
     expect(manifest(cwd, 'wrapper').version).toBe('0.3.2')
-    expect(manifest(cwd, 'wrapper').dependencies?.['@fixture/core']).toBe('^0.7.0')
+    expect(manifest(cwd, 'wrapper').dependencies?.['@fixture/core']).toBe('workspace:^0.7.0')
     // The lockfile records the old range, so `version-packages` refreshes it after versioning.
     expect(frozenInstall(cwd).status).not.toBe(0)
     expect(pnpm(cwd, ['install', '--lockfile-only', '--ignore-scripts']).status).toBe(0)
@@ -118,9 +115,25 @@ describe('Changesets v3 with the repository release configuration', () => {
     expect(manifest(cwd, 'core').version).toMatch(/^0\.0\.0-beta-\d{14}$/)
     expect(manifest(cwd, 'wrapper').version).toBe(manifest(cwd, 'core').version)
     expect(manifest(cwd, 'wrapper').dependencies?.['@fixture/core']).toBe(
-      manifest(cwd, 'core').version,
+      `workspace:${manifest(cwd, 'core').version}`,
     )
     expect(manifest(cwd, 'server').version).toBe('7.8.9')
+  })
+
+  // `changeset publish` publishes with `pnpm publish`, which packs the manifest the same way.
+  test('publishes a workspace dependency as the range after `workspace:`', () => {
+    const cwd = fixture()
+    const result = pnpm(join(cwd, 'packages/wrapper'), ['pack', '--pack-destination', cwd])
+    expect(result.status).toBe(0)
+    const packed = execFileSync(
+      'tar',
+      ['-xOzf', 'fixture-wrapper-0.3.1.tgz', 'package/package.json'],
+      {
+        cwd,
+        encoding: 'utf8',
+      },
+    )
+    expect(JSON.parse(packed).dependencies).toEqual({ '@fixture/core': '^0.6.1' })
   })
 
   test.each([undefined, '---\n---\n'])('skips a beta with no release intent (%s)', (changeset) => {

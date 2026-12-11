@@ -44,7 +44,7 @@
     "format": "biome check --write ."
   },
   "dependencies": {
-    "@shumoku/core": "^0.6.0"
+    "@shumoku/core": "workspace:^0.6.0"
   },
   "devDependencies": {},
   "publishConfig": {
