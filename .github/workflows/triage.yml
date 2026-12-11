@@ -1,0 +1,78 @@
+name: Triage
+
+# Marks issues and pull requests opened by people outside the project, so they stand out in the
+# lists instead of waiting unnoticed, and clears `needs-triage` once a maintainer has replied.
+# No code from the pull request is checked out or run: pull_request_target only labels it.
+
+on:
+  issues:
+    types: [opened, reopened]
+  pull_request_target:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  label-external:
+    if: >-
+      (github.event_name == 'issues' || github.event_name == 'pull_request_target') &&
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+        github.event.issue.author_association || github.event.pull_request.author_association) &&
+      !endsWith(github.event.issue.user.login || github.event.pull_request.user.login, '[bot]')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: gh issue edit "$NUMBER" --add-label external --add-label needs-triage
+      - name: Tell the maintainers on Discord
+        # Skipped until the webhook is configured. The title and author come from outside, so
+        # they reach the payload only through jq, and allowed_mentions lets nothing but the
+        # configured user or role ping (an "@everyone" in a title stays plain text).
+        if: env.WEBHOOK != ''
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_TRIAGE_WEBHOOK }}
+          MENTION_USER: ${{ vars.DISCORD_TRIAGE_USER_ID }}
+          MENTION_ROLE: ${{ vars.DISCORD_TRIAGE_ROLE_ID }}
+          KIND: ${{ github.event_name == 'issues' && 'Issue' || 'Pull request' }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          TITLE: ${{ github.event.issue.title || github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.issue.user.login || github.event.pull_request.user.login }}
+          URL: ${{ github.event.issue.html_url || github.event.pull_request.html_url }}
+        run: |
+          mention=""
+          [ -n "$MENTION_USER" ] && mention="<@${MENTION_USER}> "
+          [ -n "$MENTION_ROLE" ] && mention="${mention}<@&${MENTION_ROLE}> "
+          jq -n             --arg content "${mention}New ${KIND,,} from outside the project"             --arg title "#${NUMBER} ${TITLE}" --arg url "$URL" --arg author "$AUTHOR"             --arg user "$MENTION_USER" --arg role "$MENTION_ROLE" '{
+              content: $content,
+              embeds: [{title: ($title | .[0:250]), url: $url, description: ("by " + $author)}],
+              allowed_mentions: {
+                parse: [],
+                users: (if $user == "" then [] else [$user] end),
+                roles: (if $role == "" then [] else [$role] end)
+              }
+            }' |
+            curl -fsS -X POST -H 'Content-Type: application/json' --data-binary @- "$WEBHOOK"
+
+  replied:
+    # A maintainer's first reply is the triage: the item no longer waits for one.
+    if: >-
+      github.event_name == 'issue_comment' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+      contains(github.event.issue.labels.*.name, 'needs-triage')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: gh issue edit "$NUMBER" --remove-label needs-triage
