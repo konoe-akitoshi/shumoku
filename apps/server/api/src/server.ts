@@ -6,6 +6,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { hasAlertsCapability, linkSpeedBps } from '@shumoku/core'
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { createAuthApplicationService } from './app/auth.js'
@@ -145,6 +146,14 @@ export class Server {
     })
     this.app.notFound((c) => apiError(c, 'Not found', 404))
     this.app.use('*', cors())
+    // Bun.serve's default limit on a request body; Node sets none.
+    this.app.use(
+      '*',
+      bodyLimit({
+        maxSize: 128 * 1024 * 1024,
+        onError: (c) => apiError(c, 'Request body too large', 413),
+      }),
+    )
   }
 
   private setupStaticFileServing(): void {
