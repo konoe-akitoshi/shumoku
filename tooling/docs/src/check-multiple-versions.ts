@@ -14,7 +14,12 @@ const source = JSON.parse(
 )
 
 function run(args: string[], cwd = docs) {
-  const result = spawnSync('pnpm', ['exec', ...args], { cwd, stdio: 'inherit' })
+  const result = spawnSync('pnpm', ['exec', ...args], {
+    cwd,
+    stdio: 'inherit',
+    // pnpm is a .cmd shim on Windows, which only a shell runs.
+    shell: process.platform === 'win32',
+  })
   if (result.status !== 0) throw new Error(`Failed: pnpm exec ${args.join(' ')}`)
 }
 
