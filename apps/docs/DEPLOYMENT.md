@@ -33,8 +33,8 @@ environment-variable scope; Docs does not require the Website's runtime variable
   `shumoku-dev/shumoku-website` at its repository root. The project name is historical.
 - Docs: Cloudflare Pages `shumoku-docs`, with custom domain `docs.shumoku.dev`.
 - Docs production branch: `main` (the website/docs split has been merged).
-- Cloudflare root: repository root; output: `apps/docs/dist`; `NODE_VERSION=26.14.0` and
-  `BUN_VERSION=1.4.2`, the versions in `mise.toml` / `mise.lock`. Change them with `mise.toml`.
+- Cloudflare root: repository root; output: `apps/docs/dist`; `NODE_VERSION=26.14.0`,
+  the version in `mise.toml` / `mise.lock`. Change it with `mise.toml`.
   Build command: `pnpm install --frozen-lockfile && pnpm exec turbo run build --filter=@shumoku/docs --env-mode=loose`.
   While branches that build with Bun remain, the dashboard runs this command when `pnpm-lock.yaml`
   exists and the Bun one otherwise.
