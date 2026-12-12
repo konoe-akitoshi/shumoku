@@ -10,8 +10,8 @@ packages:
 # ranges to the workspace copy instead of fetching the package from npm.
 linkWorkspacePackages: true
 
-# Dependencies allowed to run install scripts: esbuild checks its platform
-# binary, lefthook installs the git hooks.
+# Dependencies allowed to run install scripts: esbuild, which tsx depends on,
+# checks its platform binary, lefthook installs the git hooks.
 allowBuilds:
   esbuild: true
   lefthook: true

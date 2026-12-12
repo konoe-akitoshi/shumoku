@@ -1,11 +1,11 @@
 /**
  * Database Migration System
- * SQL migrations are imported as strings: esbuild's text loader embeds them in the bundle, and
+ * SQL migrations are imported as strings: Rolldown's `text` module type embeds them in the bundle, and
  * scripts/sql-text-hooks.mjs (or vitest.config.ts under tests) loads them when running from
  * source or the tsc output.
  */
 
-// Import migration SQL files (esbuild text loader embeds them as strings)
+// Import migration SQL files (Rolldown's `text` module type embeds them as strings)
 import migration001 from './migrations/001_initial.sql'
 import migration002 from './migrations/002_health_check.sql'
 import migration003 from './migrations/003_topology_data_sources.sql'

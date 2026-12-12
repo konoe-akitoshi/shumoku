@@ -87,7 +87,7 @@ state is RAM-only and recomputed.** (`services/topology.ts:408-545`,
 
 ### Baseline schema (the topology layer as it exists today)
 Ground truth for anyone implementing this cold. Migrations live in
-`apps/server/api/src/db/migrations/` (embedded via esbuild text loader, listed in
+`apps/server/api/src/db/migrations/` (embedded via Rolldown's `text` module type, listed in
 `db/schema.ts`; **next free number is `012`** — note `009` was skipped and is not
 tracked). Tables that make up the topology layer:
 

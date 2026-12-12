@@ -560,12 +560,12 @@ The VM has no module loader — any `import` (static or dynamic) fails with
 Bundle your plugin and its dependencies into one file:
 
 ```bash
-npx esbuild src/index.ts --bundle --platform=browser --format=esm --external:undici --outfile=index.mjs
+npx rolldown src/index.ts --platform browser --format esm --external undici --file index.mjs
 ```
 
-- `--platform=browser`: with the Node platform,
+- `--platform browser`: with the Node platform,
   `@shumoku/core` pulls in `nanoid`'s Node build, which imports `node:crypto`.
-- `--external:undici`: `@shumoku/plugin-sdk`'s `insecure: true` option lazily
+- `--external undici`: `@shumoku/plugin-sdk`'s `insecure: true` option lazily
   imports `undici`; bundling it drags in Node internals. It is left external,
   which means **`insecure: true` (self-signed TLS) is not available in the
   sandbox** — using it fails with `Cannot import "undici"`.
