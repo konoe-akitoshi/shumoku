@@ -25,7 +25,7 @@ WORKDIR /app
 # edits: a code-only change no longer busts the install layer. Keep this list in
 # sync with the source COPY below — a new workspace needs its package.json added
 # here for pnpm to resolve the workspace graph.
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.json ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml vite.config.ts tsconfig.base.json ./
 COPY libs/@shumoku/core/package.json ./libs/@shumoku/core/
 COPY libs/@shumoku/catalog/package.json ./libs/@shumoku/catalog/
 COPY libs/@shumoku/renderer/package.json ./libs/@shumoku/renderer/
@@ -47,7 +47,7 @@ COPY apps/server/api/package.json ./apps/server/api/
 COPY apps/server/web/package.json ./apps/server/web/
 
 # --ignore-scripts: containers don't need git hooks, so skip lifecycle scripts
-# (e.g. lefthook's postinstall). Avoids running JS that isn't needed for the build.
+# (e.g. the root `prepare`, which installs them). Avoids running JS that isn't needed for the build.
 RUN --mount=type=cache,target=/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts --store-dir /pnpm/store
 
@@ -68,10 +68,10 @@ COPY apps/server/ ./apps/server/
 RUN cd apps/server/web/static && \
     for f in *; do [ -L "$f" ] && cp --remove-destination "$(readlink -f "$f")" "$f" || true; done
 
-# Build library packages (turborepo handles dependency order). The turbo cache
-# mount lets unchanged packages hit turbo's local cache across builds.
-RUN --mount=type=cache,target=/app/.turbo \
-    pnpm exec turbo run build --filter=@shumoku/core --filter=@shumoku/catalog --filter=@shumoku/renderer --filter=@shumoku/renderer-svg --filter=@shumoku/renderer-html --filter=@shumoku/renderer-png --filter=@shumoku/plugin-sdk --filter='./libs/plugins/**'
+# Build library packages (`vp run` handles dependency order). The task cache
+# mount lets unchanged packages hit Vite+'s local cache across builds.
+RUN --mount=type=cache,target=/app/node_modules/.vite/task-cache \
+    pnpm exec vp run --filter @shumoku/core --filter @shumoku/catalog --filter @shumoku/renderer --filter @shumoku/renderer-svg --filter @shumoku/renderer-html --filter @shumoku/renderer-png --filter @shumoku/plugin-sdk --filter './libs/plugins/**' build
 
 # Build API server (tsc)
 WORKDIR /app/apps/server/api

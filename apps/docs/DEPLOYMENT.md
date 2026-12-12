@@ -21,7 +21,7 @@ either deployment from this repository root.
 | Unit | Root directory | Build command | Output | Purpose |
 | --- | --- | --- | --- | --- |
 | Website | [`shumoku-dev/shumoku-website`](https://github.com/shumoku-dev/shumoku-website) | `pnpm run build` | `.vercel/output` | SvelteKit homepage and Playground; compatibility routes |
-| Docs | `apps/docs` | `pnpm run build` | `dist` | Fully static Astro documentation and Pagefind index |
+| Docs | `apps/docs` | `pnpm exec vp run build` | `dist` | Fully static Astro documentation and Pagefind index |
 
 Install Docs dependencies from this repository root with `pnpm install --frozen-lockfile`.
 The Website installs from its own repository. Give each deployment its own cache and
@@ -34,13 +34,14 @@ environment-variable scope; Docs does not require the Website's runtime variable
 - Docs: Cloudflare Pages `shumoku-docs`, with custom domain `docs.shumoku.dev`.
 - Docs production branch: `main` (the website/docs split has been merged).
 - Cloudflare root: repository root; output: `apps/docs/dist`.
-  Build command: `pnpm install --frozen-lockfile && pnpm exec turbo run build --filter=@shumoku/docs --env-mode=loose`.
+  Build command: `pnpm install --frozen-lockfile && pnpm exec vp run -t @shumoku/docs#build`.
   The toolchain follows the repository. Cloudflare installs Node.js from `.node-version`; leave
   `NODE_VERSION` unset in the dashboard. Set `PNPM_VERSION` to any pnpm 12: it switches to the
   version in `packageManager`, so the setting needs no change when `packageManager` moves.
   Cloudflare's default pnpm 10 cannot make that switch. `scripts/toolchain-versions.test.ts` checks
   `.node-version` and `packageManager` against `mise.lock`.
-  Building through Turbo builds the workspace dependencies before reference generation.
+  `vp run -t` builds the workspace dependencies before reference generation. The Docs build is
+  not cached, so it receives every environment variable the dashboard sets.
 
 - Bootstrap publication uses `next`. Existing Server releases do not yet have docs
   artifacts. Enable GitHub release discovery only after a release provides one;

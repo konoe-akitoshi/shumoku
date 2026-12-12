@@ -48,21 +48,20 @@ prioritization are at the discretion of the maintainers and Project Lead — see
 
 ## Development setup
 
-Shumoku is a [pnpm](https://pnpm.io) workspaces + [Turborepo](https://turbo.build)
-monorepo on Node.js. [mise](https://mise.jdx.dev) installs the pinned versions of Node.js
-and pnpm from `mise.toml`.
+Shumoku is a [pnpm](https://pnpm.io) workspaces monorepo on Node.js. [Vite+](https://viteplus.dev)
+(`vp run`) runs tasks across the packages in dependency order and caches them; `pnpm install`
+installs it with the other dependencies. [mise](https://mise.jdx.dev) installs the pinned versions
+of Node.js and pnpm from `mise.toml`.
 
 ```bash
 # Clone
 git clone https://github.com/konoe-akitoshi/shumoku.git
 cd shumoku
 
-# Install the toolchain (mise.toml), then the dependencies
+# Install the toolchain (mise.toml), then the dependencies.
+# `pnpm install` also installs the git hooks (format, lint, and typecheck on commit).
 mise install
 pnpm install
-
-# Install git hooks (runs format/lint/typecheck on commit)
-pnpm exec lefthook install
 
 # Build all libraries (excludes the server app)
 pnpm run build
@@ -110,8 +109,8 @@ You can also lint only the files you changed:
 pnpm exec biome check <changed-files>
 ```
 
-If you installed the git hooks (`pnpm exec lefthook install`), format, lint, and
-typecheck also run automatically on commit.
+The git hooks that `pnpm install` installs also run format, lint, and typecheck on commit.
+`pnpm exec vp hooks disable` turns them off in your clone.
 
 ## Code style
 

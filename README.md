@@ -202,8 +202,8 @@ Data-source plugins live in [`libs/plugins`](libs/plugins): `zabbix`, `prometheu
 
 ### Contributing
 
-Setup, tests and pull requests are in [CONTRIBUTING.md](CONTRIBUTING.md). The repository is a pnpm workspaces +
-Turborepo monorepo; each top-level directory has an index: [`apps/`](apps/README.md) · [`libs/`](libs/README.md) ·
+Setup, tests and pull requests are in [CONTRIBUTING.md](CONTRIBUTING.md). The repository is a pnpm workspaces
+monorepo with tasks run by Vite+; each top-level directory has an index: [`apps/`](apps/README.md) · [`libs/`](libs/README.md) ·
 [`examples/`](examples/README.md).
 
 ## Documentation
