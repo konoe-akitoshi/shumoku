@@ -13,6 +13,8 @@ export default defineConfig({
     },
   ],
   test: {
+    // The sandbox reads the prebuilt guest prelude; build it from the current source first.
+    globalSetup: ['./build-guest-prelude.js'],
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
     passWithNoTests: true,
   },

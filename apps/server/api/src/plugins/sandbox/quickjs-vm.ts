@@ -97,7 +97,8 @@ const NATIVE_EXTENSIONS = ['url', 'encoding', 'headers'] as const
  * build (build-bundles.js) places them there and the Docker image copies
  * them; both read this list, so a new asset can't be forgotten in one place.
  * `package` is where the file lives in node_modules, for the build to copy
- * from (the prelude is built from source instead).
+ * from; the prelude has none, as `pnpm run build` writes it to dist/
+ * (build-guest-prelude.js).
  */
 export const SANDBOX_RUNTIME_ASSET_SOURCES: readonly { file: string; package?: string }[] = [
   { file: 'guest-prelude.js' },
@@ -119,8 +120,7 @@ let compiledModules: CompiledModules | undefined
 /**
  * In production the WASM files ship next to the running bundle (see
  * build-bundles.js and the Dockerfile); in dev and tests they come from the
- * installed package. Mirrors how guest-prelude.js and derive-worker.js are
- * found.
+ * installed package. Mirrors how derive-worker.js is found.
  */
 function readAsset(file: string, packagePath: string): Uint8Array<ArrayBuffer> {
   const sibling = fileURLToPath(new URL(`./${file}`, import.meta.url))
@@ -141,49 +141,44 @@ function getCompiledModules(): CompiledModules {
   return compiledModules
 }
 
-let guestPreludeSource: Promise<string> | undefined
+let guestPreludeSource: string | undefined
 
-/**
- * In production the prelude ships as a sibling bundle (see build-bundles.js);
- * elsewhere no such file sits next to this module, so the entry is bundled
- * once via Rolldown's JS API and cached for the life of the process.
- */
-function loadGuestPreludeSource(): Promise<string> {
+/** Read once per process; every VM evaluates the same prelude. */
+function loadGuestPreludeSource(): string {
   guestPreludeSource ??= readGuestPreludeSource(new URL('.', import.meta.url))
   return guestPreludeSource
 }
 
 /**
- * The prelude for a sandbox module in `dir`. Without a prebuilt bundle, the
- * entry is `.ts` when running from source (dev, tests) and `.js` when running
- * tsc's output (`pnpm run start`, the systemd unit).
+ * The prelude is built ahead of time (build-guest-prelude.js), never at run
+ * time. The Docker image ships it next to the running bundle, in `dir`;
+ * tsc's output (`pnpm run start`, the systemd unit), dev and tests read the
+ * API package's dist/guest-prelude.js through its `#guest-prelude` import.
  */
-export async function readGuestPreludeSource(dir: URL): Promise<string> {
-  const bundled = fileURLToPath(new URL('./guest-prelude.js', dir))
-  if (existsSync(bundled)) return readFileSync(bundled, 'utf-8')
-  const entry = ['guest-prelude-entry.ts', 'guest-prelude-entry.js']
-    .map((file) => fileURLToPath(new URL(`./${file}`, dir)))
-    .find((path) => existsSync(path))
-  if (!entry) throw new Error(`No guest prelude or its entry in ${fileURLToPath(dir)}`)
-  const { build } = await import('rolldown')
-  const result = await build({
-    input: entry,
-    // `neutral` + `main`: `platform: 'browser'` makes Rolldown pick
-    // abort-controller's `browser` build, a passthrough that assumes a
-    // native AbortController already exists.
-    platform: 'neutral',
-    resolve: { mainFields: ['main'] },
-    output: { format: 'iife', codeSplitting: false },
-    write: false,
-  })
-  const [output] = result.output
-  if (!output) throw new Error(`Rolldown produced no output for ${entry}`)
-  return output.code
+export function readGuestPreludeSource(dir: URL, resolveBuilt = resolveBuiltGuestPrelude): string {
+  const sibling = fileURLToPath(new URL('./guest-prelude.js', dir))
+  if (existsSync(sibling)) return readFileSync(sibling, 'utf-8')
+  const built = resolveBuilt()
+  if (built && existsSync(built)) return readFileSync(built, 'utf-8')
+  throw new Error(
+    `Guest prelude not found next to ${fileURLToPath(dir)}` +
+      (built ? ` or at ${built}` : '') +
+      '. Build it with `pnpm run build` in apps/server/api.',
+  )
+}
+
+/** Undefined when no package.json declares the import, as in the Docker image. */
+function resolveBuiltGuestPrelude(): string | undefined {
+  try {
+    return fileURLToPath(import.meta.resolve('#guest-prelude'))
+  } catch {
+    return undefined
+  }
 }
 
 export async function createSandboxVm(options: SandboxVmOptions): Promise<SandboxVm> {
   const { quickjs, extensions } = getCompiledModules()
-  const preludeSource = await loadGuestPreludeSource()
+  const preludeSource = loadGuestPreludeSource()
   const interruptAfterMs = options.interruptAfterMs ?? DEFAULT_INTERRUPT_AFTER_MS
   const memoryLimit = options.memoryLimitBytes ?? DEFAULT_MEMORY_LIMIT_BYTES
   const gcThresholdCeiling = Math.floor(
