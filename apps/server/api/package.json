@@ -28,9 +28,7 @@
     "@shumoku/renderer": "workspace:*",
     "@shumoku/renderer-html": "workspace:*",
     "@shumoku/renderer-png": "workspace:*",
-    "abort-controller": "^3.0.0",
     "adm-zip": "^0.6.1",
-    "buffer": "^6.0.3",
     "dompurify": "^3.5.0",
     "hono": "^4.13.23",
     "js-yaml": "^4.3.2",
@@ -56,6 +54,8 @@
     "@types/jsdom": "^21.1.7",
     "@types/net-snmp": "^3.23.0",
     "@types/ws": "^8.18.2",
+    "abort-controller": "^3.0.0",
+    "buffer": "^6.0.3",
     "rolldown": "~1.4.0",
     "tsx": "^4.23.15"
   }
