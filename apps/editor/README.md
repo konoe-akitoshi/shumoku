@@ -11,6 +11,8 @@ Vercel's Git integration:
 
 - Branch pushes and pull requests create isolated Preview deployments.
 - Merges to `main` create Production deployments.
+- `vercel.json` builds the Editor with its workspace dependencies through `vp run`.
+  The build is not cached, so it receives Vercel's environment variables.
 - The running version, deployment channel, and Git commit are shown on the home
   screen.
 
