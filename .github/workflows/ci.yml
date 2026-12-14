@@ -122,6 +122,9 @@ jobs:
           pnpm exec rsvelte lint
           pnpm exec rsvelte format --check '**/*.svelte'
 
+      - name: Lint workflows
+        run: pnpm run lint:workflows
+
   test:
     needs: build
     runs-on: ubuntu-latest
