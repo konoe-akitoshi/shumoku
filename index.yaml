@@ -2,6 +2,21 @@ apiVersion: v1
 entries:
   shumoku:
   - apiVersion: v2
+    appVersion: 0.3.1-beta.1
+    created: "2026-12-14T02:15:29.780488037Z"
+    description: Network topology visualization server
+    digest: 1b9ca2fbbcac9e2028fd516199f2ffeccfc909bf5dc2c954256b7d364fe55f36
+    home: https://www.shumoku.dev/
+    maintainers:
+    - name: konoe-akitoshi
+    name: shumoku
+    sources:
+    - https://github.com/konoe-akitoshi/shumoku
+    type: application
+    urls:
+    - https://raw.githubusercontent.com/konoe-akitoshi/shumoku/helm-repo/shumoku-0.3.1-beta.1.tgz
+    version: 0.3.1-beta.1
+  - apiVersion: v2
     appVersion: 0.3.0
     created: "2026-12-05T00:07:23.613221051Z"
     description: Network topology visualization server
@@ -31,4 +46,4 @@ entries:
     urls:
     - https://raw.githubusercontent.com/konoe-akitoshi/shumoku/helm-repo/shumoku-0.2.0.tgz
     version: 0.2.0
-generated: "2026-12-05T00:07:23.612678968Z"
+generated: "2026-12-14T02:15:29.779907804Z"
