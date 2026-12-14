@@ -42,8 +42,8 @@ import {
 } from './device-access.js'
 import { resolveEntityAlias } from './entity-registry.js'
 import type { ObservationsService, TopologyObservation } from './observations.js'
-import type { ParsedTopology, TopologyService } from './topology.js'
 import type { TopologySourcesService } from './topology-sources.js'
+import type { ParsedTopology, TopologyService } from './topology.js'
 
 /**
  * Where the SNMP source is put when the first read attaches it: first in the order, where the

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { api } from '$lib/api'
+  import type { Dashboard, DataSource, Topology } from '$lib/types'
   import {
     ArrowRightIcon,
     DatabaseIcon,
@@ -8,8 +10,6 @@
     TreeStructureIcon,
   } from 'phosphor-svelte'
   import { onMount } from 'svelte'
-  import { api } from '$lib/api'
-  import type { Dashboard, DataSource, Topology } from '$lib/types'
 
   let topologies: Topology[] = $state([])
   let dataSources: DataSource[] = $state([])
@@ -38,7 +38,7 @@
   let connectedSources = $derived(dataSources.filter((ds) => ds.status === 'connected').length)
 </script>
 
-<svelte:head> <title>Home - Shumoku</title> </svelte:head>
+<svelte:head><title>Home - Shumoku</title></svelte:head>
 
 <div class="h-full overflow-auto">
   {#if loading}

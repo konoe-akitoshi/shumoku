@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { api } from '$lib/api'
+  import type { DataSource } from '$lib/types'
   /** Every data source and whether it is connected. Workspace only. */
   import {
     CheckCircleIcon,
@@ -8,8 +10,6 @@
     XCircleIcon,
   } from 'phosphor-svelte'
   import { onMount } from 'svelte'
-  import { api } from '$lib/api'
-  import type { DataSource } from '$lib/types'
   import { configBoolean, type WidgetProps } from '../widget-types'
 
   let { config }: WidgetProps = $props()
@@ -45,7 +45,6 @@
     const date = new Date(timestamp)
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   }
-
 </script>
 
 {#if loading && dataSources.length === 0}

@@ -61,7 +61,7 @@ export function laneOrder<L extends string>(
       order.splice(at, 0, line)
       return at !== from
     }
-    for (let moved = true; moved; ) {
+    for (let moved = true; moved;) {
       moved = false
       for (const line of lines) if (place(line)) moved = true
     }
@@ -96,7 +96,7 @@ export function laneOrder<L extends string>(
     return min
   }
   const order: L[] = []
-  for (let rest = (1 << n) - 1; rest !== 0; ) {
+  for (let rest = (1 << n) - 1; rest !== 0;) {
     const target = f(rest)
     for (let r = 0; r < n; r++) {
       if ((rest & (1 << r)) === 0) continue

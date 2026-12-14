@@ -68,7 +68,9 @@
     {/if}
   </div>
 
-  <div class="flex-1 min-h-0 relative {definition?.bleed ? 'overflow-hidden' : 'overflow-auto p-3'}">
+  <div
+    class="flex-1 min-h-0 relative {definition?.bleed ? 'overflow-hidden' : 'overflow-auto p-3'}"
+  >
     {#if unavailable || !definition}
       <div class="h-full flex items-center justify-center text-sm text-theme-text-muted p-3">
         {unavailable}

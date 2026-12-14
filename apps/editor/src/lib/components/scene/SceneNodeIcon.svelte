@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { TerminationRole } from '$lib/scene/node-geometry'
   import { type NodeSpec, resolveIcon, specDeviceType } from '@shumoku/core'
   import { sanitizeInlineIcon } from '@shumoku/renderer'
-  import type { TerminationRole } from '$lib/scene/node-geometry'
 
   let {
     spec,
@@ -92,10 +92,12 @@
         <img
           src={icon.url}
           draggable={false}
-          onerror={() => { failedUrl = icon.url }}
+          onerror={() => {
+            failedUrl = icon.url
+          }}
           alt={ariaLabel}
           class="device-icon h-full w-full object-contain"
-        >
+        />
       {/if}
     {:else}
       <svg viewBox="0 0 24 24" class="h-2/3 w-2/3 text-slate-600" role="img" aria-label={ariaLabel}>

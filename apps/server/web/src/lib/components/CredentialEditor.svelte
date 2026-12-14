@@ -248,7 +248,7 @@
                 checked={picked.includes(t.id)}
                 disabled={saving}
                 onchange={(e) => toggle(t.id, e.currentTarget.checked)}
-              >
+              />
               <span class="min-w-0 flex-1 truncate">{t.name}</span>
               {#if t.id === topologyId}
                 <span class="text-xs text-muted-foreground">このトポロジー</span>
@@ -320,10 +320,10 @@
       {#if confirming}
         <p class="text-sm" role="alert">
           {removeMessage(
-    confirming === 'all' ? devicesAll : devicesHere,
-    confirming === 'here' ? others : [],
-    confirming,
-  )}
+            confirming === 'all' ? devicesAll : devicesHere,
+            confirming === 'here' ? others : [],
+            confirming,
+          )}
         </p>
         <div class="flex flex-wrap gap-2">
           <Button
@@ -334,10 +334,10 @@
             onclick={() => void remove(confirming ?? 'all')}
           >
             {confirming === 'here'
-    ? 'このトポロジーから外す'
-    : others.length > 0
-      ? 'すべてのトポロジーから削除'
-      : '削除'}
+              ? 'このトポロジーから外す'
+              : others.length > 0
+                ? 'すべてのトポロジーから削除'
+                : '削除'}
           </Button>
           <Button type="button" variant="ghost" size="sm" onclick={() => (confirming = null)}>
             やめる

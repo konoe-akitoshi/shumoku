@@ -61,6 +61,24 @@
 </script>
 
 <script lang="ts">
+  import { api } from '$lib/api'
+  import {
+    type LiveSource,
+    linkMapping,
+    liveSourceOf,
+    nodeMapping,
+    preferences,
+    watchTopologyLive,
+  } from '$lib/stores'
+  import { identityOf, type ResolvedRecordView } from '$lib/types'
+  import { formatTraffic } from '$lib/utils/format'
+  import { nodeLabel, nodeLabelById } from '$lib/utils/node-label'
+  import {
+    IDLE_LINK_METRICS,
+    isLinkInstrumented,
+    UTILIZATION_STEPS,
+    utilizationColor,
+  } from '$lib/weathermap'
   /**
    * A topology, as every page shows one: the detail page, the share page and a dashboard widget.
    * Loads the drawing the Server baked (polling while it is baked again), draws it with the
@@ -81,24 +99,6 @@
   } from '@shumoku/renderer'
   import { GearSixIcon, JoystickIcon, MagnifyingGlassIcon } from 'phosphor-svelte'
   import { onDestroy, type Snippet } from 'svelte'
-  import { api } from '$lib/api'
-  import {
-    type LiveSource,
-    linkMapping,
-    liveSourceOf,
-    nodeMapping,
-    preferences,
-    watchTopologyLive,
-  } from '$lib/stores'
-  import { identityOf, type ResolvedRecordView } from '$lib/types'
-  import { formatTraffic } from '$lib/utils/format'
-  import { nodeLabel, nodeLabelById } from '$lib/utils/node-label'
-  import {
-    IDLE_LINK_METRICS,
-    isLinkInstrumented,
-    UTILIZATION_STEPS,
-    utilizationColor,
-  } from '$lib/weathermap'
   import ConflictLinkOverlay from './ConflictLinkOverlay.svelte'
   import HighlightOverlay from './HighlightOverlay.svelte'
   import NodeStatusOverlay from './NodeStatusOverlay.svelte'
@@ -536,7 +536,6 @@
     loadGraph()
   })
 
-
   // --- Keyboard shortcut for search palette ---
 
   function handleKeydown(e: KeyboardEvent) {
@@ -587,28 +586,22 @@
       detail={compact ? { portLabels: 'auto', linkLabels: 'auto', nodeShadow: false } : {}}
       onselect={handleSelect}
     >
-      {#snippet linkOverlay(
-    link,
-    context,
-  )}
+      {#snippet linkOverlay(link, context)}
         <WeathermapLinkOverlay
           {context}
           metrics={link.id === undefined
-    ? undefined
-    : (live.metrics?.links?.[link.id] ??
-      (isLinkInstrumented($linkMapping?.[link.id]) ? IDLE_LINK_METRICS : undefined))}
+            ? undefined
+            : (live.metrics?.links?.[link.id] ??
+              (isLinkInstrumented($linkMapping?.[link.id]) ? IDLE_LINK_METRICS : undefined))}
           enabled={preferences.liveUpdates && preferences.showTrafficFlow}
         />
         <ConflictLinkOverlay
           {context}
           conflicting={link.id !== undefined &&
-    record?.links[link.id]?.provenance?.state === 'conflicting'}
+            record?.links[link.id]?.provenance?.state === 'conflicting'}
         />
       {/snippet}
-      {#snippet children({
-    svgElement,
-    graph: activeGraph,
-  })}
+      {#snippet children({ svgElement, graph: activeGraph })}
         <NodeStatusOverlay
           {svgElement}
           status={nodeStatusView}
@@ -642,7 +635,12 @@
         </button>
       {/if}
       {#if onToggleSettings}
-        <button type="button" onclick={onToggleSettings} title="Settings" class:active={settingsOpen}>
+        <button
+          type="button"
+          onclick={onToggleSettings}
+          title="Settings"
+          class:active={settingsOpen}
+        >
           <GearSixIcon size={18} />
         </button>
       {/if}

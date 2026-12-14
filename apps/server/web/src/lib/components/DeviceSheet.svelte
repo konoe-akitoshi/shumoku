@@ -182,9 +182,9 @@
                   bind:value={nameDraft}
                   disabled={busy}
                   onkeydown={(e) => {
-    if (e.key === 'Enter') saveName()
-    else if (e.key === 'Escape') editingName = false
-  }}
+                    if (e.key === 'Enter') saveName()
+                    else if (e.key === 'Escape') editingName = false
+                  }}
                 />
                 <div class="flex flex-wrap items-center gap-2">
                   <Button size="sm" disabled={busy} onclick={saveName}>保存</Button>

@@ -3,18 +3,8 @@
  * Re-exports all stores
  */
 
-export {
-  dataSources,
-  dataSourcesError,
-  dataSourcesList,
-  dataSourcesLoading,
-} from './datasources'
-export {
-  type LiveSource,
-  liveConnection,
-  liveSourceOf,
-  watchTopologyLive,
-} from './live.svelte'
+export { dataSources, dataSourcesError, dataSourcesList, dataSourcesLoading } from './datasources'
+export { type LiveSource, liveConnection, liveSourceOf, watchTopologyLive } from './live.svelte'
 export {
   hostInterfaces,
   hostInterfacesLoading,
@@ -31,9 +21,4 @@ export {
 } from './mapping'
 export type { EdgeMetrics, EdgeStatus, MetricsData, NodeMetrics, NodeStatus } from './metrics'
 export { preferences, type Theme, type ThemeChoice } from './preferences.svelte'
-export {
-  topologies,
-  topologiesError,
-  topologiesList,
-  topologiesLoading,
-} from './topologies'
+export { topologies, topologiesError, topologiesList, topologiesLoading } from './topologies'

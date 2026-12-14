@@ -26,8 +26,8 @@ import {
   withdrawUnreadable,
 } from '../../src/services/deep-read-service.ts'
 import { ObservationsService } from '../../src/services/observations.ts'
-import type { ParsedTopology } from '../../src/services/topology.ts'
 import { TopologySourcesService } from '../../src/services/topology-sources.ts'
+import type { ParsedTopology } from '../../src/services/topology.ts'
 import { attachSource, insertDataSource, setupTempDb } from './helper.ts'
 
 /** The SNMP source as migration 043 leaves the built-in one: its id kept, its type `snmp`. */

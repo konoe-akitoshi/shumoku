@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
   import { goto } from '$app/navigation'
   import { auth } from '$lib/api'
   import Logo from '$lib/components/Logo.svelte'
+  import { onMount } from 'svelte'
 
   let password = ''
   let confirmPassword = ''
@@ -76,7 +76,13 @@
         </p>
       {/if}
 
-      <form onsubmit={(e) => { e.preventDefault(); handleSubmit() }} class="space-y-4">
+      <form
+        onsubmit={(e) => {
+          e.preventDefault()
+          handleSubmit()
+        }}
+        class="space-y-4"
+      >
         <div>
           <label for="password" class="block text-sm font-medium text-theme-text mb-1">
             Password
@@ -88,7 +94,7 @@
             class="w-full px-3 py-2 bg-theme-bg-canvas border border-theme-border rounded-lg text-theme-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
             placeholder={isSetup ? 'Choose a password (min 8 chars)' : 'Enter password'}
             disabled={loading}
-          >
+          />
         </div>
 
         {#if isSetup}
@@ -103,7 +109,7 @@
               class="w-full px-3 py-2 bg-theme-bg-canvas border border-theme-border rounded-lg text-theme-text focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
               placeholder="Confirm password"
               disabled={loading}
-            >
+            />
           </div>
         {/if}
 

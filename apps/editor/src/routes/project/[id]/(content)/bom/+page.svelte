@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { Check, Copy, DownloadSimple } from 'phosphor-svelte'
   import { goto } from '$app/navigation'
   import { page } from '$app/stores'
   import { Badge } from '$lib/components/ui/badge'
@@ -11,6 +10,7 @@
   import { productLabel } from '$lib/types'
   import { nodeDisplayLabel } from '$lib/utils/labels'
   import { csvCell, tsvCell } from '$lib/utils/tabular'
+  import { Check, Copy, DownloadSimple } from 'phosphor-svelte'
 
   type BomLine = {
     key: string
@@ -335,9 +335,9 @@
                     </Button>
                   {/if}
                   {#if section.lines.length === 0}
-                    <span class="text-xs text-muted-foreground"
-                      >No {section.title.toLowerCase()} requirements</span
-                    >
+                    <span class="text-xs text-muted-foreground">
+                      No {section.title.toLowerCase()} requirements
+                    </span>
                   {/if}
                 </div>
               </div>
@@ -364,9 +364,9 @@
                     <Badge variant="outline" class="font-mono text-[10px]">{source}</Badge>
                   {/each}
                   {#if line.sources.length > 5}
-                    <Badge variant="outline" class="font-mono text-[10px]"
-                      >+{line.sources.length - 5}</Badge
-                    >
+                    <Badge variant="outline" class="font-mono text-[10px]">
+                      +{line.sources.length - 5}
+                    </Badge>
                   {/if}
                 </div>
               </Table.Cell>

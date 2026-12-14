@@ -1,4 +1,11 @@
 <script lang="ts">
+  import { goto } from '$app/navigation'
+  import { page } from '$app/state'
+  import { api } from '$lib/api'
+  import ShareButton from '$lib/components/ShareButton.svelte'
+  import TopologyExportMenu from '$lib/components/TopologyExportMenu.svelte'
+  import { topologies } from '$lib/stores'
+  import { readOnlyAccess } from '$lib/stores/auth'
   /**
    * Shell for everything under `/topologies/[id]/*`.
    *
@@ -16,13 +23,6 @@
    */
   import { GearSixIcon, XIcon } from 'phosphor-svelte'
   import { onMount } from 'svelte'
-  import { goto } from '$app/navigation'
-  import { page } from '$app/state'
-  import { api } from '$lib/api'
-  import ShareButton from '$lib/components/ShareButton.svelte'
-  import TopologyExportMenu from '$lib/components/TopologyExportMenu.svelte'
-  import { topologies } from '$lib/stores'
-  import { readOnlyAccess } from '$lib/stores/auth'
   import { createTopologyCtx } from './_context.svelte'
   import TopologyCanvas from './TopologyCanvas.svelte'
 
@@ -226,7 +226,10 @@
               {#each ZONES as z (z.key)}
                 <a
                   href={`${base}/${z.href}`}
-                  class="px-2.5 py-1 rounded-md text-sm font-medium transition-colors {zone === z.key ? 'bg-primary/10 text-primary' : 'text-theme-text-muted hover:text-theme-text'}"
+                  class="px-2.5 py-1 rounded-md text-sm font-medium transition-colors {zone ===
+                  z.key
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-theme-text-muted hover:text-theme-text'}"
                 >
                   {z.label}
                 </a>
@@ -259,9 +262,10 @@
             {#each SUBVIEWS as sv (sv.slug)}
               <a
                 href={`${base}/${sv.slug}`}
-                class="px-2.5 py-2 text-sm font-medium whitespace-nowrap border-b-2 transition-colors {activeSlug === sv.slug
-    ? 'text-primary border-primary'
-    : 'text-theme-text-muted border-transparent hover:text-theme-text'}"
+                class="px-2.5 py-2 text-sm font-medium whitespace-nowrap border-b-2 transition-colors {activeSlug ===
+                sv.slug
+                  ? 'text-primary border-primary'
+                  : 'text-theme-text-muted border-transparent hover:text-theme-text'}"
               >
                 {sv.label}
               </a>

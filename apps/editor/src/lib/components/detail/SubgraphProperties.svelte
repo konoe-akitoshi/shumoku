@@ -34,13 +34,12 @@
           placeholder="Group label"
           onblur={(e) => onupdate?.('label', (e.target as HTMLInputElement).value)}
           onkeydown={(e) => {
-    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-  }}
-        >
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+          }}
+        />
       {:else}
         <span class={valueClass}>{subgraph.label || subgraph.id}</span>
       {/if}
     </dd>
   </div>
 </dl>
-

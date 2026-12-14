@@ -1,7 +1,4 @@
 <script lang="ts">
-  import { Dialog } from 'bits-ui'
-  import { CaretDown, X } from 'phosphor-svelte'
-  import { tick, untrack } from 'svelte'
   import { diagramState } from '$lib/context.svelte'
   import {
     autoOutletPosition,
@@ -9,6 +6,9 @@
     buildViaForLink,
     findAutoOutlet,
   } from '$lib/scene/auto-outlets'
+  import { Dialog } from 'bits-ui'
+  import { CaretDown, X } from 'phosphor-svelte'
+  import { tick, untrack } from 'svelte'
 
   // Per-node routing modal. One row per wire incident to this node,
   // labeled by destination. Each row picks ONE EPS to route through

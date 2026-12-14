@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { CheckIcon, LinkSimpleIcon, ShareNetworkIcon, XIcon } from 'phosphor-svelte'
   import { copyTextToClipboard } from '$lib/clipboard'
+  import { CheckIcon, LinkSimpleIcon, ShareNetworkIcon, XIcon } from 'phosphor-svelte'
 
   export let shareToken: string | undefined = undefined
   export let shareType: 'topologies' | 'dashboards' = 'topologies'
@@ -101,7 +101,7 @@
             readonly
             value={getShareUrl()}
             class="flex-1 text-xs bg-theme-bg border border-theme-border rounded-lg px-3 py-2 text-theme-text font-mono truncate"
-          >
+          />
           <button
             type="button"
             onclick={copyLink}

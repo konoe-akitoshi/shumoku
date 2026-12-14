@@ -65,7 +65,7 @@
       autocomplete="off"
       onkeydown={onRenameKey}
       onblur={() => finishRename(true)}
-    >
+    />
   {:else if label || onRename}
     <Tooltip.Root>
       <Tooltip.Trigger

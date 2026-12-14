@@ -1,4 +1,6 @@
 <script lang="ts">
+  import * as Dialog from '$lib/components/ui/dialog'
+  import type { Alert, AlertSeverity } from '$lib/types'
   /**
    * Alerts from one alert-capable data source. It keeps the alerting hosts marked on the
    * dashboard's topologies until each alert resolves, the stale in grey. A new one (started within
@@ -24,8 +26,6 @@
     SpinnerIcon,
     WarningIcon,
   } from 'phosphor-svelte'
-  import * as Dialog from '$lib/components/ui/dialog'
-  import type { Alert, AlertSeverity } from '$lib/types'
   import {
     type AlertChange,
     type AlertGroup,
@@ -35,12 +35,7 @@
     severityCounts,
   } from '../alert-groups'
   import { useDashboard } from '../dashboard.svelte'
-  import {
-    configBoolean,
-    configNumber,
-    configString,
-    type WidgetProps,
-  } from '../widget-types'
+  import { configBoolean, configNumber, configString, type WidgetProps } from '../widget-types'
   import WidgetEmpty from './WidgetEmpty.svelte'
 
   let { id, config, openSettings }: WidgetProps = $props()
@@ -343,7 +338,10 @@
         {/each}
       </div>
       {#if lastLoadedAt !== null}
-        <span class="ml-auto shrink-0 text-[10px] tabular-nums text-theme-text-muted" title="Last updated">
+        <span
+          class="ml-auto shrink-0 text-[10px] tabular-nums text-theme-text-muted"
+          title="Last updated"
+        >
           {new Date(lastLoadedAt).toLocaleTimeString()}
         </span>
       {/if}
@@ -383,7 +381,9 @@
             {#if line.kind === 'new'}
               <span
                 class="shrink-0 font-semibold"
-                style="color: {single ? groupColor(single) : SEVERITY_COLORS[line.groups[0]?.severity ?? 'medium']}"
+                style="color: {single
+                  ? groupColor(single)
+                  : SEVERITY_COLORS[line.groups[0]?.severity ?? 'medium']}"
               >
                 {single ? 'NEW' : `${line.groups.length} new`}
               </span>
@@ -409,7 +409,9 @@
 
     <div class="flex-1 overflow-y-auto space-y-1 min-h-0">
       {#if displayedGroups.length === 0}
-        <div class="h-full flex flex-col items-center justify-center text-theme-text-muted gap-2 py-4">
+        <div
+          class="h-full flex flex-col items-center justify-center text-theme-text-muted gap-2 py-4"
+        >
           <CheckCircleIcon size={32} class="text-success" />
           <span class="text-sm">All clear</span>
         </div>
@@ -456,7 +458,12 @@
     onmouseleave={handleAlertLeave}
   >
     <div class="flex items-start gap-2">
-      <SeverityIcon size={16} color={groupColor(group)} weight="fill" class="mt-0.5 flex-shrink-0" />
+      <SeverityIcon
+        size={16}
+        color={groupColor(group)}
+        weight="fill"
+        class="mt-0.5 flex-shrink-0"
+      />
       <div class="flex-1 min-w-0">
         <div class="flex items-center gap-1.5">
           {#if isNew(group, now)}

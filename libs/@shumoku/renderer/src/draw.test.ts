@@ -42,14 +42,18 @@ describe('drawNetworkScene', () => {
   // jog that nothing around them could widen, and asking the least of it anyway made the
   // separations of the columns a ring ("the constraints contain a cycle").
   // a real network of forty devices: half a second here, several seconds on a busy CI runner
-  it('draws lines of different widths where a jog has no room to be widened', {
-    timeout: 30_000,
-  }, () => {
-    const model = JSON.parse(
-      readFileSync(new URL('./wide-lines.fixture.json', import.meta.url), 'utf8'),
-    ) as NetworkModel
-    const scene = drawNetworkScene(model)
-    expect(scene.wires).toHaveLength(model.config.links?.length ?? 0)
-    expect(new Set(scene.wires.map((w) => w.stroke)).size).toBeGreaterThan(1)
-  })
+  it(
+    'draws lines of different widths where a jog has no room to be widened',
+    {
+      timeout: 30_000,
+    },
+    () => {
+      const model = JSON.parse(
+        readFileSync(new URL('./wide-lines.fixture.json', import.meta.url), 'utf8'),
+      ) as NetworkModel
+      const scene = drawNetworkScene(model)
+      expect(scene.wires).toHaveLength(model.config.links?.length ?? 0)
+      expect(new Set(scene.wires.map((w) => w.stroke)).size).toBeGreaterThan(1)
+    },
+  )
 })

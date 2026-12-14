@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { CaretDownIcon, CaretRightIcon, XIcon } from 'phosphor-svelte'
   import type { Device, DeviceState, TopologyCredential } from '$lib/api'
   import DeviceGroupMenu from '$lib/components/DeviceGroupMenu.svelte'
   import DeviceRow from '$lib/components/DeviceRow.svelte'
@@ -8,6 +7,7 @@
   import { Input } from '$lib/components/ui/input'
   import { canReadGroup, credentialBreakdown, selectionState, toggleIds } from '$lib/device-actions'
   import { STATE_META, STATE_ORDER, TONE_CLASS } from '$lib/devices'
+  import { CaretDownIcon, CaretRightIcon, XIcon } from 'phosphor-svelte'
 
   /**
    * The devices grouped by what happened to them. The server decides each
@@ -98,9 +98,7 @@
   }
 </script>
 
-{#snippet breakdown(
-    shares: { id: string; name: string; count: number }[],
-  )}
+{#snippet breakdown(shares: { id: string; name: string; count: number }[])}
   {#if shares.length > 0}
     <p class="flex flex-wrap items-center gap-x-1 pb-2 pl-11 text-xs text-muted-foreground">
       {#each shares as c, i (c.id)}
@@ -113,7 +111,8 @@
           aria-label="{c.name}の機器だけを表示"
           onclick={() => (credentialFilter = c.id)}
         >
-          {c.name} {c.count}
+          {c.name}
+          {c.count}
         </button>
       {/each}
     </p>
@@ -155,7 +154,7 @@
             checked={selectionState(g.ids, selectedSet) === 'all'}
             indeterminate={selectionState(g.ids, selectedSet) === 'some'}
             onchange={(e) => (selected = toggleIds(selected, g.ids, e.currentTarget.checked))}
-          >
+          />
         </label>
         <button
           type="button"

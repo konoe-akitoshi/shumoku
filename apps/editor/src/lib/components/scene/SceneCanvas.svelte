@@ -1,17 +1,7 @@
 <script lang="ts">
-  import type { CableGrade } from '@shumoku/core'
-  import {
-    type Connection,
-    ConnectionMode,
-    Controls,
-    type Edge,
-    type Node as SfNode,
-    SvelteFlow,
-  } from '@xyflow/svelte'
-  import '@xyflow/svelte/dist/style.css'
-  import { onDestroy, onMount, untrack } from 'svelte'
   import { diagramState, editorState } from '$lib/context.svelte'
   import { cableSegmentLengths, visibleCableSegments } from '$lib/scene/cable-length'
+  import '@xyflow/svelte/dist/style.css'
   import {
     effectiveNodeSize,
     pickSideForDirection,
@@ -21,9 +11,20 @@
   import { nodesInScope } from '$lib/scene/scope'
   import type { WirePoint } from '$lib/scene/wire-drag'
   import type { Scene } from '$lib/types'
+  import type { CableGrade } from '@shumoku/core'
+  import {
+    type Connection,
+    ConnectionMode,
+    Controls,
+    type Edge,
+    type Node as SfNode,
+    SvelteFlow,
+  } from '@xyflow/svelte'
+  import { onDestroy, onMount, untrack } from 'svelte'
   import CableLegend from './CableLegend.svelte'
   import EpsRoutingModal from './EpsRoutingModal.svelte'
   import NodeRoutingModal from './NodeRoutingModal.svelte'
+  import { sceneAuthoring } from './scene-authoring.svelte'
   import SceneBackgroundNode from './SceneBackgroundNode.svelte'
   import SceneCalibrationCapture from './SceneCalibrationCapture.svelte'
   import SceneClickPlace from './SceneClickPlace.svelte'
@@ -31,7 +32,6 @@
   import SceneFitOnLoad from './SceneFitOnLoad.svelte'
   import SceneNode from './SceneNode.svelte'
   import ScenePrintFitter from './ScenePrintFitter.svelte'
-  import { sceneAuthoring } from './scene-authoring.svelte'
 
   // Svelte Flow-based scene canvas. Pan/zoom/select/connect come from
   // the library; we stay in charge of the data: nodes/edges are
@@ -623,7 +623,7 @@
       for (const id of linkIds) diagramState.removeLink(id)
       for (const n of nodes) {
         const linkId = bendIdToLinkId.get(n.id)
-      if (linkId) diagramState.removeLinkBend(scene.id, linkId, n.id)
+        if (linkId) diagramState.removeLinkBend(scene.id, linkId, n.id)
         else if (terminationIds.has(n.id)) diagramState.removeTermination(n.id)
         else diagramState.removeNode(n.id)
       }

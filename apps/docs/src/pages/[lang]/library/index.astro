@@ -48,19 +48,17 @@ const labels =
   <p class="eyebrow">@shumoku packages</p>
   <h1>{labels.title}</h1>
   <p class="lead">{labels.description}</p>
-  {localizedOverview.fallback && (
-    <p class="language-note">
-      {lang === 'ja' ? '日本語版はまだありません。英語の原文を表示しています。' : ''}
-    </p>
-  )}
+  {localizedOverview.fallback && <p class="language-note">
+    {lang === 'ja' ? '日本語版はまだありません。英語の原文を表示しています。' : ''}
+  </p>}
   <article class="markdown-body repository-document" set:html={rendered} />
   <h2>{lang === 'en' ? 'Reference' : 'リファレンス'}</h2>
   <div class="cards">
     <a class="card" href={`/${lang}/library/yaml`}>
-      <strong>{labels.yaml}</strong><br>{labels.yamlDescription}
+      <strong>{labels.yaml}</strong><br />{labels.yamlDescription}
     </a>
     <a class="card" href={`/${lang}/library/api`}>
-      <strong>{labels.api}</strong><br>{labels.apiDescription}
+      <strong>{labels.api}</strong><br />{labels.apiDescription}
     </a>
   </div>
 </DocsLayout>

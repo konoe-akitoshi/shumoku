@@ -7,8 +7,8 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { ObservationsService } from '../../src/services/observations.ts'
-import { TopologyService } from '../../src/services/topology.ts'
 import { TopologySourcesService } from '../../src/services/topology-sources.ts'
+import { TopologyService } from '../../src/services/topology.ts'
 import {
   attachSource,
   getDatabase,

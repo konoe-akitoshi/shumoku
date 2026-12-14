@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { renderNetworkSvg } from '@shumoku/renderer-svg'
   import { page } from '$app/stores'
   import { clearActionContext, provideActionContext } from '$lib/actions/context-provider.svelte'
   import type { ActionContext } from '$lib/actions/types'
@@ -8,12 +7,13 @@
   import DetailPanel from '$lib/components/DetailPanel.svelte'
   import ExportMenu from '$lib/components/ExportMenu.svelte'
   import HeaderBar from '$lib/components/HeaderBar.svelte'
-  import StatusBadge from '$lib/components/StatusBadge.svelte'
   import SceneCanvas from '$lib/components/scene/SceneCanvas.svelte'
   import SceneSideToolbar from '$lib/components/scene/SceneSideToolbar.svelte'
+  import StatusBadge from '$lib/components/StatusBadge.svelte'
   import ViewBar from '$lib/components/view-bar/ViewBar.svelte'
   import { diagramState } from '$lib/context.svelte'
   import { preventBrowserZoom } from '$lib/utils/prevent-browser-zoom'
+  import { renderNetworkSvg } from '@shumoku/renderer-svg'
 
   preventBrowserZoom()
 
@@ -124,7 +124,7 @@
     elementType={detailTarget?.type ?? null}
     elementId={detailTarget?.id ?? null}
     onclose={() => {
-    detailTarget = null
-  }}
+      detailTarget = null
+    }}
   />
 </div>

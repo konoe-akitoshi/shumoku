@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { getActionContext } from '$lib/actions/context-provider.svelte'
+  import { runAction } from '$lib/actions/registry'
   import { DeviceType, type NodeSpec } from '@shumoku/core'
   import { DropdownMenu, Tooltip } from 'bits-ui'
   import {
@@ -11,8 +13,6 @@
     SquaresFour,
     Sun,
   } from 'phosphor-svelte'
-  import { getActionContext } from '$lib/actions/context-provider.svelte'
-  import { runAction } from '$lib/actions/registry'
 
   let {
     mode = 'view',
@@ -149,7 +149,9 @@
     <Tooltip.Trigger>
       <button
         type="button"
-        class="flex items-center justify-center w-9 h-9 rounded-lg transition-colors {editing ? 'bg-blue-500 text-white shadow-sm' : 'text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700'}"
+        class="flex items-center justify-center w-9 h-9 rounded-lg transition-colors {editing
+          ? 'bg-blue-500 text-white shadow-sm'
+          : 'text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700'}"
         onclick={() => onmodechange?.(editing ? 'view' : 'edit')}
       >
         {#if editing}

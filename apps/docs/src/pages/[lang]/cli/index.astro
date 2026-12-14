@@ -34,19 +34,15 @@ const description =
   <p class="eyebrow">{model.package.name} · {model.package.version}</p>
   <h1>{title}</h1>
   <p class="lead">{description}</p>
-  {localizedOverview.fallback && (
-    <p class="language-note">
-      {lang === 'ja' ? '日本語版はまだありません。英語の原文を表示しています。' : ''}
-    </p>
-  )}
+  {localizedOverview.fallback && <p class="language-note">
+    {lang === 'ja' ? '日本語版はまだありません。英語の原文を表示しています。' : ''}
+  </p>}
   <article class="markdown-body repository-document" set:html={rendered} />
   <h2>{lang === 'en' ? 'Command reference' : 'コマンドリファレンス'}</h2>
   <div class="reference-list">
-    {model.commands.map((command) => (
-      <a class="card" href={`/${lang}/cli/commands/${command.name}`}>
-        <strong><code>{command.usage}</code></strong>
-        <span>{command.summary}</span>
-      </a>
-    ))}
+    {model.commands.map((command) => <a class="card" href={`/${lang}/cli/commands/${command.name}`}>
+      <strong><code>{command.usage}</code></strong>
+      <span>{command.summary}</span>
+    </a>)}
   </div>
 </DocsLayout>

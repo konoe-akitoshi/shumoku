@@ -65,7 +65,7 @@ export function anchorsOf(problem: Problem, tree: Tree): Map<string, string> {
     if (!own || target === undefined || !there || trail.has(id)) return id
     // Climb from the partner's frame to the frame whose parent is the satellite's own.
     let element: string = target
-    for (let f: FrameId | undefined = there.frame; f !== undefined && f !== own.frame; ) {
+    for (let f: FrameId | undefined = there.frame; f !== undefined && f !== own.frame;) {
       element = frameKey(f)
       f = tree.parentOf.get(frameKey(f))
     }

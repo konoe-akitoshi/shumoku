@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { DropdownMenu } from 'bits-ui'
-  import { CaretDownIcon } from 'phosphor-svelte'
   import type { TopologyCredential } from '$lib/api'
   import { Button, buttonVariants } from '$lib/components/ui/button'
+  import { DropdownMenu } from 'bits-ui'
+  import { CaretDownIcon } from 'phosphor-svelte'
 
   /** Shown while devices are selected: act on exactly those. */
   interface Props {

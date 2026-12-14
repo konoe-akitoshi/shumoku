@@ -45,12 +45,10 @@ for (const [i, r] of routes.entries()) {
     const v = nodes[n],
       dx = Math.abs(p.x - v.x),
       dy = Math.abs(p.y - v.y)
-    if (
-      !(
-        (Math.abs(dx - v.w / 2) < 1e-6 && dy < 1e-6) ||
-        (dx < 1e-6 && Math.abs(dy - v.h / 2) < 1e-6)
-      )
-    )
+    if (!(
+      (Math.abs(dx - v.w / 2) < 1e-6 && dy < 1e-6) ||
+      (dx < 1e-6 && Math.abs(dy - v.h / 2) < 1e-6)
+    ))
       checks.nonMidpointAttachments++
   }
   if (!r.crossGroup) continue

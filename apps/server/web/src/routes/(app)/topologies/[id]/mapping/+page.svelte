@@ -1,4 +1,17 @@
 <script lang="ts">
+  import { api } from '$lib/api'
+  import { Button } from '$lib/components/ui/button'
+  import {
+    hostInterfaces,
+    linkMapping,
+    mappingError,
+    mappingHosts,
+    mappingStore,
+    nodeMapping,
+  } from '$lib/stores'
+  import type { MetricsData } from '$lib/stores/metrics'
+  import type { EdgeEndpoint, Identity, MetricsMapping } from '$lib/types'
+  import { nodeLabelById, nodeLabel as resolveNodeLabel } from '$lib/utils/node-label'
   /**
    * Mapping — wires every node and link in the diagram to a monitored
    * host/interface from the attached metrics sources. The link half is
@@ -14,19 +27,6 @@
    * the same store) updates without a refresh.
    */
   import { ArrowRightIcon, CheckCircleIcon } from 'phosphor-svelte'
-  import { api } from '$lib/api'
-  import { Button } from '$lib/components/ui/button'
-  import {
-    hostInterfaces,
-    linkMapping,
-    mappingError,
-    mappingHosts,
-    mappingStore,
-    nodeMapping,
-  } from '$lib/stores'
-  import type { MetricsData } from '$lib/stores/metrics'
-  import type { EdgeEndpoint, Identity, MetricsMapping } from '$lib/types'
-  import { nodeLabelById, nodeLabel as resolveNodeLabel } from '$lib/utils/node-label'
   import { useTopologyCtx } from '../_context.svelte'
   import MappingPanel from './MappingPanel.svelte'
   import VirtualList from './VirtualList.svelte'
@@ -455,7 +455,8 @@
         class="p-3 bg-success/10 border border-success/20 rounded-lg text-success text-sm flex items-center gap-2"
       >
         <CheckCircleIcon size={16} />
-        Auto-mapped {autoMapResult.matched} of {autoMapResult.total} {autoMapResult.kind}
+        Auto-mapped {autoMapResult.matched} of {autoMapResult.total}
+        {autoMapResult.kind}
         {#if autoMapResult.byIdentity !== undefined && autoMapResult.matched > 0}
           <span class="text-muted-foreground">
             ({autoMapResult.byIdentity}
@@ -583,11 +584,11 @@
                 <div class="flex items-center gap-2 text-sm">
                   <span
                     class="w-2 h-2 rounded-full flex-shrink-0 {currentMapping.monitoredNodeId &&
-                  currentMapping.interface
-                    ? 'bg-success'
-                    : currentMapping.monitoredNodeId
-                      ? 'bg-warning'
-                      : 'bg-theme-text-muted'}"
+                    currentMapping.interface
+                      ? 'bg-success'
+                      : currentMapping.monitoredNodeId
+                        ? 'bg-warning'
+                        : 'bg-theme-text-muted'}"
                   ></span>
                   <span class="font-medium">{getNodeLabelById(edge.from.nodeId)}</span>
                   {#if portDisplay(edge.from)}
@@ -634,21 +635,21 @@
                       style="width: 6rem;"
                       value={bandwidthToSelectValue(edge.id, currentMapping.bandwidth)}
                       onchange={(e) => {
-                      const val = e.currentTarget.value
-                      if (val === '') {
-                        customBandwidthLinks.delete(edge.id)
-                        customBandwidthLinks = new Set(customBandwidthLinks)
-                        handleLinkBandwidthChange(edge.id, undefined)
-                      } else if (val === 'custom') {
-                        customBandwidthLinks.add(edge.id)
-                        customBandwidthLinks = new Set(customBandwidthLinks)
-                        handleLinkBandwidthChange(edge.id, 1_000_000_000)
-                      } else {
-                        customBandwidthLinks.delete(edge.id)
-                        customBandwidthLinks = new Set(customBandwidthLinks)
-                        handleLinkBandwidthChange(edge.id, parseInt(val, 10))
-                      }
-                    }}
+                        const val = e.currentTarget.value
+                        if (val === '') {
+                          customBandwidthLinks.delete(edge.id)
+                          customBandwidthLinks = new Set(customBandwidthLinks)
+                          handleLinkBandwidthChange(edge.id, undefined)
+                        } else if (val === 'custom') {
+                          customBandwidthLinks.add(edge.id)
+                          customBandwidthLinks = new Set(customBandwidthLinks)
+                          handleLinkBandwidthChange(edge.id, 1_000_000_000)
+                        } else {
+                          customBandwidthLinks.delete(edge.id)
+                          customBandwidthLinks = new Set(customBandwidthLinks)
+                          handleLinkBandwidthChange(edge.id, parseInt(val, 10))
+                        }
+                      }}
                     >
                       <option value="">Auto</option>
                       <option value="1000000000">1G</option>

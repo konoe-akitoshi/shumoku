@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { MoonIcon, SunIcon } from 'phosphor-svelte'
   import { preferences } from '$lib/stores/preferences.svelte'
+  import { MoonIcon, SunIcon } from 'phosphor-svelte'
 </script>
 
 <!-- Switches between light and dark. The choice is the viewer's, kept in this browser, and every
@@ -8,7 +8,9 @@
 <button
   onclick={() => preferences.toggleTheme()}
   class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-theme-bg transition-colors text-theme-text-muted hover:text-theme-text cursor-pointer"
-  aria-label={preferences.resolvedTheme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+  aria-label={preferences.resolvedTheme === 'light'
+    ? 'Switch to dark mode'
+    : 'Switch to light mode'}
 >
   {#if preferences.resolvedTheme === 'dark'}
     <MoonIcon size={20} />

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { DropdownMenu } from 'bits-ui'
-  import { CaretDown, Stack } from 'phosphor-svelte'
   import { goto } from '$app/navigation'
   import { page } from '$app/stores'
   import { diagramState } from '$lib/context.svelte'
+  import { DropdownMenu } from 'bits-ui'
+  import { CaretDown, Stack } from 'phosphor-svelte'
   import HierarchyMenu, { type Entry } from './HierarchyMenu.svelte'
   import { segmentClass } from './segment'
 
@@ -33,9 +33,7 @@
 
 <DropdownMenu.Root>
   <DropdownMenu.Trigger>
-    {#snippet child({
-    props,
-  })}
+    {#snippet child({ props })}
       <button type="button" class={segmentClass(active)} title="Hierarchy" {...props}>
         <Stack class="h-3.5 w-3.5 text-neutral-500" />
         <span class="max-w-[180px] truncate">{activeSheet}</span>
