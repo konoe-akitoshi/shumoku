@@ -19,10 +19,8 @@ const description =
 <h1>{title}</h1>
 <p class="lead">{description}</p>
 <div class="reference-list">
-  {model.plugins.map((plugin) => (
-    <a class="card" href={`${basePath}/${plugin.type}`}>
-      <strong>{plugin.displayName}</strong>
-      <span>{plugin.capabilities.length > 0 ? plugin.capabilities.join(' · ') : 'manual'}</span>
-    </a>
-  ))}
+  {model.plugins.map((plugin) => <a class="card" href={`${basePath}/${plugin.type}`}>
+    <strong>{plugin.displayName}</strong>
+    <span>{plugin.capabilities.length > 0 ? plugin.capabilities.join(' · ') : 'manual'}</span>
+  </a>)}
 </div>

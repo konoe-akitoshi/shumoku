@@ -19,4 +19,4 @@
     className,
   )}
   {...restProps}
->
+/>

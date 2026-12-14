@@ -53,9 +53,8 @@ await build({
 // quickjs-vm.ts itself. The engine and extensions are WASM, copied from their
 // package; `pnpm run build` has already written the prelude to dist/
 // (build-guest-prelude.js).
-const { SANDBOX_RUNTIME_ASSET_SOURCES } = await import(
-  './dist/api/src/plugins/sandbox/quickjs-vm.js'
-)
+const { SANDBOX_RUNTIME_ASSET_SOURCES } =
+  await import('./dist/api/src/plugins/sandbox/quickjs-vm.js')
 for (const asset of SANDBOX_RUNTIME_ASSET_SOURCES) {
   if (asset.package) {
     copyFileSync(fileURLToPath(import.meta.resolve(asset.package)), `dist/${asset.file}`)

@@ -11,8 +11,8 @@ import {
 import { deriveDeviceState, listDeviceAccess, setDeviceAccess } from '../services/device-access.js'
 import type { ObservationsService } from '../services/observations.js'
 import { deviceAttributesOf } from '../services/resolved-record.js'
-import type { TopologyService } from '../services/topology.js'
 import type { TopologySourcesService } from '../services/topology-sources.js'
+import type { TopologyService } from '../services/topology.js'
 import type { DeviceApplicationService, DeviceResult, DeviceView } from './services.js'
 
 function failure(status: 400 | 404 | 409 | 500, error: string): DeviceResult<never> {

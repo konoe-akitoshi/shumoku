@@ -3,8 +3,8 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { frameIn, frameKey, isDummyKey } from './keys.js'
-import { inHintOrder } from './layers/order.js'
 import type { Layers } from './layers.js'
+import { inHintOrder } from './layers/order.js'
 import type { FrameId, ItemId, Problem } from './problem.js'
 import type { Ranks } from './ranks.js'
 

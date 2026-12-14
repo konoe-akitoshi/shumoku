@@ -67,17 +67,17 @@
     <div class="flex justify-between">
       <span class="text-neutral-500">{spec.cage} cage</span>
       {#if !cageOk}
-        <span class="text-amber-600" title="Doesn't fit one of the port cages"
-          >⚠ cage mismatch</span
-        >
+        <span class="text-amber-600" title="Doesn't fit one of the port cages">
+          ⚠ cage mismatch
+        </span>
       {/if}
     </div>
     <div class="text-neutral-700 dark:text-neutral-200">
       {cableKindLabel}{cableConnector ? ` · ${cableConnector.toUpperCase()}` : ''}
       ·
-      <span class={reachExceeded ? 'text-amber-600' : ''}
-        >≤ {effectiveReach !== undefined ? formatReachMeters(effectiveReach) : '—'}</span
-      >
+      <span class={reachExceeded ? 'text-amber-600' : ''}>
+        ≤ {effectiveReach !== undefined ? formatReachMeters(effectiveReach) : '—'}
+      </span>
       {#if reachExceeded}
         <span class="text-amber-600 ml-1" title="Cable length exceeds standard reach">⚠</span>
       {/if}

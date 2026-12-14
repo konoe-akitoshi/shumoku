@@ -27,7 +27,7 @@ export const inversions = (input: { p: number; q: number; w: number }[]): number
     for (let x = i + 1; x > 0; x -= x & -x) sum += tree[x] ?? 0
     return sum
   }
-  for (let i = 0; i < pairs.length; ) {
+  for (let i = 0; i < pairs.length;) {
     let j = i
     while (j < pairs.length && pairs[j]?.p === pairs[i]?.p) j++
     for (let k = i; k < j; k++) {

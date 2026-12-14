@@ -17,7 +17,7 @@
   height={data.height}
   draggable={false}
   style="display: block; width: {data.width}px; height: {data.height}px; pointer-events: none; user-select: none;"
->
+/>
 
 <style>
   /* The Svelte Flow node wrapper around this bg would otherwise

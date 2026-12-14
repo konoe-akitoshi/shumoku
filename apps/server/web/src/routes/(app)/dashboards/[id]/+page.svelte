@@ -1,4 +1,15 @@
 <script lang="ts">
+  import { goto } from '$app/navigation'
+  import { api } from '$lib/api'
+  import ShareButton from '$lib/components/ShareButton.svelte'
+  import { DashboardState } from '$lib/dashboard/dashboard.svelte'
+  import DashboardGrid from '$lib/dashboard/DashboardGrid.svelte'
+  import { type DashboardLayout, parseLayout } from '$lib/dashboard/layout'
+  import { dashboardNames } from '$lib/dashboard/names.svelte'
+  import { readerFor } from '$lib/dashboard/reader'
+  import { WIDGETS } from '$lib/dashboard/widgets'
+  import { readOnlyAccess } from '$lib/stores/auth'
+  import type { Dashboard } from '$lib/types'
   import {
     FloppyDiskIcon,
     PencilSimpleIcon,
@@ -7,17 +18,6 @@
     SquaresFourIcon,
     XIcon,
   } from 'phosphor-svelte'
-  import { goto } from '$app/navigation'
-  import { api } from '$lib/api'
-  import ShareButton from '$lib/components/ShareButton.svelte'
-  import DashboardGrid from '$lib/dashboard/DashboardGrid.svelte'
-  import { DashboardState } from '$lib/dashboard/dashboard.svelte'
-  import { type DashboardLayout, parseLayout } from '$lib/dashboard/layout'
-  import { dashboardNames } from '$lib/dashboard/names.svelte'
-  import { readerFor } from '$lib/dashboard/reader'
-  import { WIDGETS } from '$lib/dashboard/widgets'
-  import { readOnlyAccess } from '$lib/stores/auth'
-  import type { Dashboard } from '$lib/types'
 
   let { data } = $props()
 
@@ -118,7 +118,7 @@
   }
 </script>
 
-<svelte:head> <title>{current?.name || 'Dashboard'} - Shumoku</title> </svelte:head>
+<svelte:head><title>{current?.name || 'Dashboard'} - Shumoku</title></svelte:head>
 
 <div class="h-full flex flex-col">
   <!-- Header -->
@@ -203,13 +203,15 @@
       </div>
     {:else if layout}
       {#if error}
-        <div class="mx-4 mt-4 px-3 py-2 rounded border border-danger/30 bg-danger/10 text-sm text-danger">
+        <div
+          class="mx-4 mt-4 px-3 py-2 rounded border border-danger/30 bg-danger/10 text-sm text-danger"
+        >
           {error}
         </div>
       {/if}
       <div class="p-4 min-h-full">
         {#key gridVersion}
-          <DashboardGrid bind:this={grid} bind:layout={layout} {dashboard} />
+          <DashboardGrid bind:this={grid} bind:layout {dashboard} />
         {/key}
       </div>
 

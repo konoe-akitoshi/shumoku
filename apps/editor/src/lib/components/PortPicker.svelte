@@ -1,7 +1,7 @@
 <script lang="ts">
+  import { diagramState } from '$lib/context.svelte'
   import type { NodePort } from '@shumoku/core'
   import { CaretDown } from 'phosphor-svelte'
-  import { diagramState } from '$lib/context.svelte'
 
   let {
     nodeId,
@@ -157,16 +157,14 @@
         else closeDropdown()
       }, 120)
     }}
-  >
+  />
   <CaretDown
     class="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 text-neutral-400"
   />
 
   {#if open}
     {@const trimmed = query.trim()}
-    {@const exactMatch = trimmed
-      ? filteredPorts.some((p) => p.label === trimmed)
-      : false}
+    {@const exactMatch = trimmed ? filteredPorts.some((p) => p.label === trimmed) : false}
     <ul
       class="absolute left-0 right-0 top-full mt-1 z-50 max-h-56 overflow-auto rounded-md border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-lg text-[11px]"
     >

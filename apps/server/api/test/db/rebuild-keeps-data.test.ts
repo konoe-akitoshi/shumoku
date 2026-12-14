@@ -15,8 +15,8 @@ import { getDatabase } from '../../src/db/index.ts'
 import type { DataSourceService } from '../../src/services/datasource.ts'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { getSyncJob } from '../../src/services/sync-job.ts'
-import type { TopologyService } from '../../src/services/topology.ts'
 import { TopologySourcesService } from '../../src/services/topology-sources.ts'
+import type { TopologyService } from '../../src/services/topology.ts'
 import { attachSource, insertDataSource, setupTempDb } from './helper.ts'
 
 const network: SourceNetwork = {

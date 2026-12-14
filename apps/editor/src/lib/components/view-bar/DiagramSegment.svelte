@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { ImageSquare } from 'phosphor-svelte'
   import { goto } from '$app/navigation'
   import { page } from '$app/stores'
+  import { ImageSquare } from 'phosphor-svelte'
   import { segmentClass } from './segment'
 
   // Diagram view button. Navigates to /project/[id]/diagram while

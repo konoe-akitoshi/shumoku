@@ -105,9 +105,9 @@
     {:else if !resolvedJson}
       <div class="card-body text-sm text-theme-text-muted text-center">No resolved graph yet.</div>
     {:else}
-      <pre
-        class="p-4 text-xs font-mono overflow-auto max-h-[70vh] text-theme-text"
-      ><code>{resolvedJson}</code></pre>
+      <pre class="p-4 text-xs font-mono overflow-auto max-h-[70vh] text-theme-text"><code
+          >{resolvedJson}</code
+        ></pre>
     {/if}
   </div>
 </div>

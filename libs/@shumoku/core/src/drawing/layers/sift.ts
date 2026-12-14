@@ -432,7 +432,7 @@ export function siftFrom(
   // a child that found no better place stays settled until some other child moves
   let version = 0
   const settled = new Map<string, number>()
-  for (let changed = true; changed; ) {
+  for (let changed = true; changed;) {
     changed = false
     for (const frame of lookup.problem.frames) {
       const n = current.rows.get(frame.id)?.movable.length ?? 0

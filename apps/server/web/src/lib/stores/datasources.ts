@@ -3,9 +3,9 @@
  * Reactive state management for data sources
  */
 
-import { derived, writable } from 'svelte/store'
 import { api } from '$lib/api'
 import type { DataSource, DataSourceInput } from '$lib/types'
+import { derived, writable } from 'svelte/store'
 
 interface DataSourcesState {
   items: DataSource[]

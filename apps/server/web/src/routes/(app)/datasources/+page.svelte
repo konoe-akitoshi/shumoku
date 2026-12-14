@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { ChartLineIcon, DatabaseIcon, PlusIcon, TreeStructureIcon } from 'phosphor-svelte'
-  import { onMount } from 'svelte'
   import { api } from '$lib/api'
   import SchemaForm from '$lib/components/SchemaForm.svelte'
   import { Button } from '$lib/components/ui/button'
@@ -13,6 +11,8 @@
     DataSourcePluginInfo,
     PluginConfigSchema,
   } from '$lib/types'
+  import { ChartLineIcon, DatabaseIcon, PlusIcon, TreeStructureIcon } from 'phosphor-svelte'
+  import { onMount } from 'svelte'
 
   let showCreateModal = $state(false)
   let testingId = $state<string | null>(null)
@@ -204,7 +204,7 @@
   }
 </script>
 
-<svelte:head> <title>Data Sources - Shumoku</title> </svelte:head>
+<svelte:head><title>Data Sources - Shumoku</title></svelte:head>
 
 <div class="p-6">
   <!-- Actions -->
@@ -245,11 +245,11 @@
       <div class="datasources-table">
         <table class="table table-auto">
           <colgroup>
-            <col class="w-[12%]">
-            <col class="w-[18%]">
-            <col>
-            <col class="w-[12%]">
-            <col class="w-[18%]">
+            <col class="w-[12%]" />
+            <col class="w-[18%]" />
+            <col />
+            <col class="w-[12%]" />
+            <col class="w-[18%]" />
           </colgroup>
           <thead>
             <tr>
@@ -325,9 +325,9 @@
                       <span class="badge badge-secondary">Unknown</span>
                     {/if}
                     {#if ds.lastCheckedAt}
-                      <span class="text-xs text-theme-text-muted"
-                        >{formatLastChecked(ds.lastCheckedAt)}</span
-                      >
+                      <span class="text-xs text-theme-text-muted">
+                        {formatLastChecked(ds.lastCheckedAt)}
+                      </span>
                     {/if}
                   </div>
                 </td>
@@ -451,12 +451,18 @@
       </Dialog.Body>
 
       <Dialog.Footer>
-        <Button variant="outline" onclick={() => showCreateModal = false}>Cancel</Button>
+        <Button variant="outline" onclick={() => (showCreateModal = false)}>Cancel</Button>
       </Dialog.Footer>
     {:else}
       <!-- Plugin Configuration Form -->
       <Dialog.Body>
-        <form class="space-y-4 py-2" onsubmit={(e) => { e.preventDefault(); handleCreate(); }}>
+        <form
+          class="space-y-4 py-2"
+          onsubmit={(e) => {
+            e.preventDefault()
+            handleCreate()
+          }}
+        >
           {#if formError}
             <div
               class="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-destructive text-sm"
@@ -474,7 +480,7 @@
               class="input"
               placeholder="My {selectedPlugin.displayName} Server"
               bind:value={formName}
-            >
+            />
           </div>
 
           {#if selectedPlugin.configSchema}
@@ -484,7 +490,7 @@
       </Dialog.Body>
 
       <Dialog.Footer>
-        <Button variant="outline" onclick={() => selectedPlugin = null}>Back</Button>
+        <Button variant="outline" onclick={() => (selectedPlugin = null)}>Back</Button>
         <Button data-doc-step="create-data-source" onclick={handleCreate} disabled={formSubmitting}>
           {#if formSubmitting}
             <span
