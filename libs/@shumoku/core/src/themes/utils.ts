@@ -120,7 +120,7 @@ function hexToRgba(hex: string, alpha = 1): string {
 /**
  * Deep merge utility
  */
-// biome-ignore lint/suspicious/noExplicitAny: generic deep merge requires any types
+// oxlint-disable-next-line typescript/no-explicit-any -- generic deep merge requires any types
 function deepMerge(target: any, source: any): any {
   if (!source) return target
 

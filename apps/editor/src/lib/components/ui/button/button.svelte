@@ -61,7 +61,7 @@
 </script>
 
 {#if href}
-  <!-- biome-ignore lint/a11y/useValidAriaRole: conditional role for disabled anchor -->
+  <!-- Conditional role for disabled anchor. -->
   <a
     bind:this={ref}
     data-slot="button"

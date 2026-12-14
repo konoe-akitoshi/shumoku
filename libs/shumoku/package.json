@@ -53,8 +53,8 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
-    "lint": "biome lint .",
-    "format": "biome check --write ."
+    "lint": "vp lint",
+    "format": "vp check --fix"
   },
   "dependencies": {
     "@shumoku/core": "workspace:^0.6.0",

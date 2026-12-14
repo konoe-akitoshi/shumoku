@@ -53,7 +53,7 @@ function hexOf(bytes: Buffer): string {
 export function printableText(bytes: Buffer): string | undefined {
   const text = bytes.toString('utf8').replace(/[\0 ]+$/, '')
   if (text.length === 0) return undefined
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting control characters is the point
+  // oxlint-disable-next-line eslint/no-control-regex -- rejecting control characters is the point
   if (/[\u0000-\u001f\u007f�]/.test(text)) return undefined
   return text
 }

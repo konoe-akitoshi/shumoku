@@ -18,6 +18,7 @@
   } = $props()
 
   let inputEl: HTMLInputElement | null = $state(null)
+  // svelte-ignore state_referenced_locally
   let value = $state(label)
   let highlight = $state(0)
   let committed = false
@@ -92,6 +93,7 @@
     >
       {#each filtered as s, i}
         <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
         <li
           class="px-2 py-1 cursor-pointer font-mono text-slate-700 dark:text-neutral-200 {i === highlight
     ? 'bg-blue-50 dark:bg-blue-900/30'

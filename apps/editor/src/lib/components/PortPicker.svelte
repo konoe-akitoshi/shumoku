@@ -55,7 +55,7 @@
     return ports.filter((p) =>
       [p.label, p.faceplateLabel, p.interfaceName, connectorsLabel(p), p.speed]
         .filter(Boolean)
-        // biome-ignore lint/style/noNonNullAssertion: filter(Boolean) guarantees non-null
+        // oxlint-disable-next-line typescript/no-non-null-assertion -- filter(Boolean) guarantees non-null
         .some((s) => s!.toLowerCase().includes(q)),
     )
   })
@@ -172,6 +172,7 @@
     >
       {#each filteredPorts as port, i (port.id)}
         <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
         <li
           class="px-2 py-1 cursor-pointer {i === highlight
             ? 'bg-blue-50 dark:bg-blue-900/30'
@@ -192,6 +193,7 @@
       {/each}
       {#if !exactMatch}
         <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
         <li
           class="px-2 py-1 cursor-pointer {filteredPorts.length > 0
             ? 'border-t border-slate-200 dark:border-neutral-700'

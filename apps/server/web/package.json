@@ -10,8 +10,8 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "test": "vitest --passWithNoTests",
-    "lint": "biome lint .",
-    "format": "biome check --write ."
+    "lint": "vp lint && rsvelte lint",
+    "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'"
   },
   "devDependencies": {
     "@internationalized/date": "^3.12.4",

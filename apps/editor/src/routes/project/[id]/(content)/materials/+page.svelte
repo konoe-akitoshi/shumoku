@@ -157,7 +157,7 @@
 
   function addCustom() {
     if (!customVendor && !customModel) return
-    // biome-ignore lint/suspicious/noExplicitAny: build spec dynamically
+    // oxlint-disable-next-line typescript/no-explicit-any -- build spec dynamically
     const spec: any = { kind: customKind }
     if (customType) spec.type = customType
     if (customVendor) spec.vendor = customVendor

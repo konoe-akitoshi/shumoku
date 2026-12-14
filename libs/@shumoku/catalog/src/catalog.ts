@@ -184,7 +184,7 @@ function mergeEntries(parent: CatalogEntry, child: CatalogEntry): CatalogEntry {
 }
 
 /** Recursive shallow merge for plain objects. Arrays are replaced, not merged. */
-// biome-ignore lint/suspicious/noExplicitAny: recursive merge over unknown shapes
+// oxlint-disable-next-line typescript/no-explicit-any -- recursive merge over unknown shapes
 function deepMerge(a: any, b: any): any {
   if (b === undefined || b === null) return a
   if (a === undefined || a === null) return b

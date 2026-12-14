@@ -18,7 +18,7 @@ pnpm run dev:server    # Run the Server API + Web UI with a loopback dev credent
 pnpm run dev:server:request -- GET /api/topologies  # Authenticated dev API request
 pnpm run typecheck     # Type check all packages
 pnpm run lint          # Lint all packages
-pnpm run format        # Format with Biome
+pnpm run format        # Format with Oxfmt and rsvelte, and apply lint fixes
 pnpm run test          # Run tests across packages
 ```
 
@@ -234,19 +234,20 @@ Server: resolveNetwork(project, snapshots) → NetworkModel → drawNetworkScene
 
 ## Code Style
 
-- Biome for formatting and linting
+- Oxfmt and Oxlint (bundled with Vite+) for formatting and linting; rsvelte for `.svelte` files.
+  The settings are in `oxfmt.config.ts` and `oxlint.config.ts`
 - Single quotes, no semicolons, trailing commas
 - 100 character line width
 - ESM modules (`"type": "module"`)
 
 ### Lint Rules (IMPORTANT)
-コミット前に必ず `pnpm exec biome check <変更ファイル>` を実行してlintエラーがないか確認する。
+コミット前に必ず `pnpm exec vp check <変更ファイル>` を実行して、lint と整形のエラーがないか確認する。`.svelte` を変更したら、`pnpm exec rsvelte lint <ファイル>` と `pnpm exec rsvelte format --check <ファイル>` も実行する。
 
 - **Non-null assertion (`!`) は使わない** — optional chaining (`?.`) またはガード句 (`if (!x) return/continue`) を使う
-- **`any` は原則使わない** — 外部ライブラリのWASMバインディング等でやむを得ない場合のみ `// biome-ignore lint/suspicious/noExplicitAny: <理由>` で抑制
+- **`any` は原則使わない** — 外部ライブラリのWASMバインディング等でやむを得ない場合のみ `// oxlint-disable-next-line typescript/no-explicit-any -- <理由>` で抑制
 - **`for...of` を使う** — `for (const item of array)` または `for (const [i, item] of array.entries())` を使う。通常の `for (let i = 0; ...)` は使わない
-- **未使用変数/importを残さない** — biomeが検出する。`_` プレフィックスで意図的な未使用を明示
-- **import順序** — biomeの `organizeImports` に従う（自動修正される）
+- **未使用変数/importを残さない** — Oxlint が検出する（`.svelte` の中は検出しない）。`_` プレフィックスで意図的な未使用を明示
+- **import順序** — Oxfmt の `sortImports` に従う（整形で自動修正される）
 - **引数を破壊的に変更しない** — 引数を変更する場合はコピーして変更後の値を返す
 
 ## Key Types

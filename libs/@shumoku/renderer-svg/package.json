@@ -27,8 +27,8 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check .",
-    "format": "biome check --write .",
+    "lint": "vp check",
+    "format": "vp check --fix",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {

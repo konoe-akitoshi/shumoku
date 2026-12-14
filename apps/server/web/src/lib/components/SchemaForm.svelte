@@ -5,9 +5,9 @@
   // text / uri / password / email / number / select(oneOf|enum) / checkbox /
   // string[] (free entry) / nested object, plus visibleWhen, warning, help.
   //
-  // Recursion (nested objects) is a self-import — types live in $props (biome
-  // can't parse typed {#snippet} params). Nested-object bags are created in an
-  // $effect, not during render, to avoid Svelte's state_unsafe_mutation.
+  // Recursion (nested objects) is a self-import — types live in $props.
+  // Nested-object bags are created in an $effect, not during render, to
+  // avoid Svelte's state_unsafe_mutation.
   // Dynamic `optionsSource` candidates degrade to free entry (the documented F2
   // fallback); wiring getConfigOptions is a later step.
   import { isSecretProp, type PluginConfigProperty, type PluginConfigSchema } from '@shumoku/core'

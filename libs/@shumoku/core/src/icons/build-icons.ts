@@ -71,9 +71,9 @@ function generateTypeScript(icons: Record<string, string>): string {
   ]
 
   for (const [name, content] of Object.entries(icons)) {
-    // Biome's `useLiteralKeys` rule wants identifiers unquoted when
-    // possible. SVG filenames map to identifier-safe names except
-    // when they contain a hyphen.
+    // Quote a key only where it is no identifier, as the formatter does.
+    // SVG filenames map to identifier-safe names except when they contain
+    // a hyphen.
     const key = /^[A-Za-z_$][\w$]*$/.test(name) ? name : `'${name}'`
     lines.push(`  ${key}: \`${content}\`,`)
   }

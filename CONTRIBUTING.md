@@ -97,8 +97,8 @@ Run these from the repository root before opening a pull request:
 
 ```bash
 pnpm run typecheck   # Type check all packages
-pnpm run lint        # Lint (Biome)
-pnpm run format      # Auto-format (Biome)
+pnpm run lint        # Lint and check formatting (Oxlint, Oxfmt, rsvelte)
+pnpm run format      # Auto-format and apply lint fixes (Oxfmt, Oxlint, rsvelte)
 pnpm run test        # Run tests across packages
 pnpm run build       # Build all libraries
 ```
@@ -106,7 +106,10 @@ pnpm run build       # Build all libraries
 You can also lint only the files you changed:
 
 ```bash
-pnpm exec biome check <changed-files>
+pnpm exec vp check <changed-files>
+# Svelte components
+pnpm exec rsvelte lint <changed-files>
+pnpm exec rsvelte format --check <changed-files>
 ```
 
 The git hooks that `pnpm install` installs also run format, lint, and typecheck on commit.
@@ -115,7 +118,9 @@ The git hooks that `pnpm install` installs also run format, lint, and typecheck 
 ## Code style
 
 - TypeScript with strict mode; ESM modules (`"type": "module"`).
-- [Biome](https://biomejs.dev/) for formatting and linting.
+- [Oxfmt](https://oxc.rs/docs/guide/usage/formatter.html) and
+  [Oxlint](https://oxc.rs/docs/guide/usage/linter.html), bundled with Vite+, for formatting and
+  linting; [rsvelte](https://github.com/baseballyama/rsvelte) for Svelte components.
 - Single quotes, no semicolons, trailing commas, 100-character line width.
 - Avoid non-null assertions (`!`) and `any`; prefer `for...of`; don't leave unused
   imports/variables. See [CLAUDE.md](CLAUDE.md) for the full house rules.

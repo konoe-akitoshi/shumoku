@@ -16,12 +16,11 @@
     "check:versions": "tsx src/check-multiple-versions.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "biome check .",
-    "format": "biome check --write ."
+    "lint": "vp check",
+    "format": "vp check --fix"
   },
   "devDependencies": {
     "@astrojs/markdown-remark": "^7.3.0",
-    "@biomejs/biome": "^2.5.14",
     "@shumoku/core": "workspace:*",
     "@shumoku/renderer": "workspace:*",
     "@types/turndown": "^5.0.6",

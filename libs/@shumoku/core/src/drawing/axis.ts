@@ -135,6 +135,7 @@ export function solveAxis(input: AxisInput): Float64Array {
     const links = new Array<number>(m).fill(0)
     const via = new Array<number>(m).fill(-1)
     const viaEdge = new Array<Edge | undefined>(m).fill(undefined)
+    // oxlint-disable-next-line typescript/prefer-for-of -- a queue that grows while it is walked
     for (let head = 0; head < queue.length; head++) {
       const c = queue[head] as number
       queued[c] = false

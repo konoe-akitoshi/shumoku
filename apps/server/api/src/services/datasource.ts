@@ -226,7 +226,7 @@ export class DataSourceService {
       )
       .run(id, input.name, input.type, configJson, now, now, pollingJson(input.polling))
 
-    // biome-ignore lint/style/noNonNullAssertion: temporary ignored: related #65
+    // oxlint-disable-next-line typescript/no-non-null-assertion -- temporary ignored: related #65
     return this.get(id)!
   }
 
