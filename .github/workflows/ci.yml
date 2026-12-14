@@ -210,4 +210,6 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Require a changeset for published-package changes
-        run: pnpm exec changeset status --since=origin/${{ github.base_ref }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pnpm exec changeset status --since="origin/${BASE_REF}"
