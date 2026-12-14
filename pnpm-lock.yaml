@@ -546,7 +546,7 @@ importers:
   libs/@shumoku/catalog:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:^0.7.0
         version: link:../core
       js-yaml:
         specifier: ^4.3.2
@@ -593,7 +593,7 @@ importers:
   libs/@shumoku/renderer:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.1
+        specifier: workspace:^0.7.0
         version: link:../core
     devDependencies:
       '@sveltejs/package':
@@ -615,13 +615,13 @@ importers:
   libs/@shumoku/renderer-html:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:^0.7.0
         version: link:../core
       '@shumoku/renderer':
-        specifier: workspace:^0.3.1
+        specifier: workspace:^0.4.0
         version: link:../renderer
       '@shumoku/renderer-svg':
-        specifier: workspace:^0.3.1
+        specifier: workspace:^0.3.2
         version: link:../renderer-svg
     devDependencies:
       rolldown:
@@ -637,22 +637,22 @@ importers:
         specifier: ^2.6.2
         version: 2.6.2
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:^0.7.0
         version: link:../core
       '@shumoku/renderer':
-        specifier: workspace:^0.3.1
+        specifier: workspace:^0.4.0
         version: link:../renderer
       '@shumoku/renderer-svg':
-        specifier: workspace:^0.3.1
+        specifier: workspace:^0.3.2
         version: link:../renderer-svg
 
   libs/@shumoku/renderer-svg:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:^0.7.0
         version: link:../core
       '@shumoku/renderer':
-        specifier: workspace:^0.3.1
+        specifier: workspace:^0.4.0
         version: link:../renderer
 
   libs/plugins/arista-cv-cue:
@@ -670,7 +670,7 @@ importers:
   libs/plugins/grafana:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:^0.7.0
         version: link:../../@shumoku/core
 
   libs/plugins/huawei-nce-campus:
@@ -685,10 +685,10 @@ importers:
   libs/plugins/netbox:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:^0.7.0
         version: link:../../@shumoku/core
       '@shumoku/plugin-sdk':
-        specifier: workspace:^0.1.1
+        specifier: workspace:^0.1.2
         version: link:../../@shumoku/plugin-sdk
 
   libs/plugins/network-scan:
@@ -713,28 +713,28 @@ importers:
   libs/plugins/prometheus:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:^0.7.0
         version: link:../../@shumoku/core
 
   libs/plugins/zabbix:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:^0.7.0
         version: link:../../@shumoku/core
       '@shumoku/plugin-sdk':
-        specifier: workspace:^0.1.1
+        specifier: workspace:^0.1.2
         version: link:../../@shumoku/plugin-sdk
 
   libs/shumoku:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:^0.7.0
         version: link:../@shumoku/core
       '@shumoku/renderer-html':
-        specifier: workspace:^0.3.1
+        specifier: workspace:^0.3.2
         version: link:../@shumoku/renderer-html
       '@shumoku/renderer-svg':
-        specifier: workspace:^0.3.1
+        specifier: workspace:^0.3.2
         version: link:../@shumoku/renderer-svg
 
   tooling/docs:
