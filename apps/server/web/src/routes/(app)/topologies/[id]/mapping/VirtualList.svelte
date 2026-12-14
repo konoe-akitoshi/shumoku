@@ -3,9 +3,9 @@
    * Generic virtualized list: renders only the ~visible rows of `items`.
    * Shared by the Node and Link mapping lists so large topologies (1000+) stay
    * cheap to render. The `row` snippet draws one item; its params are typed via
-   * the `Snippet<[T, number]>` prop, so no in-markup annotation is needed
-   * (which biome's Svelte parser rejects). Rows are measured dynamically, so
-   * variable-height rows (links) lay out without clipping.
+   * the `Snippet<[T, number]>` prop, so no in-markup annotation is needed.
+   * Rows are measured dynamically, so variable-height rows (links) lay out
+   * without clipping.
    */
   import { createVirtualizer } from '@tanstack/svelte-virtual'
   import type { Snippet } from 'svelte'

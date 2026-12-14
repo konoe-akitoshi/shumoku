@@ -20,8 +20,8 @@
     "build": "rolldown src/shumoku.ts --platform node --format esm --external @resvg/resvg-js --file dist/shumoku.js",
     "dev": "rolldown src/shumoku.ts --platform node --format esm --external @resvg/resvg-js --file dist/shumoku.js --watch",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check .",
-    "format": "biome check --write ."
+    "lint": "vp check",
+    "format": "vp check --fix"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2"

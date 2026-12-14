@@ -12,8 +12,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "lint": "biome check .",
-    "format": "biome check --write ."
+    "lint": "vp check && rsvelte lint && rsvelte format --check '**/*.svelte'",
+    "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'"
   },
   "dependencies": {
     "@shumoku/catalog": "workspace:*",

@@ -70,9 +70,9 @@ export interface LoadedSandboxedPlugin {
  * `| undefined` the optional modifier adds to it.
  */
 type PlainMethodKeys<T> = {
-  // biome-ignore lint/suspicious/noExplicitAny: matching an arbitrary method's parameter shape at the type level needs `any`, same as lib.es5.d.ts's own Parameters/ReturnType
+  // oxlint-disable-next-line typescript/no-explicit-any -- matching an arbitrary method's parameter shape at the type level needs `any`, same as lib.es5.d.ts's own Parameters/ReturnType
   [K in keyof T]-?: NonNullable<T[K]> extends (...args: any[]) => infer R
-    ? // biome-ignore lint/suspicious/noExplicitAny: same as above
+    ? // oxlint-disable-next-line typescript/no-explicit-any -- same as above
       R extends (...args: any[]) => unknown
       ? never
       : K

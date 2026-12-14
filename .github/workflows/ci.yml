@@ -87,7 +87,10 @@ jobs:
         run: pnpm run check:brand-assets
 
       - name: Lint+Format
-        run: pnpm exec biome check .
+        run: |
+          pnpm exec vp check
+          pnpm exec rsvelte lint
+          pnpm exec rsvelte format --check '**/*.svelte'
 
   test:
     needs: build

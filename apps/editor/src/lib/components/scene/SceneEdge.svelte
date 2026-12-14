@@ -148,6 +148,7 @@
 
 <!-- Wire-body hit path. nopan/nodrag opts out of d3-zoom so the
      line drag isn't hijacked into a pane pan. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <path
   d={pathD}
   class="nopan nodrag"

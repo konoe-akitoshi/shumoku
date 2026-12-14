@@ -8,8 +8,8 @@
     "check": "vp run -t @shumoku/docs#build && pnpm --dir ../../tooling/docs run check",
     "dev": "pnpm run docs:generate && astro dev",
     "preview": "astro preview",
-    "lint": "biome check .",
-    "format": "biome check --write ."
+    "lint": "vp check",
+    "format": "vp check --fix"
   },
   "dependencies": {
     "@shumoku/site-i18n": "workspace:*",
@@ -17,7 +17,6 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
-    "@biomejs/biome": "^2.5.14",
     "@shumoku/docs-tooling": "workspace:*",
     "pagefind": "^1.5.2",
     "schema-dts": "^2.0.0",

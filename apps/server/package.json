@@ -16,7 +16,7 @@
     "test": "vitest run scripts",
     "typecheck": "pnpm run openapi:check && tsc -p tsconfig.scripts.json && pnpm --dir api run typecheck && pnpm --dir web run check",
     "lint": "pnpm --dir api run lint",
-    "format": "biome check --write ."
+    "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'"
   },
   "dependencies": {
     "@shumoku/server-api": "workspace:*",
