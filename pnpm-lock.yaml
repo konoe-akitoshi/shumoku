@@ -390,15 +390,9 @@ importers:
       '@shumoku/renderer-png':
         specifier: workspace:*
         version: link:../../../libs/@shumoku/renderer-png
-      abort-controller:
-        specifier: ^3.0.0
-        version: 3.0.0
       adm-zip:
         specifier: ^0.6.1
         version: 0.6.1
-      buffer:
-        specifier: ^6.0.3
-        version: 6.0.3
       dompurify:
         specifier: ^3.5.0
         version: 3.5.0
@@ -469,6 +463,12 @@ importers:
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
+      abort-controller:
+        specifier: ^3.0.0
+        version: 3.0.0
+      buffer:
+        specifier: ^6.0.3
+        version: 6.0.3
       rolldown:
         specifier: ~1.4.0
         version: 1.4.0
