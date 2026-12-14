@@ -22,13 +22,14 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # After the install, which creates node_modules. The cache is one database, so two caches
-      # cannot be merged: each job that runs its own tasks saves its own cache.
+      # cannot be merged: each job that runs its own tasks saves its own cache. Cache entries
+      # cannot be overwritten, so each run saves under a new key and restores the newest by prefix.
       - name: Restore Vite+ task cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.vite/task-cache
-          key: vite-task-${{ runner.os }}-build-${{ github.sha }}
-          restore-keys: vite-task-${{ runner.os }}-build-
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-
 
       - name: Build
         run: pnpm run build
@@ -59,10 +60,10 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.vite/task-cache
-          key: vite-task-${{ runner.os }}-typecheck-${{ github.sha }}
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-typecheck-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            vite-task-${{ runner.os }}-typecheck-
-            vite-task-${{ runner.os }}-build-${{ github.sha }}
+            vite-task-${{ runner.os }}-${{ runner.arch }}-typecheck-
+            vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
 
       - name: Typecheck
         run: pnpm run typecheck
@@ -118,10 +119,10 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.vite/task-cache
-          key: vite-task-${{ runner.os }}-test-${{ github.sha }}
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-test-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            vite-task-${{ runner.os }}-test-
-            vite-task-${{ runner.os }}-build-${{ github.sha }}
+            vite-task-${{ runner.os }}-${{ runner.arch }}-test-
+            vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
 
       - name: Test
         run: pnpm run test
@@ -151,7 +152,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.vite/task-cache
-          key: vite-task-${{ runner.os }}-build-${{ github.sha }}
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
 
       - name: Build
         run: pnpm run build
