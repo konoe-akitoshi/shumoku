@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "astro",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm exec vp run build",
+  "buildCommand": "pnpm exec vp run -t @shumoku/docs#build",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "docs:generate": "pnpm --dir ../../tooling/docs run generate",
-    "check": "vp run build && pnpm --dir ../../tooling/docs run check",
+    "check": "vp run -t @shumoku/docs#build && pnpm --dir ../../tooling/docs run check",
     "dev": "pnpm run docs:generate && astro dev",
     "preview": "astro preview",
     "lint": "biome check .",

@@ -21,7 +21,7 @@ either deployment from this repository root.
 | Unit | Root directory | Build command | Output | Purpose |
 | --- | --- | --- | --- | --- |
 | Website | [`shumoku-dev/shumoku-website`](https://github.com/shumoku-dev/shumoku-website) | `pnpm run build` | `.vercel/output` | SvelteKit homepage and Playground; compatibility routes |
-| Docs | `apps/docs` | `pnpm exec vp run build` | `dist` | Fully static Astro documentation and Pagefind index |
+| Docs | `apps/docs` | `pnpm exec vp run -t @shumoku/docs#build` | `dist` | Fully static Astro documentation and Pagefind index |
 
 Install Docs dependencies from this repository root with `pnpm install --frozen-lockfile`.
 The Website installs from its own repository. Give each deployment its own cache and

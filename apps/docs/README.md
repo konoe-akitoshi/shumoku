@@ -19,12 +19,12 @@ canonical sources, manifest references exist, and all HTML pages include shared 
 ```bash
 pnpm run dev
 pnpm exec vp run typecheck
-pnpm exec vp run build
+pnpm exec vp run -t @shumoku/docs#build
 ```
 
 Each command first runs the deterministic reference generator in `tooling/docs`.
 `build` then creates `dist/` and indexes it with Pagefind. Search assets do not
-exist during `astro dev`, so it shows an availability notice. Use `pnpm exec vp run build`
+exist during `astro dev`, so it shows an availability notice. Use `pnpm exec vp run -t @shumoku/docs#build`
 followed by `pnpm run preview` to test search. Pagefind loads the current HTML
 language's index. Global search includes shared documents and the current public
 Server release; versioned Server pages search only their selected version.
