@@ -43,14 +43,49 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Server
+        - Editor
+        - CLI
+        - Library (@shumoku/*)
+        - Data-source plugin
+        - Documentation
+        - Other / not sure
+    validations:
+      required: true
+
   - type: input
     id: version
     attributes:
       label: Version
-      description: What version of shumoku are you using?
-      placeholder: "0.2.0"
+      description: What version are you using? For the Server, the image tag or release (e.g. 0.3.0).
+      placeholder: "0.3.0"
     validations:
       required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: |
+        How you run it. For the Server in Docker or Kubernetes, include the host OS and the output of `uname -r`.
+      placeholder: |
+        Install: Docker (docker run) / Docker Compose / Helm / from source
+        Host OS and kernel: Ubuntu 24.04, 6.8.0
+        Browser (if UI related): Chrome 131
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Error messages or logs, if any. For the Server, `docker logs <container>`.
+      render: shell
 
   - type: textarea
     id: additional

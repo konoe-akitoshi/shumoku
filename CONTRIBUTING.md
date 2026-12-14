@@ -46,6 +46,17 @@ Feature requests are very welcome, but please note that acceptance and
 prioritization are at the discretion of the maintainers and Project Lead — see
 [GOVERNANCE.md](GOVERNANCE.md).
 
+## After you open an issue or pull request
+
+We aim to give every new issue and pull request a first reply within a week. That reply may
+only be "thanks, we'll look into it", and it is not a promise of a fix or a merge (see
+[SUPPORT.md](SUPPORT.md)). Labels tell you where it stands:
+
+- `needs-triage` — nobody from the project has replied yet. It goes away with the first reply.
+- `external` — opened by someone outside the project team, so it doesn't get lost among ours.
+- `needs-info` — we asked you something. If there is no reply for two weeks it is marked
+  `stale`, and closed a week later. Reopen or comment whenever you have the details.
+
 ## Development setup
 
 Shumoku is a [pnpm](https://pnpm.io) workspaces + [Turborepo](https://turbo.build)

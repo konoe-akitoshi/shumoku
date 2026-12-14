@@ -1,0 +1,35 @@
+name: Close unanswered questions
+
+# Only issues a maintainer marked `needs-info` (a question the reporter hasn't answered) go stale;
+# nothing else is touched. A reply from anyone removes the stale mark.
+
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          only-labels: needs-info
+          days-before-stale: 14
+          days-before-close: 7
+          stale-issue-label: stale
+          stale-pr-label: stale
+          stale-issue-message: >-
+            This has been waiting for more information for two weeks. It will be closed in a
+            week unless someone replies. Closing is not a judgement on the report: reopen or
+            comment with the details whenever you have them.
+          stale-pr-message: >-
+            This has been waiting for changes or answers for two weeks. It will be closed in a
+            week unless someone replies; it can be reopened at any time.
+          close-issue-reason: not_planned
+          remove-stale-when-updated: true
