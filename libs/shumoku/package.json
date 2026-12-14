@@ -57,9 +57,9 @@
     "format": "biome check --write ."
   },
   "dependencies": {
-    "@shumoku/core": "^0.6.0",
-    "@shumoku/renderer-svg": "^0.3.1",
-    "@shumoku/renderer-html": "^0.3.1"
+    "@shumoku/core": "workspace:^0.6.0",
+    "@shumoku/renderer-svg": "workspace:^0.3.1",
+    "@shumoku/renderer-html": "workspace:^0.3.1"
   },
   "publishConfig": {
     "access": "public"

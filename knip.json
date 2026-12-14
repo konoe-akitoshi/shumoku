@@ -28,7 +28,9 @@
     "apps/cli": {
       "ignoreDependencies": ["@resvg/resvg-js"]
     },
-    "apps/docs": {},
+    "apps/docs": {
+      "ignoreDependencies": ["@astrojs/check"]
+    },
     "tooling/site-i18n": {
       "entry": ["index.ts", "../../functions/[[path]].ts"]
     },

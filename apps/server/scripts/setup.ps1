@@ -27,7 +27,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host ""
 Write-Host "[2/2] Building server (API + Web UI and their dependencies)..." -ForegroundColor Yellow
-pnpm exec turbo run build --filter=@shumoku/server-api --filter=@shumoku/server-web
+pnpm exec vp run --filter '@shumoku/server-api...' --filter '@shumoku/server-web...' build
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host ""

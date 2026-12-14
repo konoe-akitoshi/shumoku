@@ -372,7 +372,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build documentation generator dependencies
-        run: pnpm exec turbo run build --filter=@shumoku/core --filter=@shumoku/renderer --filter=@shumoku/plugin-sdk
+        run: pnpm exec vp run --filter '@shumoku/core...' --filter '@shumoku/renderer...' --filter '@shumoku/plugin-sdk...' build
 
       - name: Generate release-matched Server documentation
         env:

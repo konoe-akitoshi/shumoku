@@ -41,9 +41,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@shumoku/core": "^0.6.0",
-    "@shumoku/renderer": "^0.3.1",
-    "@shumoku/renderer-svg": "^0.3.1"
+    "@shumoku/core": "workspace:^0.6.0",
+    "@shumoku/renderer": "workspace:^0.3.1",
+    "@shumoku/renderer-svg": "workspace:^0.3.1"
   },
   "devDependencies": {
     "rolldown": "~1.4.0",

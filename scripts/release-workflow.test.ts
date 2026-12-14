@@ -122,12 +122,18 @@ test('beta skips version, build, and publish without pending releases', () => {
   expect(publish?.env?.NODE_AUTH_TOKEN).toBe('${{ secrets.NPM_TOKEN }}')
 })
 
-// npm publishes a manifest as it is written: `changeset publish` does not rewrite the workspace
-// protocol, so a published package whose dependencies say `workspace:*` cannot be installed
-// (@shumoku/renderer 0.1.5 and the NetBox and Zabbix plugins 0.2.30 went out that way). A
-// package that is published names its workspace dependencies by version range instead.
-test('a published package names its workspace dependencies by version range', () => {
+// A published package names each workspace dependency as `workspace:^X.Y.Z`. `changeset publish`
+// publishes with `pnpm publish`, which writes the range after `workspace:` into the published
+// manifest. `workspace:*` would publish the exact version, and `workspace:^` the current one.
+// When the repository used Bun, npm published `workspace:*` as written, and the package could not
+// be installed (@shumoku/renderer 0.1.5 and the NetBox and Zabbix plugins 0.2.30).
+test('a published package names its workspace dependencies by workspace range', () => {
   const workspaces = workspaceManifests()
+  const names = new Set(
+    workspaces.map(
+      (file) => (JSON.parse(readFileSync(new URL(file, root), 'utf8')) as { name: string }).name,
+    ),
+  )
   const offenders: string[] = []
   for (const file of workspaces) {
     const pkg = JSON.parse(readFileSync(new URL(file, root), 'utf8')) as {
@@ -140,7 +146,9 @@ test('a published package names its workspace dependencies by version range', ()
     if (pkg.private) continue
     for (const deps of [pkg.dependencies, pkg.peerDependencies, pkg.optionalDependencies]) {
       for (const [name, range] of Object.entries(deps ?? {})) {
-        if (range.startsWith('workspace:')) offenders.push(`${pkg.name} → ${name}@${range}`)
+        if (names.has(name) && !/^workspace:[~^]\d/.test(range)) {
+          offenders.push(`${pkg.name} → ${name}@${range}`)
+        }
       }
     }
   }
@@ -233,9 +241,9 @@ test('a package that bundles workspace packages is released with them', () => {
   expect(offenders).toEqual([])
 })
 
-// Published packages name each other by `^X.Y.Z`, and `linkWorkspacePackages` links a range to the
-// workspace copy only while the copy's version satisfies it. Otherwise pnpm installs the package
-// from npm without an error, and builds and tests run against the published version.
+// pnpm links a dependency to the workspace copy only through the `workspace:` protocol. A plain
+// `^X.Y.Z` on a workspace package is installed from npm without an error, and builds and tests
+// run against the published version.
 test('every dependency on a workspace package is linked to the workspace copy', () => {
   const names = new Set(
     workspaceManifests().map(

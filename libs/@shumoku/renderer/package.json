@@ -46,7 +46,7 @@
     "format": "biome check --write ."
   },
   "dependencies": {
-    "@shumoku/core": "^0.6.1"
+    "@shumoku/core": "workspace:^0.6.1"
   },
   "devDependencies": {
     "@sveltejs/package": "^2.5.8",

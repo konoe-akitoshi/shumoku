@@ -240,10 +240,10 @@ const ws = new WebSocket('/ws')
 ```json
 {
   "scripts": {
-    "dev": "turbo run dev",                    // 全パッケージ起動
-    "dev:server": "turbo run dev --filter=@shumoku/server --filter=@shumoku/web",
-    "build": "turbo run build --filter='!@shumoku/server'",
-    "build:all": "turbo run build"
+    "dev": "vp run --filter '!{.}' --parallel --no-cache dev", // 全パッケージ起動
+    "dev:server": "vp run --no-cache @shumoku/server#dev",
+    "build": "vp run --filter '!{.}' --filter '!@shumoku/server' build",
+    "build:all": "vp run --filter '!{.}' build"
   }
 }
 ```

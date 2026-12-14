@@ -65,14 +65,15 @@ pending releases, including empty changesets. Invalid release plans still fail.
 
 These each stopped a release once (core 0.5.0, November 2026):
 
-- **Workspace dependencies by version range.** A published package that depends on
-  `workspace:*` cannot be installed (`@shumoku/renderer` 0.1.5 and the NetBox and Zabbix
-  plugins 0.2.30 went out that way, when the repository used Bun). Published packages name
-  their workspace dependencies as `^X.Y.Z`. `linkWorkspacePackages` in `pnpm-workspace.yaml`
-  links those ranges to the workspace copy, and `version-packages` refreshes `pnpm-lock.yaml`
-  after `changeset version` rewrites them. Checked by `scripts/release-workflow.test.ts`,
-  which also fails when a range no longer matches the workspace version and pnpm would
-  install the package from npm instead.
+- **Workspace dependencies by workspace range.** A published package that depends on
+  `workspace:*` as written cannot be installed (`@shumoku/renderer` 0.1.5 and the NetBox and
+  Zabbix plugins 0.2.30 went out that way, when the repository used Bun and npm published the
+  manifest unchanged). Published packages name their workspace dependencies as
+  `workspace:^X.Y.Z`. `changeset publish` runs `pnpm publish`, which writes `^X.Y.Z` into the
+  published manifest, and `version-packages` refreshes `pnpm-lock.yaml` after
+  `changeset version` rewrites the ranges. Checked by `scripts/release-workflow.test.ts`, which
+  also fails when a dependency on a workspace package is installed from npm instead, and by
+  `scripts/changeset-cli.test.ts`, which packs a fixture.
 - **No changeset for a private package.** `privatePackages.version` is `false`, so a changeset
   naming a private package is never consumed. The Action then keeps opening an empty release PR
   instead of publishing. Checked by the same test.
