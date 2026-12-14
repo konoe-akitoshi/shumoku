@@ -5,7 +5,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   awaitGuestPromise,
@@ -534,27 +534,31 @@ describe('readGuestPreludeSource', () => {
     return pathToFileURL(`${dir}/`)
   }
 
-  it('uses the prebuilt guest-prelude.js when it sits next to the module', async () => {
-    const source = await readGuestPreludeSource(
-      await dirWith({ 'guest-prelude.js': 'var prebuilt = 1' }),
+  it('uses the guest-prelude.js next to the module over the package build (the Docker image)', async () => {
+    const source = readGuestPreludeSource(
+      await dirWith({ 'guest-prelude.js': 'var sibling = 1' }),
+      () => {
+        throw new Error('the package build must not be looked up')
+      },
     )
-    expect(source).toBe('var prebuilt = 1')
+    expect(source).toBe('var sibling = 1')
   })
 
-  // `pnpm run start` and the systemd unit run tsc's output, where the entry is
-  // compiled to .js and there is no prebuilt bundle.
-  it("bundles the compiled guest-prelude-entry.js when there is no .ts entry (tsc's output)", async () => {
-    const source = await readGuestPreludeSource(
-      await dirWith({ 'guest-prelude-entry.js': "globalThis.preludeMarker = 'compiled-entry'" }),
-    )
-    expect(source).toContain('compiled-entry')
+  // tsc's output (`pnpm run start`, the systemd unit), dev and tests run
+  // without a prelude next to the module.
+  it("falls back to the API package's built prelude", async () => {
+    const moduleDir = await dirWith({ 'built-prelude.js': 'var built = 1' })
+    const built = fileURLToPath(new URL('./built-prelude.js', moduleDir))
+
+    expect(readGuestPreludeSource(moduleDir, () => built)).toBe('var built = 1')
   })
 
-  it('names the directory when it has neither a prebuilt prelude nor an entry', async () => {
+  it('names both places and how to build it when neither has the prelude', async () => {
     const empty = await dirWith({})
+    const missing = join(tmpdir(), 'shumoku-no-such-dir', 'guest-prelude.js')
 
-    await expect(readGuestPreludeSource(empty)).rejects.toThrow(
-      `No guest prelude or its entry in ${dir}/`,
+    expect(() => readGuestPreludeSource(empty, () => missing)).toThrow(
+      `Guest prelude not found next to ${dir}/ or at ${missing}. Build it with \`pnpm run build\` in apps/server/api.`,
     )
   })
 })

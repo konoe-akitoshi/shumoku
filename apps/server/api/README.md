@@ -35,6 +35,11 @@ and security boundaries.
 
 Scripts: `dev`, `start`, `build`, `typecheck`, `lint`, `format`, and tests (`test`, `test:unit`, `test:db`).
 
+The plugin sandbox reads its guest prelude from `dist/guest-prelude.js` and never bundles it at run
+time. `build`, `dev`, `pnpm run dev:server` and the tests write it first with
+`build-guest-prelude.js`; `start` needs a `build` first. `dev`'s `--watch` doesn't rebuild it, so
+restart `dev` after editing `src/plugins/sandbox/guest-prelude-entry.ts`.
+
 ## Layout
 
 - `src/index.ts` — entry point

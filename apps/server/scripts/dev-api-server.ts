@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { chmod, mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
@@ -34,6 +34,9 @@ async function main(): Promise<void> {
   if (host !== '127.0.0.1' && host !== '::1' && host !== '[::1]') {
     throw new Error('The development API token requires a loopback HOST')
   }
+
+  // The sandbox reads the prebuilt guest prelude. `--watch` below doesn't rebuild it.
+  execFileSync(process.execPath, ['build-guest-prelude.js'], { cwd: apiDir, stdio: 'inherit' })
 
   const token = await createCredential()
 

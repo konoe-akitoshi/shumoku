@@ -1,4 +1,4 @@
-import { copyFileSync } from 'node:fs'
+import { copyFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'rolldown'
@@ -15,9 +15,7 @@ const buildInfoDefines = {
 await build({
   input: 'dist/api/src/index.js',
   platform: 'node',
-  // `rolldown` is imported only when no prebuilt guest prelude sits next to the bundle, which
-  // the build below places there.
-  external: ['@resvg/resvg-js', '@node-rs/argon2', 'jsdom', 'rolldown'],
+  external: ['@resvg/resvg-js', '@node-rs/argon2', 'jsdom'],
   moduleTypes: { '.sql': 'text' },
   resolve: {
     alias: {
@@ -50,35 +48,20 @@ await build({
   },
 })
 
-// The sandbox's guest prelude (Buffer, AbortController, and shims for gaps in
-// quickjs-wasi's native URL/URLSearchParams) is evaluated *inside* each
-// plugin VM, not by Node, so it needs its own plain-script (non-ESM)
-// bundle — quickjs-vm.ts resolves `./guest-prelude.js` next to the running
-// entry in production, matching the derive-worker.js sibling-bundle pattern
-// above. `platform: 'neutral'` with `mainFields: ['main']` is deliberate:
-// `platform: 'browser'` makes the bundler prefer abort-controller's `browser`
-// field, which assumes a native AbortController already exists (a no-op
-// passthrough) instead of its real polyfill.
-await build({
-  input: 'dist/api/src/plugins/sandbox/guest-prelude-entry.js',
-  platform: 'neutral',
-  resolve: { mainFields: ['main'] },
-  output: {
-    file: 'dist/guest-prelude.js',
-    format: 'iife',
-    codeSplitting: false,
-  },
-})
-
-// The sandbox engine and its native extensions are loaded next to the running
-// entry too (see quickjs-vm.ts). They're WASM, not JS, so they're copied as
-// files rather than bundled; the list comes from quickjs-vm.ts itself.
+// The sandbox engine, its native extensions and its guest prelude are loaded
+// next to the running entry too (see quickjs-vm.ts); the list comes from
+// quickjs-vm.ts itself. The engine and extensions are WASM, copied from their
+// package; `pnpm run build` has already written the prelude to dist/
+// (build-guest-prelude.js).
 const { SANDBOX_RUNTIME_ASSET_SOURCES } = await import(
   './dist/api/src/plugins/sandbox/quickjs-vm.js'
 )
 for (const asset of SANDBOX_RUNTIME_ASSET_SOURCES) {
-  if (!asset.package) continue
-  copyFileSync(fileURLToPath(import.meta.resolve(asset.package)), `dist/${asset.file}`)
+  if (asset.package) {
+    copyFileSync(fileURLToPath(import.meta.resolve(asset.package)), `dist/${asset.file}`)
+  } else if (!existsSync(`dist/${asset.file}`)) {
+    throw new Error(`dist/${asset.file} is missing; run \`pnpm run build\` first`)
+  }
 }
 
 console.log(

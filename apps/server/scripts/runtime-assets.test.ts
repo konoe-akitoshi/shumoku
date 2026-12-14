@@ -5,8 +5,8 @@ import { SANDBOX_RUNTIME_ASSETS } from '../api/src/plugins/sandbox/quickjs-vm.js
 /**
  * The API resolves these next to its running entry in production. The Docker
  * image once shipped only bundle.js and derive-worker.js, so every external
- * plugin failed to load there while dev (which falls back to node_modules or
- * an on-the-fly Rolldown build) looked fine.
+ * plugin failed to load there while dev (which falls back to node_modules and
+ * the API package's dist/) looked fine.
  */
 const RUNTIME_SIBLINGS = ['derive-worker.js', ...SANDBOX_RUNTIME_ASSETS]
 
