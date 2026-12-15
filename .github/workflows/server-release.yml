@@ -23,6 +23,7 @@ jobs:
   # builds stay amd64-only just to validate the Dockerfile.
   setup:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     outputs:
@@ -94,6 +95,7 @@ jobs:
       matrix:
         platform: ${{ fromJSON(needs.setup.outputs.platforms) }}
     runs-on: ${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -182,6 +184,7 @@ jobs:
   scan:
     needs: setup
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       security-events: write # upload SARIF to the Security tab
@@ -230,6 +233,7 @@ jobs:
     needs: [setup, build]
     if: needs.setup.outputs.release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: server-release
     permissions:
       contents: read
@@ -302,6 +306,7 @@ jobs:
     needs: [setup, merge]
     if: needs.setup.outputs.release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -350,6 +355,7 @@ jobs:
     needs: setup
     if: needs.setup.outputs.release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
 
@@ -395,6 +401,7 @@ jobs:
     if: needs.setup.outputs.release == 'true'
     needs: [setup, merge, publish-chart, docs-artifact]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
 
