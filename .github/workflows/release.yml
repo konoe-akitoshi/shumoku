@@ -30,7 +30,7 @@ jobs:
       # setup-node used to write this file; mise installs Node.js instead.
       # The token stays an unexpanded reference that npm and pnpm resolve at publish.
       - name: Configure npm registry authentication
-        run: echo '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' >> ~/.npmrc
+        run: echo "//registry.npmjs.org/:_authToken=\${NODE_AUTH_TOKEN}" >> ~/.npmrc
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

@@ -108,7 +108,7 @@ test('both release workflows install the mise.toml toolchain and configure npm a
     expect(install).toBeGreaterThan(auth)
     // The token is resolved from NODE_AUTH_TOKEN when publishing, never written to the file.
     // oxlint-disable-next-line eslint/no-template-curly-in-string -- literal npmrc environment reference
-    expect(steps[auth]?.run).toContain("'//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}'")
+    expect(steps[auth]?.run).toContain('"//registry.npmjs.org/:_authToken=\\${NODE_AUTH_TOKEN}"')
   }
 })
 
