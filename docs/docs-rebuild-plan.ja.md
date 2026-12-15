@@ -855,7 +855,7 @@ Playwright 実行は preview 環境の認証方法を決めた後の未完了項
 - 代表的なユーザーフローから操作ガイドを移行する。
 - 旧 URL から新 URL への redirect map を作成する。
 
-旧 Fumadocs の英語ページ 23 URL は `tooling/docs/migration.routes.json` に全件登録し、追加・削除の
+旧 Fumadocs の英語ページ 23 URL は `apps/docs/migration.routes.json` に全件登録し、追加・削除の
 取りこぼしと `ready` な転送先の存在を `docs:check` で検査する。現時点では 8 件を ready、
 3 件を partial、12 件を pending としており、preview 承認前に website 側の redirect は有効化しない。
 
