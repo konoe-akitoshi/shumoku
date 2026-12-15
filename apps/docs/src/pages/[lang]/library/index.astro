@@ -1,7 +1,11 @@
 ---
+import {
+  loadCoreReference,
+  loadRepositoryDocs,
+  loadYamlReference,
+} from '@shumoku/docs-tooling/model/docs-model'
+import { localizedPage, renderRepositoryPage } from '@shumoku/docs-tooling/model/repository-docs'
 import DocsLayout from '../../../layouts/DocsLayout.astro'
-import { loadCoreReference, loadRepositoryDocs, loadYamlReference } from '../../../lib/docs-model'
-import { localizedPage, renderRepositoryPage } from '../../../lib/repository-docs'
 
 export async function getStaticPaths() {
   const core = await loadCoreReference()
