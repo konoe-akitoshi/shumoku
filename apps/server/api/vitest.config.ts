@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [
     {
-      // Migrations import their `.sql` files as text, as the Rolldown bundle does (`moduleTypes`).
+      // Migrations import their `.sql` files as text, as the bundle does (`loader` in build-bundles.js).
       name: 'sql-as-text',
       transform(code, id) {
         if (!id.endsWith('.sql')) return null

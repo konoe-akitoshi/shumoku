@@ -17,8 +17,8 @@
     "shumoku": "./dist/shumoku.js"
   },
   "scripts": {
-    "build": "rolldown src/shumoku.ts --platform node --format esm --external @resvg/resvg-js --file dist/shumoku.js",
-    "dev": "rolldown src/shumoku.ts --platform node --format esm --external @resvg/resvg-js --file dist/shumoku.js --watch",
+    "build": "vp pack",
+    "dev": "vp pack --watch",
     "typecheck": "tsc --noEmit",
     "lint": "vp check",
     "format": "vp check --fix"
@@ -30,8 +30,7 @@
     "@shumoku/core": "workspace:*",
     "@shumoku/renderer": "workspace:*",
     "@shumoku/renderer-html": "workspace:*",
-    "@shumoku/renderer-png": "workspace:*",
-    "rolldown": "~1.4.0"
+    "@shumoku/renderer-png": "workspace:*"
   },
   "publishConfig": {
     "access": "public"
