@@ -1,4 +1,12 @@
 ---
+import { loadRepositoryDocs, loadServerVersions } from '@shumoku/docs-tooling/model/docs-model'
+import { docsNavigation, docsSections } from '@shumoku/docs-tooling/model/navigation'
+import { localizedPage, repositoryPagePath } from '@shumoku/docs-tooling/model/repository-docs'
+import {
+  correspondingServerPage,
+  type ServerVersionContext,
+  serverVersionPath,
+} from '@shumoku/docs-tooling/model/server-version'
 import { ClientRouter } from 'astro:transitions'
 import DocsFooter from '../components/DocsFooter.astro'
 import DocsHeader from '../components/DocsHeader.astro'
@@ -7,14 +15,6 @@ import PageActions from '../components/PageActions.astro'
 import PageMetadata from '../components/PageMetadata.astro'
 import SiteIdentity from '../components/SiteIdentity.astro'
 import VersionNotice from '../components/VersionNotice.astro'
-import { loadRepositoryDocs, loadServerVersions } from '../lib/docs-model'
-import { docsNavigation, docsSections } from '../lib/navigation'
-import { localizedPage, repositoryPagePath } from '../lib/repository-docs'
-import {
-  correspondingServerPage,
-  type ServerVersionContext,
-  serverVersionPath,
-} from '../lib/server-version'
 import { pageTitle, siteName } from '../lib/site'
 import '../styles/global.css'
 

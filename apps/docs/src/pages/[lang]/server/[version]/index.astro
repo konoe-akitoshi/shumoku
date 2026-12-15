@@ -1,16 +1,16 @@
 ---
-import DocsLayout from '../../../../layouts/DocsLayout.astro'
 import {
   loadServerVersions,
   type ServerDocsArtifact,
   type ServerVersionsModel,
-} from '../../../../lib/docs-model'
+} from '@shumoku/docs-tooling/model/docs-model'
 import {
   guideRouteSlug,
   localizedGuides,
   renderVersionedGuide,
   versionContext,
-} from '../../../../lib/server-version'
+} from '@shumoku/docs-tooling/model/server-version'
+import DocsLayout from '../../../../layouts/DocsLayout.astro'
 
 export async function getStaticPaths() {
   const model = await loadServerVersions()

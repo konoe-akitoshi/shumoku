@@ -1,7 +1,7 @@
 ---
+import { loadServerVersions } from '@shumoku/docs-tooling/model/docs-model'
+import { selectedServerArtifact } from '@shumoku/docs-tooling/model/server-version'
 import RedirectPage from '../../../../components/RedirectPage.astro'
-import { loadServerVersions } from '../../../../lib/docs-model'
-import { selectedServerArtifact } from '../../../../lib/server-version'
 
 export async function getStaticPaths() {
   const model = await loadServerVersions()
