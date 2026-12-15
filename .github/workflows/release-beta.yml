@@ -7,6 +7,9 @@ concurrency:
   group: npm-beta-${{ github.ref }}
   cancel-in-progress: false
 
+# Each job grants only the permissions it uses.
+permissions: {}
+
 jobs:
   publish:
     runs-on: ubuntu-latest

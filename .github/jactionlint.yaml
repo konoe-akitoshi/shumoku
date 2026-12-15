@@ -9,3 +9,38 @@ rules:
   # else choose the code that a step runs.
   repojacking: error
   ref-confusion: error
+
+  # The checks below are in the pedantic profile only. Each is turned on by itself, so that the
+  # style rules of that profile stay off.
+
+  # Without a version comment, a pinned commit escapes ref-version-mismatch.
+  missing-version-comment: error
+  # Injection and secrets.
+  argument-injection: error
+  command-injection: error
+  output-clobbering: error
+  comment-trigger-authorization: error
+  workflow-secret-scope: error
+  self-hosted-runner: error
+  excessive-permissions:
+    # A job added later must not inherit the default permissions of the repository.
+    require-workflow-permissions: true
+  template-injection:
+    pedantic: true
+  cache-poisoning:
+    pedantic: true
+  unpinned-tools:
+    pedantic: true
+  # Mistakes that leave a check quietly passing or a setting unused.
+  continue-on-error: error
+  fail-fast-action-inputs: error
+  event-name-never-received: error
+  unmatched-paths-filter: error
+  unused-needs: error
+  unused-workflow-input: error
+  unused-workflow-secret: error
+  unused-ignore: error
+  # Runtimes and runners that GitHub retires.
+  deprecated-node-runtime: error
+  deprecated-runner-label: error
+  dependabot-missing-actions-update: error

@@ -17,6 +17,9 @@ concurrency:
   group: codeql-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Each job grants only the permissions it uses.
+permissions: {}
+
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
