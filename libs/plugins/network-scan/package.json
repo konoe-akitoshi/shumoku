@@ -47,9 +47,6 @@
   "dependencies": {
     "@shumoku/core": "workspace:*"
   },
-  "devDependencies": {
-    "@types/node": "^26.6.2"
-  },
   "publishConfig": {
     "access": "public"
   }
