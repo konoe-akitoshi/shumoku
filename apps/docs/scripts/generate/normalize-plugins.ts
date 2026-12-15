@@ -28,8 +28,8 @@ interface PluginReference {
   source: { file: string; url: string }
 }
 
-const toolingDirectory = path.dirname(fileURLToPath(import.meta.url))
-const repositoryRoot = path.resolve(toolingDirectory, '../../..')
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
+const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
 const outputPath = path.join(repositoryRoot, 'apps/docs/.generated/plugins.json')
 
 function asRecord(value: unknown, context: string): JsonRecord {

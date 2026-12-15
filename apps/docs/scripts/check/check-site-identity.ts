@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 
-const output = new URL('../dist/', import.meta.url)
-const assets = new URL('../../../assets/', import.meta.url)
+const output = new URL('../../dist/', import.meta.url)
+const assets = new URL('../../../../assets/', import.meta.url)
 for (const name of [
   'favicon.svg',
   'favicon.ico',

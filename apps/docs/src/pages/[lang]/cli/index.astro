@@ -1,7 +1,7 @@
 ---
-import { loadCliReference, loadRepositoryDocs } from '@shumoku/docs-tooling/model/docs-model'
-import { localizedPage, renderRepositoryPage } from '@shumoku/docs-tooling/model/repository-docs'
 import DocsLayout from '../../../layouts/DocsLayout.astro'
+import { loadCliReference, loadRepositoryDocs } from '../../../lib/docs-model'
+import { localizedPage, renderRepositoryPage } from '../../../lib/repository-docs'
 
 export async function getStaticPaths() {
   const model = await loadCliReference()

@@ -38,8 +38,8 @@ interface Journey {
   steps: JourneyStep[]
 }
 
-const toolingDirectory = path.dirname(fileURLToPath(import.meta.url))
-const repositoryRoot = path.resolve(toolingDirectory, '../../..')
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
+const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
 const guidesRoot = path.join(repositoryRoot, 'apps')
 const outputPath = path.join(repositoryRoot, 'apps/docs/.generated/guides.json')
 

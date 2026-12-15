@@ -1,6 +1,6 @@
 ---
-import { loadCoreReference } from '@shumoku/docs-tooling/model/docs-model'
 import RedirectPage from '../../../../components/RedirectPage.astro'
+import { loadCoreReference } from '../../../../lib/docs-model'
 
 export async function getStaticPaths() {
   const model = await loadCoreReference()

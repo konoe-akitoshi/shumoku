@@ -1,12 +1,12 @@
 ---
+import ServerApiIndex from '../../../../../components/reference/ServerApiIndex.astro'
+import DocsLayout from '../../../../../layouts/DocsLayout.astro'
 import {
   loadServerVersions,
   type ServerDocsArtifact,
   type ServerVersionsModel,
-} from '@shumoku/docs-tooling/model/docs-model'
-import { versionContext } from '@shumoku/docs-tooling/model/server-version'
-import ServerApiIndex from '../../../../../components/reference/ServerApiIndex.astro'
-import DocsLayout from '../../../../../layouts/DocsLayout.astro'
+} from '../../../../../lib/docs-model'
+import { versionContext } from '../../../../../lib/server-version'
 
 export async function getStaticPaths() {
   const model = await loadServerVersions()

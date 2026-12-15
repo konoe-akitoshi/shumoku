@@ -380,7 +380,7 @@ jobs:
           SHUMOKU_DOCS_CHANNEL: ${{ needs.setup.outputs.channel }}
           SHUMOKU_DOCS_TAG: ${{ needs.setup.outputs.tag }}
           SHUMOKU_DOCS_COMMIT: ${{ github.sha }}
-        run: pnpm --dir tooling/docs run generate
+        run: pnpm --dir apps/docs run generate
 
       - name: Name immutable documentation artifact
         env:
@@ -459,7 +459,7 @@ jobs:
           TAG: ${{ needs.setup.outputs.tag }}
           VERSION: ${{ needs.setup.outputs.version }}
         shell: bash
-        run: node tooling/docs/src/upload-server-docs.ts "$TAG" "release-assets/server-docs-${VERSION}.json"
+        run: node apps/docs/scripts/upload-server-docs.ts "$TAG" "release-assets/server-docs-${VERSION}.json"
 
       - name: Rebuild documentation after artifact publication
         env:

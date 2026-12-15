@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { RepositoryDocsModel, ServerDocsArtifact } from './model/docs-model'
-import { docsNavigation } from './model/navigation'
+import type { RepositoryDocsModel, ServerDocsArtifact } from '../../src/lib/docs-model'
+import { docsNavigation } from '../../src/lib/navigation'
 
 type Channel = 'development' | 'beta' | 'stable'
 type JsonRecord = Record<string, unknown>
@@ -21,8 +21,8 @@ interface RepositoryPage extends JsonRecord {
   sources: Record<string, { file: string }>
 }
 
-const toolingDirectory = path.dirname(fileURLToPath(import.meta.url))
-const repositoryRoot = path.resolve(toolingDirectory, '../../..')
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
+const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
 const generatedRoot = path.join(repositoryRoot, 'apps/docs/.generated')
 const outputPath =
   process.env['SHUMOKU_DOCS_ARTIFACT_OUTPUT'] ?? path.join(generatedRoot, 'server-artifact.json')
