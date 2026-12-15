@@ -1,5 +1,4 @@
 ---
-import DocsLayout from '../../../../layouts/DocsLayout.astro'
 import {
   loadRepositoryDocs,
   loadServerVersions,
@@ -7,9 +6,10 @@ import {
   type RepositoryPage,
   type ServerDocsArtifact,
   type ServerVersionsModel,
-} from '../../../../lib/docs-model'
-import { localizedPage, renderRepositoryPage } from '../../../../lib/repository-docs'
-import { versionContext } from '../../../../lib/server-version'
+} from '@shumoku/docs-tooling/model/docs-model'
+import { localizedPage, renderRepositoryPage } from '@shumoku/docs-tooling/model/repository-docs'
+import { versionContext } from '@shumoku/docs-tooling/model/server-version'
+import DocsLayout from '../../../../layouts/DocsLayout.astro'
 
 export async function getStaticPaths() {
   const model = await loadServerVersions()

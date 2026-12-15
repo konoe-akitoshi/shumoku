@@ -1,6 +1,6 @@
 ---
+import { loadServerVersions } from '@shumoku/docs-tooling/model/docs-model'
 import SiteIdentity from '../../../../components/SiteIdentity.astro'
-import { loadServerVersions } from '../../../../lib/docs-model'
 
 export async function getStaticPaths() {
   const model = await loadServerVersions()
