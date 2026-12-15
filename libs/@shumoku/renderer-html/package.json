@@ -32,7 +32,7 @@
   "scripts": {
     "build": "tsc && pnpm run build:css && pnpm run build:iife && pnpm run build:iife-string",
     "build:css": "tsx src/build-css.ts",
-    "build:iife": "tsx src/build-iife.ts",
+    "build:iife": "vp pack",
     "build:iife-string": "tsx src/build-iife-string.ts",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
@@ -46,7 +46,6 @@
     "@shumoku/renderer-svg": "workspace:^0.3.1"
   },
   "devDependencies": {
-    "rolldown": "~1.4.0",
     "tsx": "^4.23.15"
   },
   "publishConfig": {
