@@ -56,7 +56,6 @@
     "@types/ws": "^8.18.2",
     "abort-controller": "^3.0.0",
     "buffer": "^6.0.3",
-    "rolldown": "~1.4.0",
     "tsx": "^4.23.15"
   }
 }
