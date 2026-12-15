@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { onRequest } from '../../functions/[[path]]'
+import { onRequest } from '../../../../functions/[[path]]'
 import {
   languagePreferenceCookie,
   languageRedirect,
   preferredLanguage,
   unprefixedPage,
-} from './index'
+} from './site-i18n'
 
 describe('entry language negotiation', () => {
   it.each([

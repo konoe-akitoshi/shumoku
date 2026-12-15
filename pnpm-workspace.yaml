@@ -3,7 +3,6 @@ packages:
   - apps/*
   - apps/server/api
   - apps/server/web
-  - tooling/*
 
 # Dependencies allowed to run install scripts: esbuild, which tsx depends on,
 # checks its platform binary.
