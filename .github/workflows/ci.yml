@@ -71,8 +71,11 @@ jobs:
           key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
 
+      # One Docs build serves both checks: next with stable, archived stable and beta fixtures.
       - name: Verify generated documentation contracts
         run: pnpm run docs:check
+        env:
+          SHUMOKU_DOCS_SERVER_RELEASES: fixtures
 
       - name: Verify multiple documentation versions
         run: pnpm --dir apps/docs run check:versions

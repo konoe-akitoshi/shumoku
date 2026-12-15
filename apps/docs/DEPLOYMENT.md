@@ -102,8 +102,9 @@ After publication, the release workflow calls the optional `DOCS_DEPLOY_HOOK`
 repository secret. Configure it with the Docs project's Cloudflare Pages Deploy Hook during
 deployment migration, targeting the production branch. Without it the workflow
 emits a notice and an explicit rebuild is still required.
-CI builds stable, archived stable, and beta fixtures without network access via
-`pnpm --dir apps/docs run check:versions`, including version switch and internal links.
+CI builds next with stable, archived stable, and beta fixtures without network access, by
+running `pnpm run docs:check` with `SHUMOKU_DOCS_SERVER_RELEASES=fixtures`. Then
+`pnpm --dir apps/docs run check:versions` checks the version switch and internal links in that build.
 Use `GITHUB_TOKEN` only when the unauthenticated GitHub API rate limit is too low.
 Release assets are produced by `server-release.yml`; production never presents
 the current `main` checkout as `latest`.
