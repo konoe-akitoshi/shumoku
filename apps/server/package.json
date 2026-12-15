@@ -11,7 +11,7 @@
     "dev:web": "wait-on http://127.0.0.1:8080/api/health && pnpm --dir web run dev",
     "openapi:generate": "tsx scripts/openapi.ts",
     "openapi:check": "tsx scripts/openapi.ts --check",
-    "build": "pnpm --dir api run build && pnpm --dir web run build",
+    "build": "vp run --filter ./api --filter ./web build",
     "start": "pnpm --dir api run start",
     "test": "vitest run scripts",
     "typecheck": "pnpm run openapi:check && tsc -p tsconfig.scripts.json && vp run --filter ./api --filter ./web typecheck",
