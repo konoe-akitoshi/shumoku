@@ -2,3 +2,6 @@ rules:
   dependabot-cooldown:
     # The same age as minimum_release_age in mise.toml.
     days: 3
+  # A version comment that does not name its commit can hide a pinned commit that a change swapped
+  # in, so it fails the pull request like an impostor commit.
+  ref-version-mismatch: error
