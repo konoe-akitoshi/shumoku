@@ -1,7 +1,7 @@
 ---
-import { loadCoreReference } from '@shumoku/docs-tooling/model/docs-model'
 import CoreIndex from '../../../../components/reference/CoreIndex.astro'
 import DocsLayout from '../../../../layouts/DocsLayout.astro'
+import { loadCoreReference } from '../../../../lib/docs-model'
 
 export async function getStaticPaths() {
   const model = await loadCoreReference()

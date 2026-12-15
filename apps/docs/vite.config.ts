@@ -10,12 +10,12 @@ export default defineConfig({
     tasks: {
       build: {
         command:
-          'pnpm run docs:generate && astro build && tsx scripts/write-routes.ts && tsx ../../tooling/docs/src/generate-machine-docs.ts && pagefind --site dist && tsx scripts/check-site-identity.ts',
+          'pnpm run generate && astro build && tsx scripts/generate/write-routes.ts && tsx scripts/generate/generate-machine-docs.ts && pagefind --site dist && tsx scripts/check/check-site-identity.ts',
         dependsOn: ['@shumoku/plugin-sdk#build'],
         cache: false,
       },
       typecheck: {
-        command: 'pnpm run docs:generate && astro check',
+        command: 'pnpm run generate && astro check && tsc -p scripts',
         dependsOn: ['@shumoku/plugin-sdk#build'],
         cache: false,
       },

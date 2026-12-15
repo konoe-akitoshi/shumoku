@@ -20,11 +20,11 @@ interface MigrationRoute {
   status: 'ready' | 'partial' | 'pending'
 }
 
-const toolingDirectory = path.dirname(fileURLToPath(import.meta.url))
-const toolingRoot = path.resolve(toolingDirectory, '..')
-const repositoryRoot = path.resolve(toolingRoot, '../..')
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
+const docsRoot = path.resolve(scriptDirectory, '../..')
+const repositoryRoot = path.resolve(docsRoot, '../..')
 const docsDist = path.join(repositoryRoot, 'apps/docs/dist')
-const inventoryPath = path.join(toolingRoot, 'docs.sources.json')
+const inventoryPath = path.join(docsRoot, 'docs.sources.json')
 
 async function exists(filePath: string): Promise<boolean> {
   return access(filePath).then(
@@ -149,7 +149,7 @@ for (const entry of inventory) {
 }
 
 const generation = spawnSync('pnpm', ['run', 'generate'], {
-  cwd: toolingRoot,
+  cwd: docsRoot,
   stdio: 'inherit',
   // pnpm is a .cmd shim on Windows, which only a shell runs.
   shell: process.platform === 'win32',
@@ -198,19 +198,23 @@ for (const htmlFile of htmlFiles) {
   }
 }
 
-const migrationPath = path.join(toolingRoot, 'migration.routes.json')
+const migrationPath = path.join(docsRoot, 'migration.routes.json')
 const migrationRoutes = parseMigrationRoutes(JSON.parse(await readFile(migrationPath, 'utf8')))
 const routeBySource = new Map(migrationRoutes.map((route) => [route.from, route]))
 if (routeBySource.size !== migrationRoutes.length) {
   failures.push('migration.routes.json contains duplicate legacy routes')
 }
 
-const legacyCollection = spawnSync('node', [path.join(toolingRoot, 'scripts/collect-legacy.mjs')], {
-  encoding: 'utf8',
-})
+const legacyCollection = spawnSync(
+  'node',
+  [path.join(docsRoot, 'scripts/check/collect-legacy.mjs')],
+  {
+    encoding: 'utf8',
+  },
+)
 if (legacyCollection.status !== 0)
   throw new Error(legacyCollection.stderr || 'Legacy inventory collection failed')
-const legacyRoot = path.join(toolingRoot, 'legacy-content')
+const legacyRoot = path.join(docsRoot, 'legacy-content')
 const legacyEnglishFiles = await collectFiles(legacyRoot, '.en.mdx')
 const legacyRoutes = legacyEnglishFiles.map((file) => {
   const relative = path.relative(legacyRoot, file).replace(/\.en\.mdx$/, '')

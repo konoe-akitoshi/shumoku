@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { machinePage, xmlEscape } from './machine-page'
 
-const dist = fileURLToPath(new URL('../../../apps/docs/dist/', import.meta.url))
+const dist = fileURLToPath(new URL('../../dist/', import.meta.url))
 async function htmlFiles(directory: string): Promise<string[]> {
   const files: string[] = []
   for (const entry of await readdir(directory, { withFileTypes: true })) {

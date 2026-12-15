@@ -1,12 +1,12 @@
 import { access, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseArtifact } from './sync-server-versions'
+import { parseArtifact } from '../generate/sync-server-versions'
 
 type JsonRecord = Record<string, unknown>
 
-const toolingDirectory = path.dirname(fileURLToPath(import.meta.url))
-const repositoryRoot = path.resolve(toolingDirectory, '../../..')
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
+const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
 const modelPath = path.join(repositoryRoot, 'apps/docs/.generated/server-versions.json')
 const docsDist = path.join(repositoryRoot, 'apps/docs/dist')
 

@@ -9,8 +9,8 @@ import ts from 'typescript'
  * reference cannot drift from what the YAML is read as.
  */
 
-const toolingDirectory = path.dirname(fileURLToPath(import.meta.url))
-const repositoryRoot = path.resolve(toolingDirectory, '../../..')
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
+const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
 const outputPath = path.join(repositoryRoot, 'apps/docs/.generated/yaml.json')
 const exampleFile = 'examples/getting-started.yaml'
 const schemaFile = 'libs/@shumoku/core/src/input/model.ts'
