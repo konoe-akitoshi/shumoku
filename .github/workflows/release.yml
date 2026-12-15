@@ -6,6 +6,9 @@ on:
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
+# Each job grants only the permissions it uses.
+permissions: {}
+
 jobs:
   release:
     name: Release
