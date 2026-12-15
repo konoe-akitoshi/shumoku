@@ -5,3 +5,7 @@ rules:
   # A version comment that does not name its commit can hide a pinned commit that a change swapped
   # in, so it fails the pull request like an impostor commit.
   ref-version-mismatch: error
+  # An owner name that anyone can register, or a ref that is both a branch and a tag, lets someone
+  # else choose the code that a step runs.
+  repojacking: error
+  ref-confusion: error
