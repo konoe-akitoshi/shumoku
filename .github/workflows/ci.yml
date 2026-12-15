@@ -31,8 +31,9 @@ jobs:
           key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-
 
+      # `pnpm run build` without the Docs, which the docs job builds. The Docs build is not cached.
       - name: Build
-        run: pnpm run build
+        run: pnpm exec vp run --filter '!{.}' --filter '!@shumoku/server' --filter '!@shumoku/docs' build
 
   docs:
     needs: build
@@ -177,8 +178,9 @@ jobs:
           key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
 
+      # `pnpm run build` without the Docs, which the docs job builds. The Docs build is not cached.
       - name: Build
-        run: pnpm run build
+        run: pnpm exec vp run --filter '!{.}' --filter '!@shumoku/server' --filter '!@shumoku/docs' build
 
       - name: Unused code detection (knip)
         run: pnpm run knip
