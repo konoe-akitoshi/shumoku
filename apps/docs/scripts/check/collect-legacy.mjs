@@ -13,9 +13,9 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const docsTooling = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const appsDir = resolve(docsTooling, '../../apps')
-const contentDocs = join(docsTooling, 'legacy-content')
+const docsRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const appsDir = resolve(docsRoot, '..')
+const contentDocs = join(docsRoot, 'legacy-content')
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/
 const PUBLIC_RE = /^public:\s*true\s*$/m

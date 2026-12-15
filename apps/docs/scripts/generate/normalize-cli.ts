@@ -1,10 +1,10 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { renderCommand } from '../../../apps/cli/src/command.js'
+import { renderCommand } from '../../../cli/src/command.js'
 
-const toolingDirectory = path.dirname(fileURLToPath(import.meta.url))
-const repositoryRoot = path.resolve(toolingDirectory, '../../..')
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
+const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
 const packagePath = path.join(repositoryRoot, 'apps/cli/package.json')
 const outputPath = path.join(repositoryRoot, 'apps/docs/.generated/cli.json')
 

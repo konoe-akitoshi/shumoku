@@ -5,7 +5,7 @@
 // from the build, so a new one needs no edit here.
 import { readdirSync, writeFileSync } from 'node:fs'
 
-const dist = new URL('../dist/', import.meta.url)
+const dist = new URL('../../dist/', import.meta.url)
 const sections = [
   ...new Set(readdirSync(new URL('en/', dist)).map((name) => name.replace(/\.(html|md)$/, ''))),
 ].sort()

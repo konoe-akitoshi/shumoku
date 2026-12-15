@@ -1,10 +1,7 @@
 ---
-import {
-  type CliCommand as CliCommandModel,
-  loadCliReference,
-} from '@shumoku/docs-tooling/model/docs-model'
 import CliCommand from '../../../../components/reference/CliCommand.astro'
 import DocsLayout from '../../../../layouts/DocsLayout.astro'
+import { type CliCommand as CliCommandModel, loadCliReference } from '../../../../lib/docs-model'
 
 interface Props {
   lang: 'en' | 'ja'
