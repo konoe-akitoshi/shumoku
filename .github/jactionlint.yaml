@@ -1,0 +1,4 @@
+rules:
+  dependabot-cooldown:
+    # The same age as minimum_release_age in mise.toml.
+    days: 3

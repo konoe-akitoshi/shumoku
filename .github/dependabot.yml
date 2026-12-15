@@ -5,6 +5,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # The same age as minimum_release_age in mise.toml.
+    cooldown:
+      default-days: 3
     # Undici 6 remains supported through 2027-04. Major upgrades raise the
     # public plugin SDK Node minimum and require a separate runtime migration.
     ignore:
@@ -40,6 +43,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # The same age as minimum_release_age in mise.toml.
+    cooldown:
+      default-days: 3
     # Future major Action updates require a coordinated CLI/workflow migration.
     ignore:
       - dependency-name: "changesets/action"
