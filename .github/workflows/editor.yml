@@ -9,6 +9,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
+# Each job grants only the permissions it uses.
+permissions: {}
+
 jobs:
   release:
     runs-on: ubuntu-latest
