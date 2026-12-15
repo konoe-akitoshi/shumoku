@@ -134,7 +134,13 @@ jobs:
           pnpm exec rsvelte lint
           pnpm exec rsvelte format --check '**/*.svelte'
 
+      # The online checks also catch a pinned commit from a fork, a version comment that does not
+      # match its commit and an action with a published advisory. A lookup that GitHub does not
+      # answer only warns; the daily audit (workflow-audit.yml) runs them strictly.
       - name: Lint workflows
+        env:
+          JACTIONLINT_ONLINE: 1
+          GITHUB_TOKEN: ${{ github.token }}
         run: pnpm run lint:workflows
 
   test:
