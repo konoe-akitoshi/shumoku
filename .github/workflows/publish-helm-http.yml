@@ -22,6 +22,7 @@ permissions: {}
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       # Needed to push the helm-repo branch.
       contents: write
