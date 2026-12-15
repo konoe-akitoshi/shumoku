@@ -30,12 +30,10 @@
     "cheerio": "^1.2.0",
     "pagefind": "^1.5.2",
     "schema-dts": "^2.0.0",
-    "tsx": "^4.23.15",
     "turndown": "^7.2.4",
     "turndown-plugin-gfm": "^1.0.2",
     "typedoc": "^0.28.20",
     "typescript": "^6.0.3",
-    "typescript7": "npm:typescript@~7.0.2",
-    "vitest": "^5.0.1"
+    "typescript7": "npm:typescript@~7.0.2"
   }
 }
