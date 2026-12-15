@@ -103,7 +103,7 @@ repository secret. Configure it with the Docs project's Cloudflare Pages Deploy 
 deployment migration, targeting the production branch. Without it the workflow
 emits a notice and an explicit rebuild is still required.
 CI builds stable, archived stable, and beta fixtures without network access via
-`pnpm --dir tooling/docs run check:versions`, including version switch and internal links.
+`pnpm --dir apps/docs run check:versions`, including version switch and internal links.
 Use `GITHUB_TOKEN` only when the unauthenticated GitHub API rate limit is too low.
 Release assets are produced by `server-release.yml`; production never presents
 the current `main` checkout as `latest`.
@@ -146,7 +146,7 @@ are deliberately not committed here. Website deployment and rollback procedures 
 2. Accept the Cloudflare Pages deployment, including a mobile-width pass.
 3. Attach `docs.shumoku.dev` and verify TLS and cache headers.
 4. Apply redirects from the website only for rows marked `ready` in
-   `tooling/docs/migration.routes.json`.
-5. Pending/partial routes retain their original MDX under `tooling/docs/legacy-content`
+   `apps/docs/migration.routes.json`.
+5. Pending/partial routes retain their original MDX under `apps/docs/legacy-content`
    and temporarily link to GitHub. Review this behavior before website promotion;
    do not mark these rows `ready` until the content has actually migrated.
