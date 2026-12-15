@@ -223,6 +223,37 @@ async function githubArtifacts(): Promise<ServerDocsArtifact[]> {
   return artifacts
 }
 
+// The versions that `SHUMOKU_DOCS_SERVER_RELEASES=fixtures` builds beside next: an archived stable,
+// the latest stable and a beta, made from the current artifact without network access.
+export const fixtureVersions = ['0.0.1', '0.0.2', '0.0.3-beta.1']
+
+export function fixtureArtifacts(source: JsonRecord): ServerDocsArtifact[] {
+  return fixtureVersions.map((version) => {
+    const content = artifactContent(
+      JSON.parse(JSON.stringify(source).replaceAll('/server/next', `/server/${version}`)),
+    )
+    const release = content['release'] as JsonRecord
+    content['release'] = {
+      ...release,
+      version,
+      productVersion: version,
+      channel: version.includes('beta') ? 'beta' : 'stable',
+      tag: `server-v${version}`,
+    }
+    return parseArtifact(
+      {
+        ...content,
+        integrity: {
+          algorithm: 'sha256',
+          inputs: {},
+          contentDigest: sha256(JSON.stringify(content)),
+        },
+      },
+      `fixture ${version}`,
+    )
+  })
+}
+
 export function createVersionsModel(artifacts: ServerDocsArtifact[]) {
   const byVersion = new Map<string, ServerDocsArtifact>()
   for (const artifact of artifacts) {
@@ -253,14 +284,20 @@ export function createVersionsModel(artifacts: ServerDocsArtifact[]) {
 
 if (process.argv[1] === import.meta.filename) {
   const argumentsList = process.argv.slice(2)
+  const releases = process.env['SHUMOKU_DOCS_SERVER_RELEASES']
   const artifacts =
-    process.env['SHUMOKU_DOCS_SERVER_RELEASES'] === 'github'
+    releases === 'github'
       ? await githubArtifacts()
-      : await Promise.all(
-          (argumentsList.length > 0 ? argumentsList : [defaultArtifact]).map((filePath) =>
-            artifactFromFile(path.resolve(repositoryRoot, filePath)),
-          ),
-        )
+      : releases === 'fixtures'
+        ? [
+            ...fixtureArtifacts(JSON.parse(await readFile(defaultArtifact, 'utf8'))),
+            await artifactFromFile(defaultArtifact),
+          ]
+        : await Promise.all(
+            (argumentsList.length > 0 ? argumentsList : [defaultArtifact]).map((filePath) =>
+              artifactFromFile(path.resolve(repositoryRoot, filePath)),
+            ),
+          )
   if (process.env['SHUMOKU_DOCS_INCLUDE_NEXT'] === 'true') {
     if (!artifacts.some(({ release }) => release.version === 'next')) {
       artifacts.push(await artifactFromFile(defaultArtifact))
