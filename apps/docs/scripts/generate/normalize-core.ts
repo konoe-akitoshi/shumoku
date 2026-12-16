@@ -2,7 +2,16 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-type JsonRecord = Record<string, unknown>
+import { isFunctionDeclaration } from 'typescript7/ast/is'
+import {
+  API,
+  type Checker,
+  type Project,
+  SignatureKind,
+  type Symbol as TsSymbol,
+  SymbolFlags,
+  TypeFormatFlags,
+} from 'typescript7/sync'
 
 interface ReferenceParameter {
   name: string
@@ -39,146 +48,135 @@ interface PackageReferenceModel {
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const docsRoot = path.resolve(scriptDirectory, '../..')
 const repositoryRoot = path.resolve(docsRoot, '../..')
-const typedocPath = path.join(docsRoot, '.generated/typedoc/core.json')
 const outputDirectory = path.join(repositoryRoot, 'apps/docs/.generated')
 const outputPath = path.join(outputDirectory, 'core.json')
-const packagePath = path.join(repositoryRoot, 'libs/@shumoku/renderer/package.json')
+const rendererRoot = path.join(repositoryRoot, 'libs/@shumoku/renderer')
+const packagePath = path.join(rendererRoot, 'package.json')
+const entryPath = path.join(rendererRoot, 'src/static.ts')
+const coreEntryPath = path.join(repositoryRoot, 'libs/@shumoku/core/src/index.ts')
+const typeFormat = TypeFormatFlags.NoTruncation
 
-function asRecord(value: unknown, context: string): JsonRecord {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error(`${context} must be an object`)
+function hasFlag(flags: number, flag: number): boolean {
+  return (flags & flag) !== 0
+}
+
+function isInternal(checker: Checker, symbol: TsSymbol): boolean {
+  return checker.getJsDocTagsOfSymbol(symbol).some((tag) => tag.name === 'internal')
+}
+
+function describeFunction(
+  checker: Checker,
+  project: Project,
+  name: string,
+  symbol: TsSymbol,
+): ReferenceSymbol {
+  const signature = checker.getSignaturesOfType(
+    checker.getTypeOfSymbol(symbol),
+    SignatureKind.Call,
+  )[0]
+  const declaration = signature?.declaration?.resolve(project)
+  if (!signature || !declaration || !isFunctionDeclaration(declaration)) {
+    throw new Error(`${name} has no function declaration`)
   }
-  return value as JsonRecord
-}
+  const sourceFile = declaration.getSourceFile()
 
-function asArray(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : []
-}
-
-function readString(record: JsonRecord, key: string): string | undefined {
-  const value = record[key]
-  return typeof value === 'string' ? value : undefined
-}
-
-function commentText(value: unknown): string {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return ''
-  const comment = value as JsonRecord
-  return asArray(comment['summary'])
-    .map((part) => {
-      if (typeof part !== 'object' || part === null || Array.isArray(part)) return ''
-      return readString(part as JsonRecord, 'text') ?? ''
-    })
-    .join('')
-    .trim()
-}
-
-function renderType(value: unknown): string {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return 'unknown'
-  const type = value as JsonRecord
-  const kind = readString(type, 'type')
-
-  if (kind === 'intrinsic' || kind === 'reference' || kind === 'typeParameter') {
-    const name = readString(type, 'name') ?? 'unknown'
-    const argumentsText = asArray(type['typeArguments']).map(renderType)
-    return argumentsText.length > 0 ? `${name}<${argumentsText.join(', ')}>` : name
-  }
-  if (kind === 'array') return `${renderType(type['elementType'])}[]`
-  if (kind === 'union') return asArray(type['types']).map(renderType).join(' | ')
-  if (kind === 'intersection') return asArray(type['types']).map(renderType).join(' & ')
-  if (kind === 'tuple') return `[${asArray(type['elements']).map(renderType).join(', ')}]`
-  if (kind === 'literal') return JSON.stringify(type['value']) ?? 'undefined'
-  if (kind === 'typeOperator') {
-    return `${readString(type, 'operator') ?? ''} ${renderType(type['target'])}`.trim()
-  }
-  if (kind === 'reflection') {
-    const declaration = asRecord(type['declaration'], 'reflection declaration')
-    const properties = asArray(declaration['children']).map((childValue) => {
-      const child = asRecord(childValue, 'reflection property')
-      const flags =
-        typeof child['flags'] === 'object' &&
-        child['flags'] !== null &&
-        !Array.isArray(child['flags'])
-          ? (child['flags'] as JsonRecord)
-          : {}
-      const optional = flags['isOptional'] === true ? '?' : ''
-      return `${readString(child, 'name') ?? 'property'}${optional}: ${renderType(child['type'])}`
-    })
-    return properties.length > 0 ? `{ ${properties.join('; ')} }` : 'object'
-  }
-
-  return kind ?? 'unknown'
-}
-
-function normalizeFunction(declaration: JsonRecord): ReferenceSymbol {
-  const name = readString(declaration, 'name')
-  if (!name) throw new Error('TypeDoc function has no name')
-
-  const signatureValue = asArray(declaration['signatures'])[0]
-  const signature = asRecord(signatureValue, `${name} signature`)
-  const parameters = asArray(signature['parameters']).map((parameterValue): ReferenceParameter => {
-    const parameter = asRecord(parameterValue, `${name} parameter`)
-    const flags =
-      typeof parameter['flags'] === 'object' &&
-      parameter['flags'] !== null &&
-      !Array.isArray(parameter['flags'])
-        ? (parameter['flags'] as JsonRecord)
-        : {}
-    const defaultValue = readString(parameter, 'defaultValue')
+  const parameters = signature.getParameters().map((parameter, index): ReferenceParameter => {
+    const node = declaration.parameters[index]
+    if (!node) throw new Error(`${name} has no declaration for parameter ${parameter.name}`)
+    // The written type, so an optional parameter is not widened with `undefined`.
+    const type = node.type
+      ? checker.getTypeFromTypeNode(node.type)
+      : checker.getTypeOfSymbol(parameter)
+    const defaultValue = node.initializer?.getText(sourceFile)
     return {
-      name: readString(parameter, 'name') ?? 'parameter',
-      type: renderType(parameter['type']),
-      description: commentText(parameter['comment']),
-      optional: flags['isOptional'] === true || defaultValue !== undefined,
+      name: parameter.name,
+      type: checker.typeToString(type, undefined, typeFormat),
+      description: checker.getDocumentationCommentOfSymbol(parameter).trim(),
+      optional: node.questionToken !== undefined || defaultValue !== undefined,
       ...(defaultValue === undefined ? {} : { defaultValue }),
     }
   })
-  const returns = renderType(signature['type'])
-  const source = asRecord(asArray(signature['sources'])[0], `${name} source`)
-  const file = readString(source, 'fileName')
-  const line = source['line']
-  if (!file || typeof line !== 'number') throw new Error(`${name} has no source location`)
-
+  const returns = checker.typeToString(signature.getReturnType(), undefined, typeFormat)
   const parameterList = parameters
     .map((parameter) => `${parameter.name}${parameter.optional ? '?' : ''}: ${parameter.type}`)
     .join(', ')
 
-  // TypeDoc names a file from `libs/@shumoku` (`basePath`); `tsconfig.typedoc.json` reads core
-  // from its source, so a function the renderer re-exports from core is found there.
-  const sourceFile = `libs/@shumoku/${file}`
+  const nameNode = declaration.name ?? declaration
+  const line = sourceFile.getLineAndCharacterOfPosition(nameNode.getStart(sourceFile)).line + 1
+  const file = path.relative(repositoryRoot, sourceFile.fileName).split(path.sep).join('/')
 
   return {
     id: `@shumoku/renderer/static.${name}`,
     name,
     kind: 'function',
-    summary: commentText(signature['comment']),
+    summary: checker.getDocumentationCommentOfSymbol(symbol).trim(),
     signature: `${name}(${parameterList}): ${returns}`,
     parameters,
     returns,
     source: {
-      file: sourceFile,
+      file,
       line,
-      url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${sourceFile}#L${line}`,
+      url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${file}#L${line}`,
     },
   }
 }
 
-const typedoc = asRecord(JSON.parse(await readFile(typedocPath, 'utf8')), 'TypeDoc project')
-const packageJson = asRecord(JSON.parse(await readFile(packagePath, 'utf8')), 'renderer package')
-const declarations = asArray(typedoc['children']).map((child) =>
-  asRecord(child, 'TypeDoc declaration'),
-)
-const symbols = declarations
-  .filter((declaration) => declaration['kind'] === 64)
-  .map(normalizeFunction)
-  .sort((left, right) => left.name.localeCompare(right.name))
+function readSymbols(api: API): ReferenceSymbol[] {
+  const config = api.parseConfigFile(path.join(rendererRoot, 'tsconfig.json'))
+  // Core is read from its source, so a function the renderer re-exports from core is found there.
+  const snapshot = api.createSnapshot({
+    createPrograms: [
+      {
+        rootFiles: [entryPath],
+        compilerOptions: {
+          ...config.options,
+          noEmit: true,
+          paths: { '@shumoku/core': [coreEntryPath] },
+        },
+      },
+    ],
+  })
+  const project = snapshot.getProjects()[0]
+  if (!project) throw new Error('TypeScript created no program for the renderer')
+  const { checker } = project
+  const moduleSymbol = checker.getSymbolOfSourceFile(entryPath)
+  if (!moduleSymbol) throw new Error(`TypeScript did not read ${entryPath}`)
 
-if (symbols.length === 0) throw new Error('TypeDoc produced no public renderer functions')
+  return checker
+    .getExportsOfModule(moduleSymbol)
+    .flatMap((exported) => {
+      const symbol = hasFlag(exported.flags, SymbolFlags.Alias)
+        ? checker.getAliasedSymbol(exported)
+        : exported
+      if (!hasFlag(symbol.flags, SymbolFlags.Function) || isInternal(checker, symbol)) return []
+      return [describeFunction(checker, project, exported.name, symbol)]
+    })
+    .sort((left, right) => left.name.localeCompare(right.name))
+}
+
+const packageJson: unknown = JSON.parse(await readFile(packagePath, 'utf8'))
+const packageRecord =
+  typeof packageJson === 'object' && packageJson !== null
+    ? (packageJson as Record<string, unknown>)
+    : {}
+const packageName = packageRecord['name']
+const packageVersion = packageRecord['version']
+const api = new API({ cwd: repositoryRoot })
+const symbols = (() => {
+  try {
+    return readSymbols(api)
+  } finally {
+    api.close()
+  }
+})()
+
+if (symbols.length === 0) throw new Error('TypeScript found no public renderer functions')
 
 const model: PackageReferenceModel = {
   schemaVersion: 1,
   package: {
-    name: `${readString(packageJson, 'name') ?? '@shumoku/renderer'}/static`,
-    version: readString(packageJson, 'version') ?? '0.0.0',
+    name: `${typeof packageName === 'string' ? packageName : '@shumoku/renderer'}/static`,
+    version: typeof packageVersion === 'string' ? packageVersion : '0.0.0',
   },
   symbols,
 }
