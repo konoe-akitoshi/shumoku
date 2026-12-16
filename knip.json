@@ -15,10 +15,9 @@
     "libs/@shumoku/core": {},
     "libs/@shumoku/renderer-png": {},
     "libs/@shumoku/renderer": {
-      "entry": ["catalog/specimens.js", "src/html/iife-entry.ts", "scripts/*.ts"],
-      "ignoreDependencies": ["typescript7"]
+      "entry": ["catalog/specimens.js", "scripts/*.ts"],
+      "ignoreDependencies": ["dompurify", "js-yaml", "nanoid", "typescript7", "zod"]
     },
-    "libs/shumoku": {},
     "libs/plugins/grafana": {},
     "libs/plugins/netbox": { "entry": ["live/*.ts"] },
     "libs/plugins/prometheus": {},

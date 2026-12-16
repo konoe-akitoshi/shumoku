@@ -549,7 +549,7 @@ importers:
   libs/@shumoku/catalog:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:*
         version: link:../core
       js-yaml:
         specifier: ^4.3.2
@@ -592,10 +592,22 @@ importers:
 
   libs/@shumoku/renderer:
     dependencies:
-      '@shumoku/core':
-        specifier: workspace:^0.6.1
-        version: link:../core
+      dompurify:
+        specifier: ^3.5.0
+        version: 3.5.0
+      js-yaml:
+        specifier: ^4.3.2
+        version: 4.3.2
+      nanoid:
+        specifier: ^5.1.16
+        version: 5.1.16
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
+      '@shumoku/core':
+        specifier: workspace:*
+        version: link:../core
       '@sveltejs/package':
         specifier: ^2.5.8
         version: 2.5.8(svelte@5.57.1)(typescript@6.0.3)
@@ -621,10 +633,10 @@ importers:
         specifier: ^2.6.2
         version: 2.6.2
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:*
         version: link:../core
       '@shumoku/renderer':
-        specifier: workspace:^0.3.2
+        specifier: workspace:*
         version: link:../renderer
 
   libs/plugins/arista-cv-cue:
@@ -642,7 +654,7 @@ importers:
   libs/plugins/grafana:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:*
         version: link:../../@shumoku/core
 
   libs/plugins/huawei-nce-campus:
@@ -657,10 +669,10 @@ importers:
   libs/plugins/netbox:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:*
         version: link:../../@shumoku/core
       '@shumoku/plugin-sdk':
-        specifier: workspace:^0.1.1
+        specifier: workspace:*
         version: link:../../@shumoku/plugin-sdk
 
   libs/plugins/network-scan:
@@ -681,26 +693,17 @@ importers:
   libs/plugins/prometheus:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:*
         version: link:../../@shumoku/core
 
   libs/plugins/zabbix:
     dependencies:
       '@shumoku/core':
-        specifier: workspace:^0.6.0
+        specifier: workspace:*
         version: link:../../@shumoku/core
       '@shumoku/plugin-sdk':
-        specifier: workspace:^0.1.1
+        specifier: workspace:*
         version: link:../../@shumoku/plugin-sdk
-
-  libs/shumoku:
-    dependencies:
-      '@shumoku/core':
-        specifier: workspace:^0.6.0
-        version: link:../@shumoku/core
-      '@shumoku/renderer':
-        specifier: workspace:^0.3.2
-        version: link:../@shumoku/renderer
 
 packages:
 
