@@ -33,6 +33,7 @@ import type {
 } from '@shumoku/core'
 import { addHttpWarning, buildIdentity, mapWithConcurrency } from '@shumoku/core'
 import { createHttpClient, type HttpClient } from '@shumoku/plugin-sdk'
+import { interfaceOfItemName, keyBracket, withoutAlias } from './interface-name.js'
 import { convertZabbixToGraph } from './topology.js'
 import type {
   ZabbixHost,
@@ -515,11 +516,11 @@ export class ZabbixPlugin
    * So a bracket that is a counter and an index, or no bracket, reads the name.
    */
   private static interfaceNameOf(key: string, name: string): string {
-    const bracket = key.match(/\[(.+)\]/)?.[1]?.trim()
+    const bracket = keyBracket(key)
     if (bracket && !ZabbixPlugin.INDEXED_COUNTER.test(bracket)) {
-      return bracket.replace(/\s*\([^)]*\)\s*$/, '').trim()
+      return withoutAlias(bracket)
     }
-    return ZabbixPlugin.extractInterfaceName(name)
+    return interfaceOfItemName(name)
   }
 
   /** An SNMP counter and an interface index, such as `ifHCInOctets.10`: no interface name. */
@@ -1180,18 +1181,6 @@ export class ZabbixPlugin
     return Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
       items.slice(i * size, (i + 1) * size),
     )
-  }
-
-  /**
-   * Extract interface name from Zabbix item name.
-   * Handles patterns like:
-   *   "Interface GigabitEthernet0/0(Uplink): Bits received" → "GigabitEthernet0/0"
-   *   "Interface eth0: Incoming network traffic" → "eth0"
-   */
-  private static extractInterfaceName(itemName: string): string {
-    // "Interface {name}({alias}): ..." or "Interface {name}: ..."
-    const match = itemName.match(/^Interface\s+(.+?)(?:\(.*?\))?:\s/)
-    return match?.[1] ? match[1].trim() : itemName
   }
 
   /**

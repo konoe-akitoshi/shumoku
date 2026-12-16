@@ -387,6 +387,35 @@ describe('installPluginFromUrl', () => {
     },
   )
 
+  it('downloads a URL that names a git host only in its path instead of cloning it', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('', { status: 404 }))
+
+    const result = await installPluginFromUrl(
+      'https://plugins.example/mirror/github.com/plugin',
+      pluginsDir,
+    )
+
+    expect(fetchSpy).toHaveBeenCalledOnce()
+    expect(result.error).toBe('Failed to download: HTTP 404')
+  })
+
+  it('reads the archive type from the path, not the query', async () => {
+    const archive = await tarGz({
+      'plugin.json': JSON.stringify(INSTALL_MANIFEST),
+      'index.mjs': PROCESS_PROBE_BUNDLE,
+    })
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(archive))
+
+    const result = await installPluginFromUrl(
+      'https://plugins.example/p.tar.gz?token=abc',
+      pluginsDir,
+    )
+
+    expect(result.error).toBeUndefined()
+  })
+
   it('refuses a tar.gz whose plugin.json id climbs out of the plugins directory', async () => {
     const victim = join(workDir, 'victim')
     await mkdir(victim)

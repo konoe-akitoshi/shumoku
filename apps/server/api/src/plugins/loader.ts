@@ -9,7 +9,7 @@
  * - index.js: Entry point exporting a register(pluginRegistry) function
  */
 
-import { lstat, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, open, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { dump as dumpYaml, load as parseYaml } from 'js-yaml'
 import { pluginRegistry } from './registry.js'
@@ -114,15 +114,16 @@ export function getConfigPath(): string | null {
 }
 
 /**
- * Read plugins config from file
+ * Read plugins config from file. Checks and reads through one handle, so the file read is
+ * the file checked.
  */
 async function readConfig(configPath: string): Promise<PluginsConfig> {
   try {
-    const configStat = await stat(configPath)
-    if (!configStat.isFile()) {
+    await using file = await open(configPath, 'r')
+    if (!(await file.stat()).isFile()) {
       return { plugins: [] }
     }
-    const content = await readFile(configPath, 'utf-8')
+    const content = await file.readFile('utf-8')
     return (parseYaml(content) as PluginsConfig) || { plugins: [] }
   } catch {
     return { plugins: [] }
@@ -508,14 +509,13 @@ export async function installPluginFromUrl(
   try {
     console.log(`[Plugins] Installing from URL: ${url}`)
 
-    // Determine type from URL
-    const urlLower = url.toLowerCase()
-    const isZip = urlLower.endsWith('.zip') || urlLower.includes('/archive/')
-    const isTarGz = urlLower.endsWith('.tar.gz') || urlLower.endsWith('.tgz')
-    const isGit =
-      urlLower.endsWith('.git') ||
-      urlLower.includes('github.com') ||
-      urlLower.includes('gitlab.com')
+    // Determine type from the URL's host and path; a query or another part naming a host
+    // does not count. isHttpsUrl has parsed it already.
+    const { hostname, pathname } = new URL(url)
+    const path = pathname.toLowerCase()
+    const isZip = path.endsWith('.zip') || path.includes('/archive/')
+    const isTarGz = path.endsWith('.tar.gz') || path.endsWith('.tgz')
+    const isGit = path.endsWith('.git') || GIT_HOSTS.has(hostname)
 
     if (isZip || (!isTarGz && !isGit)) {
       // Download as ZIP
@@ -548,6 +548,9 @@ export async function installPluginFromUrl(
     return { success: false, error: `Failed to install from URL: ${errorMsg}` }
   }
 }
+
+/** Hosts whose https: URLs are git repositories. */
+const GIT_HOSTS = new Set(['github.com', 'gitlab.com'])
 
 /**
  * Only https: reaches fetch or git. Other schemes would let a URL read the
