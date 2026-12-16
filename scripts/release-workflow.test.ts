@@ -21,9 +21,14 @@ const workspacePatterns = (
 
 /** The workspace's package.json paths, relative to the repository root. */
 function workspaceManifests(): string[] {
-  return workspacePatterns.flatMap((pattern) =>
-    globSync(`${pattern}/package.json`, { cwd: fileURLToPath(root) }),
-  )
+  const excluded = workspacePatterns
+    .filter((pattern) => pattern.startsWith('!'))
+    .map((pattern) => `${pattern.slice(1)}/package.json`)
+  return workspacePatterns
+    .filter((pattern) => !pattern.startsWith('!'))
+    .flatMap((pattern) =>
+      globSync(`${pattern}/package.json`, { cwd: fileURLToPath(root), exclude: excluded }),
+    )
 }
 
 /** The `.changeset/*.md` files other than the README, relative to the repository root. */
@@ -275,4 +280,20 @@ test('every dependency on a workspace package is linked to the workspace copy', 
   }
   expect(edges.length).toBeGreaterThan(20)
   expect(offenders).toEqual([])
+})
+
+// `@shumoku/renderer` publishes core's build inside its own (`scripts/pack.ts`), not bundled with
+// core's dependencies, so it has to declare them. A dependency added to core and not to the
+// renderer would install nowhere and break the published package.
+test('the renderer declares the dependencies of the core it carries', () => {
+  type Pkg = { dependencies?: Record<string, string> }
+  const read = (path: string) =>
+    JSON.parse(readFileSync(new URL(`${path}/package.json`, root), 'utf8')) as Pkg
+  const core = read('libs/@shumoku/core').dependencies ?? {}
+  const renderer = read('libs/@shumoku/renderer').dependencies ?? {}
+  const missing = Object.entries(core)
+    .filter(([name, range]) => renderer[name] !== range)
+    .map(([name, range]) => `${name}@${range}`)
+  expect(Object.keys(core).length).toBeGreaterThan(0)
+  expect(missing).toEqual([])
 })
