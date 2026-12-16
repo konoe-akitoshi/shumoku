@@ -7,8 +7,8 @@ import {
   startSyncJob,
   syncJobView,
 } from '../services/sync-job.js'
-import type { TopologyService } from '../services/topology.js'
 import type { TopologySourcesService } from '../services/topology-sources.js'
+import type { TopologyService } from '../services/topology.js'
 import type { TopologySyncApplicationService, TopologySyncResult } from './services.js'
 
 function failure(status: 400 | 404 | 500, error: string): TopologySyncResult<never> {

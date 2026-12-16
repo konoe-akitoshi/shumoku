@@ -1,7 +1,7 @@
 <script lang="ts">
+  import { diagramState, editorState } from '$lib/context.svelte'
   import { Dialog, ScrollArea, Tabs } from 'bits-ui'
   import { X } from 'phosphor-svelte'
-  import { diagramState, editorState } from '$lib/context.svelte'
   import LinkContent from './detail/LinkContent.svelte'
   import LinkProperties from './detail/LinkProperties.svelte'
   import NodeContent from './detail/NodeContent.svelte'
@@ -83,7 +83,12 @@
   }
 </script>
 
-<Dialog.Root {open} onOpenChange={(o) => { if (!o) onclose?.() }}>
+<Dialog.Root
+  {open}
+  onOpenChange={(o) => {
+    if (!o) onclose?.()
+  }}
+>
   <Dialog.Portal>
     <Dialog.Overlay class="fixed inset-0 z-40 bg-black/20 dark:bg-black/40 backdrop-blur-[2px]" />
     <Dialog.Content
@@ -96,7 +101,9 @@
         >
           <div class="flex items-center gap-2.5">
             <span
-              class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md {kindColor(elementType)}"
+              class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md {kindColor(
+                elementType,
+              )}"
             >
               {elementType}
             </span>
@@ -202,8 +209,11 @@
               <ScrollArea.Viewport style="height: 100%;">
                 <div class="px-5 py-4">
                   <pre
-                    class="text-[11px] font-mono leading-relaxed text-neutral-600 dark:text-neutral-300 whitespace-pre-wrap break-all"
-                  >{JSON.stringify(node ?? link ?? subgraph, null, 2)}</pre>
+                    class="text-[11px] font-mono leading-relaxed text-neutral-600 dark:text-neutral-300 whitespace-pre-wrap break-all">{JSON.stringify(
+                      node ?? link ?? subgraph,
+                      null,
+                      2,
+                    )}</pre>
                 </div>
               </ScrollArea.Viewport>
               <ScrollArea.Scrollbar

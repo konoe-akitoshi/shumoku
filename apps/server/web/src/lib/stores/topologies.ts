@@ -3,9 +3,9 @@
  * Reactive state management for topologies
  */
 
-import { derived, writable } from 'svelte/store'
 import { api } from '$lib/api'
 import type { MetricsMapping, Topology, TopologyInput } from '$lib/types'
+import { derived, writable } from 'svelte/store'
 
 interface TopologiesState {
   items: Topology[]

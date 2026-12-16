@@ -411,9 +411,9 @@
           onFilter={(id) => (credentialFilter = id)}
           onEdit={(id) => openSheet(id)}
           onAdd={() => {
-    assignAfterCreate = null
-    openSheet(null)
-  }}
+            assignAfterCreate = null
+            openSheet(null)
+          }}
         >
           {#snippet firstRun()}
             <CredentialEditor
@@ -478,10 +478,10 @@
             bind:selected
             {formatAgo}
             onOpen={(d) => {
-    detailError = null
-    detailNotice = null
-    detailId = d.id
-  }}
+              detailError = null
+              detailNotice = null
+              detailId = d.id
+            }}
             onAssign={(ids, credentialId) => applyChange(ids, { credentialId })}
             onSetEnabled={(ids, enabled) => applyChange(ids, { enabled })}
             onRead={(ids) => startRead(ids)}
@@ -558,7 +558,8 @@
   error={detailError}
   notice={detailNotice}
   {formatAgo}
-  onAssign={(credentialId) => (detail ? applyChange([detail.id], { credentialId }, 'detail') : undefined)}
+  onAssign={(credentialId) =>
+    detail ? applyChange([detail.id], { credentialId }, 'detail') : undefined}
   onSetEnabled={(enabled) => (detail ? applyChange([detail.id], { enabled }, 'detail') : undefined)}
   onRead={() => (detail ? readOne(detail.id) : undefined)}
   onSetLabel={setLabel}
@@ -572,9 +573,9 @@
   <CredentialSheet
     open={sheetOpen}
     onOpenChange={(v) => {
-    sheetOpen = v
-    if (!v) assignAfterCreate = null
-  }}
+      sheetOpen = v
+      if (!v) assignAfterCreate = null
+    }}
     topologyId={ctx.topologyId}
     {methods}
     credential={sheetCredential}

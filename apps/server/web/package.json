@@ -6,12 +6,11 @@
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "typecheck": "svelte-kit sync && rsvelte typecheck",
+    "check": "svelte-kit sync && rsvelte typecheck",
     "test": "vitest --passWithNoTests",
-    "lint": "biome lint .",
-    "format": "biome check --write ."
+    "lint": "vp lint && rsvelte lint",
+    "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'"
   },
   "devDependencies": {
     "@internationalized/date": "^3.12.4",
@@ -21,8 +20,8 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
     "@tailwindcss/vite": "^4.3.3",
     "svelte": "^5.57.1",
-    "svelte-check": "^4.7.6",
     "tailwindcss": "^4.3.3",
+    "typescript7": "npm:typescript@7.1.1-rc",
     "vite": "^8.3.0"
   },
   "type": "module",

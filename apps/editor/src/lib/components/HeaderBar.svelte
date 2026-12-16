@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { Tooltip } from 'bits-ui'
-  import { ArrowClockwise, ArrowCounterClockwise } from 'phosphor-svelte'
   import { getActionContext } from '$lib/actions/context-provider.svelte'
   import { getAction, runAction } from '$lib/actions/registry'
   import { diagramState } from '$lib/context.svelte'
+  import { Tooltip } from 'bits-ui'
+  import { ArrowClockwise, ArrowCounterClockwise } from 'phosphor-svelte'
 
   // Toolbar surface for `edit.undo` / `edit.redo`. Reads everything
   // (label, shortcut display, enabled state) from the action

@@ -1,4 +1,21 @@
 <script lang="ts">
+  import { api } from '$lib/api'
+  import { copyTextToClipboard } from '$lib/clipboard'
+  import SchemaForm from '$lib/components/SchemaForm.svelte'
+  import { Button } from '$lib/components/ui/button'
+  import * as Dialog from '$lib/components/ui/dialog'
+  import { topologies } from '$lib/stores'
+  import type {
+    CompositionMode,
+    DataSourcePluginInfo,
+    MembershipCriterion,
+    PluginConfigProperty,
+    PluginConfigSchema,
+    ScopeMode,
+    SyncJob,
+    SyncMode,
+    TopologyDataSource,
+  } from '$lib/types'
   import { DropdownMenu } from 'bits-ui'
   /**
    * Sources (zone ①) — the input end-to-end: which sources feed this topology
@@ -24,23 +41,6 @@
     SlidersHorizontalIcon,
     TrashIcon,
   } from 'phosphor-svelte'
-  import { api } from '$lib/api'
-  import { copyTextToClipboard } from '$lib/clipboard'
-  import SchemaForm from '$lib/components/SchemaForm.svelte'
-  import { Button } from '$lib/components/ui/button'
-  import * as Dialog from '$lib/components/ui/dialog'
-  import { topologies } from '$lib/stores'
-  import type {
-    CompositionMode,
-    DataSourcePluginInfo,
-    MembershipCriterion,
-    PluginConfigProperty,
-    PluginConfigSchema,
-    ScopeMode,
-    SyncJob,
-    SyncMode,
-    TopologyDataSource,
-  } from '$lib/types'
   import { useTopologyCtx } from '../_context.svelte'
 
   const ctx = useTopologyCtx()
@@ -796,8 +796,8 @@
             {:else if (ctx.topology?.scopeMode ?? 'auto') === 'closed'}
               only devices inside that source’s regions are kept, whatever the priorities
             {:else}
-              the regions of the top-priority source that has regions define the boundary;
-              devices outside them are dropped
+              the regions of the top-priority source that has regions define the boundary; devices
+              outside them are dropped
             {/if}
           </span>
         </div>
@@ -869,9 +869,7 @@
                     {#if lastResult}
                       {#if lastResult.status === 'ok'}
                         ✓ {lastResult.nodeCount} nodes / {lastResult.linkCount} links ·
-                        {formatAgo(
-                          lastResult.at,
-                        )}
+                        {formatAgo(lastResult.at)}
                       {:else if lastResult.status === 'partial'}
                         <span class="text-amber-600 dark:text-amber-400" title={lastResult.message}>
                           ⚠ partial · {formatAgo(lastResult.at)}
@@ -903,7 +901,7 @@
                     value={source.priority ?? 0}
                     onchange={(e) =>
                       patchSource(source, { priority: Number(e.currentTarget.value) || 0 }, true)}
-                  >
+                  />
                 {/if}
                 <Button
                   variant="outline"
@@ -963,7 +961,7 @@
                         class="input font-mono text-xs flex-1"
                         value={getWebhookUrl(source)}
                         readonly
-                      >
+                      />
                       <Button variant="outline" size="sm" onclick={() => copyWebhookUrl(source)}>
                         {#if copiedSecret === source.id}
                           <CheckCircleIcon size={16} class="text-success" />
@@ -1159,12 +1157,11 @@
                 {:else if step.status === 'failed'}
                   <span class="mt-0.5 w-4 h-4 shrink-0 text-danger leading-4 text-center">✕</span>
                 {:else if step.status === 'skipped'}
-                  <span class="mt-0.5 w-4 h-4 shrink-0 text-theme-text-muted leading-4 text-center"
-                    >–</span
-                  >
+                  <span class="mt-0.5 w-4 h-4 shrink-0 text-theme-text-muted leading-4 text-center">
+                    –
+                  </span>
                 {:else}
-                  <span
-                    class="mt-0.5 w-4 h-4 shrink-0 border-2 border-theme-border rounded-full"
+                  <span class="mt-0.5 w-4 h-4 shrink-0 border-2 border-theme-border rounded-full"
                   ></span>
                 {/if}
                 <div class="min-w-0">
@@ -1176,8 +1173,8 @@
                   </span>
                   {#if step.status === 'done' && step.nodeCount !== undefined}
                     <span class="text-theme-text-muted">
-                      · {step.nodeCount} nodes / {step.linkCount} links</span
-                    >
+                      · {step.nodeCount} nodes / {step.linkCount} links
+                    </span>
                   {/if}
                   {#if step.message}
                     <p class="text-xs text-theme-text-muted break-words">{step.message}</p>

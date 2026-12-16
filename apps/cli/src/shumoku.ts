@@ -18,10 +18,10 @@ import {
   type ThemeType,
   toNetworkGraph,
 } from '@shumoku/core'
-import { renderNetworkSvg } from '@shumoku/renderer/static'
 import { renderHtml, setIIFE } from '@shumoku/renderer-html'
 import { INTERACTIVE_IIFE } from '@shumoku/renderer-html/iife-string'
 import { renderNetworkPng } from '@shumoku/renderer-png'
+import { renderNetworkSvg } from '@shumoku/renderer/static'
 import { createParseArgsOptions, renderCommand, renderCommandHelp } from './command.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))

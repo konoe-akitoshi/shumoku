@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { preferences, watchTopologyLive } from '$lib/stores'
+  import { statusColor } from '$lib/weathermap'
   /**
    * A topology's devices by type, as a donut of up / down / unknown (Lighthouse-style score).
    * Status comes from the topology's live feed. Hovering a type or a segment brings those nodes
@@ -6,8 +8,6 @@
    */
   import { type Node as NetworkNode, specDeviceType } from '@shumoku/core'
   import { CpuIcon, SpinnerIcon } from 'phosphor-svelte'
-  import { preferences, watchTopologyLive } from '$lib/stores'
-  import { statusColor } from '$lib/weathermap'
   import { useDashboard } from '../dashboard.svelte'
   import { configBoolean, configString, type WidgetProps } from '../widget-types'
   import WidgetEmpty from './WidgetEmpty.svelte'
@@ -402,8 +402,11 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="h-full w-full flex items-center justify-center"
-      onmouseenter={() => isHovered = true}
-      onmouseleave={() => { isHovered = false; handleHoverLeave() }}
+      onmouseenter={() => (isHovered = true)}
+      onmouseleave={() => {
+        isHovered = false
+        handleHoverLeave()
+      }}
     >
       <svg
         class="w-full h-full transition-[viewBox] duration-300"
@@ -434,8 +437,12 @@
                 stroke-dashoffset={seg.dashOffset}
                 opacity={seg.opacity}
                 class="transition-opacity duration-200 cursor-pointer"
-                onmouseenter={() => seg.type && seg.status && handleSegmentHover(seg.type, seg.status)}
-                onmouseleave={() => { hoveredSegment = null; if (hoveredType) handleTypeHover(hoveredType) }}
+                onmouseenter={() =>
+                  seg.type && seg.status && handleSegmentHover(seg.type, seg.status)}
+                onmouseleave={() => {
+                  hoveredSegment = null
+                  if (hoveredType) handleTypeHover(hoveredType)
+                }}
               />
             {:else}
               <circle
@@ -503,9 +510,14 @@
               dominant-baseline="middle"
               font-size="3"
               class="cursor-pointer fill-current transition-colors duration-150
-                {hoveredType === label.type || hoveredSegment?.type === label.type ? 'text-theme-text-emphasis font-semibold' : 'text-theme-text-muted'}"
+                {hoveredType === label.type || hoveredSegment?.type === label.type
+                ? 'text-theme-text-emphasis font-semibold'
+                : 'text-theme-text-muted'}"
               onmouseenter={() => handleTypeHover(label.type)}
-              onmouseleave={() => { hoveredType = null; handleHoverLeave() }}
+              onmouseleave={() => {
+                hoveredType = null
+                handleHoverLeave()
+              }}
             >
               {label.displayName}
             </text>

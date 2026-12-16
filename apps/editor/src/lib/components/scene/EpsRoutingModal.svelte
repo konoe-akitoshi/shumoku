@@ -1,7 +1,4 @@
 <script lang="ts">
-  import { Dialog } from 'bits-ui'
-  import { CaretDown, Plus, X } from 'phosphor-svelte'
-  import { untrack } from 'svelte'
   import { diagramState } from '$lib/context.svelte'
   import {
     autoOutletPosition,
@@ -9,6 +6,9 @@
     buildViaForLink,
     findAutoOutlet,
   } from '$lib/scene/auto-outlets'
+  import { Dialog } from 'bits-ui'
+  import { CaretDown, Plus, X } from 'phosphor-svelte'
+  import { untrack } from 'svelte'
 
   // Per-EPS routing modal. Progressive: shows only the nodes the user
   // has chosen to inspect (or that already have wires through this
@@ -277,7 +277,7 @@
                             class="h-3.5 w-3.5 accent-blue-500"
                             {checked}
                             onchange={() => toggleWire(linkId)}
-                          >
+                          />
                           <span class="text-muted-foreground">→</span>
                           <span class="text-neutral-800 dark:text-neutral-200">
                             {nodeLabelOf(farEndOf(linkId, nid))}

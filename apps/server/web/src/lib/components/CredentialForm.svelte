@@ -88,11 +88,11 @@
           value={values[f.key] ?? ''}
           oninput={(e) => (values = { ...values, [f.key]: e.currentTarget.value })}
           onkeydown={(e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      onSubmit?.()
-    }
-  }}
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              onSubmit?.()
+            }
+          }}
         />
       </div>
     {/each}

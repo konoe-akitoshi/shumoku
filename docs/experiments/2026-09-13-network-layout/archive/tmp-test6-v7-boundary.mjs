@@ -671,12 +671,10 @@ for (const t of terminals) {
   const b = boxes[t.g]
   const dx = Math.abs(t.x - b.x),
     dy = Math.abs(t.y - b.y)
-  if (
-    !(
-      (Math.abs(dx - b.w / 2) < 1e-6 && dy <= b.h / 2 + 1e-6) ||
-      (Math.abs(dy - b.h / 2) < 1e-6 && dx <= b.w / 2 + 1e-6)
-    )
-  )
+  if (!(
+    (Math.abs(dx - b.w / 2) < 1e-6 && dy <= b.h / 2 + 1e-6) ||
+    (Math.abs(dy - b.h / 2) < 1e-6 && dx <= b.w / 2 + 1e-6)
+  ))
     checks.terminalsOffBoundary++
 }
 for (const r of routes.filter((r) => r.crossGroup)) {

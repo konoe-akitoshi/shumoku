@@ -36,7 +36,7 @@ pnpm run dev            # http://localhost:5173
 | `pnpm run build` | Production build (SvelteKit) |
 | `pnpm run preview` | Preview the production build |
 | `pnpm run test` | Vitest regression tests |
-| `pnpm run typecheck` | `svelte-check` + `tsc` |
+| `pnpm run typecheck` | `rsvelte typecheck` |
 
 Versioning and release tag conventions are documented in
 [`docs/releasing.md`](../../docs/releasing.md).

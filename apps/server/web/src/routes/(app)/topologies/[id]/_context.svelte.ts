@@ -1,6 +1,7 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { DataSource, Topology, TopologyDataSource } from '$lib/types'
 /**
  * Topology-shell shared state. The diagram, sources, discovery,
  * mapping, settings, and resolved pages all live under
@@ -20,7 +21,6 @@
  * reactivity working across the context boundary.
  */
 import { getContext, setContext } from 'svelte'
-import type { DataSource, Topology, TopologyDataSource } from '$lib/types'
 
 const KEY = Symbol('topology-shell-ctx')
 

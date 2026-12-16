@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { Dialog, DropdownMenu } from 'bits-ui'
-  import { CaretDown, Cube, FileJs, FolderOpen, Plus, Trash, X } from 'phosphor-svelte'
-  import { tick } from 'svelte'
   import { goto } from '$app/navigation'
   import { Button } from '$lib/components/ui/button'
   import * as Card from '$lib/components/ui/card'
   import { diagramState } from '$lib/context.svelte'
   import { type ProjectSummary, projectsDb } from '$lib/persistence/projects-store'
+  import { Dialog, DropdownMenu } from 'bits-ui'
+  import { CaretDown, Cube, FileJs, FolderOpen, Plus, Trash, X } from 'phosphor-svelte'
+  import { tick } from 'svelte'
 
   const starters = [
     { id: 'sample', name: 'Sample Network', description: 'Multi-site campus network with PoE' },
@@ -175,18 +175,18 @@
           <FolderOpen class="w-4 h-4 text-neutral-400" />
           <div class="flex flex-col items-start gap-0.5">
             <span>Import Project</span>
-            <span class="text-[10px] text-neutral-400 dark:text-neutral-500"
-              >.neted.zip (diagram, products, scenes, assets)</span
-            >
+            <span class="text-[10px] text-neutral-400 dark:text-neutral-500">
+              .neted.zip (diagram, products, scenes, assets)
+            </span>
           </div>
         </DropdownMenu.Item>
         <DropdownMenu.Item class={itemClass} onSelect={handleImportDiagram}>
           <FileJs class="w-4 h-4 text-neutral-400" />
           <div class="flex flex-col items-start gap-0.5">
             <span>Import Diagram</span>
-            <span class="text-[10px] text-neutral-400 dark:text-neutral-500"
-              >.json (diagram only — NetworkGraph)</span
-            >
+            <span class="text-[10px] text-neutral-400 dark:text-neutral-500">
+              .json (diagram only — NetworkGraph)
+            </span>
           </div>
         </DropdownMenu.Item>
       </DropdownMenu.Content>
@@ -308,12 +308,19 @@
             placeholder="My new network"
             autocomplete="off"
             spellcheck="false"
-          >
+          />
         </label>
         <div class="flex justify-end gap-2 pt-1">
-          <Button variant="outline" size="sm" type="button" onclick={() => { newOpen = false }}
-            >Cancel</Button
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            onclick={() => {
+              newOpen = false
+            }}
           >
+            Cancel
+          </Button>
           <Button size="sm" type="submit">Create</Button>
         </div>
       </form>

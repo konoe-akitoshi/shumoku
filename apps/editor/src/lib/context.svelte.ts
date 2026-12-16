@@ -1824,16 +1824,16 @@ function applyGraph(graph: NetworkGraph) {
 // =========================================================================
 
 if (typeof window !== 'undefined' && import.meta.env.DEV) {
-  // biome-ignore lint/suspicious/noExplicitAny: dev-only window augmentation
+  // oxlint-disable-next-line typescript/no-explicit-any -- dev-only window augmentation
   ;(window as any).diagramState = new Proxy(
     {},
     {
       get(_t, prop) {
-        // biome-ignore lint/suspicious/noExplicitAny: lazy proxy
+        // oxlint-disable-next-line typescript/no-explicit-any -- lazy proxy
         return (diagramState as any)[prop]
       },
     },
   )
-  // biome-ignore lint/suspicious/noExplicitAny: dev-only window augmentation
+  // oxlint-disable-next-line typescript/no-explicit-any -- dev-only window augmentation
   ;(window as any).editorState = editorState
 }

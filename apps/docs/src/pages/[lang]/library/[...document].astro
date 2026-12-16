@@ -39,10 +39,8 @@ const rendered = await renderRepositoryPage(page, model.pages, lang, model.sourc
   <p class="eyebrow">{localized.source.file}</p>
   <h1>{localized.title}</h1>
   <p class="lead">{localized.description}</p>
-  {localized.fallback && (
-    <p class="language-note">
-      {lang === 'ja' ? '日本語版はまだありません。英語の原文を表示しています。' : ''}
-    </p>
-  )}
+  {localized.fallback && <p class="language-note">
+    {lang === 'ja' ? '日本語版はまだありません。英語の原文を表示しています。' : ''}
+  </p>}
   <article class="markdown-body repository-document" set:html={rendered} />
 </DocsLayout>

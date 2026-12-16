@@ -3,10 +3,7 @@
 
 // Load-time migrations entry point. See ./README.md for the rules.
 
-export {
-  type BendMigrationStats,
-  migrateBendNodesToLinkBends,
-} from './bend-nodes-to-link-bends'
+export { type BendMigrationStats, migrateBendNodesToLinkBends } from './bend-nodes-to-link-bends'
 export {
   documentFromLayeredModel,
   documentFromLegacyGraph,

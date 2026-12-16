@@ -1,7 +1,7 @@
 <script lang="ts">
+  import { diagramState } from '$lib/context.svelte'
   import { useSvelteFlow, ViewportPortal } from '@xyflow/svelte'
   import { onDestroy, onMount } from 'svelte'
-  import { diagramState } from '$lib/context.svelte'
   import { sceneAuthoring } from './scene-authoring.svelte'
 
   // Lives inside <SvelteFlow> so screenToFlowPosition is available.
@@ -208,7 +208,7 @@
           if (e.key === 'Enter') submit()
           else if (e.key === 'Escape') cancel()
         }}
-      >
+      />
       <span class="text-neutral-500">m</span>
       <button
         type="button"

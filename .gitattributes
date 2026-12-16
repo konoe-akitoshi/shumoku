@@ -1,6 +1,6 @@
 # Normalize all text files to LF line endings on commit and checkout.
-# biome (our formatter) writes LF; without this, Windows users with
-# core.autocrlf=true get CRLF in working tree → biome lint fails.
+# Oxfmt (our formatter) writes LF; without this, Windows users with
+# core.autocrlf=true get CRLF in working tree → the format check fails.
 * text=auto eol=lf
 
 # Keep binary files intact

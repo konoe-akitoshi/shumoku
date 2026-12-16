@@ -1513,7 +1513,7 @@ describe('resolve()', () => {
           {
             id: 'sg-stale',
             label: 'Rack',
-            // biome-ignore lint/suspicious/noExplicitAny: deliberately injecting a stale value
+            // oxlint-disable-next-line typescript/no-explicit-any -- deliberately injecting a stale value
             provenance: { source: 'authored', state: 'authored-only' } as any,
           },
         ],

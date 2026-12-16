@@ -1,4 +1,11 @@
 <script lang="ts">
+  import { browser } from '$app/environment'
+  import { goto } from '$app/navigation'
+  import { page } from '$app/state'
+  import { auth, system } from '$lib/api'
+  import Header from '$lib/components/header.svelte'
+  import { type AuthPermission, type AuthRole, authAccess } from '$lib/stores/auth'
+  import { preferences } from '$lib/stores/preferences.svelte'
   import {
     CaretDoubleLeftIcon,
     CaretDoubleRightIcon,
@@ -11,13 +18,6 @@
     TreeStructureIcon,
   } from 'phosphor-svelte'
   import { onMount } from 'svelte'
-  import { browser } from '$app/environment'
-  import { goto } from '$app/navigation'
-  import { page } from '$app/state'
-  import { auth, system } from '$lib/api'
-  import Header from '$lib/components/header.svelte'
-  import { type AuthPermission, type AuthRole, authAccess } from '$lib/stores/auth'
-  import { preferences } from '$lib/stores/preferences.svelte'
 
   interface NavItem {
     href: string
@@ -112,7 +112,7 @@
             alt="Shumoku"
             class="block w-auto max-w-none"
             style="height: 1.75em"
-          >
+          />
         </a>
       {/if}
       <button
@@ -216,8 +216,14 @@
           {/if}
         </a>
       {:else}
-        <div class="text-xs text-theme-text-muted {preferences.sidebarCollapsed ? 'text-center' : 'px-3'}">
-          {preferences.sidebarCollapsed ? `v${version.split('.').slice(0, 2).join('.')}` : `v${version}`}
+        <div
+          class="text-xs text-theme-text-muted {preferences.sidebarCollapsed
+            ? 'text-center'
+            : 'px-3'}"
+        >
+          {preferences.sidebarCollapsed
+            ? `v${version.split('.').slice(0, 2).join('.')}`
+            : `v${version}`}
         </div>
       {/if}
     </div>

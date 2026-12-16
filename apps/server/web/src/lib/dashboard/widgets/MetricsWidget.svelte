@@ -1,7 +1,7 @@
 <script lang="ts">
+  import { preferences, watchTopologyLive } from '$lib/stores'
   /** One figure from a topology's live feed: nodes up or down, healthy links, mean utilization. */
   import { ArrowDownIcon, ArrowUpIcon, ChartLineIcon } from 'phosphor-svelte'
-  import { preferences, watchTopologyLive } from '$lib/stores'
   import { useDashboard } from '../dashboard.svelte'
   import { configString, type WidgetProps } from '../widget-types'
   import WidgetEmpty from './WidgetEmpty.svelte'

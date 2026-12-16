@@ -1,18 +1,4 @@
 <script lang="ts">
-  import {
-    ArrowLeftIcon,
-    ArrowSquareOutIcon,
-    CaretDownIcon,
-    CaretRightIcon,
-    ChartLineIcon,
-    CheckCircleIcon,
-    CubeIcon,
-    GearSixIcon,
-    LinkBreakIcon,
-    LinkIcon,
-    MagnifyingGlassIcon,
-    WarningIcon,
-  } from 'phosphor-svelte'
   import { api } from '$lib/api'
   import { Button } from '$lib/components/ui/button'
   import * as Dialog from '$lib/components/ui/dialog'
@@ -29,6 +15,20 @@
   } from '$lib/stores'
   import type { DiscoveredMetric, MetricsMapping } from '$lib/types'
   import { formatTraffic } from '$lib/utils/format'
+  import {
+    ArrowLeftIcon,
+    ArrowSquareOutIcon,
+    CaretDownIcon,
+    CaretRightIcon,
+    ChartLineIcon,
+    CheckCircleIcon,
+    CubeIcon,
+    GearSixIcon,
+    LinkBreakIcon,
+    LinkIcon,
+    MagnifyingGlassIcon,
+    WarningIcon,
+  } from 'phosphor-svelte'
   import type { NodeSelectEvent } from './topology/TopologyView.svelte'
 
   interface Props {
@@ -381,7 +381,12 @@
   }
 </script>
 
-<Dialog.Root {open} onOpenChange={(isOpen) => { if (!isOpen) handleClose() }}>
+<Dialog.Root
+  {open}
+  onOpenChange={(isOpen) => {
+    if (!isOpen) handleClose()
+  }}
+>
   <Dialog.Content class="sm:max-w-md">
     <Dialog.Header>
       <Dialog.Title class="flex items-center gap-2">
@@ -425,8 +430,7 @@
               <div class="flex items-center justify-between">
                 <span class="text-xs uppercase tracking-wide text-muted-foreground">Device</span>
                 <div class="flex items-center gap-2">
-                  <span
-                    class="w-2.5 h-2.5 rounded-full {getStatusBgColor(nodeMetrics?.status)}"
+                  <span class="w-2.5 h-2.5 rounded-full {getStatusBgColor(nodeMetrics?.status)}"
                   ></span>
                   <span class="text-sm font-medium {getStatusColor(nodeMetrics?.status)}">
                     {getDeviceLabel(nodeMetrics?.status)}
@@ -444,11 +448,13 @@
                     <div class="flex items-center gap-2">
                       <span
                         class="w-2.5 h-2.5 rounded-full {getMonitoringBgColor(
-                        nodeMetrics?.monitoring,
-                      )}"
+                          nodeMetrics?.monitoring,
+                        )}"
                       ></span>
                       <span
-                        class="text-sm font-medium {getMonitoringTextColor(nodeMetrics?.monitoring)}"
+                        class="text-sm font-medium {getMonitoringTextColor(
+                          nodeMetrics?.monitoring,
+                        )}"
                       >
                         {getMonitoringLabel(nodeMetrics?.monitoring)}
                       </span>
@@ -472,7 +478,8 @@
                       </span>
                       {#if nodeMetrics.redundancy}
                         <span class="text-xs text-muted-foreground">
-                          {nodeMetrics.redundancy.healthySources}/{nodeMetrics.redundancy.reportingSources}
+                          {nodeMetrics.redundancy.healthySources}/{nodeMetrics.redundancy
+                            .reportingSources}
                           healthy
                         </span>
                       {/if}
@@ -551,9 +558,9 @@
                         <button
                           class="font-mono text-primary hover:underline"
                           onclick={() => {
-                          metricsSearchQuery = port.interfaceName ?? port.label ?? port.id
-                          metricsExpanded = true
-                        }}
+                            metricsSearchQuery = port.interfaceName ?? port.label ?? port.id
+                            metricsExpanded = true
+                          }}
                         >
                           {port.interfaceName ?? port.label ?? port.id}
                         </button>
@@ -582,19 +589,19 @@
             {#if nodeData.node.identity || nodeData.node.provenance}
               <div class="bg-muted/30 rounded-lg p-4 space-y-2">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs uppercase tracking-wide text-muted-foreground"
-                    >Discovery</span
-                  >
+                  <span class="text-xs uppercase tracking-wide text-muted-foreground">
+                    Discovery
+                  </span>
                   {#if nodeData.node.provenance?.state}
                     {@const state = nodeData.node.provenance.state}
                     <span
                       class="text-xs font-medium {state === 'confirmed'
-                      ? 'text-green-600 dark:text-green-400'
-                      : state === 'conflicting'
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : state === 'discovered-only'
-                          ? 'text-blue-500 dark:text-blue-400'
-                          : 'text-muted-foreground'}"
+                        ? 'text-green-600 dark:text-green-400'
+                        : state === 'conflicting'
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : state === 'discovered-only'
+                            ? 'text-blue-500 dark:text-blue-400'
+                            : 'text-muted-foreground'}"
                     >
                       {state}
                     </span>
@@ -635,8 +642,8 @@
                       <span class="text-muted-foreground">vendorIds</span>
                       <span class="font-mono break-all">
                         {Object.entries(id.vendorIds)
-                        .map(([k, v]) => `${k}=${v}`)
-                        .join(' / ')}
+                          .map(([k, v]) => `${k}=${v}`)
+                          .join(' / ')}
                       </span>
                     {/if}
                   </div>
@@ -659,8 +666,7 @@
                     <div class="p-3 space-y-1">
                       <div class="flex items-center justify-between">
                         <span class="text-sm font-medium flex items-center gap-1.5">
-                          <span
-                            class="w-2 h-2 rounded-full {getStatusBgColor(metrics?.status)}"
+                          <span class="w-2 h-2 rounded-full {getStatusBgColor(metrics?.status)}"
                           ></span>
                           {isFrom ? '→' : '←'}
                           {otherNode.label}
@@ -688,10 +694,10 @@
                             <div class="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
                               <div
                                 class="h-full rounded-full transition-all {metrics.utilization > 80
-                                ? 'bg-destructive'
-                                : metrics.utilization > 50
-                                  ? 'bg-warning'
-                                  : 'bg-success'}"
+                                  ? 'bg-destructive'
+                                  : metrics.utilization > 50
+                                    ? 'bg-warning'
+                                    : 'bg-success'}"
                                 style="width: {Math.min(metrics.utilization, 100)}%"
                               ></div>
                             </div>
@@ -776,7 +782,7 @@
                             placeholder="Search metrics..."
                             class="w-full pl-7 pr-2 py-1 text-xs bg-background border rounded focus:outline-none focus:ring-1 focus:ring-ring"
                             bind:value={metricsSearchQuery}
-                          >
+                          />
                         </div>
                       </div>
 
@@ -907,7 +913,7 @@
                     placeholder="Search hosts..."
                     class="w-full pl-9 pr-3 py-2 text-sm bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
                     bind:value={searchQuery}
-                  >
+                  />
                 </div>
 
                 <!-- Host List (grouped by source when 2+ sources are attached) -->
@@ -936,7 +942,7 @@
                               value={host.id}
                               bind:group={selectedHostId}
                               class="w-4 h-4"
-                            >
+                            />
                             <div class="flex-1 min-w-0">
                               <div class="text-sm font-medium truncate">
                                 {host.displayName || host.name}
@@ -948,8 +954,7 @@
                             {#if host.status === 'up'}
                               <span class="w-2 h-2 bg-success rounded-full flex-shrink-0"></span>
                             {:else if host.status === 'down'}
-                              <span
-                                class="w-2 h-2 bg-destructive rounded-full flex-shrink-0"
+                              <span class="w-2 h-2 bg-destructive rounded-full flex-shrink-0"
                               ></span>
                             {/if}
                           </label>

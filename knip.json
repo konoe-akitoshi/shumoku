@@ -18,7 +18,8 @@
       "entry": ["src/html/iife-entry.ts"]
     },
     "libs/@shumoku/renderer": {
-      "entry": ["catalog/specimens.js"]
+      "entry": ["catalog/specimens.js"],
+      "ignoreDependencies": ["typescript7"]
     },
     "libs/shumoku": {},
     "libs/plugins/grafana": {},
@@ -38,6 +39,7 @@
       "entry": ["src/upload-server-docs.ts", "scripts/collect-legacy.mjs"]
     },
     "apps/editor": {
+      "ignoreDependencies": ["typescript7"],
       "paths": {
         "$lib/*": ["src/lib/*"]
       }
@@ -57,6 +59,7 @@
     "apps/server/web": {
       "entry": ["src/routes/**/*.journey.ts", "static/theme-init.js"],
       "ignore": ["src/routes/**/+*.ts"],
+      "ignoreDependencies": ["typescript7"],
       "paths": {
         "$lib/*": ["src/lib/*"]
       }

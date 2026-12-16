@@ -80,7 +80,7 @@ function frameAt(scene: Scene, drag: Dragged, at: { x: number; y: number }): str
   const groups = scene.groups.map((g) => ({ id: g.group.id, parent: g.group.parent, box: g.box }))
   const inner = new Set<string>(drag.type === 'subgraph' ? [drag.id] : [])
   if (drag.type === 'subgraph') {
-    for (let grew = true; grew; ) {
+    for (let grew = true; grew;) {
       grew = false
       for (const g of groups) {
         if (g.parent !== undefined && inner.has(g.parent) && !inner.has(g.id)) {

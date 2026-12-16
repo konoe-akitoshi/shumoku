@@ -1,6 +1,4 @@
 <script lang="ts">
-  import type { WheelChoice } from '@shumoku/renderer'
-  import { DownloadSimple, Trash } from 'phosphor-svelte'
   import { goto } from '$app/navigation'
   import { Button } from '$lib/components/ui/button'
   import { diagramState } from '$lib/context.svelte'
@@ -8,6 +6,8 @@
   import { cache } from '$lib/state/cache.svelte'
   import { sessionStore } from '$lib/state/session.svelte'
   import { setWheelBehavior, viewPrefs } from '$lib/state/view-prefs.svelte'
+  import type { WheelChoice } from '@shumoku/renderer'
+  import { DownloadSimple, Trash } from 'phosphor-svelte'
 
   async function handleExportProject() {
     const blob = await diagramState.exportProjectZip(sessionStore.projectName)
@@ -89,7 +89,7 @@
             bind:value={renameValue}
             onkeydown={(e) => e.key === 'Enter' && commitRename()}
             onblur={commitRename}
-          >
+          />
         {:else}
           <div class="text-xs text-muted-foreground">{sessionStore.projectName}</div>
         {/if}
@@ -113,7 +113,8 @@
       <div>
         <div class="text-sm font-medium">Mouse wheel</div>
         <div class="text-xs text-muted-foreground">
-          Scroll moves the diagram (as on a trackpad); Ctrl/⌘ + wheel and pinch zoom either way. Alt + wheel does the other. Saved in this browser.
+          Scroll moves the diagram (as on a trackpad); Ctrl/⌘ + wheel and pinch zoom either way. Alt
+          + wheel does the other. Saved in this browser.
         </div>
       </div>
       <select

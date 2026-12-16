@@ -51,8 +51,8 @@ import { readsDevices } from '../plugins/device-read.js'
 import { DataSourceService } from './datasource.js'
 import { ObservationsService } from './observations.js'
 import { fetchFromSource } from './source-fetch.js'
-import { TopologyService } from './topology.js'
 import { TopologySourcesService } from './topology-sources.js'
+import { TopologyService } from './topology.js'
 
 const TICK_INTERVAL_MS = 60_000 // 1 minute
 const MIN_SYNC_INTERVAL_MS = 5 * 60_000 // 5 minutes — guard against runaway

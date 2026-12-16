@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { GearSixIcon, PlusIcon, TreeStructureIcon } from 'phosphor-svelte'
-  import { onMount } from 'svelte'
   import { goto } from '$app/navigation'
   import { Button } from '$lib/components/ui/button'
   import * as Dialog from '$lib/components/ui/dialog'
@@ -8,6 +6,8 @@
   import { Label } from '$lib/components/ui/label'
   import { topologies, topologiesError, topologiesList, topologiesLoading } from '$lib/stores'
   import { readOnlyAccess } from '$lib/stores/auth'
+  import { GearSixIcon, PlusIcon, TreeStructureIcon } from 'phosphor-svelte'
+  import { onMount } from 'svelte'
 
   let showCreateModal = $state(false)
   let formName = $state('')
@@ -49,7 +49,7 @@
   }
 </script>
 
-<svelte:head> <title>Topologies - Shumoku</title> </svelte:head>
+<svelte:head><title>Topologies - Shumoku</title></svelte:head>
 
 <div class="p-6">
   <div class="flex items-center justify-end mb-6">

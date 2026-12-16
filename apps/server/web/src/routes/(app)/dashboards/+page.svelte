@@ -1,4 +1,10 @@
 <script lang="ts">
+  import { goto } from '$app/navigation'
+  import { api } from '$lib/api'
+  import { DEFAULT_LAYOUT } from '$lib/dashboard/layout'
+  import { dashboardNames } from '$lib/dashboard/names.svelte'
+  import { readOnlyAccess } from '$lib/stores/auth'
+  import type { Dashboard } from '$lib/types'
   import {
     CaretRightIcon,
     PlusIcon,
@@ -7,12 +13,6 @@
     TrashIcon,
   } from 'phosphor-svelte'
   import { onMount } from 'svelte'
-  import { goto } from '$app/navigation'
-  import { api } from '$lib/api'
-  import { DEFAULT_LAYOUT } from '$lib/dashboard/layout'
-  import { dashboardNames } from '$lib/dashboard/names.svelte'
-  import { readOnlyAccess } from '$lib/stores/auth'
-  import type { Dashboard } from '$lib/types'
 
   let dashboards = $state<Dashboard[]>([])
   let loading = $state(true)
@@ -161,10 +161,10 @@
           {#if !$readOnlyAccess}
             <button
               onclick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              deleteConfirmId = dashboard.id
-            }}
+                e.preventDefault()
+                e.stopPropagation()
+                deleteConfirmId = dashboard.id
+              }}
               class="absolute top-3 right-3 w-7 h-7 flex items-center justify-center rounded-lg opacity-0 group-hover:opacity-100 hover:bg-danger/10 text-theme-text-muted hover:text-danger transition-all"
               title="Delete dashboard"
             >
@@ -210,7 +210,7 @@
             placeholder="My Dashboard"
             class="w-full px-3 py-2 bg-theme-bg-canvas border border-theme-border rounded-lg text-theme-text placeholder:text-theme-text-muted focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
             autofocus
-          >
+          />
         </div>
         <div class="flex justify-end gap-2">
           <button

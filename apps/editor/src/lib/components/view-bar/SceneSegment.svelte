@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { MapPin } from 'phosphor-svelte'
   import { goto } from '$app/navigation'
   import { page } from '$app/stores'
   import { diagramState } from '$lib/context.svelte'
   import { isPhysicalSubgraph } from '$lib/scene/scope'
+  import { MapPin } from 'phosphor-svelte'
   import { segmentClass } from './segment'
 
   // Scene view button. The scope is whatever Hierarchy has currently

@@ -3,10 +3,10 @@ import type { Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { SESSION_COOKIE } from '../../app/auth-session.js'
 import type { AppServices } from '../../app/services.js'
+import { isWebSetupEnabled } from '../../auth-config.js'
 import { ANONYMOUS_PRINCIPAL, hasPermission, permissionsForRole } from '../../auth/principal.js'
 import { isProxyAuthEnabled } from '../../auth/proxy-auth.js'
 import { resolveHttpPrincipal } from '../../auth/resolve-principal.js'
-import { isWebSetupEnabled } from '../../auth-config.js'
 import {
   apiErrorPayload,
   badRequestResponse,

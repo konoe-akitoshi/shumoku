@@ -3,8 +3,8 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import type * as input from '../input/model.js'
-import type { NetworkModel } from '../models/network-model.js'
 import { toNetworkGraph } from '../models/network-model-graph.js'
+import type { NetworkModel } from '../models/network-model.js'
 import type { Link, Node, Subgraph } from '../models/types.js'
 import { compare, joinKey, sorted } from '../structure/keys.js'
 import type { NodeId, Structure, Vertex } from '../structure/types.js'

@@ -6,15 +6,15 @@
   import Hull from './Hull.svelte'
   import { createKit, type TextMetrics } from './measure.js'
   import NodeCard from './NodeCard.svelte'
+  import { drawnPortKey } from './port-look.js'
   import Port from './Port.svelte'
   import PortCaption from './PortCaption.svelte'
-  import { drawnPortKey } from './port-look.js'
   import type { Scene } from './scene.js'
   import { kitStyles } from './styles.js'
   import type { Base } from './tokens.js'
+  import { vlanColors } from './wire-look.js'
   import Wire from './Wire.svelte'
   import WireCaption from './WireCaption.svelte'
-  import { vlanColors } from './wire-look.js'
 
   let {
     scene,
@@ -76,7 +76,9 @@
   height={fit ? undefined : bounds.height + margin * 2}
   role="img"
   aria-label="Network topology diagram"
-  style="{fit ? 'width: 100%; height: 100%; user-select: none; ' : ''}background: {colors.background};"
+  style="{fit
+    ? 'width: 100%; height: 100%; user-select: none; '
+    : ''}background: {colors.background};"
 >
   <defs>
     <filter id="node-shadow" x="-10%" y="-10%" width="120%" height="120%">

@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { TopologyCredential } from '$lib/api'
   import { DropdownMenu } from 'bits-ui'
   import { DotsThreeIcon } from 'phosphor-svelte'
-  import type { TopologyCredential } from '$lib/api'
 
   /** Actions on a whole group at once; every label says how many devices it touches. */
   interface Props {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from '$lib/components/ui/button'
   /**
    * Shared frame for the Node / Link mapping panels: the card + header with
    * Auto-map, optional Clear, and an optional search box. The list body and any
@@ -7,7 +8,6 @@
    */
   import { CircleNotchIcon, LightningIcon, MagnifyingGlassIcon, TrashIcon } from 'phosphor-svelte'
   import type { Snippet } from 'svelte'
-  import { Button } from '$lib/components/ui/button'
 
   let {
     title,
@@ -81,7 +81,7 @@
           style="padding-left: 2.25rem;"
           placeholder={searchPlaceholder}
           bind:value={searchValue}
-        >
+        />
       </div>
     {/if}
   </div>

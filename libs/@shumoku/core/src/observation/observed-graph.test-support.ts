@@ -11,9 +11,9 @@
  * onto the drawn graph so the assertions read as before. Not built or published.
  */
 
-import type { ObservationLayer, SourceNetwork } from '../models/network-model.js'
 import { fromNetworkGraph } from '../models/network-model-from-graph.js'
 import { toNetworkGraph } from '../models/network-model-graph.js'
+import type { ObservationLayer, SourceNetwork } from '../models/network-model.js'
 import type {
   Attachment,
   Identity,
@@ -212,12 +212,10 @@ export function joinRecord({ model, observation }: ResolvedNetwork): ObservedGra
       })
       return { ...n, ...rest, ...(identity && { identity }), ...(ports.length > 0 && { ports }) }
     }),
-    links: graph.links.map(
-      (l, i): ObservedLink => ({
-        ...l,
-        ...observation.links?.[l.id ?? `link-${i}`],
-      }),
-    ),
+    links: graph.links.map((l, i): ObservedLink => ({
+      ...l,
+      ...observation.links?.[l.id ?? `link-${i}`],
+    })),
     ...(graph.subgraphs && {
       subgraphs: graph.subgraphs.map((sg) => ({ ...sg, ...observation.groups?.[sg.id] })),
     }),

@@ -72,14 +72,12 @@ export function structureOf(stages: Stages): Structure {
   }
   const pairs = (ps: readonly (readonly [VertexRef, VertexRef])[]) =>
     ps.map(([a, b]): [Vertex, Vertex] => [vertexOf(a), vertexOf(b)])
-  const planes = stages.planes.map(
-    (p, i): Plane => ({
-      plane: p.plane,
-      side: p.side,
-      flows: pairs(stages.orientations[i]?.flows ?? []),
-      even: pairs(stages.orientations[i]?.even ?? []),
-    }),
-  )
+  const planes = stages.planes.map((p, i): Plane => ({
+    plane: p.plane,
+    side: p.side,
+    flows: pairs(stages.orientations[i]?.flows ?? []),
+    even: pairs(stages.orientations[i]?.even ?? []),
+  }))
   return {
     nodes,
     candidates: vertices(stages.candidates),

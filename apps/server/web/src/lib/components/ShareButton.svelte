@@ -1,16 +1,25 @@
 <script lang="ts">
-  import { CheckIcon, LinkSimpleIcon, ShareNetworkIcon, XIcon } from 'phosphor-svelte'
   import { copyTextToClipboard } from '$lib/clipboard'
+  import { CheckIcon, LinkSimpleIcon, ShareNetworkIcon, XIcon } from 'phosphor-svelte'
 
-  export let shareToken: string | undefined = undefined
-  export let shareType: 'topologies' | 'dashboards' = 'topologies'
-  export let onShare: () => Promise<void> = async () => {}
-  export let onUnshare: () => Promise<void> = async () => {}
+  interface Props {
+    shareToken?: string
+    shareType?: 'topologies' | 'dashboards'
+    onShare?: () => Promise<void>
+    onUnshare?: () => Promise<void>
+  }
 
-  let showPopover = false
-  let copied = false
-  let copyError = ''
-  let loading = false
+  let {
+    shareToken = undefined,
+    shareType = 'topologies',
+    onShare = async () => {},
+    onUnshare = async () => {},
+  }: Props = $props()
+
+  let showPopover = $state(false)
+  let copied = $state(false)
+  let copyError = $state('')
+  let loading = $state(false)
 
   function getShareUrl(): string {
     const base = window.location.origin
@@ -101,7 +110,7 @@
             readonly
             value={getShareUrl()}
             class="flex-1 text-xs bg-theme-bg border border-theme-border rounded-lg px-3 py-2 text-theme-text font-mono truncate"
-          >
+          />
           <button
             type="button"
             onclick={copyLink}
