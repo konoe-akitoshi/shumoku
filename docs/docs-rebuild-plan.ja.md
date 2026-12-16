@@ -111,7 +111,7 @@ GitHub URLへ変換する。
 | --- | --- | --- | --- |
 | プロジェクト概要 | ルート `README.md` | 目的、特徴、導入入口 | リンク検査 |
 | パッケージ概要 | 各パッケージの `README.md` | 選び方、導入、最小例、実行環境 | リンク検査、コード例の typecheck |
-| 公開 API | TypeScript の exports と TSDoc | 契約、引数、戻り値、副作用、例外 | TypeDoc validation、typecheck |
+| 公開 API | TypeScript の exports と TSDoc | 契約、引数、戻り値、副作用、例外 | typecheck |
 | コード例 | `examples/` などの実ファイル | 典型的な利用方法 | typecheck、unit test、snapshot |
 | UI 操作ガイド | 対象機能に隣接する `*.guide.<locale>.md` | 画面操作、判断、ワークフロー | スキーマ検査、journey、リンク検査 |
 | UI 操作シナリオ | `*.journey.ts` | 画面遷移、操作対象、キャプチャ地点 | Playwright |
@@ -129,7 +129,7 @@ GitHub URLへ変換する。
 ## 提案アーキテクチャ
 
 ```text
-TypeScript exports + TSDoc ---------> TypeDoc JSON -----------+
+TypeScript exports + TSDoc ---------> TS 7 checker -----------+
 package README ------------------------------------------------+
 examples ------------------------------------------------------+
 plugin descriptors + schemas ------> reference model ---------+--> docs model
@@ -153,7 +153,7 @@ API symbol、package、feature、route、HTTP operation、schema、guide、examp
 
 ```text
 Repository
-  ├── TypeScript AST / TypeDoc
+  ├── TypeScript AST / TypeScript 7 JavaScript API
   ├── OpenAPI
   ├── package exports
   ├── Plugin descriptors / schemas
@@ -178,7 +178,7 @@ Repository
             Astro
 ```
 
-初期 Registry は public export、TypeDoc symbol、OpenAPI operation、CLI command、Plugin descriptor、
+初期 Registry は public export、TypeScript symbol、OpenAPI operation、CLI command、Plugin descriptor、
 schema、guide の明示参照、example の direct import に限定する。Server handler が直接 import する公開
 Core API は関連候補にできるが、完全な call graph 解析や Playwright 通信の動的観測は初期範囲に含めない。
 UI route、guide、journey はコロケーション規約と安定 ID で関連付ける。
@@ -196,13 +196,13 @@ Astro を正式な表示層として採用する。主要な構成は次のと�
 | --- | --- | --- |
 | 静的サイト生成 | Astro | 独自 UI を作りやすく、複数ソースを静的に統合できる |
 | ドキュメント UI | Astro による独自実装 | Starlight などの既成テーマへ情報設計を合わせないため |
-| API 抽出 | TypeDoc JSON | TypeScript の公開 API と TSDoc を構造化して取得できる |
+| API 抽出 | TypeScript 7.1 の JavaScript API | TypeScript 7 の型チェッカーから公開 API と TSDoc を取得できる |
 | コンテンツ統合 | Astro Content Loader | リポジトリ内の分散した Markdown や生成データを収集する |
 | 全文検索 | Pagefind | 静的な分割 index、日英対応、検索サーバー不要 |
 | コード表示 | Shiki または Expressive Code | TypeScript、YAML、CLI 例を表示する |
 | 操作検証 | Playwright | 操作 journey とスクリーンショットを同じシナリオから作れる |
 | API 互換性 | API Extractor | 公開 API の意図しない変更を検出する候補 |
-| 品質管理 | TypeDoc validation、Oxlint、リンク検査 | AI が修正可能な具体的エラーを返す |
+| 品質管理 | typecheck、Oxlint、リンク検査 | AI が修正可能な具体的エラーを返す |
 | CI/CD | GitHub Actions | 通常の PR、changeset、リリースフローへ統合する |
 | ホスティング | Cloudflare Pages | GitHub 連携、PR preview、世界分散の静的配信 |
 | 大規模配信 | Workers Static Assets | file 数や routing 要件が Pages の範囲を超えた場合の候補 |
@@ -210,7 +210,7 @@ Astro を正式な表示層として採用する。主要な構成は次のと�
 ### Astro と Eleventy の比較結果
 
 Eleventy も、軽量な静的生成、client-side JavaScript を要求しない構成、既存ディレクトリからの
-段階的な収集という点で有力だった。一方、Shumoku では Markdown の表示よりも、TypeDoc JSON、
+段階的な収集という点で有力だった。一方、Shumoku では Markdown の表示よりも、TypeScript API、
 OpenAPI、CLI command model、Plugin descriptor、YAML schema、翻訳状態、version 情報など複数の
 構造化入力を検証して統合する比重が高い。Astro Content Loader と schema、型付き component の方が、
 入力経路とエラーを明示しやすく、AI が規約や data cascade を推測する負荷を抑えやすいと判断した。
@@ -219,7 +219,7 @@ Eleventy の軽量性は魅力だが、validation、collection、関連リンク
 組み合わせると、表示層が暗黙的なドキュメント基盤へ肥大化する懸念がある。このため初期実装は Astro
 とする。ただし次の原則により、将来の renderer 変更を妨げない。
 
-- TypeDoc、OpenAPI、schema の解析は Astro integration に直接実装しない。
+- TypeScript API、OpenAPI、schema の解析は Astro integration に直接実装しない。
 - `docs:generate` と `docs:check` が SSG 非依存の Docs Registry と正規化済み content を生成する。
 - slug、locale、version、公開範囲、関連リンクは Docs Registry で決定する。
 - Astro component は表示だけを担当し、repository 全体を独自に探索しない。
@@ -299,7 +299,7 @@ shumoku/
 │           └── dashboard.journey.ts
 ├── tooling/
 │   └── docs/
-│       ├── typedoc-loader.ts
+│       ├── typescript-api-loader.ts
 │       ├── feature-loader.ts
 │       ├── schema-loader.ts
 │       └── checks/
@@ -347,8 +347,8 @@ Fumadocs content を段階的に新 `apps/docs` へ移行する。Playground と
 /packages/core/latest/interfaces/NetworkGraph/
 ```
 
-TypeDoc の JSON 形式は TypeDoc のバージョンに依存するため、バージョンを固定し、docs model へ
-変換する adapter と fixture test を持つ。
+生成スクリプトは TypeScript 7.1 の JavaScript API で、公開 API を型チェッカーから読み、docs model へ
+直接書く。TypeScript 7.1 は release candidate なので、バージョンを固定する。
 
 ## 操作ガイド
 
@@ -484,7 +484,7 @@ docs/
 翻訳不足を理由にページを 404 にしない。日本語検索では日本語コンテンツに加え、API symbol と英語の
 原文も検索対象にする。
 
-将来 API 説明の日本語化が必要になった場合だけ、TypeDoc JSON から翻訳単位を抽出し、gettext PO
+将来 API 説明の日本語化が必要になった場合だけ、docs model の API 説明から翻訳単位を抽出し、gettext PO
 などの sidecar catalog を stable symbol ID に重ねる。翻訳をコードへ埋め込まず、原文変更時は
 missing / fuzzy として検出し、古い翻訳より英語 fallback を優先する。この仕組みは初期実装には
 含めない。
@@ -637,7 +637,7 @@ Server landingは利用者向けの`server.overview` guideを表示し、実装�
 
 | 領域 | 移行判断 | 主な理由・前提作業 |
 | --- | --- | --- |
-| 公開 package API | 条件付きで生成へ移行可能 | TypeDoc 導入と公開 TSDoc coverage の実測・補完が必要 |
+| 公開 package API | 条件付きで生成へ移行可能 | 公開 TSDoc coverage の実測・補完が必要 |
 | Server HTTP API | 生成へ移行しやすい | OpenAPI 3.1 document、104 件の route 定義、operation ID 生成がすでにある |
 | Server WebSocket | 一部手動が残る | OpenAPI 外の protocol 型・message 定義を抽出可能な形へ寄せる必要がある |
 | CLI reference | 小規模 refactor 後に生成可能 | `HELP` と `parseArgs` option が二重管理なので単一 command model が必要 |
@@ -656,19 +656,19 @@ Server landingは利用者向けの`server.overview` guideを表示し、実装�
 | 現行ページ | 移行先 |
 | --- | --- |
 | npm `about` / `index` | ルート・main package README と少数の Getting Started へ統合 |
-| npm `api-reference` | TypeDoc から生成する package reference で置換 |
+| npm `api-reference` | TypeScript の公開 API から生成する package reference で置換 |
 | npm `basic-diagram` | 利用者向けガイドとして維持。field 一覧は生成 reference へ分離 |
 | npm `cli` | command model から生成する reference と、必要な workflow guide へ分割 |
 | npm `custom-integration` | 複数 API を組み合わせる guide として維持 |
 | npm `examples` | 検証可能な example / fixture の索引として再構築 |
 | npm `interactive-features` | renderer option reference と利用者向け guide へ分割 |
-| npm `json-reference` | NetworkGraph schema / TypeDoc 生成へ置換。用途説明と例だけを残す |
+| npm `json-reference` | NetworkGraph schema / API reference 生成へ置換。用途説明と例だけを残す |
 | npm `yaml-reference` | parser 用 runtime schema を整備後に生成へ置換 |
 | npm `multi-file` | 横断 workflow guide として維持 |
 | npm `organizing-groups` | guide として維持。field の定義は生成 reference へ移す |
 | npm `styling-themes` | Theme API reference と視覚的 guide へ分割 |
 | npm `vendor-icons` | catalog 生成一覧と短い利用 guide へ分割 |
-| npm NetBox `api` | Plugin package の TypeDoc reference で置換 |
+| npm NetBox `api` | Plugin package の API reference で置換 |
 | npm NetBox `index` | 外部サービス設定と troubleshooting guide として維持 |
 | npm NetBox `visualization` | schema / mapping reference と利用判断 guide へ分割 |
 | Server `api` | OpenAPI reference で置換し、認証と WebSocket の概念説明だけを残す |
@@ -680,10 +680,10 @@ Server landingは利用者向けの`server.overview` guideを表示し、実装�
 
 ### 移行前に必要なコード側の準備
 
-#### TypeDoc の成立性確認
+#### API 抽出の成立性確認
 
 現状は export と doc comment が多数存在するが、単純件数だけでは公開 API の網羅率を判断できない。
-TypeDoc を一時導入して package ごとの JSON を生成し、次を計測する。
+package ごとに公開 API を抽出し、次を計測する。
 
 - 実際に公開 entry point から到達する symbol 数。
 - summary、parameter、return、deprecated 情報の欠落率。
@@ -725,7 +725,7 @@ Playwright journey または既存 E2E test と照合する。
 戻す作業が中心になる。
 
 - 低難易度: README 収集、設計文書の分類、Server OpenAPI、Plugin descriptor、静的検索。
-- 中難易度: TypeDoc adapter、日英 guide、MDX component 置換、redirect、example の実ファイル化。
+- 中難易度: TypeScript API の抽出、日英 guide、MDX component 置換、redirect、example の実ファイル化。
 - 高難易度: YAML 入力契約の schema 化、独立 package version の保存、UI journey の安定運用。
 
 最初の技術スパイクでは、Core API、Server OpenAPI、CLI、YAML、Server 操作ガイドを一つずつ選び、
@@ -792,7 +792,7 @@ reference が更新される設計なら、実装タスクのコンテキスト�
 2. `docs:check` の入口を作り、最初は source inventory、生成差分、内部リンク、重複 source の検出を行う。
 3. CLI の option と help を typed command model に統合する。
 4. YAML / JSON 入力を parser、validation、reference で共有できる runtime schema に寄せる。
-5. 公開 entry point の TypeDoc coverage を測定し、欠落を package 単位で報告する。
+5. 公開 entry point の TSDoc coverage を測定し、欠落を package 単位で報告する。
 6. MDX 内の実行可能な例を example / fixture に移し、typecheck、parse、render の対象にする。
 7. Docs Registry から package、symbol、route、command、plugin、guide の関連を導出する。
 8. 原文 hash と source revision により翻訳の freshness を検出し、古い翻訳を黙って最新扱いしない。
@@ -815,12 +815,12 @@ reference が更新される設計なら、実装タスクのコンテキスト�
 
 - 現行 `apps/docs` を `apps/website` へ移し、package / Turbo / deployment の境界を分離する。
 - 新しい `apps/docs` に Astro の最小構成を作り、website と独立して build できるようにする。
-- TypeDoc、OpenAPI、CLI command model、YAML schema を代表 1 件ずつ生成可能にする。
+- TypeScript API、OpenAPI、CLI command model、YAML schema を代表 1 件ずつ生成可能にする。
 - `docs:check` の最小版で source inventory、生成差分、内部リンクを検査する。
 - 実ファイル化した example を typecheck、parse、render の対象にする。
 - 代表的な操作ガイドを Playwright journey と結び付ける。
 
-2026-09-04 時点で、website / docs の分離、Astro の独立 build、TypeDoc と OpenAPI の代表ページ、
+2026-09-04 時点で、website / docs の分離、Astro の独立 build、TypeScript API と OpenAPI の代表ページ、
 および source inventory・生成の決定性・build 後の内部リンクを検査する最小 `docs:check` まで完了した。
 CLI command model、YAML runtime schema、実行可能 example も完了した。Server の Topology 作成を
 代表操作として、route に隣接する日英 guide、typed journey、安定した UI anchor、翻訳 freshness
@@ -837,7 +837,7 @@ Playwright 実行は preview 環境の認証方法を決めた後の未完了項
 
 ### Phase 3: Astro 表示層の技術スパイク
 
-- TypeDoc JSON と OpenAPI から代表的な reference を Astro で描画する。
+- TypeScript API と OpenAPI から代表的な reference を Astro で描画する。
 - 分散した README と guide を Astro Content Loader で収集する。
 - Pagefind の日本語・英語検索品質、index size、ビルド時間を確認する。
 - Cloudflare Pages の preview、cache header、世界各地からの応答を確認する。
@@ -921,10 +921,11 @@ versionへのDocsリンクを実装した。`server-release.yml`はrelease時に
 
 ## リスク
 
-### TypeDoc JSON への結合
+### TypeScript 7.1 の JavaScript API への結合
 
-TypeDoc の JSON schema 変更に追従する必要がある。TypeDoc のバージョン固定、adapter、fixture test で
-影響を限定する。
+TypeScript 7.1 は release candidate であり、バージョンが上がると JavaScript API が変わることがある。
+バージョンを固定し、この API を呼ぶのは `apps/docs/scripts/generate/normalize-core.ts` だけにして、
+影響をその 1 ファイルに限定する。TypeDoc は TypeScript 5/6 にしか対応せず、TypeScript 7 への移行を妨げるため使わない。
 
 ### 独自 UI の保守コスト
 
@@ -986,7 +987,7 @@ tsconfig、build inputs を確認する。
 
 現時点では、次の構成が最も有力である。
 
-> Astro を独自の静的表示層として使用し、公開 API は TSDoc と TypeDoc JSON、パッケージ概要は
+> Astro を独自の静的表示層として使用し、公開 API は TSDoc と TypeScript 7.1 の JavaScript API で読む型情報、パッケージ概要は
 > README、操作説明は機能に隣接した Markdown、主要操作の検証と画像生成は Playwright journey を
 > source of truth とする。Repository 全体から Docs Registry と関係 graph を生成し、コードから取得
 > できる事実、関連リンク、逆参照を自動化する。公開コード内の説明は英語、メンテナー文書は日本語、
