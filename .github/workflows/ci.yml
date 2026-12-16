@@ -21,16 +21,41 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # After the install, which creates node_modules.
+      # After the install, which creates node_modules. The cache is one database, so two caches
+      # cannot be merged: each job that runs its own tasks saves its own cache. Cache entries
+      # cannot be overwritten, so each run saves under a new key and restores the newest by prefix.
       - name: Restore Vite+ task cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.vite/task-cache
-          key: vite-task-${{ runner.os }}-${{ github.sha }}
-          restore-keys: vite-task-${{ runner.os }}-
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-
 
+      # `pnpm run build` without the Docs, which the docs job builds. The Docs build is not cached.
       - name: Build
-        run: pnpm run build
+        run: pnpm exec vp run --filter '!{.}' --filter '!@shumoku/server' --filter '!@shumoku/docs' build
+
+  docs:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+
+      - name: Setup toolchain (mise.toml)
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.5
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The Docs tasks are not cached, so this job only replays the build and saves nothing.
+      - name: Restore Vite+ task cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.vite/task-cache
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
 
       - name: Verify generated documentation contracts
         run: pnpm run docs:check
@@ -52,11 +77,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # This job's cache from an earlier run, so that unchanged packages skip the typecheck;
+      # without one, the build job's cache of this run.
       - name: Restore Vite+ task cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.vite/task-cache
-          key: vite-task-${{ runner.os }}-${{ github.sha }}
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-typecheck-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            vite-task-${{ runner.os }}-${{ runner.arch }}-typecheck-
+            vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
 
       - name: Typecheck
         run: pnpm run typecheck
@@ -106,11 +136,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # This job's cache from an earlier run, so that unchanged packages skip the test;
+      # without one, the build job's cache of this run.
       - name: Restore Vite+ task cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.vite/task-cache
-          key: vite-task-${{ runner.os }}-${{ github.sha }}
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-test-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            vite-task-${{ runner.os }}-${{ runner.arch }}-test-
+            vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
 
       - name: Test
         run: pnpm run test
@@ -135,14 +170,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # knip is not a Vite+ task, so this job only replays the build and saves nothing.
       - name: Restore Vite+ task cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.vite/task-cache
-          key: vite-task-${{ runner.os }}-${{ github.sha }}
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
 
+      # `pnpm run build` without the Docs, which the docs job builds. The Docs build is not cached.
       - name: Build
-        run: pnpm run build
+        run: pnpm exec vp run --filter '!{.}' --filter '!@shumoku/server' --filter '!@shumoku/docs' build
 
       - name: Unused code detection (knip)
         run: pnpm run knip

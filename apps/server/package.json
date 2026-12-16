@@ -14,7 +14,7 @@
     "build": "pnpm --dir api run build && pnpm --dir web run build",
     "start": "pnpm --dir api run start",
     "test": "vitest run scripts",
-    "typecheck": "pnpm run openapi:check && tsc -p tsconfig.scripts.json && pnpm --dir api run typecheck && pnpm --dir web run check",
+    "typecheck": "pnpm run openapi:check && tsc -p tsconfig.scripts.json && vp run --filter ./api --filter ./web typecheck",
     "lint": "pnpm --dir api run lint",
     "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'"
   },
