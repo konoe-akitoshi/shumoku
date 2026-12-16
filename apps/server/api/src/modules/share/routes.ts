@@ -1,4 +1,4 @@
-import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi'
+import { createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import type { AppServices, ShareApplicationService, ShareReadResult } from '../../app/services.js'
@@ -227,41 +227,41 @@ function streamResponse(c: Context, service: ShareApplicationService, topologyId
   return streamTopologyMetrics(c, service, topologyId)
 }
 
-export function createShareApi(services: Pick<AppServices, 'share'>): OpenAPIHono {
+export function createShareApi(services: Pick<AppServices, 'share'>) {
   const app = createOpenAPIApp()
   const service = services.share
-  app.openapi(topologyRoute, async (c) =>
-    respond(c, await service.topology(c.req.valid('param').token, 'context')),
-  )
-  app.openapi(topologyViewRoute, async (c) =>
-    respond(c, await service.topology(c.req.valid('param').token, 'view')),
-  )
-  app.openapi(topologyRenderRoute, async (c) =>
-    respond(c, await service.topology(c.req.valid('param').token, 'render')),
-  )
-  app.openapi(topologyStreamRoute, (c) =>
-    streamResponse(c, service, service.topologyStreamId(c.req.valid('param').token)),
-  )
-  app.openapi(dashboardRoute, (c) => respond(c, service.dashboard(c.req.valid('param').token)))
-  app.openapi(dashboardTopologyRoute, async (c) => {
-    const { token, id } = c.req.valid('param')
-    return respond(c, await service.dashboardTopology(token, id, 'metadata'))
-  })
-  app.openapi(dashboardViewRoute, async (c) => {
-    const { token, id } = c.req.valid('param')
-    return respond(c, await service.dashboardTopology(token, id, 'view'))
-  })
-  app.openapi(dashboardContextRoute, async (c) => {
-    const { token, id } = c.req.valid('param')
-    return respond(c, await service.dashboardTopology(token, id, 'context'))
-  })
-  app.openapi(dashboardStreamRoute, (c) => {
-    const { token, id } = c.req.valid('param')
-    return streamResponse(c, service, service.dashboardTopologyStreamId(token, id))
-  })
-  app.openapi(dashboardAlertsRoute, async (c) => {
-    const { token, id } = c.req.valid('param')
-    return respond(c, await service.dashboardAlerts(token, id, c.req.valid('query')))
-  })
   return app
+    .openapi(topologyRoute, async (c) =>
+      respond(c, await service.topology(c.req.valid('param').token, 'context')),
+    )
+    .openapi(topologyViewRoute, async (c) =>
+      respond(c, await service.topology(c.req.valid('param').token, 'view')),
+    )
+    .openapi(topologyRenderRoute, async (c) =>
+      respond(c, await service.topology(c.req.valid('param').token, 'render')),
+    )
+    .openapi(topologyStreamRoute, (c) =>
+      streamResponse(c, service, service.topologyStreamId(c.req.valid('param').token)),
+    )
+    .openapi(dashboardRoute, (c) => respond(c, service.dashboard(c.req.valid('param').token)))
+    .openapi(dashboardTopologyRoute, async (c) => {
+      const { token, id } = c.req.valid('param')
+      return respond(c, await service.dashboardTopology(token, id, 'metadata'))
+    })
+    .openapi(dashboardViewRoute, async (c) => {
+      const { token, id } = c.req.valid('param')
+      return respond(c, await service.dashboardTopology(token, id, 'view'))
+    })
+    .openapi(dashboardContextRoute, async (c) => {
+      const { token, id } = c.req.valid('param')
+      return respond(c, await service.dashboardTopology(token, id, 'context'))
+    })
+    .openapi(dashboardStreamRoute, (c) => {
+      const { token, id } = c.req.valid('param')
+      return streamResponse(c, service, service.dashboardTopologyStreamId(token, id))
+    })
+    .openapi(dashboardAlertsRoute, async (c) => {
+      const { token, id } = c.req.valid('param')
+      return respond(c, await service.dashboardAlerts(token, id, c.req.valid('query')))
+    })
 }

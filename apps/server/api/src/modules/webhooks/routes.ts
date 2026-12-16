@@ -1,4 +1,4 @@
-import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi'
+import { createRoute, z } from '@hono/zod-openapi'
 import type { AppServices } from '../../app/services.js'
 import {
   apiErrorPayload,
@@ -34,12 +34,16 @@ const errorResponse = {
   description: 'Webhook rejected',
   content: { 'application/json': { schema: ErrorSchema } },
 } as const
+const webhookSecurity: Array<Record<string, string[]>> = [
+  { webhookHeader: [] },
+  { webhookQuery: [] },
+]
 const ingressRoute = createRoute({
   method: 'post',
   path: '/{type}/{id}',
   tags: ['Webhooks'],
   summary: 'Receive a data source webhook',
-  security: [{ webhookHeader: [] }, { webhookQuery: [] }],
+  security: webhookSecurity,
   request: {
     params: WebhookParamsSchema,
     query: WebhookQuerySchema,
@@ -75,19 +79,19 @@ const healthRoute = createRoute({
   },
 })
 
-export function createWebhookApi(services: Pick<AppServices, 'webhooks'>): OpenAPIHono {
+export function createWebhookApi(services: Pick<AppServices, 'webhooks'>) {
   const app = createOpenAPIApp()
-  app.openapi(ingressRoute, async (c) => {
-    const type = c.req.param('type')
-    const id = c.req.param('id')
-    if (!type || !id) return c.json(apiErrorPayload(c, 'Invalid webhook path', 400), 400)
-    const secret = c.req.header('x-webhook-secret') ?? c.req.query('secret') ?? null
-    const payload = await c.req.json().catch(() => undefined)
-    const result = await services.webhooks.handle(type, id, secret, payload)
-    return result.ok
-      ? c.json(result.value, 200)
-      : c.json(apiErrorPayload(c, result.error, result.status), result.status)
-  })
-  app.openapi(healthRoute, (c) => c.json({ status: 'ok' as const }, 200))
   return app
+    .openapi(ingressRoute, async (c) => {
+      const type = c.req.param('type')
+      const id = c.req.param('id')
+      if (!type || !id) return c.json(apiErrorPayload(c, 'Invalid webhook path', 400), 400)
+      const secret = c.req.header('x-webhook-secret') ?? c.req.query('secret') ?? null
+      const payload = await c.req.json().catch(() => undefined)
+      const result = await services.webhooks.handle(type, id, secret, payload)
+      return result.ok
+        ? c.json(result.value, 200)
+        : c.json(apiErrorPayload(c, result.error, result.status), result.status)
+    })
+    .openapi(healthRoute, (c) => c.json({ status: 'ok' as const }, 200))
 }

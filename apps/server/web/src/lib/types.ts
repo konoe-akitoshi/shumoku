@@ -16,7 +16,7 @@ import type {
   PluginConfigSchema,
 } from '@shumoku/core'
 
-import type { components } from './api.generated'
+import type { ResolvedRecord } from '@shumoku/server-api/client'
 import type { MetricsData } from './stores/metrics'
 
 /**
@@ -24,7 +24,7 @@ import type { MetricsData } from './stores/metrics'
  * is served with: a node's device attributes, provenance, the sources' ids and metadata. The graph
  * itself carries none of it.
  */
-export type ResolvedRecordView = components['schemas']['ResolvedRecord']
+export type ResolvedRecordView = ResolvedRecord
 export type ResolvedNodeView = ResolvedRecordView['nodes'][string]
 
 /** A node's record as the `Identity` shape the hosts contract and the mapping UI read. */

@@ -15,6 +15,7 @@
   "devDependencies": {
     "@internationalized/date": "^3.12.4",
     "@lucide/svelte": "^1.47.0",
+    "@shumoku/server-api": "workspace:*",
     "@sveltejs/adapter-static": "^3.0.10",
     "@sveltejs/kit": "^2.70.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
@@ -32,7 +33,7 @@
     "@tanstack/svelte-virtual": "^3.13.57",
     "bits-ui": "^2.22.0",
     "clsx": "^2.1.1",
-    "openapi-fetch": "^0.17.0",
+    "hono": "^4.13.23",
     "phosphor-svelte": "^3.1.1",
     "tailwind-merge": "^3.7.1",
     "tailwind-variants": "^3.3.1",
