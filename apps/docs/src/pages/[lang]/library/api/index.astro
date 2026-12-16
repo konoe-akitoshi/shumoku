@@ -10,7 +10,7 @@ export async function getStaticPaths() {
 
 const { lang, model } = Astro.props
 const title = lang === 'en' ? 'TypeScript API' : 'TypeScript APIリファレンス'
-const description = `${model.symbols.length} public @shumoku/core functions`
+const description = `${model.symbols.length} functions of ${model.package.name}`
 ---
 
 <DocsLayout lang={lang} title={title} description={description}>
