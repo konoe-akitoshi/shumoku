@@ -43,14 +43,6 @@
       "description": "The canonical Svelte and static renderer."
     },
     {
-      "id": "library-renderer-svg",
-      "source": "@shumoku/renderer-svg/README.md",
-      "route": "packages/renderer-svg",
-      "locale": "en",
-      "title": "@shumoku/renderer-svg",
-      "description": "Generate SVG topology diagrams."
-    },
-    {
       "id": "library-renderer-html",
       "source": "@shumoku/renderer-html/README.md",
       "route": "packages/renderer-html",

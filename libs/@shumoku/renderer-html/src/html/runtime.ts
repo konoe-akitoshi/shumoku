@@ -7,7 +7,7 @@
  * Google Maps style touch: 1 finger = page scroll (in HTML) / pan (here), 2 fingers = pinch zoom
  */
 
-import type { InteractiveInstance, InteractiveOptions } from '@shumoku/renderer-svg'
+import type { InteractiveInstance, InteractiveOptions } from '@shumoku/renderer/static'
 import {
   destroySpotlight,
   getCurrentHighlight,

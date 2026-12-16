@@ -210,7 +210,6 @@ flowchart TB
     CAT[catalog<br/>device/service catalog]
     SDK[plugin-sdk<br/>HTTP client, pagination]
     RND[renderer<br/>Svelte + static SVG]
-    RSV[renderer-svg<br/>compatibility SVG]
     RHT[renderer-html<br/>embeddable]
     RPN[renderer-png<br/>resvg]
     SHU[shumoku<br/>umbrella]
@@ -228,7 +227,6 @@ flowchart TB
   ED --> COR
   ED --> CAT
   ED --> RND
-  ED --> RSV
 
   CLI --> COR
   CLI --> RND
@@ -243,14 +241,10 @@ flowchart TB
 
   CAT --> COR
   RND --> COR
-  RSV --> COR
-  RSV --> RND
-  RHT --> RSV
   RHT --> RND
   RPN --> RND
-  RPN --> RSV
   SHU --> COR
-  SHU --> RSV
+  SHU --> RND
   SHU --> RHT
 
   PAI --> COR
@@ -272,8 +266,8 @@ flowchart TB
   anywhere.
 - **Renderers depend on `core`** — never on editor. Core models are
   the lingua franca.
-- **Editor depends on core + catalog + renderer** — its `renderer-svg`
-  export facade delegates to the static renderer.
+- **Editor depends on core + catalog + renderer** — its SVG export
+  uses the static renderer.
 - **Server consumes renderers, not just core** — the bake draws a `Scene`
   (`drawNetwork`), exports render it with the kit, and the web UI shows it
   with `ShumokuRenderer`.

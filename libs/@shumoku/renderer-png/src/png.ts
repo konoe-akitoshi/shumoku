@@ -8,7 +8,7 @@
 
 import { Resvg } from '@resvg/resvg-js'
 import type { Theme } from '@shumoku/core'
-import { fetchIconAsDataUrl } from '@shumoku/renderer-svg'
+import { fetchIconAsDataUrl } from '@shumoku/renderer/static'
 
 export interface PngOptions {
   /** Scale factor for output resolution (default: 2) */

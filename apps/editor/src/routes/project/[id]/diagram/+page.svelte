@@ -24,8 +24,8 @@
     type Camera,
     layoutNetwork,
   } from '@shumoku/renderer'
-  import { renderNetworkSvg } from '@shumoku/renderer-svg'
   import ShumokuRenderer from '@shumoku/renderer/components/ShumokuRenderer.svelte'
+  import { renderNetworkSvg } from '@shumoku/renderer/static'
   import { untrack } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
 

@@ -292,9 +292,6 @@ importers:
       '@shumoku/renderer':
         specifier: workspace:*
         version: link:../../libs/@shumoku/renderer
-      '@shumoku/renderer-svg':
-        specifier: workspace:*
-        version: link:../../libs/@shumoku/renderer-svg
       '@xyflow/svelte':
         specifier: ^1.6.6
         version: 1.6.6(svelte@5.57.1)
@@ -630,11 +627,8 @@ importers:
         specifier: workspace:^0.6.0
         version: link:../core
       '@shumoku/renderer':
-        specifier: workspace:^0.3.1
+        specifier: workspace:^0.3.2
         version: link:../renderer
-      '@shumoku/renderer-svg':
-        specifier: workspace:^0.3.1
-        version: link:../renderer-svg
 
   libs/@shumoku/renderer-png:
     dependencies:
@@ -645,19 +639,7 @@ importers:
         specifier: workspace:^0.6.0
         version: link:../core
       '@shumoku/renderer':
-        specifier: workspace:^0.3.1
-        version: link:../renderer
-      '@shumoku/renderer-svg':
-        specifier: workspace:^0.3.1
-        version: link:../renderer-svg
-
-  libs/@shumoku/renderer-svg:
-    dependencies:
-      '@shumoku/core':
-        specifier: workspace:^0.6.0
-        version: link:../core
-      '@shumoku/renderer':
-        specifier: workspace:^0.3.1
+        specifier: workspace:^0.3.2
         version: link:../renderer
 
   libs/plugins/arista-cv-cue:
@@ -731,12 +713,12 @@ importers:
       '@shumoku/core':
         specifier: workspace:^0.6.0
         version: link:../@shumoku/core
+      '@shumoku/renderer':
+        specifier: workspace:^0.3.2
+        version: link:../@shumoku/renderer
       '@shumoku/renderer-html':
         specifier: workspace:^0.3.1
         version: link:../@shumoku/renderer-html
-      '@shumoku/renderer-svg':
-        specifier: workspace:^0.3.1
-        version: link:../@shumoku/renderer-svg
 
 packages:
 
