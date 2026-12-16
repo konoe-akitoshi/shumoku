@@ -15,7 +15,7 @@ export {
   setIIFE,
 } from '@shumoku/renderer-html'
 export { INTERACTIVE_IIFE } from '@shumoku/renderer-html/iife-string'
-// Re-export renderer-svg: the drawing as SVG, and the interactive runtime's types
+// Re-export the renderer's static entry: the drawing as SVG, and the interactive runtime's types
 export {
   drawNetworkScene,
   type InteractiveInstance,
@@ -23,4 +23,4 @@ export {
   renderGraphToSvg,
   renderNetworkSvg,
   renderSceneSvg,
-} from '@shumoku/renderer-svg'
+} from '@shumoku/renderer/static'

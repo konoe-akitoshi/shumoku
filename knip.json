@@ -13,7 +13,6 @@
       ]
     },
     "libs/@shumoku/core": {},
-    "libs/@shumoku/renderer-svg": {},
     "libs/@shumoku/renderer-png": {},
     "libs/@shumoku/renderer-html": {
       "entry": ["src/html/iife-entry.ts"]

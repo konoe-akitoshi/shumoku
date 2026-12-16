@@ -84,12 +84,11 @@ cd libs/@shumoku/core && pnpm run dev
 libs/
   @shumoku/core              ← models, YAML reader, drawing engine, themes, plugin-types, plugin-kit, fixtures, icons
   @shumoku/renderer          ← Svelte kit + static SVG; draws core's Scene (ShumokuRenderer, camera, overlays)
-  @shumoku/renderer-svg      ← thin wrapper: re-exports @shumoku/renderer/static + renderGraphToSvg, icon fetch helpers
-  @shumoku/renderer-png      ← PNG renderer (depends on renderer, renderer-svg, @resvg/resvg-js)
-  @shumoku/renderer-html     ← HTML renderer (depends on renderer, renderer-svg)
+  @shumoku/renderer-png      ← PNG renderer (depends on renderer, @resvg/resvg-js)
+  @shumoku/renderer-html     ← HTML renderer (depends on renderer)
   @shumoku/catalog           ← device / service catalog (vendor, model, sysObjectID)
   @shumoku/plugin-sdk        ← HTTP client + pagination for data-source plugins
-  shumoku                    ← Main wrapper (re-exports core + renderer-svg + renderer-html)
+  shumoku                    ← Main wrapper (re-exports core + renderer/static + renderer-html)
   plugins/
     grafana/                 ← Grafana plugin (alerts)
     netbox/                  ← NetBox plugin (topology, hosts)
@@ -184,14 +183,11 @@ side. Every group is a frame in the one drawing; no group is solved on its own.
 **Static** (`@shumoku/renderer/static`, no Svelte needed): the kit draws core's `Scene`
 - `drawNetworkScene(model, options)` - model → `Scene` with the kit's metrics
 - `renderNetworkSvg(model, options)` / `renderSceneSvg(scene, options)` - SVG string
+- `renderGraphToSvg(graph)` - takes a `NetworkGraph`. The SVG functions' `theme` option is a
+  `Theme` object (e.g. `darkTheme`); renderer-html's `theme` is `'light' | 'dark'`
+- Also in the static entry: icon fetch (`fetchIconAsDataUrl`, `src/icon-fetch.ts`) for the PNG
+  renderer, and the brand logo, theme CSS and interactive runtime types for the HTML renderer
 - `ShumokuRenderer` (Svelte) draws a scene interactively (pan/zoom, selection)
-
-### Renderer SVG (`@shumoku/renderer-svg`)
-
-- A thin wrapper: re-exports `renderNetworkSvg`, `renderSceneSvg`, `drawNetworkScene` from
-  `@shumoku/renderer/static`; `renderGraphToSvg(graph)` takes a `NetworkGraph`. Its `theme`
-  option is a `Theme` object (e.g. `darkTheme`); renderer-html's `theme` is `'light' | 'dark'`.
-  Icon fetch (`fetchIconAsDataUrl`) lives in `src/icon-fetch.ts`.
 
 ### Renderer PNG (`@shumoku/renderer-png`)
 
@@ -335,7 +331,7 @@ display projection `toNetworkGraph(model)` makes for the drawing and the rendere
 ```typescript
 // Draw a model
 import { readNetworkModel } from '@shumoku/core'
-import { renderNetworkSvg } from '@shumoku/renderer-svg'
+import { renderNetworkSvg } from '@shumoku/renderer/static'
 import { renderHtml } from '@shumoku/renderer-html'
 import { renderNetworkPng } from '@shumoku/renderer-png'
 
@@ -345,7 +341,7 @@ const html = renderHtml(model)
 const png = await renderNetworkPng(model, { scale: 2 })
 
 // Only when a NetworkGraph is already in hand (a display projection, not an input)
-import { renderGraphToSvg } from '@shumoku/renderer-svg'
+import { renderGraphToSvg } from '@shumoku/renderer/static'
 const svg2 = await renderGraphToSvg(graph)
 ```
 

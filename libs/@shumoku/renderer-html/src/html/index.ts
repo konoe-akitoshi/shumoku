@@ -10,9 +10,9 @@
  */
 
 import type { ThemeType } from '@shumoku/core'
-import { BRANDING_ICON_SVG, generateThemeCSS } from '@shumoku/renderer-svg'
+import { BRANDING_ICON_SVG, generateThemeCSS } from '@shumoku/renderer/static'
 
-export type { InteractiveInstance, InteractiveOptions } from '@shumoku/renderer-svg'
+export type { InteractiveInstance, InteractiveOptions } from '@shumoku/renderer/static'
 // Re-export runtime for direct usage
 export { initInteractive } from './runtime.js'
 

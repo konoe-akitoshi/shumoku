@@ -8,10 +8,9 @@ The Shumoku libraries — the rendering engine, its supporting packages, and the
 |---------|-----------|
 | [`shumoku`](shumoku) | All-in-one — re-exports core + the SVG/HTML renderers. Start here. |
 | [`@shumoku/core`](@shumoku/core) | Models, YAML reader, the drawing engine (`drawNetwork`), themes, plugin kit. Browser-safe and render-agnostic. |
-| [`@shumoku/renderer-svg`](@shumoku/renderer-svg) | Thin wrapper re-exporting `@shumoku/renderer/static` (`renderNetworkSvg`, `renderSceneSvg`, `drawNetworkScene`), plus `renderGraphToSvg` and icon fetch helpers. |
 | [`@shumoku/renderer-html`](@shumoku/renderer-html) | Interactive HTML output. |
 | [`@shumoku/renderer-png`](@shumoku/renderer-png) | PNG output (Node.js, via resvg). |
-| [`@shumoku/renderer`](@shumoku/renderer) | Svelte kit + static SVG renderer that draws core's Scene (pan/zoom camera, overlays) — used by the editor and the server web UI. |
+| [`@shumoku/renderer`](@shumoku/renderer) | Svelte kit + static SVG renderer that draws core's Scene (pan/zoom camera, overlays) — used by the editor and the server web UI. SVG output comes from `@shumoku/renderer/static`. |
 | [`@shumoku/catalog`](@shumoku/catalog) | Device / service catalog (vendor, model, SNMP sysObjectID). |
 | [`@shumoku/plugin-sdk`](@shumoku/plugin-sdk) | Node HTTP client + pagination for data-source plugins. |
 

@@ -37,10 +37,10 @@ const html = await renderGraphToHtml(graph, { title: 'Edge', toolbar: true })
 - **HTML rendering** — `renderGraphToHtml`, `renderHtml`, `renderSceneHtml`, `initInteractive`, and the `INTERACTIVE_IIFE` bundle for embedding.
 - **SVG rendering** — `renderNetworkSvg`, `renderSceneSvg`, `drawNetworkScene` and `renderGraphToSvg`.
 
-Need standalone SVG or PNG output? Depend on the dedicated renderers directly:
+Need SVG without the HTML renderer, or PNG? Depend on the renderers directly:
 
 ```typescript
-import { renderGraphToSvg } from '@shumoku/renderer-svg'
+import { renderGraphToSvg } from '@shumoku/renderer/static'
 import { renderGraphToPng } from '@shumoku/renderer-png' // Node.js only
 
 const svg = await renderGraphToSvg(graph)
