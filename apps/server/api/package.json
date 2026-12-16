@@ -5,6 +5,12 @@
   "description": "Shumoku API server",
   "type": "module",
   "main": "./dist/api/src/index.js",
+  "exports": {
+    ".": "./dist/api/src/index.js",
+    "./client": {
+      "types": "./src/openapi/client.ts"
+    }
+  },
   "imports": {
     "#guest-prelude": "./dist/guest-prelude.js"
   },

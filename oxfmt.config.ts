@@ -26,6 +26,5 @@ export default {
     '**/.vercel/**',
     'docs/slides/**',
     'apps/server/api/openapi.json',
-    'apps/server/web/src/lib/api.generated.ts',
   ],
 } satisfies OxfmtConfig

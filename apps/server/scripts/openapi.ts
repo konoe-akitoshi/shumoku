@@ -1,16 +1,10 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import openapiTS, { astToString, type OpenAPI3 } from 'openapi-typescript'
 import type { AppServices } from '../api/src/app/services.js'
 import { createOpenApiDocument } from '../api/src/openapi/document.js'
 
 const serverRoot = resolve(import.meta.dirname, '..')
 const documentPath = resolve(serverRoot, 'api/openapi.json')
-const typesPath = resolve(serverRoot, 'web/src/lib/api.generated.ts')
-const generatedHeader = `// Copyright (C) 2026-present Akitoshi Saeki
-// SPDX-License-Identifier: AGPL-3.0-only
-
-`
 
 const services: AppServices = {
   auth: {
@@ -239,40 +233,21 @@ const services: AppServices = {
   },
 }
 
-async function generateArtifacts(): Promise<Map<string, string>> {
-  const document = createOpenApiDocument(services, {
-    version: '0.0.0-development',
-    serverUrl: '/api',
-    serverDescription: 'Same-origin Shumoku Server API',
-  })
-  const json = `${JSON.stringify(document, null, 2)}\n`
-  const ast = await openapiTS(document as unknown as OpenAPI3)
-  const types = `${generatedHeader}${astToString(ast)}`
-  return new Map([
-    [documentPath, json],
-    [typesPath, types],
-  ])
-}
+const document = createOpenApiDocument(services, {
+  version: '0.0.0-development',
+  serverUrl: '/api',
+  serverDescription: 'Same-origin Shumoku Server API',
+})
+const json = `${JSON.stringify(document, null, 2)}\n`
 
-async function checkArtifacts(artifacts: Map<string, string>): Promise<void> {
-  const stale: string[] = []
-  for (const [path, expected] of artifacts) {
-    const actual = await readFile(path, 'utf8').catch(() => '')
-    if (actual !== expected) stale.push(path)
-  }
-  if (stale.length === 0) return
-
-  console.error('OpenAPI artifacts are stale:')
-  for (const path of stale) console.error(`- ${path}`)
-  console.error('Run: pnpm run openapi:generate')
-  process.exitCode = 1
-}
-
-const artifacts = await generateArtifacts()
 if (process.argv.includes('--check')) {
-  await checkArtifacts(artifacts)
+  const actual = await readFile(documentPath, 'utf8').catch(() => '')
+  if (actual !== json) {
+    console.error(`The OpenAPI document is stale: ${documentPath}`)
+    console.error('Run: pnpm run openapi:generate')
+    process.exitCode = 1
+  }
 } else {
-  for (const [path, contents] of artifacts) await writeFile(path, contents)
+  await writeFile(documentPath, json)
   console.log(`Generated ${documentPath}`)
-  console.log(`Generated ${typesPath}`)
 }

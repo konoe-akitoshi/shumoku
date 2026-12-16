@@ -1,4 +1,4 @@
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
+import { createRoute } from '@hono/zod-openapi'
 import type { AppServices } from '../../app/services.js'
 import {
   apiErrorPayload,
@@ -119,44 +119,43 @@ const deleteRoute = createRoute({
 
 export function createDataSourceCrudApi(services: {
   dataSources: Pick<AppServices['dataSources'], 'crud'>
-}): OpenAPIHono {
+}) {
   const app = createOpenAPIApp()
   const service = services.dataSources.crud
 
-  app.openapi(listRoute, (c) => c.json(service.list(), 200))
+  return app
+    .openapi(listRoute, (c) => c.json(service.list(), 200))
 
-  app.openapi(getRoute, (c) => {
-    const dataSource = service.get(c.req.valid('param').id)
-    if (!dataSource) return c.json(apiErrorPayload(c, 'Data source not found', 404), 404)
-    return c.json(dataSource, 200)
-  })
-
-  app.openapi(createDataSourceRoute, async (c) => {
-    try {
-      return c.json(await service.create(c.req.valid('json')), 201)
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      return c.json(apiErrorPayload(c, message, 400), 400)
-    }
-  })
-
-  app.openapi(updateRoute, async (c) => {
-    try {
-      const dataSource = await service.update(c.req.valid('param').id, c.req.valid('json'))
+    .openapi(getRoute, (c) => {
+      const dataSource = service.get(c.req.valid('param').id)
       if (!dataSource) return c.json(apiErrorPayload(c, 'Data source not found', 404), 404)
       return c.json(dataSource, 200)
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      return c.json(apiErrorPayload(c, message, 400), 400)
-    }
-  })
+    })
 
-  app.openapi(deleteRoute, (c) => {
-    if (!service.delete(c.req.valid('param').id)) {
-      return c.json(apiErrorPayload(c, 'Data source not found', 404), 404)
-    }
-    return c.json({ success: true as const }, 200)
-  })
+    .openapi(createDataSourceRoute, async (c) => {
+      try {
+        return c.json(await service.create(c.req.valid('json')), 201)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        return c.json(apiErrorPayload(c, message, 400), 400)
+      }
+    })
 
-  return app
+    .openapi(updateRoute, async (c) => {
+      try {
+        const dataSource = await service.update(c.req.valid('param').id, c.req.valid('json'))
+        if (!dataSource) return c.json(apiErrorPayload(c, 'Data source not found', 404), 404)
+        return c.json(dataSource, 200)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        return c.json(apiErrorPayload(c, message, 400), 400)
+      }
+    })
+
+    .openapi(deleteRoute, (c) => {
+      if (!service.delete(c.req.valid('param').id)) {
+        return c.json(apiErrorPayload(c, 'Data source not found', 404), 404)
+      }
+      return c.json({ success: true as const }, 200)
+    })
 }

@@ -3,7 +3,9 @@
   "compilerOptions": {
     "outDir": "./dist",
     "rootDir": "..",
-    "composite": true,
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
     "types": ["node"],
     "lib": ["ES2022", "ESNext.Disposable", "ESNext.TypedArrays", "DOM", "DOM.Iterable"]
   },

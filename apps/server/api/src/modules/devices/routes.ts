@@ -245,7 +245,7 @@ const clearReadingsRoute = createRoute({
   },
 })
 
-export function createDevicesApi(services: Pick<AppServices, 'devices'>): OpenAPIHono {
+export function createDevicesApi(services: Pick<AppServices, 'devices'>) {
   const app = createOpenAPIApp()
   const service = services.devices
 
@@ -256,32 +256,31 @@ export function createDevicesApi(services: Pick<AppServices, 'devices'>): OpenAP
     return c.json(result.value, 200)
   }
 
-  app.openapi(listRoute, async (c) => respond200(c, await service.list(c.req.param('id'))))
-
-  app.openapi(assignRoute, async (c) => {
-    const body = c.req.valid('json')
-    return respond200(
-      c,
-      await service.assign(c.req.param('id'), body.entityIds, {
-        ...(body.credentialId !== undefined ? { credentialId: body.credentialId } : {}),
-        ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
-      }),
-    )
-  })
-
-  app.openapi(readRoute, async (c) => {
-    const body = await c.req.json().catch(() => ({}))
-    const parsed = ReadDevicesSchema.safeParse(body)
-    if (!parsed.success) return c.json(apiErrorPayload(c, 'Invalid body', 400), 400)
-    return respond200(
-      c,
-      await service.read(c.req.param('id'), parsed.data.entityIds ?? null, {
-        dryRun: parsed.data.dryRun === true,
-      }),
-    )
-  })
-
-  app.openapi(clearReadingsRoute, (c) => respond200(c, service.clearReadings(c.req.param('id'))))
-
   return app
+    .openapi(listRoute, async (c) => respond200(c, await service.list(c.req.param('id'))))
+
+    .openapi(assignRoute, async (c) => {
+      const body = c.req.valid('json')
+      return respond200(
+        c,
+        await service.assign(c.req.param('id'), body.entityIds, {
+          ...(body.credentialId !== undefined ? { credentialId: body.credentialId } : {}),
+          ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
+        }),
+      )
+    })
+
+    .openapi(readRoute, async (c) => {
+      const body = await c.req.json().catch(() => ({}))
+      const parsed = ReadDevicesSchema.safeParse(body)
+      if (!parsed.success) return c.json(apiErrorPayload(c, 'Invalid body', 400), 400)
+      return respond200(
+        c,
+        await service.read(c.req.param('id'), parsed.data.entityIds ?? null, {
+          dryRun: parsed.data.dryRun === true,
+        }),
+      )
+    })
+
+    .openapi(clearReadingsRoute, (c) => respond200(c, service.clearReadings(c.req.param('id'))))
 }

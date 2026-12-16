@@ -1,3 +1,4 @@
+/// <reference path="./sql.d.ts" />
 /**
  * Database Migration System
  * SQL migrations are imported as strings: Rolldown's `text` module type embeds them in the bundle, and

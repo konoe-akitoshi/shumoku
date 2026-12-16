@@ -6,8 +6,8 @@ import { csrfGuard } from '../middleware/csrf.js'
 import { createOpenAPIApp, registerSecuritySchemes } from './common.js'
 import {
   createOpenApiDocument,
-  registerProtectedContractRoutes,
-  registerPublicContractRoutes,
+  createProtectedContractApi,
+  createPublicContractApi,
 } from './document.js'
 
 export function createApiRouter(services: AppServices): OpenAPIHono {
@@ -16,7 +16,7 @@ export function createApiRouter(services: AppServices): OpenAPIHono {
 
   // Before every route, public ones included (logout is a bodiless POST).
   api.use('*', csrfGuard)
-  registerPublicContractRoutes(api, services)
+  api.route('/', createPublicContractApi(services))
   api.get('/runtime.js', (c) => {
     c.header('Content-Type', 'application/javascript')
     c.header('Cache-Control', 'public, max-age=86400')
@@ -24,7 +24,7 @@ export function createApiRouter(services: AppServices): OpenAPIHono {
   })
 
   api.use('*', authMiddleware)
-  registerProtectedContractRoutes(api, services)
+  api.route('/', createProtectedContractApi(services))
 
   api.get('/openapi.json', (c) =>
     c.json(
