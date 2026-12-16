@@ -2,17 +2,14 @@
  * ID Generation Utilities
  */
 
-const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+/** 64 characters, so a byte's low six bits pick each one equally often. */
+const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'
 
 /**
- * Generate a random ID
+ * Generate a random ID. Uses `getRandomValues`, not `randomUUID`, which a page served over
+ * plain http (not a secure context) does not have.
  */
 export function nanoid(size = 12): string {
-  let id = ''
   const bytes = crypto.getRandomValues(new Uint8Array(size))
-  for (let i = 0; i < size; i++) {
-    // @ts-expect-error safe index access
-    id += alphabet[bytes[i] % alphabet.length]
-  }
-  return id
+  return Array.from(bytes, (byte) => alphabet[byte & 63]).join('')
 }
