@@ -2,13 +2,11 @@
 
 Core library for [Shumoku](https://github.com/konoe-akitoshi/shumoku) network topology visualization — the data models, the drawing layout, themes, and plugin toolkit that every other package builds on.
 
-It is **render-agnostic and browser-safe**: it turns a network definition into a drawing scene (boxes, lines, ports), but does not emit SVG/HTML/PNG itself. Pair it with [`@shumoku/renderer`](../renderer) (SVG from `@shumoku/renderer/static`), [`@shumoku/renderer-html`](../renderer-html), or [`@shumoku/renderer-png`](../renderer-png) — or just use the all-in-one [`shumoku`](../../shumoku) package.
+It is **render-agnostic and browser-safe**: it turns a network definition into a drawing scene (boxes, lines, ports), but does not emit SVG/HTML/PNG itself. [`@shumoku/renderer`](../renderer) draws the scene as SVG, HTML or a live Svelte view; [`@shumoku/renderer-png`](../renderer-png) rasterizes it.
 
 ## Install
 
-```bash
-npm install @shumoku/core
-```
+This package is private to the workspace and is not published to npm. `@shumoku/renderer` carries it and exports what a user needs (`readNetworkModel`, the themes, the model types); `@shumoku/cli` bundles it.
 
 ## Quick start
 
