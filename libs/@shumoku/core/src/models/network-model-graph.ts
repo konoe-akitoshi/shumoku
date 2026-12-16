@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import yaml from 'js-yaml'
-import { checkNetwork, NetworkInputError } from '../input/check.js'
 import type * as input from '../input/model.js'
 import { portsSpeedBps, standardSpeedBps } from './link-speed.js'
 import type { NetworkModel, SourceNetwork } from './network-model.js'
@@ -22,50 +20,6 @@ import {
   type Subgraph,
   type Termination,
 } from './types.js'
-
-/**
- * Reads a network YAML into a model that holds it as its configuration. A network that cannot be
- * read as written throws a `NetworkInputError` listing every issue in it.
- */
-export function readNetworkModel(text: string): NetworkModel {
-  let value: unknown
-  try {
-    value = yaml.load(text)
-  } catch (e) {
-    const mark = (e as { mark?: { line: number; column: number } }).mark
-    const where = mark ? `line ${mark.line + 1}, column ${mark.column + 1}` : 'yaml'
-    throw new NetworkInputError([
-      { path: where, message: (e as { reason?: string }).reason ?? String(e) },
-    ])
-  }
-  const issues = checkNetwork(value)
-  if (issues.length > 0) throw new NetworkInputError(issues)
-  return { config: withPortNames(value as input.Network) }
-}
-
-/** A port YAML read as a number, such as `port: 1` or `name: 1`, is named by that number. */
-function withPortNames(config: input.Network): input.Network {
-  const numbered = (v: unknown) => typeof v === 'number'
-  const endsNumbered = config.links.some((l) =>
-    l.endpoints.some((e) => 'node' in e && numbered(e.port)),
-  )
-  const portsNumbered = config.nodes.some((n) => n.ports?.some((p) => numbered(p.name)))
-  if (!endsNumbered && !portsNumbered) return config
-  return {
-    ...config,
-    nodes: config.nodes.map((n) =>
-      n.ports?.some((p) => numbered(p.name))
-        ? { ...n, ports: n.ports.map((p) => ({ ...p, name: String(p.name) })) }
-        : n,
-    ),
-    links: config.links.map((l) => ({
-      ...l,
-      endpoints: l.endpoints.map((e) =>
-        'node' in e && numbered(e.port) ? { ...e, port: String(e.port) } : e,
-      ) as unknown as input.Link['endpoints'],
-    })),
-  }
-}
 
 /** Draws one contribution on its own: its network and how it would have it drawn. */
 export function sourceToGraph(source: SourceNetwork): NetworkGraph {

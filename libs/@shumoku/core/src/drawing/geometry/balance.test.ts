@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { sampleNetworkYaml } from '../../fixtures/index.js'
-import { readNetworkModel } from '../../models/network-model-graph.js'
+import { readNetworkModel } from '../../models/network-yaml.js'
 import { solveAxis } from '../axis.js'
 import { boundaryOf, drawNetwork } from '../draw.js'
 import { axesOf } from '../geometry.js'
