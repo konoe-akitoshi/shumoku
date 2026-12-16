@@ -27,9 +27,5 @@ export default {
     'docs/slides/**',
     'apps/server/api/openapi.json',
     'apps/server/web/src/lib/api.generated.ts',
-    // Byte-for-byte experiment fixtures and generated reports: their hashes are recorded in the
-    // archive manifest and regression checkpoints.
-    'docs/experiments/2026-09-13-network-layout/archive/*.json',
-    'docs/experiments/2026-09-13-network-layout/structure-analysis/report.json',
   ],
 } satisfies OxfmtConfig
