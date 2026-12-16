@@ -201,7 +201,7 @@ body {
     background: white !important;
   }
 
-  /* Diagram page (renderer-svg): the page-fitting SVG has its own
+  /* Diagram page (static SVG): the page-fitting SVG has its own
    * `viewBox`, so it scales naturally to the printable area.
    * Resetting the pan/zoom transform makes the print show the full
    * diagram rather than whatever the user happened to zoom to. */

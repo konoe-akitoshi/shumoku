@@ -13,7 +13,7 @@
   import ViewBar from '$lib/components/view-bar/ViewBar.svelte'
   import { diagramState } from '$lib/context.svelte'
   import { preventBrowserZoom } from '$lib/utils/prevent-browser-zoom'
-  import { renderNetworkSvg } from '@shumoku/renderer-svg'
+  import { renderNetworkSvg } from '@shumoku/renderer/static'
 
   preventBrowserZoom()
 

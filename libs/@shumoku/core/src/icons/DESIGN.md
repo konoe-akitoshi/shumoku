@@ -7,7 +7,7 @@
 ## 目的
 
 `DeviceType` enum の各値にデフォルトで割り当てられるアイコン。Diagram 上で `Product` 紐付けがないノード（または `Product.icon` が `'auto'`）で使われる。
-表示サイズは **16–64 px** が想定範囲。CDN フェッチではなく `defaultIcons` に **インライン SVG として埋め込み**、`renderer-svg` 経由で `<image href="data:...">` または直接 inline でレンダされる。
+表示サイズは **16–64 px** が想定範囲。CDN フェッチではなく `defaultIcons` に **インライン SVG として埋め込み**、`@shumoku/renderer` で `<image href="data:...">` または直接 inline でレンダされる。
 
 主な制約:
 1. 小サイズで読めること（detail を入れすぎない）
