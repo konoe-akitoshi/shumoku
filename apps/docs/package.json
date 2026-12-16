@@ -4,8 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "pnpm run generate:typedoc && tsx scripts/generate/normalize-core.ts && pnpm run generate:openapi && tsx scripts/generate/normalize-cli.ts && tsx scripts/generate/normalize-yaml.ts && tsx scripts/generate/normalize-plugins.ts && tsx scripts/generate/normalize-guides.ts && tsx scripts/generate/normalize-repository-docs.ts && tsx scripts/generate/generate-server-artifact.ts && tsx scripts/generate/sync-server-versions.ts",
-    "generate:typedoc": "typedoc --options typedoc.core.json",
+    "generate": "tsx scripts/generate/normalize-core.ts && pnpm run generate:openapi && tsx scripts/generate/normalize-cli.ts && tsx scripts/generate/normalize-yaml.ts && tsx scripts/generate/normalize-plugins.ts && tsx scripts/generate/normalize-guides.ts && tsx scripts/generate/normalize-repository-docs.ts && tsx scripts/generate/generate-server-artifact.ts && tsx scripts/generate/sync-server-versions.ts",
     "generate:openapi": "pnpm --dir ../server run openapi:check && tsx scripts/generate/normalize-openapi.ts",
     "artifact:server": "tsx scripts/generate/generate-server-artifact.ts",
     "versions:server": "tsx scripts/generate/sync-server-versions.ts",
@@ -31,8 +30,7 @@
     "schema-dts": "^2.0.0",
     "turndown": "^7.2.4",
     "turndown-plugin-gfm": "^1.0.2",
-    "typedoc": "^0.28.20",
     "typescript": "^6.0.3",
-    "typescript7": "npm:typescript@~7.0.2"
+    "typescript7": "npm:typescript@7.1.1-rc"
   }
 }
