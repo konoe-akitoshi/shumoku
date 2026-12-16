@@ -15,8 +15,8 @@ import {
   type NetworkModel,
   type ThemeType,
 } from '@shumoku/core'
-import { renderNetworkSvg, renderSceneSvg } from '@shumoku/renderer/static'
-import * as html from './html/index.js'
+import { renderNetworkSvg, renderSceneSvg } from '../static.js'
+import * as html from './page.js'
 
 export type HTMLRenderOptions = html.RenderOptions
 
