@@ -1,10 +1,12 @@
 {
   "$schema": "https://typedoc.org/schema.json",
-  "entryPoints": ["../../libs/@shumoku/core/src/index.ts"],
-  "tsconfig": "../../libs/@shumoku/core/tsconfig.json",
+  "entryPoints": ["../../libs/@shumoku/renderer/src/static.ts"],
+  "tsconfig": "./tsconfig.typedoc.json",
   "entryPointStrategy": "resolve",
   "excludeInternal": true,
   "excludePrivate": true,
   "excludeProtected": true,
-  "json": ".generated/typedoc/core.json"
+  "json": ".generated/typedoc/core.json",
+  "basePath": "../../libs/@shumoku",
+  "skipErrorChecking": true
 }
