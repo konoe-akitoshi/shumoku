@@ -5,11 +5,13 @@
 /**
  * What a user of the renderer needs from `@shumoku/core`, which is not published: reading the
  * network YAML into the model the renderer draws, the themes, and the types of what goes in and
- * out. The layout functions and their intermediate types stay inside.
+ * out, including what `layoutNetwork` returns. The layout functions stay inside.
  */
 
 export {
+  type Arrangement,
   darkTheme,
+  type Drawing,
   type DrawingScene,
   lightTheme,
   type NetworkGraph,

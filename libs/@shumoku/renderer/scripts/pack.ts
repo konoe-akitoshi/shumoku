@@ -38,15 +38,18 @@ function corePath(file: string, sub: string | undefined): string {
 }
 
 const specifier = /(['"])@shumoku\/core(?:\/([a-z-]+))?\1/g
+// The maps are left out, so a comment naming one would make bundlers and debuggers look for it.
+const sourceMapComment = /^\/\/# sourceMappingURL=.*$\n?/gm
 const rewritten = files(outDist)
-  .filter((file) => !file.startsWith(join(outDist, 'core') + sep))
   .filter((file) => /\.(js|d\.ts|svelte)$/.test(file))
   .flatMap((file) => {
     const text = readFileSync(file, 'utf8')
-    const next = text.replace(
-      specifier,
-      (_: string, quote: string, sub?: string) => `${quote}${corePath(file, sub)}${quote}`,
-    )
+    const next = text
+      .replace(
+        specifier,
+        (_: string, quote: string, sub?: string) => `${quote}${corePath(file, sub)}${quote}`,
+      )
+      .replace(sourceMapComment, '')
     return next === text ? [] : [{ file, next }]
   })
 for (const { file, next } of rewritten) writeFileSync(file, next)
@@ -87,4 +90,4 @@ for (const name of ['README.md', 'CHANGELOG.md']) {
 }
 cpSync(join(here, '..', '..', '..', 'LICENSE'), join(out, 'LICENSE'))
 
-console.log(`pack/: core bundled, ${rewritten.length} files point at dist/core`)
+console.log(`pack/: core bundled, ${rewritten.length} files rewritten`)
