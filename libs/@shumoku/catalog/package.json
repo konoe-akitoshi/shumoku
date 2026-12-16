@@ -1,6 +1,7 @@
 {
   "name": "@shumoku/catalog",
   "version": "0.1.7",
+  "private": true,
   "description": "Device and service catalog for shumoku network diagrams",
   "license": "AGPL-3.0-only",
   "author": "konoe-akitoshi",
@@ -34,13 +35,10 @@
     "format": "vp check --fix"
   },
   "dependencies": {
-    "@shumoku/core": "workspace:^0.6.0",
+    "@shumoku/core": "workspace:*",
     "js-yaml": "^4.3.2"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9"
-  },
-  "publishConfig": {
-    "access": "public"
   }
 }

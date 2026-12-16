@@ -1,6 +1,6 @@
 ---
-"@shumoku/core": patch
-"@shumoku/renderer": patch
+'@shumoku/renderer': patch
+'@shumoku/cli': patch
 ---
 
 Balance the drawing: a box with room to spare now stands in the middle of it instead of at the left edge, and every box is drawn weakly towards the middle of the boxes it hands over to (and is handed over by).
