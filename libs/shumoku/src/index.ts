@@ -4,7 +4,7 @@
 
 // Re-export everything from core (includes models, parser, plugin-types, etc.)
 export * from '@shumoku/core'
-// Re-export renderer-html
+// Re-export the renderer's HTML entry
 export {
   getIIFE,
   initInteractive,
@@ -13,8 +13,8 @@ export {
   renderHtml,
   renderSceneHtml,
   setIIFE,
-} from '@shumoku/renderer-html'
-export { INTERACTIVE_IIFE } from '@shumoku/renderer-html/iife-string'
+} from '@shumoku/renderer/html'
+export { INTERACTIVE_IIFE } from '@shumoku/renderer/html/iife-string'
 // Re-export the renderer's static entry: the drawing as SVG, and the interactive runtime's types
 export {
   drawNetworkScene,

@@ -37,7 +37,6 @@ const libraryPackagePages = [
   'library-catalog',
   'library-plugin-sdk',
   'library-renderer',
-  'library-renderer-html',
   'library-renderer-png',
 ]
 

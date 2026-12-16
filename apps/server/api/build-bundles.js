@@ -33,9 +33,9 @@ await build({
   deps: { ...bundleOptions.deps, neverBundle: ['@resvg/resvg-js', '@node-rs/argon2', 'jsdom'] },
   loader: { '.sql': 'text' },
   alias: {
-    '@shumoku/renderer-html/iife-string': path.resolve(
+    '@shumoku/renderer/html/iife-string': path.resolve(
       __dirname,
-      '../../../libs/@shumoku/renderer-html/dist/iife-string.js',
+      '../../../libs/@shumoku/renderer/dist/html/iife-string.js',
     ),
   },
 })

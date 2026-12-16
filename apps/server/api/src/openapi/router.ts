@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from '@hono/zod-openapi'
-import { INTERACTIVE_IIFE } from '@shumoku/renderer-html/iife-string'
+import { INTERACTIVE_IIFE } from '@shumoku/renderer/html/iife-string'
 import type { AppServices } from '../app/services.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { csrfGuard } from '../middleware/csrf.js'

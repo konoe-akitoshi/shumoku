@@ -31,7 +31,17 @@
     "./static": {
       "types": "./dist/static.d.ts",
       "default": "./dist/ssr/static.js"
-    }
+    },
+    "./html": {
+      "types": "./dist/html/index.d.ts",
+      "default": "./dist/ssr/html.js"
+    },
+    "./html/iife-string": {
+      "types": "./dist/html/iife-string.d.ts",
+      "default": "./dist/html/iife-string.js"
+    },
+    "./html/iife": "./dist/html/shumoku-interactive.iife.js",
+    "./html/style.css": "./dist/html/style.css"
   },
   "files": [
     "dist/",
@@ -39,7 +49,7 @@
   ],
   "scripts": {
     "dev": "vite dev",
-    "build": "svelte-package -i src && vite build --outDir dist/wc --emptyOutDir && vite build -c vite.static.config.ts",
+    "build": "svelte-package -i src && vite build --outDir dist/wc --emptyOutDir && vite build -c vite.static.config.ts && vite build -c vite.iife.config.ts && tsx scripts/build-iife-string.ts && tsx scripts/build-css.ts",
     "test": "vitest run --passWithNoTests",
     "typecheck": "rsvelte typecheck",
     "lint": "vp check && rsvelte lint && rsvelte format --check '**/*.svelte'",
