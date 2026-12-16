@@ -40,16 +40,16 @@ const ignored = (file: string) =>
 
 /**
  * Each published package that carries a private package changed by `changedFiles`, and is
- * released by none of `addedChangesets`. An empty changeset among them says no release is needed.
+ * released by none of `changesets` (those the change adds or edits). An empty changeset among them says no release is needed.
  */
 export function unreleasedBundles(
   packages: WorkspacePackage[],
   changedFiles: string[],
-  addedChangesets: string[][],
+  changesets: string[][],
 ): string[] {
   const byName = new Map(packages.map((pkg) => [pkg.name, pkg]))
-  if (addedChangesets.some((releases) => releases.length === 0)) return []
-  const released = new Set(addedChangesets.flat())
+  if (changesets.some((releases) => releases.length === 0)) return []
+  const released = new Set(changesets.flat())
   const changed = new Set(
     packages
       .filter((pkg) => pkg.private)
@@ -118,11 +118,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL('../', import.meta.url))
   const git = (...args: string[]) =>
     execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
-  const changedFiles = git('diff', '--name-only', `${base}...HEAD`)
-  const added = git('diff', '--name-only', '--diff-filter=A', `${base}...HEAD`, '--', '.changeset')
+  // Without renames, a file moved out of a package counts for the package it left too.
+  const changedFiles = git('diff', '--name-only', '--no-renames', `${base}...HEAD`)
+  // A changeset the PR edits counts like one it adds: a name written into it releases the package.
+  const touched = git(
+    'diff',
+    '--name-only',
+    '--diff-filter=AM',
+    `${base}...HEAD`,
+    '--',
+    '.changeset',
+  )
     .filter((file) => file.endsWith('.md') && !file.endsWith('README.md'))
     .map((file) => changesetReleases(readFileSync(`${root}/${file}`, 'utf8')))
-  const offenders = unreleasedBundles(workspacePackages(root), changedFiles, added)
+  const offenders = unreleasedBundles(workspacePackages(root), changedFiles, touched)
   if (offenders.length > 0) {
     console.error(
       [
