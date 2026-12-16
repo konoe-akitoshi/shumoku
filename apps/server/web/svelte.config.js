@@ -1,5 +1,6 @@
 import adapter from '@sveltejs/adapter-static'
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
+import server from '../package.json' with { type: 'json' }
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -16,6 +17,9 @@ const config = {
     paths: {
       base: '',
     },
+    // The default, the build time, changes every build and keeps the Vite+ cache from hitting.
+    // The Web UI ships with the Server, so its release version marks a new build.
+    version: { name: server.version },
 
     // `script-src 'self'` blocks inline `on*` handlers, `javascript:` and
     // injected <script>; hash mode passes SvelteKit's own bootstrap. This
