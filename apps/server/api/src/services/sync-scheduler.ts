@@ -88,7 +88,7 @@ export async function syncSource(
 
   let capturedAt = Date.now()
   let source: SourceNetwork | null = null
-  let status: 'ok' | 'partial' | 'failed' | 'empty' = 'ok'
+  let status: 'ok' | 'partial' | 'failed' | 'empty'
   let statusMessage: string | undefined
 
   try {

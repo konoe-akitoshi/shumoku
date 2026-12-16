@@ -251,9 +251,10 @@ export function corridorsOf(problem: Problem, layers: Layers): Corridors {
       const walls = kids.filter((k) => wall(k, g))
       const upper = slotRange(f.id, g)
       const lower = slotRange(f.id, g + 1)
-      for (let i = 0; i <= walls.length; i++) {
-        const before = walls[i - 1]
-        const after = walls[i]
+      // One interval per gap between walls, plus the one before the first and after the last.
+      const bounds = [undefined, ...walls, undefined]
+      for (const [i, before] of bounds.slice(0, -1).entries()) {
+        const after = bounds[i + 1]
         const within = (rg: [number, number] | undefined, r: number) => {
           if (!rg) return undefined
           const lo_ =
