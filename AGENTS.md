@@ -198,7 +198,7 @@ Server: resolveNetwork(project, snapshots) → NetworkModel → drawNetworkScene
   （npm は release PR のマージ、Server は `server-v*` タグ push、Editor は main マージ）。
   普段の機能 PR では「リリース予約」を積むだけ。
 - **npm に公開するのは `@shumoku/renderer` と `@shumoku/cli` だけ。** ほかのパッケージは
-  private で、changeset に名前を書けない（書くと release PR が消費しない）。
+  private で、changeset に名前を書けない（書くと release PR がその changeset を消費しない）。
 - **公開パッケージか、それが取り込む private なパッケージを変更したら、同じ PR に
   changeset を必ず入れる**：`pnpm run changeset`（対象パッケージ + bump 種別を選ぶ）。
   core を変えたら `@shumoku/renderer` と `@shumoku/cli` を、`renderer-png` を変えたら
