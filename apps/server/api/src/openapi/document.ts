@@ -1,4 +1,4 @@
-import type { OpenAPIHono } from '@hono/zod-openapi'
+import { OpenAPIHono } from '@hono/zod-openapi'
 import type { AppServices } from '../app/services.js'
 import { createAdminApi } from '../modules/admin/routes.js'
 import { createApiTokensApi } from '../modules/api-tokens/routes.js'
@@ -63,44 +63,55 @@ function addOperationIds<T>(document: T): T {
   return result
 }
 
-export function registerPublicContractRoutes(app: OpenAPIHono, services: AppServices): void {
-  app.route('/auth', createAuthApi(services))
-  app.route('/health', createHealthApi(services))
-  app.route('/share', createShareApi(services))
+/** The routes that answer without a session or token. */
+export function createPublicContractApi(services: AppServices) {
+  return new OpenAPIHono()
+    .route('/auth', createAuthApi(services))
+    .route('/health', createHealthApi(services))
+    .route('/share', createShareApi(services))
 }
 
-export function registerProtectedContractRoutes(app: OpenAPIHono, services: AppServices): void {
-  app.route('/datasources', createDataSourceOperationsApi(services))
-  app.route('/datasources', createDataSourceRuntimeApi(services))
-  app.route('/datasources', createDataSourceScanApi(services))
-  app.route('/dashboards', createDashboardApi(services))
-  app.route('/settings', createSettingsApi(services))
-  app.route('/plugins', createPluginApi(services))
-  app.route('/datasources', createDataSourceCrudApi(services))
-  app.route('/topologies', createTopologyCrudApi(services))
-  app.route('/topologies', createTopologyObservationApi(services))
-  app.route('/topologies', createTopologyMappingApi(services))
-  app.route('/topologies', createTopologyQueryApi(services))
-  app.route('/topologies', createTopologySourceApi(services))
-  app.route('/topologies', createTopologySyncApi(services))
-  app.route('/topologies', createDiscoveryPolicyApi(services))
-  app.route('/topologies', createDevicesApi(services))
-  app.route('/credentials', createCredentialsApi(services))
-  app.route('/webhooks', createWebhookApi(services))
-  app.route('/system', createSystemApi(services))
-  app.route('/admin/api-tokens', createApiTokensApi(services))
-  app.route('/admin', createAdminApi(services))
+/** The routes behind the session or token check. */
+export function createProtectedContractApi(services: AppServices) {
+  return new OpenAPIHono()
+    .route('/datasources', createDataSourceOperationsApi(services))
+    .route('/datasources', createDataSourceRuntimeApi(services))
+    .route('/datasources', createDataSourceScanApi(services))
+    .route('/dashboards', createDashboardApi(services))
+    .route('/settings', createSettingsApi(services))
+    .route('/plugins', createPluginApi(services))
+    .route('/datasources', createDataSourceCrudApi(services))
+    .route('/topologies', createTopologyCrudApi(services))
+    .route('/topologies', createTopologyObservationApi(services))
+    .route('/topologies', createTopologyMappingApi(services))
+    .route('/topologies', createTopologyQueryApi(services))
+    .route('/topologies', createTopologySourceApi(services))
+    .route('/topologies', createTopologySyncApi(services))
+    .route('/topologies', createDiscoveryPolicyApi(services))
+    .route('/topologies', createDevicesApi(services))
+    .route('/credentials', createCredentialsApi(services))
+    .route('/webhooks', createWebhookApi(services))
+    .route('/system', createSystemApi(services))
+    .route('/admin/api-tokens', createApiTokensApi(services))
+    .route('/admin', createAdminApi(services))
 }
+
+function createContractApi(services: AppServices) {
+  const app = createOpenAPIApp()
+  registerSecuritySchemes(app)
+  return app
+    .route('/', createPublicContractApi(services))
+    .route('/', createProtectedContractApi(services))
+}
+
+/** Every route of the API under `/api`, typed for the Web UI's `hc` client. */
+export type AppType = ReturnType<typeof createContractApi>
 
 export function createOpenApiDocument(
   services: AppServices,
   options: OpenApiDocumentOptions,
 ): ReturnType<OpenAPIHono['getOpenAPI31Document']> {
-  const contract = createOpenAPIApp()
-  registerSecuritySchemes(contract)
-  registerPublicContractRoutes(contract, services)
-  registerProtectedContractRoutes(contract, services)
-
+  const contract = createContractApi(services)
   return addOperationIds(
     contract.getOpenAPI31Document({
       openapi: '3.1.0',

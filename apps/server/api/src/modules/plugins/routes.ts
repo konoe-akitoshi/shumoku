@@ -176,41 +176,41 @@ function errorResponse<T>(
   return c.json(apiErrorPayload(c, result.error, result.status), result.status)
 }
 
-export function createPluginApi(services: Pick<AppServices, 'plugins'>): OpenAPIHono {
+export function createPluginApi(services: Pick<AppServices, 'plugins'>) {
   const app = createOpenAPIApp()
   const service = services.plugins
 
-  app.openapi(listRoute, (c) => c.json(service.list(), 200))
-  app.openapi(manifestRoute, async (c) => {
-    const result = await service.getManifest(c.req.valid('param').id)
-    return result.ok ? c.json(result.value, 200) : errorResponse(c, result)
-  })
-  app.openapi(installRoute, async (c) => {
-    const input = c.req.valid('json')
-    const result: PluginMutationResult<PluginInfoView> = input.url
-      ? await service.installFromUrl(input.url, input.subdirectory)
-      : await service.installFromPath(input.path ?? '')
-    return result.ok ? c.json(result.value, 201) : errorResponse(c, result)
-  })
-  app.openapi(uploadRoute, async (c) => {
-    const form = c.req.valid('form')
-    const result = await service.installFromZip(
-      new Uint8Array(await form.file.arrayBuffer()),
-      form.subdirectory,
-    )
-    return result.ok ? c.json(result.value, 201) : errorResponse(c, result)
-  })
-  app.openapi(setEnabledRoute, async (c) => {
-    const result = await service.setEnabled(c.req.valid('param').id, c.req.valid('json').enabled)
-    return result.ok ? c.json(result.value, 200) : errorResponse(c, result)
-  })
-  app.openapi(removeRoute, async (c) => {
-    const result = await service.remove(c.req.valid('param').id, c.req.valid('query').deleteFiles)
-    return result.ok ? c.json(result.value, 200) : errorResponse(c, result)
-  })
-  app.openapi(reloadRoute, async (c) => {
-    const result = await service.reload()
-    return result.ok ? c.json(result.value, 200) : errorResponse(c, result)
-  })
   return app
+    .openapi(listRoute, (c) => c.json(service.list(), 200))
+    .openapi(manifestRoute, async (c) => {
+      const result = await service.getManifest(c.req.valid('param').id)
+      return result.ok ? c.json(result.value, 200) : errorResponse(c, result)
+    })
+    .openapi(installRoute, async (c) => {
+      const input = c.req.valid('json')
+      const result: PluginMutationResult<PluginInfoView> = input.url
+        ? await service.installFromUrl(input.url, input.subdirectory)
+        : await service.installFromPath(input.path ?? '')
+      return result.ok ? c.json(result.value, 201) : errorResponse(c, result)
+    })
+    .openapi(uploadRoute, async (c) => {
+      const form = c.req.valid('form')
+      const result = await service.installFromZip(
+        new Uint8Array(await form.file.arrayBuffer()),
+        form.subdirectory,
+      )
+      return result.ok ? c.json(result.value, 201) : errorResponse(c, result)
+    })
+    .openapi(setEnabledRoute, async (c) => {
+      const result = await service.setEnabled(c.req.valid('param').id, c.req.valid('json').enabled)
+      return result.ok ? c.json(result.value, 200) : errorResponse(c, result)
+    })
+    .openapi(removeRoute, async (c) => {
+      const result = await service.remove(c.req.valid('param').id, c.req.valid('query').deleteFiles)
+      return result.ok ? c.json(result.value, 200) : errorResponse(c, result)
+    })
+    .openapi(reloadRoute, async (c) => {
+      const result = await service.reload()
+      return result.ok ? c.json(result.value, 200) : errorResponse(c, result)
+    })
 }

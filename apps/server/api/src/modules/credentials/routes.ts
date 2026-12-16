@@ -243,7 +243,7 @@ const deleteRoute = createRoute({
   },
 })
 
-export function createCredentialsApi(services: Pick<AppServices, 'credentials'>): OpenAPIHono {
+export function createCredentialsApi(services: Pick<AppServices, 'credentials'>) {
   const app = createOpenAPIApp()
   const service = services.credentials
 
@@ -254,22 +254,21 @@ export function createCredentialsApi(services: Pick<AppServices, 'credentials'>)
     return c.json(result.value, 200)
   }
 
-  app.openapi(listRoute, (c) => respond200(c, service.list()))
-
-  app.openapi(createRouteDef, (c) => {
-    const result = service.create(c.req.valid('json'))
-    if (!result.ok) return c.json(apiErrorPayload(c, result.error, result.status), result.status)
-    // 201 for a new credential, 200 when an identical one was linked instead.
-    return result.value.linkedExisting ? c.json(result.value, 200) : c.json(result.value, 201)
-  })
-
-  app.openapi(testRoute, async (c) => respond200(c, await service.test(c.req.valid('json'))))
-
-  app.openapi(updateRoute, async (c) =>
-    respond200(c, await service.update(c.req.param('id'), c.req.valid('json'))),
-  )
-
-  app.openapi(deleteRoute, async (c) => respond200(c, await service.delete(c.req.param('id'))))
-
   return app
+    .openapi(listRoute, (c) => respond200(c, service.list()))
+
+    .openapi(createRouteDef, (c) => {
+      const result = service.create(c.req.valid('json'))
+      if (!result.ok) return c.json(apiErrorPayload(c, result.error, result.status), result.status)
+      // 201 for a new credential, 200 when an identical one was linked instead.
+      return result.value.linkedExisting ? c.json(result.value, 200) : c.json(result.value, 201)
+    })
+
+    .openapi(testRoute, async (c) => respond200(c, await service.test(c.req.valid('json'))))
+
+    .openapi(updateRoute, async (c) =>
+      respond200(c, await service.update(c.req.param('id'), c.req.valid('json'))),
+    )
+
+    .openapi(deleteRoute, async (c) => respond200(c, await service.delete(c.req.param('id'))))
 }

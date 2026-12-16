@@ -5,8 +5,15 @@
 
 import type { NetworkGraph, SourceNetwork } from '@shumoku/core'
 import type { Scene } from '@shumoku/renderer'
-import createClient from 'openapi-fetch'
-import type { components, paths } from './api.generated'
+import type {
+  AppType,
+  PublicAlert,
+  PublicDashboard,
+  SharedTopologyContext,
+  TopologyRender,
+} from '@shumoku/server-api/client'
+import { type ClientResponse, hc, type InferRequestType, type InferResponseType } from 'hono/client'
+import type { SuccessStatusCode } from 'hono/utils/http-status'
 import type {
   Alert,
   AlertQueryOptions,
@@ -32,8 +39,10 @@ import type {
 } from './types'
 
 const BASE_URL = '/api'
-const contractClient = createClient<paths>({ baseUrl: BASE_URL })
-type ApiSourceNetwork = components['schemas']['SourceNetwork']
+const client = hc<AppType>(BASE_URL)
+type RecordObservationBody = InferRequestType<
+  (typeof client.topologies)[':topologyId']['sources'][':sourceId']['observation']['$post']
+>['json']
 
 /** The token-scoped SSE stream of a shared topology's live metrics. */
 export function sharedTopologyStreamUrl(token: string): string {
@@ -84,13 +93,45 @@ class ApiError extends Error {
   }
 }
 
-function contractError(error: unknown, response: Response): never {
+/** The body a call answers with on a 2xx status. */
+type SuccessBody<R> =
+  R extends ClientResponse<infer T, infer S, infer _F>
+    ? S extends SuccessStatusCode
+      ? T
+      : never
+    : never
+
+/** Throw the API's `error` (or `message`) of a failed response, or its status. */
+async function contractError(response: Response): Promise<never> {
   let message = `HTTP error ${response.status}`
+  const text = await response.text()
+  let error: unknown = text
+  try {
+    error = JSON.parse(text)
+  } catch {
+    // Not JSON: keep the status message.
+  }
   if (typeof error === 'object' && error !== null) {
     if ('error' in error && typeof error.error === 'string') message = error.error
     else if ('message' in error && typeof error.message === 'string') message = error.message
   }
   throw new ApiError(message, response.status)
+}
+
+/** The JSON body of a 2xx response; any other status throws an `ApiError`. */
+async function unwrap<R extends ClientResponse<unknown, number, string>>(
+  request: Promise<R>,
+): Promise<SuccessBody<R>> {
+  const response = await request
+  if (!response.ok) return contractError(response)
+  return (await response.json()) as SuccessBody<R>
+}
+
+/** Path parameters, percent-encoded: `hc` puts them into the path as they are. */
+function pathParams<P extends Record<string, string>>(params: P): P {
+  return Object.fromEntries(
+    Object.entries(params).map(([key, value]) => [key, encodeURIComponent(value)]),
+  ) as P
 }
 
 import type { DataSourcePluginInfo } from './types'
@@ -110,145 +151,102 @@ interface TopologyViewResponse {
 // Data Sources API
 export const dataSources = {
   list: async (): Promise<DataSource[]> => {
-    const { data, error, response } = await contractClient.GET('/datasources')
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.datasources.$get())
   },
 
   listByCapability: async (
     capability: 'topology' | 'metrics' | 'alerts',
   ): Promise<DataSource[]> => {
-    const { data, error, response } = await contractClient.GET(
-      '/datasources/by-capability/{capability}',
-      { params: { path: { capability } } },
+    return unwrap(
+      client.datasources['by-capability'][':capability'].$get({
+        param: pathParams({ capability }),
+      }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   getPluginTypes: async (): Promise<DataSourcePluginInfo[]> => {
-    const { data, error, response } = await contractClient.GET('/datasources/types')
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.datasources.types.$get())
   },
 
   /** Dynamic candidates for an `optionsSource` schema field (connection-backed). */
   getConfigOptions: async (id: string, key: string) => {
-    const { data, error, response } = await contractClient.GET(
-      '/datasources/{id}/config-options/{key}',
-      { params: { path: { id, key } } },
+    return unwrap(
+      client.datasources[':id']['config-options'][':key'].$get({ param: pathParams({ id, key }) }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   /** Derived, display-only connection info (e.g. webhook URL). Generic across plugins. */
   getConnectionInfo: async (id: string, origin: string) => {
-    const { data, error, response } = await contractClient.GET(
-      '/datasources/{id}/connection-info',
-      { params: { path: { id }, query: { origin } } },
+    return unwrap(
+      client.datasources[':id']['connection-info'].$get({
+        param: pathParams({ id }),
+        query: { origin },
+      }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   get: async (id: string): Promise<DataSource> => {
-    const { data, error, response } = await contractClient.GET('/datasources/{id}', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.datasources[':id'].$get({ param: pathParams({ id }) }))
   },
 
   create: async (input: DataSourceInput): Promise<DataSource> => {
-    const { data, error, response } = await contractClient.POST('/datasources', { body: input })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.datasources.$post({ json: input }))
   },
 
   update: async (id: string, input: Partial<DataSourceInput>): Promise<DataSource> => {
-    const { data, error, response } = await contractClient.PUT('/datasources/{id}', {
-      params: { path: { id } },
-      body: input,
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.datasources[':id'].$put({ param: pathParams({ id }), json: input }))
   },
 
   delete: async (id: string): Promise<{ success: boolean }> => {
-    const { data, error, response } = await contractClient.DELETE('/datasources/{id}', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.datasources[':id'].$delete({ param: pathParams({ id }) }))
   },
 
   test: async (id: string): Promise<ConnectionResult> => {
-    const { data, error, response } = await contractClient.POST('/datasources/{id}/test', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.datasources[':id'].test.$post({ param: pathParams({ id }) }))
   },
 
   /** Topologies this data source is currently attached to. */
   listAttachedTopologies: async (id: string) => {
-    const { data, error, response } = await contractClient.GET('/datasources/{id}/topologies', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.datasources[':id'].topologies.$get({ param: pathParams({ id }) }))
   },
 
   getHosts: async (id: string) => {
-    const { data, error, response } = await contractClient.GET('/datasources/{id}/hosts', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.datasources[':id'].hosts.$get({ param: pathParams({ id }) }))
   },
 
   getHostItems: async (id: string, hostId: string) => {
-    const { data, error, response } = await contractClient.GET(
-      '/datasources/{id}/hosts/{hostId}/items',
-      { params: { path: { id, hostId } } },
+    return unwrap(
+      client.datasources[':id'].hosts[':hostId'].items.$get({ param: pathParams({ id, hostId }) }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   getInterfaceNeighbors: async (id: string, hostId: string) => {
-    const { data, error, response } = await contractClient.GET(
-      '/datasources/{id}/hosts/{hostId}/neighbors',
-      { params: { path: { id, hostId } } },
+    return unwrap(
+      client.datasources[':id'].hosts[':hostId'].neighbors.$get({
+        param: pathParams({ id, hostId }),
+      }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   discoverMetrics: async (id: string, hostId: string) => {
-    const { data, error, response } = await contractClient.GET(
-      '/datasources/{id}/hosts/{hostId}/metrics',
-      { params: { path: { id, hostId } } },
+    return unwrap(
+      client.datasources[':id'].hosts[':hostId'].metrics.$get({
+        param: pathParams({ id, hostId }),
+      }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   getAlerts: async (id: string, options?: AlertQueryOptions): Promise<Alert[]> => {
-    const { data, error, response } = await contractClient.GET('/datasources/{id}/alerts', {
-      params: { path: { id }, query: alertQuery(options) },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(
+      client.datasources[':id'].alerts.$get({
+        param: pathParams({ id }),
+        query: alertQuery(options),
+      }),
+    )
   },
 
   getFilterOptions: async (id: string) => {
-    const { data, error, response } = await contractClient.GET('/datasources/{id}/filter-options', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.datasources[':id']['filter-options'].$get({ param: pathParams({ id }) }))
   },
 
   /**
@@ -257,80 +255,56 @@ export const dataSources = {
    * not stored (useful for "test scan" previews).
    */
   scan: async (id: string, body?: { topologyId?: string; seeds?: string[] }) => {
-    const { data, error, response } = await contractClient.POST('/datasources/{id}/scan', {
-      params: { path: { id } },
-      body: body ?? {},
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(
+      client.datasources[':id'].scan.$post({ param: pathParams({ id }), json: body ?? {} }),
+    )
   },
 }
 
 // Topologies API
 export const topologies = {
   list: async (): Promise<Topology[]> => {
-    const { data, error, response } = await contractClient.GET('/topologies')
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.topologies.$get())
   },
 
   get: async (id: string): Promise<Topology> => {
-    const { data, error, response } = await contractClient.GET('/topologies/{id}', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.topologies[':id'].$get({ param: pathParams({ id }) }))
   },
 
   create: async (input: TopologyInput): Promise<Topology> => {
-    const { data, error, response } = await contractClient.POST('/topologies', { body: input })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.topologies.$post({ json: input }))
   },
 
   update: async (id: string, input: Partial<TopologyInput>): Promise<Topology> => {
-    const { data, error, response } = await contractClient.PUT('/topologies/{id}', {
-      params: { path: { id } },
-      body: input,
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.topologies[':id'].$put({ param: pathParams({ id }), json: input }))
   },
 
   delete: async (id: string): Promise<{ success: boolean }> => {
-    const { data, error, response } = await contractClient.DELETE('/topologies/{id}', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.topologies[':id'].$delete({ param: pathParams({ id }) }))
   },
 
   // The resolved mapping (metrics-binding attachments ∪ residual mapping_json).
   // Hydrate the mapping UI from this, NOT topology.mappingJson — the latter
   // misses node bindings stored as attachments.
   getMapping: async (id: string, opts?: { sourceId?: string }) => {
-    const { data, error, response } = await contractClient.GET('/topologies/{id}/mapping', {
-      params: { path: { id }, query: { sourceId: opts?.sourceId } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(
+      client.topologies[':id'].mapping.$get({
+        param: pathParams({ id }),
+        query: { sourceId: opts?.sourceId },
+      }),
+    )
   },
 
   getSourceMappings: async (id: string): Promise<SourceMetricsMapping[]> => {
-    const { data, error, response } = await contractClient.GET('/topologies/{id}/mapping/sources', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.topologies[':id'].mapping.sources.$get({ param: pathParams({ id }) }))
   },
 
   // Orphaned mapping rows (Phase 4): entities no longer present in the current
   // resolved graph (a mapping pointing at a retired / disappeared element).
   getOrphans: async (id: string) => {
-    const { data, error, response } = await contractClient.GET('/topologies/{id}/mapping/orphans', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
+    const data = await unwrap(
+      client.topologies[':id'].mapping.orphans.$get({ param: pathParams({ id }) }),
+    )
     return {
       orphans: data.orphans.map((orphan) => ({ ...orphan, payload: orphan.payload })),
     }
@@ -338,32 +312,27 @@ export const topologies = {
 
   // Reassign an orphaned mapping to a live entity.
   reassignOrphan: async (id: string, entityId: string, toEntityId: string) => {
-    const { data, error, response } = await contractClient.POST(
-      '/topologies/{id}/mapping/orphans/{entityId}/reassign',
-      { params: { path: { id, entityId } }, body: { toEntityId } },
+    return unwrap(
+      client.topologies[':id'].mapping.orphans[':entityId'].reassign.$post({
+        param: pathParams({ id, entityId }),
+        json: { toEntityId },
+      }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   // Discard an orphaned mapping row.
   discardOrphan: async (id: string, entityId: string) => {
-    const { data, error, response } = await contractClient.DELETE(
-      '/topologies/{id}/mapping/orphans/{entityId}',
-      { params: { path: { id, entityId } } },
+    return unwrap(
+      client.topologies[':id'].mapping.orphans[':entityId'].$delete({
+        param: pathParams({ id, entityId }),
+      }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   // Full registry reset: discard all stable entity ids and mapping rows.
   // DESTRUCTIVE — guard with a confirm dialog before calling.
   resetRegistry: async (id: string) => {
-    const { data, error, response } = await contractClient.POST('/topologies/{id}/registry/reset', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.topologies[':id'].registry.reset.$post({ param: pathParams({ id }) }))
   },
 
   // Response is the topology PLUS `skipped`: node/link bindings the server could
@@ -372,12 +341,12 @@ export const topologies = {
   // GET /mapping stays priority-merged by default; sourceId selects the
   // lossless per-source view used by auto-map and polling edits.
   updateMapping: async (id: string, mapping: MetricsMapping, opts?: { sourceId?: string }) => {
-    const { data, error, response } = await contractClient.PUT('/topologies/{id}/mapping', {
-      params: { path: { id } },
-      body: { mapping, sourceId: opts?.sourceId },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(
+      client.topologies[':id'].mapping.$put({
+        param: pathParams({ id }),
+        json: { mapping, sourceId: opts?.sourceId },
+      }),
+    )
   },
 
   updateNodeMapping: async (
@@ -394,12 +363,12 @@ export const topologies = {
       ...mapping,
       ...(opts?.sourceId ? { sourceId: opts.sourceId } : {}),
     }
-    const { data, error, response } = await contractClient.PATCH(
-      '/topologies/{id}/mapping/nodes/{nodeId}',
-      { params: { path: { id: topologyId, nodeId } }, body },
+    return unwrap(
+      client.topologies[':id'].mapping.nodes[':nodeId'].$patch({
+        param: pathParams({ id: topologyId, nodeId }),
+        json: body,
+      }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   updateLinkMapping: async (
@@ -416,50 +385,47 @@ export const topologies = {
       ...(mapping ?? {}),
       ...(opts?.sourceId ? { sourceId: opts.sourceId } : {}),
     }
-    const { data, error, response } = await contractClient.PATCH(
-      '/topologies/{id}/mapping/links/{linkId}',
-      { params: { path: { id: topologyId, linkId } }, body },
+    return unwrap(
+      client.topologies[':id'].mapping.links[':linkId'].$patch({
+        param: pathParams({ id: topologyId, linkId }),
+        json: body,
+      }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   clearNodeMappings: async (id: string, opts?: { sourceId?: string }) => {
-    const { data, error, response } = await contractClient.DELETE(
-      '/topologies/{id}/mapping/nodes',
-      { params: { path: { id }, query: { sourceId: opts?.sourceId } } },
+    return unwrap(
+      client.topologies[':id'].mapping.nodes.$delete({
+        param: pathParams({ id }),
+        query: { sourceId: opts?.sourceId },
+      }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   clearLinkMappings: async (id: string, opts?: { sourceId?: string }) => {
-    const { data, error, response } = await contractClient.DELETE(
-      '/topologies/{id}/mapping/links',
-      { params: { path: { id }, query: { sourceId: opts?.sourceId } } },
+    return unwrap(
+      client.topologies[':id'].mapping.links.$delete({
+        param: pathParams({ id }),
+        query: { sourceId: opts?.sourceId },
+      }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   // Wave B-3 (#569): pass `sourceId` to auto-map under a specific metrics source.
   autoMapLinks: async (id: string, body?: { overwrite?: boolean; sourceId?: string }) => {
-    const { data, error, response } = await contractClient.POST(
-      '/topologies/{id}/mapping/auto-map-links',
-      { params: { path: { id } }, body: body ?? {} },
+    return unwrap(
+      client.topologies[':id'].mapping['auto-map-links'].$post({
+        param: pathParams({ id }),
+        json: body ?? {},
+      }),
     )
-    if (!data) return contractError(error, response)
-    return data
   },
 
   getRender: async (
     id: string,
   ): Promise<{ nodeCount: number; edgeCount: number } | { deriving: true }> => {
-    const { data, error, response } = await contractClient.GET('/topologies/{id}/render', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    const data = await unwrap(client.topologies[':id'].render.$get({ param: pathParams({ id }) }))
+    return data as TopologyRender | { deriving: true }
   },
 
   exportFile: async (
@@ -469,29 +435,15 @@ export const topologies = {
       scale?: number
     },
   ): Promise<{ blob: Blob; filename: string }> => {
-    const { data, error, response } = await contractClient.GET('/topologies/{id}/export', {
-      params: { path: { id }, query: options },
-      parseAs: 'blob',
+    const response = await client.topologies[':id'].export.$get({
+      param: pathParams({ id }),
+      query: {
+        format: options.format,
+        scale: options.scale === undefined ? undefined : String(options.scale),
+      },
     })
-    if (!data) {
-      let message = `HTTP error ${response.status}`
-      if (error instanceof Blob) {
-        try {
-          const payload: unknown = JSON.parse(await error.text())
-          if (
-            payload &&
-            typeof payload === 'object' &&
-            'error' in payload &&
-            typeof payload.error === 'string'
-          ) {
-            message = payload.error
-          }
-        } catch {
-          // Preserve the status fallback for non-JSON failures.
-        }
-      }
-      throw new ApiError(message, response.status)
-    }
+    if (!response.ok) throw new ApiError(`HTTP error ${response.status}`, response.status)
+    const data = await response.blob()
 
     const disposition = response.headers.get('Content-Disposition') ?? ''
     const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1]
@@ -519,54 +471,36 @@ export const topologies = {
 
   /** Resolved graph = project overlay folded with each attached source's contribution. */
   getResolved: async (id: string) => {
-    const { data, error, response } = await contractClient.GET('/topologies/{id}/resolved', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
+    const data = await unwrap(client.topologies[':id'].resolved.$get({ param: pathParams({ id }) }))
     return data as unknown as { graph: NetworkGraph; snapshotCount: number }
   },
 
   /** Recent observation snapshots for this topology (counters only). */
   listObservations: async (id: string, limit?: number) => {
-    const { data, error, response } = await contractClient.GET('/topologies/{id}/observations', {
-      params: { path: { id }, query: { limit } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(
+      client.topologies[':id'].observations.$get({ param: pathParams({ id }), query: { limit } }),
+    )
   },
 
   getObservation: async (id: string, obsId: string) => {
-    const { data, error, response } = await contractClient.GET(
-      '/topologies/{id}/observations/{obsId}',
-      { params: { path: { id, obsId } } },
+    const data = await unwrap(
+      client.topologies[':id'].observations[':obsId'].$get({ param: pathParams({ id, obsId }) }),
     )
-    if (!data) return contractError(error, response)
     return data as typeof data & { graph: NetworkGraph | null }
   },
 
   getContext: async (id: string): Promise<TopologyContext> => {
-    const { data, error, response } = await contractClient.GET('/topologies/{id}/context', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
+    const data = await unwrap(client.topologies[':id'].context.$get({ param: pathParams({ id }) }))
     return data as unknown as TopologyContext
   },
 
   // Sharing
   share: async (id: string) => {
-    const { data, error, response } = await contractClient.POST('/topologies/{id}/share', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.topologies[':id'].share.$post({ param: pathParams({ id }) }))
   },
 
   unshare: async (id: string) => {
-    const { data, error, response } = await contractClient.DELETE('/topologies/{id}/share', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.topologies[':id'].share.$delete({ param: pathParams({ id }) }))
   },
 
   // Topology-level scope (composition). Single per-topology decision: `scope` is
@@ -582,11 +516,7 @@ export const topologies = {
       /** The sources Auto takes as the boundary, as the server bakes it. */
       autoScopeSourceIds: string[]
     }> => {
-      const { data, error, response } = await contractClient.GET('/topologies/{id}/composition', {
-        params: { path: { id } },
-      })
-      if (!data) return contractError(error, response)
-      return data
+      return unwrap(client.topologies[':id'].composition.$get({ param: pathParams({ id }) }))
     },
 
     set: async (
@@ -604,36 +534,30 @@ export const topologies = {
       compositionMode: CompositionMode
       autoScopeSourceIds: string[]
     }> => {
-      const { data, error, response } = await contractClient.PUT('/topologies/{id}/composition', {
-        params: { path: { id } },
-        body,
-      })
-      if (!data) return contractError(error, response)
-      return data
+      return unwrap(
+        client.topologies[':id'].composition.$put({ param: pathParams({ id }), json: body }),
+      )
     },
   },
 
   // Topology Data Sources (many-to-many)
   sources: {
     list: async (topologyId: string): Promise<TopologyDataSource[]> => {
-      const { data, error, response } = await contractClient.GET(
-        '/topologies/{topologyId}/sources',
-        { params: { path: { topologyId } } },
+      return unwrap(
+        client.topologies[':topologyId'].sources.$get({ param: pathParams({ topologyId }) }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
 
     add: async (
       topologyId: string,
       input: TopologyDataSourceInput,
     ): Promise<TopologyDataSource | { dataSourceId: string }> => {
-      const { data, error, response } = await contractClient.POST(
-        '/topologies/{topologyId}/sources',
-        { params: { path: { topologyId } }, body: input },
+      return unwrap(
+        client.topologies[':topologyId'].sources.$post({
+          param: pathParams({ topologyId }),
+          json: input,
+        }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
 
     update: async (
@@ -645,40 +569,36 @@ export const topologies = {
         optionsJson?: string
       },
     ): Promise<TopologyDataSource> => {
-      const { data, error, response } = await contractClient.PUT(
-        '/topologies/{topologyId}/sources/{sourceId}',
-        { params: { path: { topologyId, sourceId } }, body: updates },
+      return unwrap(
+        client.topologies[':topologyId'].sources[':sourceId'].$put({
+          param: pathParams({ topologyId, sourceId }),
+          json: updates,
+        }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
 
     remove: async (topologyId: string, sourceId: string) => {
-      const { data, error, response } = await contractClient.DELETE(
-        '/topologies/{topologyId}/sources/{sourceId}',
-        { params: { path: { topologyId, sourceId } } },
+      return unwrap(
+        client.topologies[':topologyId'].sources[':sourceId'].$delete({
+          param: pathParams({ topologyId, sourceId }),
+        }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
 
     replaceAll: async (topologyId: string, sources: TopologyDataSourceInput[]) => {
-      const { data, error, response } = await contractClient.PUT(
-        '/topologies/{topologyId}/sources',
-        { params: { path: { topologyId } }, body: { sources } },
+      return unwrap(
+        client.topologies[':topologyId'].sources.$put({
+          param: pathParams({ topologyId }),
+          json: { sources },
+        }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
 
     /** Start a tracked Sync-all job (202). 409 = one is already running — attach via getSyncJob. */
     syncAll: async (id: string): Promise<{ job: SyncJob }> => {
-      const { data, error, response } = await contractClient.POST(
-        '/topologies/{id}/sync-from-source',
-        { params: { path: { id } } },
+      return unwrap(
+        client.topologies[':id']['sync-from-source'].$post({ param: pathParams({ id }) }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
 
     /**
@@ -687,30 +607,19 @@ export const topologies = {
      * Same tracked job + progress modal as syncAll (202; 409 = one running).
      */
     rebuild: async (id: string): Promise<{ job: SyncJob }> => {
-      const { data, error, response } = await contractClient.POST('/topologies/{id}/rebuild', {
-        params: { path: { id } },
-      })
-      if (!data) return contractError(error, response)
-      return data
+      return unwrap(client.topologies[':id'].rebuild.$post({ param: pathParams({ id }) }))
     },
 
     /** Current (or last finished) sync job — drives the progress modal + reload re-attach. */
     getSyncJob: async (id: string): Promise<{ job: SyncJob | null }> => {
-      const { data, error, response } = await contractClient.GET('/topologies/{id}/sync-job', {
-        params: { path: { id } },
-      })
-      if (!data) return contractError(error, response)
-      return data
+      return unwrap(client.topologies[':id']['sync-job'].$get({ param: pathParams({ id }) }))
     },
 
     /** Cancel the in-flight sync job (fetches discarded, layout Worker terminated). */
     cancelSync: async (id: string): Promise<{ job: SyncJob | null }> => {
-      const { data, error, response } = await contractClient.POST(
-        '/topologies/{id}/sync-job/cancel',
-        { params: { path: { id } } },
+      return unwrap(
+        client.topologies[':id']['sync-job'].cancel.$post({ param: pathParams({ id }) }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
 
     /**
@@ -719,22 +628,21 @@ export const topologies = {
      * and records the result as an observation snapshot.
      */
     syncOne: async (topologyId: string, sourceId: string) => {
-      const { data, error, response } = await contractClient.POST(
-        '/topologies/{topologyId}/sources/{sourceId}/sync',
-        { params: { path: { topologyId, sourceId } } },
+      const data = await unwrap(
+        client.topologies[':topologyId'].sources[':sourceId'].sync.$post({
+          param: pathParams({ topologyId, sourceId }),
+        }),
       )
-      if (!data) return contractError(error, response)
       return data as unknown as typeof data & { snapshot: { source: SourceNetwork | null } }
     },
 
     /** Clear a source's contribution (delete its observations); attachment stays. */
     clear: async (topologyId: string, sourceId: string) => {
-      const { data, error, response } = await contractClient.POST(
-        '/topologies/{topologyId}/sources/{sourceId}/clear',
-        { params: { path: { topologyId, sourceId } } },
+      return unwrap(
+        client.topologies[':topologyId'].sources[':sourceId'].clear.$post({
+          param: pathParams({ topologyId, sourceId }),
+        }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
 
     /**
@@ -745,11 +653,11 @@ export const topologies = {
      * project graph.
      */
     latestSnapshot: async (topologyId: string, sourceId: string) => {
-      const { data, error, response } = await contractClient.GET(
-        '/topologies/{topologyId}/sources/{sourceId}/latest-snapshot',
-        { params: { path: { topologyId, sourceId } } },
+      const data = await unwrap(
+        client.topologies[':topologyId'].sources[':sourceId']['latest-snapshot'].$get({
+          param: pathParams({ topologyId, sourceId }),
+        }),
       )
-      if (!data) return contractError(error, response)
       return data as unknown as typeof data & { source: SourceNetwork | null }
     },
 
@@ -764,27 +672,25 @@ export const topologies = {
       source: SourceNetwork,
       status?: 'ok' | 'partial' | 'failed' | 'empty',
     ): Promise<{ observation: { id: string } }> => {
-      const { data, error, response } = await contractClient.POST(
-        '/topologies/{topologyId}/sources/{sourceId}/observation',
-        {
-          params: { path: { topologyId, sourceId } },
-          body: { source: source as unknown as ApiSourceNetwork, status: status ?? 'ok' },
-        },
+      return unwrap(
+        client.topologies[':topologyId'].sources[':sourceId'].observation.$post({
+          param: pathParams({ topologyId, sourceId }),
+          json: {
+            source: source as unknown as RecordObservationBody['source'],
+            status: status ?? 'ok',
+          },
+        }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
 
     /** Create-and-attach a new Manual source to a topology (no cardinality limit). */
     attachManual: async (topologyId: string): Promise<{ dataSourceId: string }> => {
-      const { data, error, response } = await contractClient.POST(
-        '/topologies/{topologyId}/sources',
-        {
-          params: { path: { topologyId } },
-          body: { type: 'manual', purpose: 'topology' },
-        },
+      const data = await unwrap(
+        client.topologies[':topologyId'].sources.$post({
+          param: pathParams({ topologyId }),
+          json: { type: 'manual', purpose: 'topology' },
+        }),
       )
-      if (!data) return contractError(error, response)
       if (!('dataSourceId' in data)) throw new ApiError('Invalid Manual source response', 500)
       return { dataSourceId: data.dataSourceId }
     },
@@ -796,23 +702,17 @@ export const topologies = {
    */
   displaySettings: {
     get: async (id: string) => {
-      const { data, error, response } = await contractClient.GET(
-        '/topologies/{id}/display-settings',
-        { params: { path: { id } } },
+      return unwrap(
+        client.topologies[':id']['display-settings'].$get({ param: pathParams({ id }) }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
     set: async (id: string, body: { hideDisconnected?: boolean }) => {
-      const { data, error, response } = await contractClient.PUT(
-        '/topologies/{id}/display-settings',
-        {
-          params: { path: { id } },
-          body: body as components['schemas']['UpdateTopologyDisplaySettings'],
-        },
+      return unwrap(
+        client.topologies[':id']['display-settings'].$put({
+          param: pathParams({ id }),
+          json: body,
+        }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
   },
 
@@ -822,11 +722,7 @@ export const topologies = {
    */
   devices: {
     list: async (id: string): Promise<DevicesView> => {
-      const { data, error, response } = await contractClient.GET('/topologies/{id}/devices', {
-        params: { path: { id } },
-      })
-      if (!data) return contractError(error, response)
-      return data
+      return unwrap(client.topologies[':id'].devices.$get({ param: pathParams({ id }) }))
     },
 
     /** Set a device's credential / turn its reading off. `credentialId: null` un-assigns. */
@@ -834,12 +730,9 @@ export const topologies = {
       id: string,
       body: { entityIds: string[]; credentialId?: string | null; enabled?: boolean },
     ) => {
-      const { data, error, response } = await contractClient.PATCH('/topologies/{id}/devices', {
-        params: { path: { id } },
-        body,
-      })
-      if (!data) return contractError(error, response)
-      return data
+      return unwrap(
+        client.topologies[':id'].devices.$patch({ param: pathParams({ id }), json: body }),
+      )
     },
 
     /**
@@ -851,15 +744,15 @@ export const topologies = {
       entityIds?: string[],
       opts: { dryRun?: boolean } = {},
     ): Promise<ReadDevicesResult> => {
-      const { data, error, response } = await contractClient.POST('/topologies/{id}/devices/read', {
-        params: { path: { id } },
-        body: {
-          ...(entityIds ? { entityIds } : {}),
-          ...(opts.dryRun ? { dryRun: true } : {}),
-        },
-      })
-      if (!data) return contractError(error, response)
-      return data
+      return unwrap(
+        client.topologies[':id'].devices.read.$post({
+          param: pathParams({ id }),
+          json: {
+            ...(entityIds ? { entityIds } : {}),
+            ...(opts.dryRun ? { dryRun: true } : {}),
+          },
+        }),
+      )
     },
 
     /**
@@ -867,12 +760,9 @@ export const topologies = {
      * the devices wait for their next read.
      */
     clearReadings: async (id: string): Promise<{ deleted: number }> => {
-      const { data, error, response } = await contractClient.DELETE(
-        '/topologies/{id}/devices/readings',
-        { params: { path: { id } } },
+      return unwrap(
+        client.topologies[':id'].devices.readings.$delete({ param: pathParams({ id }) }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
   },
 
@@ -886,32 +776,33 @@ export const topologies = {
       id: string,
       body: { id: string; label?: string | null; suppressedAttachments?: string[] | null },
     ): Promise<{ success: true }> => {
-      const { data, error, response } = await contractClient.PATCH(
-        '/topologies/{id}/discovery-policy',
-        { params: { path: { id } }, body },
+      const data = await unwrap(
+        client.topologies[':id']['discovery-policy'].$patch({
+          param: pathParams({ id }),
+          json: body,
+        }),
       )
-      if (!data) return contractError(error, response)
       return data as { success: true }
     },
 
     /** Hide a node (identity-keyed exclusion). resolve() drops matching clusters. */
     hide: async (id: string, identity: NodeExclusion) => {
-      const { data, error, response } = await contractClient.POST(
-        '/topologies/{id}/discovery-policy/exclusions',
-        { params: { path: { id } }, body: identity },
+      return unwrap(
+        client.topologies[':id']['discovery-policy'].exclusions.$post({
+          param: pathParams({ id }),
+          json: identity,
+        }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
 
     /** Unhide a previously hidden node. */
     unhide: async (id: string, identity: NodeExclusion) => {
-      const { data, error, response } = await contractClient.DELETE(
-        '/topologies/{id}/discovery-policy/exclusions',
-        { params: { path: { id } }, body: identity },
+      return unwrap(
+        client.topologies[':id']['discovery-policy'].exclusions.$delete({
+          param: pathParams({ id }),
+          json: identity,
+        }),
       )
-      if (!data) return contractError(error, response)
-      return data
     },
   },
 }
@@ -923,195 +814,138 @@ export interface NodeExclusion {
   sysName?: string
 }
 
-export type DevicesView = components['schemas']['Devices']
+export type DevicesView = InferResponseType<
+  (typeof client.topologies)[':id']['devices']['$get'],
+  200
+>
 export type AccessMethod = DevicesView['methods'][number]
 /** A credential as the topology that uses it sees it (no other topologies). */
-export type TopologyCredential = components['schemas']['TopologyCredential']
+export type TopologyCredential = DevicesView['credentials'][number]
 /** A credential as an admin sees it, with every topology that uses it. */
-export type Credential = components['schemas']['Credential']
+export type Credential = CredentialsView['credentials'][number]
 export type CredentialUsage = TopologyCredential['usage']
-export type CredentialsView = components['schemas']['Credentials']
-export type UpdateCredentialResult = components['schemas']['UpdateCredentialResult']
-export type TestCredentialResult = components['schemas']['TestCredentialResult']
-export type Device = components['schemas']['Device']
+export type CredentialsView = InferResponseType<typeof client.credentials.$get, 200>
+export type UpdateCredentialResult = InferResponseType<
+  (typeof client.credentials)[':id']['$patch'],
+  200
+>
+export type TestCredentialResult = InferResponseType<typeof client.credentials.test.$post, 200>
+export type Device = DevicesView['devices'][number]
 export type ReadStatus = NonNullable<Device['lastStatus']>
 export type DeviceState = Device['state']
-export type ReadDevicesResult = components['schemas']['ReadDevicesResult']
+export type ReadDevicesResult = InferResponseType<
+  (typeof client.topologies)[':id']['devices']['read']['$post'],
+  200
+>
 export type ReadPlan = ReadDevicesResult['plan']
 export type TrialSummary = ReadDevicesResult['trial']
 
 // Settings API
 export const settings = {
   get: async () => {
-    const { data, error, response } = await contractClient.GET('/settings')
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.settings.$get())
   },
 
   update: async (settings: Record<string, string>) => {
-    const { data, error, response } = await contractClient.PUT('/settings', { body: settings })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.settings.$put({ json: settings }))
   },
 
   getValue: async (key: string) => {
-    const { data, error, response } = await contractClient.GET('/settings/{key}', {
-      params: { path: { key } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.settings[':key'].$get({ param: pathParams({ key }) }))
   },
 
   setValue: async (key: string, value: string) => {
-    const { data, error, response } = await contractClient.PUT('/settings/{key}', {
-      params: { path: { key } },
-      body: { value },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.settings[':key'].$put({ param: pathParams({ key }), json: { value } }))
   },
   delete: async (key: string) => {
-    const { data, error, response } = await contractClient.DELETE('/settings/{key}', {
-      params: { path: { key } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.settings[':key'].$delete({ param: pathParams({ key }) }))
   },
 }
 
 // API tokens (admin): Bearer credentials for automation such as Terraform
-export type ApiToken = components['schemas']['ApiToken']
+export type ApiToken = InferResponseType<
+  (typeof client.admin)['api-tokens']['$get'],
+  200
+>['tokens'][number]
 export type ApiTokenRole = ApiToken['role']
 
 export const apiTokens = {
   list: async () => {
-    const { data, error, response } = await contractClient.GET('/admin/api-tokens')
-    if (!data) return contractError(error, response)
+    const data = await unwrap(client.admin['api-tokens'].$get())
     return data.tokens
   },
   /** Issue a token; the returned `token` is the secret, shown only once. */
   create: async (input: { name: string; role: ApiTokenRole; expiresAt?: number | null }) => {
-    const { data, error, response } = await contractClient.POST('/admin/api-tokens', {
-      body: input,
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.admin['api-tokens'].$post({ json: input }))
   },
   revoke: async (id: string) => {
-    const { data, error, response } = await contractClient.DELETE('/admin/api-tokens/{id}', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.admin['api-tokens'][':id'].$delete({ param: pathParams({ id }) }))
   },
 }
 
 // Dashboards API
 export const dashboards = {
   list: async (): Promise<Dashboard[]> => {
-    const { data, error, response } = await contractClient.GET('/dashboards')
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.dashboards.$get())
   },
 
   get: async (id: string): Promise<Dashboard> => {
-    const { data, error, response } = await contractClient.GET('/dashboards/{id}', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.dashboards[':id'].$get({ param: pathParams({ id }) }))
   },
 
   create: async (input: DashboardInput): Promise<Dashboard> => {
-    const { data, error, response } = await contractClient.POST('/dashboards', { body: input })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.dashboards.$post({ json: input }))
   },
 
   update: async (id: string, input: Partial<DashboardInput>): Promise<Dashboard> => {
-    const { data, error, response } = await contractClient.PUT('/dashboards/{id}', {
-      params: { path: { id } },
-      body: input,
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.dashboards[':id'].$put({ param: pathParams({ id }), json: input }))
   },
 
   delete: async (id: string) => {
-    const { data, error, response } = await contractClient.DELETE('/dashboards/{id}', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.dashboards[':id'].$delete({ param: pathParams({ id }) }))
   },
 
   share: async (id: string) => {
-    const { data, error, response } = await contractClient.POST('/dashboards/{id}/share', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.dashboards[':id'].share.$post({ param: pathParams({ id }) }))
   },
 
   unshare: async (id: string) => {
-    const { data, error, response } = await contractClient.DELETE('/dashboards/{id}/share', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.dashboards[':id'].share.$delete({ param: pathParams({ id }) }))
   },
 }
 
 // Health check
 export const health = {
   check: async () => {
-    const { data, error, response } = await contractClient.GET('/health')
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.health.$get())
   },
 }
 
 export const system = {
   get: async (refresh = false): Promise<SystemInfo> => {
-    const { data, error, response } = await contractClient.GET('/system', {
-      params: { query: { refresh: refresh ? 'true' : 'false' } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.system.$get({ query: { refresh: refresh ? 'true' : 'false' } }))
   },
 }
 
 // Plugin types for UI
-export type PluginInfo = components['schemas']['PluginInfo']
+export type PluginInfo = InferResponseType<typeof client.plugins.$get, 200>[number]
 
 // Plugins API
 export const plugins = {
   list: async () => {
-    const { data, error, response } = await contractClient.GET('/plugins')
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.plugins.$get())
   },
 
   getManifest: async (id: string) => {
-    const { data, error, response } = await contractClient.GET('/plugins/{id}/manifest', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.plugins[':id'].manifest.$get({ param: pathParams({ id }) }))
   },
 
   addByPath: async (path: string) => {
-    const { data, error, response } = await contractClient.POST('/plugins', { body: { path } })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.plugins.$post({ json: { path } }))
   },
 
   addByUrl: async (url: string, subdirectory?: string) => {
-    const { data, error, response } = await contractClient.POST('/plugins', {
-      body: { url, subdirectory },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.plugins.$post({ json: { url, subdirectory } }))
   },
 
   uploadZip: async (file: File, subdirectory?: string): Promise<PluginInfo> => {
@@ -1141,82 +975,58 @@ export const plugins = {
   },
 
   setEnabled: async (id: string, enabled: boolean) => {
-    const { data, error, response } = await contractClient.PATCH('/plugins/{id}', {
-      params: { path: { id } },
-      body: { enabled },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.plugins[':id'].$patch({ param: pathParams({ id }), json: { enabled } }))
   },
 
   remove: async (id: string, deleteFiles = false) => {
-    const { data, error, response } = await contractClient.DELETE('/plugins/{id}', {
-      params: { path: { id }, query: { deleteFiles: String(deleteFiles) } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(
+      client.plugins[':id'].$delete({
+        param: pathParams({ id }),
+        query: { deleteFiles: String(deleteFiles) },
+      }),
+    )
   },
 
   reload: async () => {
-    const { data, error, response } = await contractClient.POST('/plugins/reload')
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.plugins.reload.$post())
   },
 }
 
 export const auth = {
   status: async () => {
-    const { data, error, response } = await contractClient.GET('/auth/status')
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.auth.status.$get())
   },
 
   setup: async (password: string) => {
-    const { data, error, response } = await contractClient.POST('/auth/setup', {
-      body: { password },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.auth.setup.$post({ json: { password } }))
   },
 
   login: async (password: string) => {
-    const { data, error, response } = await contractClient.POST('/auth/login', {
-      body: { password },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.auth.login.$post({ json: { password } }))
   },
 
   logout: async () => {
-    const { data, error, response } = await contractClient.POST('/auth/logout')
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.auth.logout.$post())
   },
 
   changePassword: async (currentPassword: string, newPassword: string) => {
-    const { data, error, response } = await contractClient.POST('/auth/change-password', {
-      body: { currentPassword, newPassword },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.auth['change-password'].$post({ json: { currentPassword, newPassword } }))
   },
 }
 
 export const shared = {
   getDashboard: async (token: string) => {
-    const { data, error, response } = await contractClient.GET('/share/dashboards/{token}', {
-      params: { path: { token } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    const data = await unwrap(
+      client.share.dashboards[':token'].$get({ param: pathParams({ token }) }),
+    )
+    return data as PublicDashboard
   },
 
   getTopology: async (token: string) => {
-    const { data, error, response } = await contractClient.GET('/share/topologies/{token}', {
-      params: { path: { token } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    const data = await unwrap(
+      client.share.topologies[':token'].$get({ param: pathParams({ token }) }),
+    )
+    return data as SharedTopologyContext
   },
 
   /** A shared topology's graph and the scene the Server baked. */
@@ -1226,11 +1036,11 @@ export const shared = {
   /** A topology on a shared dashboard: what its widgets read, in the public shape. */
   dashboard: {
     topology: async (token: string, id: string): Promise<Topology> => {
-      const { data, error, response } = await contractClient.GET(
-        '/share/dashboards/{token}/topologies/{id}',
-        { params: { path: { token, id } } },
+      const data = await unwrap(
+        client.share.dashboards[':token'].topologies[':id'].$get({
+          param: pathParams({ token, id }),
+        }),
       )
-      if (!data) return contractError(error, response)
       return data as unknown as Topology
     },
 
@@ -1238,21 +1048,22 @@ export const shared = {
       fetchView(`/share/dashboards/${token}/topologies/${id}/view`),
 
     context: async (token: string, id: string): Promise<TopologyContext> => {
-      const { data, error, response } = await contractClient.GET(
-        '/share/dashboards/{token}/topologies/{id}/context',
-        { params: { path: { token, id } } },
+      const data = await unwrap(
+        client.share.dashboards[':token'].topologies[':id'].context.$get({
+          param: pathParams({ token, id }),
+        }),
       )
-      if (!data) return contractError(error, response)
       return data as unknown as TopologyContext
     },
 
     alerts: async (token: string, id: string, options?: AlertQueryOptions): Promise<Alert[]> => {
-      const { data, error, response } = await contractClient.GET(
-        '/share/dashboards/{token}/datasources/{id}/alerts',
-        { params: { path: { token, id }, query: alertQuery(options) } },
+      const data = await unwrap(
+        client.share.dashboards[':token'].datasources[':id'].alerts.$get({
+          param: pathParams({ token, id }),
+          query: alertQuery(options),
+        }),
       )
-      if (!data) return contractError(error, response)
-      return data.map((alert) => ({ ...alert, source: 'shared' }))
+      return (data as PublicAlert[]).map((alert) => ({ ...alert, source: 'shared' }))
     },
   },
 }
@@ -1264,9 +1075,7 @@ export const shared = {
  */
 export const credentials = {
   list: async (): Promise<CredentialsView> => {
-    const { data, error, response } = await contractClient.GET('/credentials')
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.credentials.$get())
   },
 
   /** An identical existing credential is linked instead of duplicated (`linkedExisting`). */
@@ -1276,9 +1085,7 @@ export const credentials = {
     params: Record<string, string>
     topologyIds: string[]
   }) => {
-    const { data, error, response } = await contractClient.POST('/credentials', { body })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.credentials.$post({ json: body }))
   },
 
   /**
@@ -1289,21 +1096,12 @@ export const credentials = {
     id: string,
     body: { name?: string; params?: Record<string, string>; topologyIds?: string[] },
   ): Promise<UpdateCredentialResult> => {
-    const { data, error, response } = await contractClient.PATCH('/credentials/{id}', {
-      params: { path: { id } },
-      body,
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.credentials[':id'].$patch({ param: pathParams({ id }), json: body }))
   },
 
   /** Devices using it become un-assigned. */
   delete: async (id: string) => {
-    const { data, error, response } = await contractClient.DELETE('/credentials/{id}', {
-      params: { path: { id } },
-    })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.credentials[':id'].$delete({ param: pathParams({ id }) }))
   },
 
   /** Sends at most 10 probes and stores nothing. */
@@ -1313,9 +1111,7 @@ export const credentials = {
     params?: Record<string, string>
     credentialId?: string
   }): Promise<TestCredentialResult> => {
-    const { data, error, response } = await contractClient.POST('/credentials/test', { body })
-    if (!data) return contractError(error, response)
-    return data
+    return unwrap(client.credentials.test.$post({ json: body }))
   },
 }
 

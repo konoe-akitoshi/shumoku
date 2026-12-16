@@ -198,36 +198,34 @@ function respond201<T>(
   return c.json(result.value, 201)
 }
 
-export function createTopologySourceApi(
-  services: Pick<AppServices, 'topologySources'>,
-): OpenAPIHono {
+export function createTopologySourceApi(services: Pick<AppServices, 'topologySources'>) {
   const app = createOpenAPIApp()
   const service = services.topologySources
-  app.openapi(listRoute, (c) => respond200(c, service.list(c.req.valid('param').topologyId)))
-  app.openapi(addRoute, async (c) =>
-    respond201(c, await service.add(c.req.valid('param').topologyId, c.req.valid('json'))),
-  )
-  app.openapi(replaceRoute, async (c) =>
-    respond200(
-      c,
-      await service.replace(c.req.valid('param').topologyId, c.req.valid('json').sources),
-    ),
-  )
-  app.openapi(updateRoute, (c) => {
-    const { topologyId, sourceId } = c.req.valid('param')
-    return respond200(c, service.update(topologyId, sourceId, c.req.valid('json')))
-  })
-  app.openapi(removeRoute, (c) => {
-    const { topologyId, sourceId } = c.req.valid('param')
-    return respond200(c, service.remove(topologyId, sourceId))
-  })
-  app.openapi(clearRoute, (c) => {
-    const { topologyId, sourceId } = c.req.valid('param')
-    return respond200(c, service.clear(topologyId, sourceId))
-  })
-  app.openapi(syncRoute, async (c) => {
-    const { topologyId, sourceId } = c.req.valid('param')
-    return respond200(c, await service.sync(topologyId, sourceId))
-  })
   return app
+    .openapi(listRoute, (c) => respond200(c, service.list(c.req.valid('param').topologyId)))
+    .openapi(addRoute, async (c) =>
+      respond201(c, await service.add(c.req.valid('param').topologyId, c.req.valid('json'))),
+    )
+    .openapi(replaceRoute, async (c) =>
+      respond200(
+        c,
+        await service.replace(c.req.valid('param').topologyId, c.req.valid('json').sources),
+      ),
+    )
+    .openapi(updateRoute, (c) => {
+      const { topologyId, sourceId } = c.req.valid('param')
+      return respond200(c, service.update(topologyId, sourceId, c.req.valid('json')))
+    })
+    .openapi(removeRoute, (c) => {
+      const { topologyId, sourceId } = c.req.valid('param')
+      return respond200(c, service.remove(topologyId, sourceId))
+    })
+    .openapi(clearRoute, (c) => {
+      const { topologyId, sourceId } = c.req.valid('param')
+      return respond200(c, service.clear(topologyId, sourceId))
+    })
+    .openapi(syncRoute, async (c) => {
+      const { topologyId, sourceId } = c.req.valid('param')
+      return respond200(c, await service.sync(topologyId, sourceId))
+    })
 }

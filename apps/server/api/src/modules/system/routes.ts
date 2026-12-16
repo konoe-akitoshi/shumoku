@@ -1,4 +1,4 @@
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
+import { createRoute } from '@hono/zod-openapi'
 import type { AppServices } from '../../app/services.js'
 import {
   badRequestResponse,
@@ -38,9 +38,9 @@ const systemRoute = createRoute({
   },
 })
 
-export function createHealthApi(services: Pick<AppServices, 'system'>): OpenAPIHono {
+export function createHealthApi(services: Pick<AppServices, 'system'>) {
   const app = createOpenAPIApp()
-  app.openapi(healthRoute, (c) =>
+  return app.openapi(healthRoute, (c) =>
     c.json(
       {
         status: 'ok' as const,
@@ -50,14 +50,12 @@ export function createHealthApi(services: Pick<AppServices, 'system'>): OpenAPIH
       200,
     ),
   )
-  return app
 }
 
-export function createSystemApi(services: Pick<AppServices, 'system'>): OpenAPIHono {
+export function createSystemApi(services: Pick<AppServices, 'system'>) {
   const app = createOpenAPIApp()
-  app.openapi(systemRoute, async (c) => {
+  return app.openapi(systemRoute, async (c) => {
     const { refresh } = c.req.valid('query')
     return c.json(await services.system.getSystemInfo(refresh === 'true'), 200)
   })
-  return app
 }

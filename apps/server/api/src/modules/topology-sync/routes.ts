@@ -134,18 +134,18 @@ function respondStart<T>(
   return result.status === 409 ? c.json(result.value, 409) : c.json(result.value, 202)
 }
 
-export function createTopologySyncApi(services: Pick<AppServices, 'topologySync'>): OpenAPIHono {
+export function createTopologySyncApi(services: Pick<AppServices, 'topologySync'>) {
   const app = createOpenAPIApp()
   const service = services.topologySync
-  app.openapi(syncRoute, async (c) =>
-    respondStart(c, await service.start(c.req.valid('param').id, false)),
-  )
-  app.openapi(rebuildRoute, async (c) =>
-    respondStart(c, await service.start(c.req.valid('param').id, true)),
-  )
-  app.openapi(statusRoute, (c) => respond200(c, service.getJob(c.req.valid('param').id)))
-  app.openapi(cancelRoute, (c) => respond200(c, service.cancel(c.req.valid('param').id)))
-  app.openapi(shareRoute, async (c) => respond200(c, await service.share(c.req.valid('param').id)))
-  app.openapi(unshareRoute, (c) => respond200(c, service.unshare(c.req.valid('param').id)))
   return app
+    .openapi(syncRoute, async (c) =>
+      respondStart(c, await service.start(c.req.valid('param').id, false)),
+    )
+    .openapi(rebuildRoute, async (c) =>
+      respondStart(c, await service.start(c.req.valid('param').id, true)),
+    )
+    .openapi(statusRoute, (c) => respond200(c, service.getJob(c.req.valid('param').id)))
+    .openapi(cancelRoute, (c) => respond200(c, service.cancel(c.req.valid('param').id)))
+    .openapi(shareRoute, async (c) => respond200(c, await service.share(c.req.valid('param').id)))
+    .openapi(unshareRoute, (c) => respond200(c, service.unshare(c.req.valid('param').id)))
 }
