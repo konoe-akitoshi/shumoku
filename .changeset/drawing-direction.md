@@ -1,5 +1,6 @@
 ---
-'@shumoku/core': minor
+'@shumoku/renderer': minor
+'@shumoku/cli': patch
 ---
 
 Draw networks top to bottom by what the devices are, in one pass.
