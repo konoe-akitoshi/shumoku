@@ -1,5 +1,4 @@
 ---
-'@shumoku/core': patch
 '@shumoku/renderer': patch
 '@shumoku/cli': patch
 ---

@@ -1,5 +1,6 @@
 ---
-'@shumoku/core': patch
+'@shumoku/renderer': patch
+'@shumoku/cli': patch
 ---
 
 Keep lines between two boxes side by side straight, and never let bent ones cross or run on each

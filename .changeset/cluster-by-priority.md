@@ -1,5 +1,6 @@
 ---
-'@shumoku/core': patch
+'@shumoku/renderer': patch
+'@shumoku/cli': patch
 ---
 
 `resolveNetwork` clusters sources in priority order, so the highest-priority source's view decides
