@@ -136,8 +136,9 @@ other parts have a boundary; a lone node gets nothing.
 - `renderHtml(model)`, `renderSceneHtml(scene)`, `renderGraphToHtml(graph)` - convenience wrappers
 - IIFE bundle for interactive features (`@shumoku/renderer/html/iife-string`). Hierarchical sheets were removed; the whole network is one page
 
-**Publishing**: npm gets `pack/` (`publishConfig.directory`), which `scripts/pack.ts` assembles from
-`dist/` with core's build as `dist/core/`. The workspace uses `dist/` with core as a package
+**Publishing**: npm gets `pack/` (`publishConfig.directory`), which `scripts/pack.ts` (`build:publish`,
+run by the root `build:packages`) assembles from `dist/` with core's build as `dist/core/`. The
+workspace uses `dist/` with core as a package
 
 ### Renderer PNG (`@shumoku/renderer-png`, private)
 

@@ -297,3 +297,15 @@ test('the renderer declares the dependencies of the core it carries', () => {
   expect(Object.keys(core).length).toBeGreaterThan(0)
   expect(missing).toEqual([])
 })
+
+// npm gets the renderer's `pack/` (`publishConfig.directory`), which only `build:publish`
+// assembles. Both release workflows build with `build:packages` right before they publish.
+test("the packages are built with the renderer's publish directory", () => {
+  expect(manifest.scripts['build:packages']).toContain(
+    'pnpm --filter @shumoku/renderer run build:publish',
+  )
+  for (const file of ['release.yml', 'release-beta.yml']) {
+    const text = readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), 'utf8')
+    expect(text).toContain('run: pnpm run build:packages')
+  }
+})
