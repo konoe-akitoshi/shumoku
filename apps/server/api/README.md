@@ -66,8 +66,7 @@ pnpm run dev:server:request -- GET /api/admin/status
 The OpenAPI document is the authoritative contract for every HTTP API route, including
 topology rendering, mappings, source attachment, discovery, sharing, and webhooks.
 
-The repository commits a deterministic contract and its generated web-client types.
-Regenerate both after changing a route schema:
+The repository commits a deterministic contract. Regenerate it after changing a route schema:
 
 ```bash
 # From the repository root
@@ -75,10 +74,15 @@ pnpm run openapi:generate
 pnpm run openapi:check
 ```
 
-This updates `apps/server/api/openapi.json` and
-`apps/server/web/src/lib/api.generated.ts`. The web data source management and topology
-CRUD clients use those types through `openapi-fetch`; do not edit the generated file directly.
-Server typechecking runs `openapi:check`, so stale generated artifacts fail CI.
+This updates `apps/server/api/openapi.json`. Server typechecking runs `openapi:check`, so a
+stale document fails CI.
+
+The web client calls the API through Hono's RPC client (`hc<AppType>`), typed from the routes
+themselves: `@shumoku/server-api/client` exports `AppType` (`src/openapi/client.ts`). A route
+reaches `AppType` only if its module returns the chained app
+(`return app.openapi(a, ...).openapi(b, ...)`) and `src/openapi/document.ts` mounts it with
+`.route()` in the chain; a route registered as a separate statement is served but untyped in
+the client.
 
 The API integration test fails when any HTTP route is missing from the generated
 contract. New endpoints belong in a feature-local `src/modules/*` OpenAPI router.

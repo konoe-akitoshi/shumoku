@@ -1,4 +1,4 @@
-import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi'
+import { createRoute, z } from '@hono/zod-openapi'
 import type { AppServices } from '../../app/services.js'
 import {
   apiErrorPayload,
@@ -153,67 +153,65 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-export function createTopologyObservationApi(
-  services: Pick<AppServices, 'observations'>,
-): OpenAPIHono {
+export function createTopologyObservationApi(services: Pick<AppServices, 'observations'>) {
   const app = createOpenAPIApp()
   const service = services.observations
-  app.openapi(listRoute, (c) =>
-    c.json(service.list(c.req.valid('param').id, c.req.valid('query').limit), 200),
-  )
-  app.openapi(getRoute, (c) => {
-    const observation = service.get(c.req.valid('param').obsId)
-    return observation
-      ? c.json(observation, 200)
-      : c.json(apiErrorPayload(c, 'not found', 404), 404)
-  })
-  app.openapi(latestRoute, (c) => {
-    const { topologyId, sourceId } = c.req.valid('param')
-    const latest = service.latest(topologyId, sourceId)
-    return c.json(
-      latest
-        ? {
-            source: latest.source,
-            capturedAt: latest.capturedAt,
-            status: latest.status,
-            observationId: latest.id,
-          }
-        : { source: null, capturedAt: null },
-      200,
+  return app
+    .openapi(listRoute, (c) =>
+      c.json(service.list(c.req.valid('param').id, c.req.valid('query').limit), 200),
     )
-  })
-  app.openapi(recordRoute, async (c) => {
-    try {
+    .openapi(getRoute, (c) => {
+      const observation = service.get(c.req.valid('param').obsId)
+      return observation
+        ? c.json(observation, 200)
+        : c.json(apiErrorPayload(c, 'not found', 404), 404)
+    })
+    .openapi(latestRoute, (c) => {
       const { topologyId, sourceId } = c.req.valid('param')
-      const { source, status } = c.req.valid('json')
+      const latest = service.latest(topologyId, sourceId)
       return c.json(
-        { observation: await service.record(topologyId, sourceId, source, status) },
-        201,
-      )
-    } catch (error) {
-      return c.json(apiErrorPayload(c, errorMessage(error), 500), 500)
-    }
-  })
-  app.openapi(resolvedRoute, async (c) => {
-    try {
-      const result = await service.resolved(c.req.valid('param').id)
-      return result ? c.json(result, 200) : c.json(apiErrorPayload(c, 'not found', 404), 404)
-    } catch (error) {
-      return c.json(apiErrorPayload(c, errorMessage(error), 500), 500)
-    }
-  })
-  app.openapi(getDisplayRoute, (c) =>
-    c.json(service.getDisplaySettings(c.req.valid('param').id), 200),
-  )
-  app.openapi(updateDisplayRoute, async (c) => {
-    try {
-      return c.json(
-        await service.updateDisplaySettings(c.req.valid('param').id, c.req.valid('json')),
+        latest
+          ? {
+              source: latest.source,
+              capturedAt: latest.capturedAt,
+              status: latest.status,
+              observationId: latest.id,
+            }
+          : { source: null, capturedAt: null },
         200,
       )
-    } catch (error) {
-      return c.json(apiErrorPayload(c, errorMessage(error), 500), 500)
-    }
-  })
-  return app
+    })
+    .openapi(recordRoute, async (c) => {
+      try {
+        const { topologyId, sourceId } = c.req.valid('param')
+        const { source, status } = c.req.valid('json')
+        return c.json(
+          { observation: await service.record(topologyId, sourceId, source, status) },
+          201,
+        )
+      } catch (error) {
+        return c.json(apiErrorPayload(c, errorMessage(error), 500), 500)
+      }
+    })
+    .openapi(resolvedRoute, async (c) => {
+      try {
+        const result = await service.resolved(c.req.valid('param').id)
+        return result ? c.json(result, 200) : c.json(apiErrorPayload(c, 'not found', 404), 404)
+      } catch (error) {
+        return c.json(apiErrorPayload(c, errorMessage(error), 500), 500)
+      }
+    })
+    .openapi(getDisplayRoute, (c) =>
+      c.json(service.getDisplaySettings(c.req.valid('param').id), 200),
+    )
+    .openapi(updateDisplayRoute, async (c) => {
+      try {
+        return c.json(
+          await service.updateDisplaySettings(c.req.valid('param').id, c.req.valid('json')),
+          200,
+        )
+      } catch (error) {
+        return c.json(apiErrorPayload(c, errorMessage(error), 500), 500)
+      }
+    })
 }

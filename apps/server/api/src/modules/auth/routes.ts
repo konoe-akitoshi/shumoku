@@ -1,4 +1,4 @@
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
+import { createRoute } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { SESSION_COOKIE } from '../../app/auth-session.js'
@@ -119,97 +119,106 @@ function setSessionCookie(c: Context, token: string): void {
   })
 }
 
-export function createAuthApi(services: Pick<AppServices, 'auth'>): OpenAPIHono {
+export function createAuthApi(services: Pick<AppServices, 'auth'>) {
   const app = createOpenAPIApp()
   const service = services.auth
 
-  app.openapi(statusRoute, (c) => {
-    const setupComplete = service.isSetupComplete()
-    const resolved = setupComplete
-      ? resolveHttpPrincipal(c.req.raw, {
-          session: service.getSessionPrincipal,
-          apiToken: service.getApiTokenPrincipal,
-        })
-      : null
-    const activePrincipal = resolved === 'invalid' ? null : resolved
-    const principal = activePrincipal ?? ANONYMOUS_PRINCIPAL
-    return c.json(
-      {
-        setupComplete,
-        authenticated: activePrincipal !== null,
-        subject: principal.subject,
-        role: principal.role,
-        authMethod: principal.authMethod,
-        permissions: [...permissionsForRole(principal.role)],
-        publicDemo: false,
-      },
-      200,
-    )
-  })
-  app.openapi(setupRoute, async (c) => {
-    if (isProxyAuthEnabled())
-      return c.json(apiErrorPayload(c, 'Local authentication is disabled in proxy mode', 400), 400)
-    if (!isWebSetupEnabled()) {
-      return c.json(
-        apiErrorPayload(
-          c,
-          'Browser-driven setup is disabled; configure an administrator Secret',
-          403,
-        ),
-        403,
-      )
-    }
-    if (!(await service.setInitialPassword(c.req.valid('json').password))) {
-      return c.json(apiErrorPayload(c, 'Setup already completed', 400), 400)
-    }
-    setSessionCookie(c, service.createSession())
-    return c.json({ success: true as const }, 200)
-  })
-  app.openapi(loginRoute, async (c) => {
-    if (isProxyAuthEnabled())
-      return c.json(apiErrorPayload(c, 'Local authentication is disabled in proxy mode', 400), 400)
-    if (!service.isSetupComplete())
-      return c.json(apiErrorPayload(c, 'Setup not completed', 400), 400)
-    const id = clientIp(c)
-    const lockoutSeconds = service.checkRateLimit(id)
-    if (lockoutSeconds > 0) {
-      return c.json(
-        apiErrorPayload(c, `Too many attempts. Try again in ${lockoutSeconds} seconds.`, 429),
-        429,
-      )
-    }
-    if (!(await service.verifyPassword(c.req.valid('json').password))) {
-      service.recordFailedAttempt(id)
-      return c.json(apiErrorPayload(c, 'Invalid password', 401), 401)
-    }
-    service.clearAttempts(id)
-    setSessionCookie(c, service.createSession())
-    return c.json({ success: true as const }, 200)
-  })
-  app.openapi(changePasswordRoute, async (c) => {
-    if (isProxyAuthEnabled())
-      return c.json(apiErrorPayload(c, 'Local authentication is disabled in proxy mode', 400), 400)
-    if (!service.isSetupComplete())
-      return c.json(apiErrorPayload(c, 'Setup not completed', 400), 400)
-    const token = getCookie(c, SESSION_COOKIE)
-    const principal = token ? service.getSessionPrincipal(token) : null
-    if (!principal || !hasPermission(principal, 'admin:manage')) {
-      return c.json(apiErrorPayload(c, 'Authentication required', 401), 401)
-    }
-    const body = c.req.valid('json')
-    if (!(await service.verifyPassword(body.currentPassword))) {
-      return c.json(apiErrorPayload(c, 'Current password is incorrect', 401), 401)
-    }
-    await service.setPassword(body.newPassword)
-    service.deleteAllSessions()
-    setSessionCookie(c, service.createSession())
-    return c.json({ success: true as const }, 200)
-  })
-  app.openapi(logoutRoute, (c) => {
-    const token = getCookie(c, SESSION_COOKIE)
-    if (token) service.deleteSession(token)
-    deleteCookie(c, SESSION_COOKIE, { path: '/' })
-    return c.json({ success: true as const }, 200)
-  })
   return app
+    .openapi(statusRoute, (c) => {
+      const setupComplete = service.isSetupComplete()
+      const resolved = setupComplete
+        ? resolveHttpPrincipal(c.req.raw, {
+            session: service.getSessionPrincipal,
+            apiToken: service.getApiTokenPrincipal,
+          })
+        : null
+      const activePrincipal = resolved === 'invalid' ? null : resolved
+      const principal = activePrincipal ?? ANONYMOUS_PRINCIPAL
+      return c.json(
+        {
+          setupComplete,
+          authenticated: activePrincipal !== null,
+          subject: principal.subject,
+          role: principal.role,
+          authMethod: principal.authMethod,
+          permissions: [...permissionsForRole(principal.role)],
+          publicDemo: false,
+        },
+        200,
+      )
+    })
+    .openapi(setupRoute, async (c) => {
+      if (isProxyAuthEnabled())
+        return c.json(
+          apiErrorPayload(c, 'Local authentication is disabled in proxy mode', 400),
+          400,
+        )
+      if (!isWebSetupEnabled()) {
+        return c.json(
+          apiErrorPayload(
+            c,
+            'Browser-driven setup is disabled; configure an administrator Secret',
+            403,
+          ),
+          403,
+        )
+      }
+      if (!(await service.setInitialPassword(c.req.valid('json').password))) {
+        return c.json(apiErrorPayload(c, 'Setup already completed', 400), 400)
+      }
+      setSessionCookie(c, service.createSession())
+      return c.json({ success: true as const }, 200)
+    })
+    .openapi(loginRoute, async (c) => {
+      if (isProxyAuthEnabled())
+        return c.json(
+          apiErrorPayload(c, 'Local authentication is disabled in proxy mode', 400),
+          400,
+        )
+      if (!service.isSetupComplete())
+        return c.json(apiErrorPayload(c, 'Setup not completed', 400), 400)
+      const id = clientIp(c)
+      const lockoutSeconds = service.checkRateLimit(id)
+      if (lockoutSeconds > 0) {
+        return c.json(
+          apiErrorPayload(c, `Too many attempts. Try again in ${lockoutSeconds} seconds.`, 429),
+          429,
+        )
+      }
+      if (!(await service.verifyPassword(c.req.valid('json').password))) {
+        service.recordFailedAttempt(id)
+        return c.json(apiErrorPayload(c, 'Invalid password', 401), 401)
+      }
+      service.clearAttempts(id)
+      setSessionCookie(c, service.createSession())
+      return c.json({ success: true as const }, 200)
+    })
+    .openapi(changePasswordRoute, async (c) => {
+      if (isProxyAuthEnabled())
+        return c.json(
+          apiErrorPayload(c, 'Local authentication is disabled in proxy mode', 400),
+          400,
+        )
+      if (!service.isSetupComplete())
+        return c.json(apiErrorPayload(c, 'Setup not completed', 400), 400)
+      const token = getCookie(c, SESSION_COOKIE)
+      const principal = token ? service.getSessionPrincipal(token) : null
+      if (!principal || !hasPermission(principal, 'admin:manage')) {
+        return c.json(apiErrorPayload(c, 'Authentication required', 401), 401)
+      }
+      const body = c.req.valid('json')
+      if (!(await service.verifyPassword(body.currentPassword))) {
+        return c.json(apiErrorPayload(c, 'Current password is incorrect', 401), 401)
+      }
+      await service.setPassword(body.newPassword)
+      service.deleteAllSessions()
+      setSessionCookie(c, service.createSession())
+      return c.json({ success: true as const }, 200)
+    })
+    .openapi(logoutRoute, (c) => {
+      const token = getCookie(c, SESSION_COOKIE)
+      if (token) service.deleteSession(token)
+      deleteCookie(c, SESSION_COOKIE, { path: '/' })
+      return c.json({ success: true as const }, 200)
+    })
 }

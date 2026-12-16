@@ -8,7 +8,7 @@
  * Under `/api/admin`, so every operation needs `admin:manage` (see `auth/access-policy.ts`).
  */
 
-import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi'
+import { createRoute, z } from '@hono/zod-openapi'
 import type { AppServices } from '../../app/services.js'
 import { ASSIGNABLE_ROLES } from '../../auth/principal.js'
 import { getRequestPrincipal } from '../../auth/request-principal.js'
@@ -120,28 +120,27 @@ const deleteRoute = createRoute({
   },
 })
 
-export function createApiTokensApi(services: Pick<AppServices, 'apiTokens'>): OpenAPIHono {
+export function createApiTokensApi(services: Pick<AppServices, 'apiTokens'>) {
   const app = createOpenAPIApp()
   const service = services.apiTokens
 
-  app.openapi(listRoute, (c) => c.json({ tokens: service.list() }, 200))
-
-  app.openapi(createRouteDef, (c) => {
-    const input = c.req.valid('json')
-    if (input.expiresAt != null && input.expiresAt <= Date.now()) {
-      return c.json(apiErrorPayload(c, 'expiresAt must be in the future', 400), 400)
-    }
-    const issuer = getRequestPrincipal(c.req.raw)
-    if (!issuer) return c.json(apiErrorPayload(c, 'Authentication required', 401), 401)
-    return c.json(service.create({ ...input, createdBy: issuer.subject }), 201)
-  })
-
-  app.openapi(deleteRoute, (c) => {
-    if (!service.revoke(c.req.valid('param').id)) {
-      return c.json(apiErrorPayload(c, 'API token not found', 404), 404)
-    }
-    return c.json({ success: true as const }, 200)
-  })
-
   return app
+    .openapi(listRoute, (c) => c.json({ tokens: service.list() }, 200))
+
+    .openapi(createRouteDef, (c) => {
+      const input = c.req.valid('json')
+      if (input.expiresAt != null && input.expiresAt <= Date.now()) {
+        return c.json(apiErrorPayload(c, 'expiresAt must be in the future', 400), 400)
+      }
+      const issuer = getRequestPrincipal(c.req.raw)
+      if (!issuer) return c.json(apiErrorPayload(c, 'Authentication required', 401), 401)
+      return c.json(service.create({ ...input, createdBy: issuer.subject }), 201)
+    })
+
+    .openapi(deleteRoute, (c) => {
+      if (!service.revoke(c.req.valid('param').id)) {
+        return c.json(apiErrorPayload(c, 'API token not found', 404), 404)
+      }
+      return c.json({ success: true as const }, 200)
+    })
 }

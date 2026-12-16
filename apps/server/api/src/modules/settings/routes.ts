@@ -1,4 +1,4 @@
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
+import { createRoute } from '@hono/zod-openapi'
 import type { AppServices } from '../../app/services.js'
 import {
   apiErrorPayload,
@@ -98,31 +98,31 @@ const deleteRoute = createRoute({
   },
 })
 
-export function createSettingsApi(services: Pick<AppServices, 'settings'>): OpenAPIHono {
+export function createSettingsApi(services: Pick<AppServices, 'settings'>) {
   const app = createOpenAPIApp()
   const service = services.settings
-  app.openapi(listRoute, (c) => c.json(service.list(), 200))
-  app.openapi(getRoute, (c) => {
-    const { key } = c.req.valid('param')
-    const value = service.get(key)
-    return value === null
-      ? c.json(apiErrorPayload(c, 'Setting not found', 404), 404)
-      : c.json({ key, value }, 200)
-  })
-  app.openapi(setManyRoute, (c) => {
-    service.setMany(c.req.valid('json'))
-    return c.json({ success: true as const }, 200)
-  })
-  app.openapi(setRoute, (c) => {
-    const { key } = c.req.valid('param')
-    const { value } = c.req.valid('json')
-    service.set(key, value)
-    return c.json({ key, value }, 200)
-  })
-  app.openapi(deleteRoute, (c) =>
-    service.delete(c.req.valid('param').key)
-      ? c.json({ success: true as const }, 200)
-      : c.json(apiErrorPayload(c, 'Setting not found', 404), 404),
-  )
   return app
+    .openapi(listRoute, (c) => c.json(service.list(), 200))
+    .openapi(getRoute, (c) => {
+      const { key } = c.req.valid('param')
+      const value = service.get(key)
+      return value === null
+        ? c.json(apiErrorPayload(c, 'Setting not found', 404), 404)
+        : c.json({ key, value }, 200)
+    })
+    .openapi(setManyRoute, (c) => {
+      service.setMany(c.req.valid('json'))
+      return c.json({ success: true as const }, 200)
+    })
+    .openapi(setRoute, (c) => {
+      const { key } = c.req.valid('param')
+      const { value } = c.req.valid('json')
+      service.set(key, value)
+      return c.json({ key, value }, 200)
+    })
+    .openapi(deleteRoute, (c) =>
+      service.delete(c.req.valid('param').key)
+        ? c.json({ success: true as const }, 200)
+        : c.json(apiErrorPayload(c, 'Setting not found', 404), 404),
+    )
 }

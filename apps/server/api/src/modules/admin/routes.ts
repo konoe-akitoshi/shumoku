@@ -1,4 +1,4 @@
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
+import { createRoute } from '@hono/zod-openapi'
 import type { AppServices } from '../../app/services.js'
 import {
   createOpenAPIApp,
@@ -23,8 +23,7 @@ const statusRoute = createRoute({
   },
 })
 
-export function createAdminApi(services: Pick<AppServices, 'admin'>): OpenAPIHono {
+export function createAdminApi(services: Pick<AppServices, 'admin'>) {
   const app = createOpenAPIApp()
-  app.openapi(statusRoute, (c) => c.json(services.admin.getStatus(), 200))
-  return app
+  return app.openapi(statusRoute, (c) => c.json(services.admin.getStatus(), 200))
 }

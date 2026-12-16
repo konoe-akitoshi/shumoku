@@ -1,4 +1,4 @@
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
+import { createRoute } from '@hono/zod-openapi'
 import type { AppServices } from '../../app/services.js'
 import {
   apiErrorPayload,
@@ -128,33 +128,32 @@ const testConnectionRoute = createRoute({
 
 export function createDataSourceOperationsApi(services: {
   dataSources: Pick<AppServices['dataSources'], 'operations'>
-}): OpenAPIHono {
+}) {
   const app = createOpenAPIApp()
   const service = services.dataSources.operations
 
-  app.openapi(pluginTypesRoute, (c) => c.json(service.listPluginTypes(), 200))
-  app.openapi(listByCapabilityRoute, (c) =>
-    c.json(service.listByCapability(c.req.valid('param').capability), 200),
-  )
-  app.openapi(configOptionsRoute, async (c) => {
-    const { id, key } = c.req.valid('param')
-    const options = await service.getConfigOptions(id, key)
-    if (!options) return c.json(apiErrorPayload(c, 'Data source not found', 404), 404)
-    return c.json({ options }, 200)
-  })
-  app.openapi(connectionInfoRoute, async (c) => {
-    const { id } = c.req.valid('param')
-    const serverOrigin = c.req.valid('query').origin ?? new URL(c.req.url).origin
-    return c.json({ items: await service.getConnectionInfo(id, serverOrigin) }, 200)
-  })
-  app.openapi(attachedTopologiesRoute, (c) => {
-    const topologies = service.listAttachedTopologies(c.req.valid('param').id)
-    if (!topologies) return c.json(apiErrorPayload(c, 'Data source not found', 404), 404)
-    return c.json(topologies, 200)
-  })
-  app.openapi(testConnectionRoute, async (c) =>
-    c.json(await service.testConnection(c.req.valid('param').id), 200),
-  )
-
   return app
+    .openapi(pluginTypesRoute, (c) => c.json(service.listPluginTypes(), 200))
+    .openapi(listByCapabilityRoute, (c) =>
+      c.json(service.listByCapability(c.req.valid('param').capability), 200),
+    )
+    .openapi(configOptionsRoute, async (c) => {
+      const { id, key } = c.req.valid('param')
+      const options = await service.getConfigOptions(id, key)
+      if (!options) return c.json(apiErrorPayload(c, 'Data source not found', 404), 404)
+      return c.json({ options }, 200)
+    })
+    .openapi(connectionInfoRoute, async (c) => {
+      const { id } = c.req.valid('param')
+      const serverOrigin = c.req.valid('query').origin ?? new URL(c.req.url).origin
+      return c.json({ items: await service.getConnectionInfo(id, serverOrigin) }, 200)
+    })
+    .openapi(attachedTopologiesRoute, (c) => {
+      const topologies = service.listAttachedTopologies(c.req.valid('param').id)
+      if (!topologies) return c.json(apiErrorPayload(c, 'Data source not found', 404), 404)
+      return c.json(topologies, 200)
+    })
+    .openapi(testConnectionRoute, async (c) =>
+      c.json(await service.testConnection(c.req.valid('param').id), 200),
+    )
 }

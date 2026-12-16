@@ -1,4 +1,4 @@
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
+import { createRoute } from '@hono/zod-openapi'
 import type { AppServices } from '../../app/services.js'
 import {
   apiErrorPayload,
@@ -117,44 +117,43 @@ const deleteRoute = createRoute({
   },
 })
 
-export function createTopologyCrudApi(services: Pick<AppServices, 'topologies'>): OpenAPIHono {
+export function createTopologyCrudApi(services: Pick<AppServices, 'topologies'>) {
   const app = createOpenAPIApp()
   const service = services.topologies
 
-  app.openapi(listRoute, (c) => c.json(service.list(), 200))
+  return app
+    .openapi(listRoute, (c) => c.json(service.list(), 200))
 
-  app.openapi(getRoute, (c) => {
-    const topology = service.get(c.req.valid('param').id)
-    if (!topology) return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
-    return c.json(topology, 200)
-  })
-
-  app.openapi(createTopologyRoute, async (c) => {
-    try {
-      return c.json(await service.create(c.req.valid('json')), 201)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
-      return c.json(apiErrorPayload(c, message, 400), 400)
-    }
-  })
-
-  app.openapi(updateRoute, async (c) => {
-    try {
-      const topology = await service.update(c.req.valid('param').id, c.req.valid('json'))
+    .openapi(getRoute, (c) => {
+      const topology = service.get(c.req.valid('param').id)
       if (!topology) return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
       return c.json(topology, 200)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
-      return c.json(apiErrorPayload(c, message, 400), 400)
-    }
-  })
+    })
 
-  app.openapi(deleteRoute, (c) => {
-    if (!service.delete(c.req.valid('param').id)) {
-      return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
-    }
-    return c.json({ success: true as const }, 200)
-  })
+    .openapi(createTopologyRoute, async (c) => {
+      try {
+        return c.json(await service.create(c.req.valid('json')), 201)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        return c.json(apiErrorPayload(c, message, 400), 400)
+      }
+    })
 
-  return app
+    .openapi(updateRoute, async (c) => {
+      try {
+        const topology = await service.update(c.req.valid('param').id, c.req.valid('json'))
+        if (!topology) return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
+        return c.json(topology, 200)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        return c.json(apiErrorPayload(c, message, 400), 400)
+      }
+    })
+
+    .openapi(deleteRoute, (c) => {
+      if (!service.delete(c.req.valid('param').id)) {
+        return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
+      }
+      return c.json({ success: true as const }, 200)
+    })
 }
