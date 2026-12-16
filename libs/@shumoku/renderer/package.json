@@ -41,7 +41,7 @@
     "dev": "vite dev",
     "build": "svelte-package -i src && vite build --outDir dist/wc --emptyOutDir && vite build -c vite.static.config.ts",
     "test": "vitest run --passWithNoTests",
-    "typecheck": "svelte-check --tsconfig ./tsconfig.json",
+    "typecheck": "rsvelte typecheck",
     "lint": "vp check && rsvelte lint && rsvelte format --check '**/*.svelte'",
     "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'"
   },
@@ -52,7 +52,8 @@
     "@sveltejs/package": "^2.5.8",
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
     "svelte": "^5.57.1",
-    "svelte-check": "^4.7.6",
+    "typescript": "^6.0.3",
+    "typescript7": "npm:typescript@7.1.1-rc",
     "vite": "^8.3.0"
   },
   "peerDependencies": {
