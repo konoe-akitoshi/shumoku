@@ -28,6 +28,7 @@ export { clearIconCache, DEFAULT_ICON_FETCH_TIMEOUT, fetchIconAsDataUrl } from '
 export type { InteractiveInstance, InteractiveOptions } from './interactive.js'
 export { generateThemeCSS } from './theme-css.js'
 export { drawNetworkScene, layoutNetwork }
+export * from './model.js'
 
 export interface NetworkSvgOptions {
   /** Defaults to the model's own (drawing settings), then light. */

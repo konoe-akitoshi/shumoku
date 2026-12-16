@@ -128,7 +128,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Verify release workflow compatibility
-        run: pnpm exec vitest run scripts/release-workflow.test.ts scripts/changeset-cli.test.ts
+        run: pnpm exec vitest run scripts/release-workflow.test.ts scripts/changeset-cli.test.ts scripts/bundled-release.test.ts
 
       - name: Verify toolchain versions
         run: pnpm exec vitest run scripts/toolchain-versions.test.ts
@@ -223,8 +223,8 @@ jobs:
       - name: Unused code detection (knip)
         run: pnpm run knip
 
-  # Fail a PR that changes a published package (libs/@shumoku/* or apps/cli)
-  # without declaring a release intent. Escape hatch for non-release changes
+  # Fail a PR that changes a published package (@shumoku/renderer or @shumoku/cli),
+  # or a private package one of them carries, without declaring a release intent. Escape hatch for non-release changes
   # (tests, internal refactors): `pnpm exec changeset add --empty`.
   changeset:
     # Skip the release PR itself (changeset-release/*): it has consumed all
@@ -250,3 +250,10 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: pnpm exec changeset status --since="origin/${BASE_REF}"
+
+      # `changeset status` skips private packages, so a change to core alone would release
+      # neither the renderer nor the CLI that carry it.
+      - name: Require a changeset for the packages carrying a changed private package
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pnpm exec tsx scripts/bundled-release.ts "origin/${BASE_REF}"
