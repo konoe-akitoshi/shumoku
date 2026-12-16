@@ -27,8 +27,11 @@ export interface Kit {
   text: TextMetrics
 }
 
-/** East Asian wide and full-width characters take a whole em. */
-const WIDE = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹯＀-｠￠-￦]/
+/**
+ * East Asian wide and full-width characters, and emoji, take a whole em. The range starting
+ * at U+F900 must not be normalized: NFC turns U+F900 into U+8C48, which widens the range.
+ */
+const WIDE = /[ᄀ-ᅟ⺀-꓏ꥠ-꥿가-힣豈-﫿︰-﹯＀-｠￠-￦\u{1F300}-\u{1FAFF}\u{20000}-\u{3FFFD}]/u
 
 /**
  * A deterministic estimate: the same number in Node and in the browser. A canvas-based
