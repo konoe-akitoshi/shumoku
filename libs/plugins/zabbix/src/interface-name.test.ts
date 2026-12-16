@@ -71,6 +71,16 @@ describe('reading the name out of a key or an item name', () => {
     expect(interfaceOfItemName('Bits received')).toBe('Bits received')
   })
 
+  it('reads as the regular expressions it replaced did around spacing and line breaks', () => {
+    // The spacing gives back its last character, so a blank interface reads as ''.
+    expect(interfaceOfItemName('Interface  : x')).toBe('')
+    expect(interfaceOfItemName('Interface : x')).toBe('Interface : x')
+    // A name and its alias lie on one line, and so do a key's brackets.
+    expect(interfaceOfItemName('Interface eth0\n: x')).toBe('Interface eth0\n: x')
+    expect(interfaceOfItemName('Interface eth0(a\nb): x')).toBe('Interface eth0(a\nb): x')
+    expect(keyBracket('a[b\n]c[d]')).toBe('d')
+  })
+
   it('reads a long name in linear time', () => {
     const name = `Interface ${'a('.repeat(50_000)}`
     const started = performance.now()
