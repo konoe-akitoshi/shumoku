@@ -3,7 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { readNetworkModel } from '../../models/network-model-graph.js'
+import { readNetworkModel } from '../../models/network-yaml.js'
 import { drawNetwork } from '../draw.js'
 import { testMetrics } from '../testing/support.js'
 

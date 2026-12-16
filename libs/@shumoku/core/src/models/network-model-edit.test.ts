@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { applyGraphEdits } from './network-model-edit.js'
-import { readNetworkModel, toNetworkGraph } from './network-model-graph.js'
+import { toNetworkGraph } from './network-model-graph.js'
 import type { NetworkModel } from './network-model.js'
+import { readNetworkModel } from './network-yaml.js'
 import type { NetworkGraph } from './types.js'
 
 const yaml = `
