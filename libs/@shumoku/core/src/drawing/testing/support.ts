@@ -3,7 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import type * as input from '../../input/model.js'
-import { readNetworkModel } from '../../models/network-model-graph.js'
+import { readNetworkModel } from '../../models/network-yaml.js'
 import { deriveStructure } from '../../structure/index.js'
 import type { Structure } from '../../structure/types.js'
 import { splitSide } from '../keys.js'

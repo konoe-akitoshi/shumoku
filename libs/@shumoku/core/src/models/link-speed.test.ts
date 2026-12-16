@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { linkSpeedBps, portsSpeedBps, standardSpeedBps } from './link-speed.js'
-import { readNetworkModel, toNetworkGraph } from './network-model-graph.js'
+import { toNetworkGraph } from './network-model-graph.js'
+import { readNetworkModel } from './network-yaml.js'
 import type { Link, LinkPlug } from './types.js'
 
 const plug = (standard: string): LinkPlug => ({ module: { standard } }) as unknown as LinkPlug
