@@ -19,7 +19,6 @@
     "@shumoku/catalog": "workspace:*",
     "@shumoku/core": "workspace:*",
     "@shumoku/renderer": "workspace:*",
-    "@shumoku/renderer-svg": "workspace:*",
     "@xyflow/svelte": "^1.6.6",
     "bits-ui": "^2.22.0",
     "clsx": "^2.1.1",

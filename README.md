@@ -166,7 +166,7 @@ const html = renderHtml(model, { title: 'My Network' })
 Need SVG or PNG instead? Use the dedicated renderers:
 
 ```typescript
-import { renderNetworkSvg } from '@shumoku/renderer-svg'
+import { renderNetworkSvg } from '@shumoku/renderer/static'
 import { renderNetworkPng } from '@shumoku/renderer-png' // Node.js only
 
 const svg = renderNetworkSvg(model)
@@ -188,10 +188,9 @@ npx @shumoku/cli render network.yaml -f png -o diagram.png --scale 3
 |---------|------|-------------|
 | [`shumoku`](libs/shumoku) | `libs/shumoku` | All-in-one — core + SVG/HTML renderers |
 | [`@shumoku/core`](libs/@shumoku/core) | `libs/@shumoku/core` | Models, YAML reader, the drawing engine (`drawNetwork`), themes, plugin kit |
-| [`@shumoku/renderer-svg`](libs/@shumoku/renderer-svg) | `libs/@shumoku/renderer-svg` | Thin wrapper: re-exports `@shumoku/renderer/static` (`renderNetworkSvg`, `renderSceneSvg`, `drawNetworkScene`) plus `renderGraphToSvg` and icon fetch helpers |
 | [`@shumoku/renderer-html`](libs/@shumoku/renderer-html) | `libs/@shumoku/renderer-html` | Interactive HTML output |
 | [`@shumoku/renderer-png`](libs/@shumoku/renderer-png) | `libs/@shumoku/renderer-png` | PNG output (Node.js, via resvg) |
-| [`@shumoku/renderer`](libs/@shumoku/renderer) | `libs/@shumoku/renderer` | Canonical Svelte + static SVG renderer |
+| [`@shumoku/renderer`](libs/@shumoku/renderer) | `libs/@shumoku/renderer` | Canonical Svelte renderer; SVG output from `@shumoku/renderer/static` |
 | [`@shumoku/catalog`](libs/@shumoku/catalog) | `libs/@shumoku/catalog` | Device / service catalog (vendor, model, sysObjectID) |
 | [`@shumoku/plugin-sdk`](libs/@shumoku/plugin-sdk) | `libs/@shumoku/plugin-sdk` | HTTP client + pagination for data-source plugins |
 | [`@shumoku/cli`](apps/cli) | `apps/cli` | `shumoku render` command-line tool |

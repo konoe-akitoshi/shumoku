@@ -20,6 +20,10 @@ const scene = drawNetworkScene(model) // or keep the scene,
 const again = renderSceneSvg(scene, { theme }) // and render it as often as needed
 ```
 
+`theme` is a `Theme` object (`lightTheme`, `darkTheme`, ...), not a string. When it is absent, the model's own drawing setting decides, then light.
+
+`@shumoku/renderer/static` replaces `@shumoku/renderer-svg`, which is no longer published. Import the same names from here.
+
 ## What it provides
 
 | Area | Exports |
@@ -30,7 +34,8 @@ const again = renderSceneSvg(scene, { theme }) // and render it as often as need
 | **Camera** | `attachCamera` (opt-in pan/zoom), `Camera`, `CameraOptions`, `PanFilter` |
 | **SVG coordinates** | `screenToSvg`, `screenToWorld`, `svgToScreen`, `svgPointToContainer`, `svgRectToContainer`, `polylineOffsetPath` (a lane beside a wire) |
 | **Overlays** | typed snippet hooks for custom node / link / port / subgraph rendering (`RendererOverlaySnippets`); a link overlay gets the wire's polyline and corner radii |
-| **Static SVG** | `renderNetworkSvg`, `renderSceneSvg`, `drawNetworkScene` from `@shumoku/renderer/static`: CLI, PNG, and SSR |
+| **Static SVG** | from `@shumoku/renderer/static`: `renderNetworkSvg`, `renderSceneSvg`, `drawNetworkScene`, and `renderGraphToSvg` (`async`, a `NetworkGraph` in the graph's theme): CLI, PNG, and SSR |
+| **Static helpers** | from `@shumoku/renderer/static`: `fetchIconAsDataUrl`, `clearIconCache`, `DEFAULT_ICON_FETCH_TIMEOUT` (embed URL icons, as the PNG renderer does); `generateThemeCSS`, `BRANDING_ICON_SVG`, `LOGO_PATHS`, `LOGO_VIEWBOX`, and the `InteractiveOptions` / `InteractiveInstance` types (for pages that embed the SVG, as the HTML renderer does) |
 
 ## License
 

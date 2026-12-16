@@ -97,14 +97,14 @@ for (const { canonical, copy, binary } of pairs) {
 // The renderer mirror duplicates the TS constants because tsc's rootDir
 // prevents importing from the monorepo root. Compare the shared exports.
 const canonicalBrand = await import('../assets/brand')
-const mirrorBrand = await import('../libs/@shumoku/renderer-svg/src/brand')
+const mirrorBrand = await import('../libs/@shumoku/renderer/src/brand')
 
 if (canonicalBrand.LOGO_VIEWBOX !== mirrorBrand.LOGO_VIEWBOX) {
-  fail('LOGO_VIEWBOX differs between assets/brand.ts and renderer-svg/src/brand.ts')
+  fail('LOGO_VIEWBOX differs between assets/brand.ts and renderer/src/brand.ts')
 } else if (JSON.stringify(canonicalBrand.LOGO_PATHS) !== JSON.stringify(mirrorBrand.LOGO_PATHS)) {
-  fail('LOGO_PATHS differs between assets/brand.ts and renderer-svg/src/brand.ts')
+  fail('LOGO_PATHS differs between assets/brand.ts and renderer/src/brand.ts')
 } else {
-  console.log('✓ libs/@shumoku/renderer-svg/src/brand.ts (TS mirror)')
+  console.log('✓ libs/@shumoku/renderer/src/brand.ts (TS mirror)')
 }
 
 if (failed) {

@@ -1,6 +1,5 @@
 ---
 '@shumoku/core': minor
-'@shumoku/renderer-svg': patch
 '@shumoku/renderer-html': patch
 '@shumoku/renderer-png': patch
 'shumoku': patch
