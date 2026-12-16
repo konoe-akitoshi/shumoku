@@ -14,3 +14,6 @@ allowBuilds:
 # `pnpm run` checks the installed dependencies before it runs a script. Warn instead of
 # installing: CI runs scripts in jobs that install nothing, and after `changeset version`.
 verifyDepsBeforeRun: warn
+
+# Install no version published less than 3 days ago (in minutes), as Renovate and mise do.
+minimumReleaseAge: 4320

@@ -61,6 +61,5 @@ jobs:
         with:
           sarif_file: results.sarif
 
-# Tip: pinning the actions above to commit SHAs (instead of tags) raises the
-# Scorecard "Pinned-Dependencies" score. Tags are used here for readability;
-# Dependabot keeps them current.
+# The actions above are pinned to commit SHAs for the Scorecard
+# "Pinned-Dependencies" check; Renovate keeps them current.
