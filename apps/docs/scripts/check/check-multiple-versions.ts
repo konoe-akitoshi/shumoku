@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto'
 import { access, glob, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createVersionsModel, parseArtifact } from './sync-server-versions'
+import { createVersionsModel, parseArtifact } from '../generate/sync-server-versions'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const docs = path.join(root, 'apps/docs')
 const modelPath = path.join(docs, '.generated/server-versions.json')
 const original = await readFile(modelPath, 'utf8')
@@ -51,9 +51,9 @@ const fixtures = ['0.0.1', '0.0.2', '0.0.3-beta.1'].map((version) => {
 try {
   await writeFile(modelPath, JSON.stringify(createVersionsModel(fixtures)))
   run(['astro', 'build'])
-  run(['tsx', 'src/generate-machine-docs.ts'], path.join(root, 'tooling/docs'))
+  run(['tsx', 'scripts/generate/generate-machine-docs.ts'])
   run(['pagefind', '--site', 'dist'])
-  run(['tsx', 'src/check-server-versions.ts'], path.join(root, 'tooling/docs'))
+  run(['tsx', 'scripts/check/check-server-versions.ts'])
   for await (const file of glob('**/*.html', { cwd: path.join(docs, 'dist') })) {
     const html = await readFile(path.join(docs, 'dist', file), 'utf8')
     for (const filter of html.matchAll(/data-pagefind-filter="([^"]+)"/g)) {

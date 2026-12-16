@@ -35,8 +35,8 @@ interface GitHubRelease {
   assets: GitHubAsset[]
 }
 
-const toolingDirectory = path.dirname(fileURLToPath(import.meta.url))
-const repositoryRoot = path.resolve(toolingDirectory, '../../..')
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
+const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
 const generatedRoot = path.join(repositoryRoot, 'apps/docs/.generated')
 const defaultArtifact = path.join(generatedRoot, 'server-artifact.json')
 const outputPath = path.join(generatedRoot, 'server-versions.json')

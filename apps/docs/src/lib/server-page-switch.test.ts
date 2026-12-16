@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import type { ServerDocsArtifact, ServerVersionsModel } from './model/docs-model'
-import { docsNavigation } from './model/navigation'
-import { correspondingServerPage, selectedServerArtifact } from './model/server-version'
+import type { ServerDocsArtifact, ServerVersionsModel } from './docs-model'
+import { docsNavigation } from './navigation'
+import { correspondingServerPage, selectedServerArtifact } from './server-version'
 
 function fixture(version: string, slug: string): ServerDocsArtifact {
   return {

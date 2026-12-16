@@ -30,13 +30,11 @@
       "ignoreDependencies": ["@resvg/resvg-js"]
     },
     "apps/docs": {
+      "entry": ["scripts/generate/*.ts", "scripts/check/*.ts", "scripts/check/collect-legacy.mjs"],
       "ignoreDependencies": ["@astrojs/check"]
     },
     "tooling/site-i18n": {
       "entry": ["index.ts", "../../functions/[[path]].ts"]
-    },
-    "tooling/docs": {
-      "entry": ["src/upload-server-docs.ts", "scripts/collect-legacy.mjs"]
     },
     "apps/editor": {
       "ignoreDependencies": ["typescript7"],
