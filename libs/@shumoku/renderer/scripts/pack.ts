@@ -17,8 +17,20 @@ const coreDist = join(here, '..', 'core', 'dist')
 const out = join(here, 'pack')
 const outDist = join(out, 'dist')
 
-/** Source maps point at `src/`, which is not published; tests are not published either. */
-const published = (path: string) => !/\.map$|\.test\.(js|d\.ts)$/.test(path)
+/**
+ * Source maps point at `src/`, which is not published. Tests, their fixtures and helpers, the dev
+ * page and the icon generator script are not published either: no export reaches them.
+ */
+const unpublished = [
+  /\.map$/,
+  /\.test\.(js|d\.ts)$/,
+  /\.fixture\.json$/,
+  /[\\/]dist[\\/]dev\.(js|d\.ts)$/,
+  /[\\/]drawing[\\/]testing($|[\\/])/,
+  /[\\/]structure[\\/]fixtures\.(js|d\.ts)$/,
+  /[\\/]icons[\\/]build-icons\.(js|d\.ts)$/,
+]
+const published = (path: string) => !unpublished.some((pattern) => pattern.test(path))
 
 rmSync(out, { recursive: true, force: true })
 cpSync(join(here, 'dist'), outDist, { recursive: true, filter: published })
