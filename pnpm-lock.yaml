@@ -228,9 +228,6 @@ importers:
       '@shumoku/renderer':
         specifier: workspace:*
         version: link:../../libs/@shumoku/renderer
-      '@shumoku/renderer-html':
-        specifier: workspace:*
-        version: link:../../libs/@shumoku/renderer-html
       '@shumoku/renderer-png':
         specifier: workspace:*
         version: link:../../libs/@shumoku/renderer-png
@@ -399,9 +396,6 @@ importers:
       '@shumoku/renderer':
         specifier: workspace:*
         version: link:../../../libs/@shumoku/renderer
-      '@shumoku/renderer-html':
-        specifier: workspace:*
-        version: link:../../../libs/@shumoku/renderer-html
       '@shumoku/renderer-png':
         specifier: workspace:*
         version: link:../../../libs/@shumoku/renderer-png
@@ -621,15 +615,6 @@ importers:
         specifier: ^8.3.0
         version: 8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
-  libs/@shumoku/renderer-html:
-    dependencies:
-      '@shumoku/core':
-        specifier: workspace:^0.6.0
-        version: link:../core
-      '@shumoku/renderer':
-        specifier: workspace:^0.3.2
-        version: link:../renderer
-
   libs/@shumoku/renderer-png:
     dependencies:
       '@resvg/resvg-js':
@@ -716,9 +701,6 @@ importers:
       '@shumoku/renderer':
         specifier: workspace:^0.3.2
         version: link:../@shumoku/renderer
-      '@shumoku/renderer-html':
-        specifier: workspace:^0.3.1
-        version: link:../@shumoku/renderer-html
 
 packages:
 

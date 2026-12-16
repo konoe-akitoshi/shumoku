@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
 const css = `/**
- * @shumoku/renderer-html - Optional Stylesheet
+ * @shumoku/renderer/html - Optional Stylesheet
  * Import this if you want to customize styles via CSS instead of JS
  */
 
@@ -152,7 +152,7 @@ const css = `/**
 `
 
 // Ensure dist directory exists
-const distDir = join(__dirname, '..', 'dist')
+const distDir = join(__dirname, '..', 'dist', 'html')
 if (!existsSync(distDir)) {
   mkdirSync(distDir, { recursive: true })
 }

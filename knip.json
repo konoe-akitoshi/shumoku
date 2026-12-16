@@ -14,11 +14,8 @@
     },
     "libs/@shumoku/core": {},
     "libs/@shumoku/renderer-png": {},
-    "libs/@shumoku/renderer-html": {
-      "entry": ["src/html/iife-entry.ts"]
-    },
     "libs/@shumoku/renderer": {
-      "entry": ["catalog/specimens.js"],
+      "entry": ["catalog/specimens.js", "src/html/iife-entry.ts", "scripts/*.ts"],
       "ignoreDependencies": ["typescript7"]
     },
     "libs/shumoku": {},
