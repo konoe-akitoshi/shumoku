@@ -43,14 +43,6 @@
       "description": "The canonical Svelte and static renderer."
     },
     {
-      "id": "library-renderer-html",
-      "source": "@shumoku/renderer-html/README.md",
-      "route": "packages/renderer-html",
-      "locale": "en",
-      "title": "@shumoku/renderer-html",
-      "description": "Generate interactive HTML topology diagrams."
-    },
-    {
       "id": "library-renderer-png",
       "source": "@shumoku/renderer-png/README.md",
       "route": "packages/renderer-png",
