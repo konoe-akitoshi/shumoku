@@ -79,10 +79,12 @@ export function normalizeInterfaceName(name: string): NormalizedInterface {
   }
 
   if (!prefix) {
-    const m = lower.match(/^([a-z][a-z-]*)(.*)$/)
-    if (m?.[1] && m[2]) {
-      prefix = m[1]
-      rest = m[2]
+    // Match only the letters, then slice: `(.*)$` after them backtracks on a long name.
+    const head = /^[a-z][a-z-]*/.exec(lower)?.[0]
+    const tail = head ? lower.slice(head.length) : ''
+    if (head && tail) {
+      prefix = head
+      rest = tail
     } else {
       return { prefix: lower, numbers: [], sub: null, original: name }
     }

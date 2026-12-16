@@ -54,15 +54,4 @@ btn.addEventListener('click', async () => {
 })
 document.body.appendChild(btn)
 
-// Listen for graph data from parent (iframe embedding)
-window.addEventListener('message', async (event) => {
-  if (event.data?.type === 'shumoku:graph') {
-    await renderGraph()
-  }
-})
-
-if (window.parent !== window) {
-  window.parent.postMessage({ type: 'shumoku:ready' }, '*')
-}
-
 renderGraph()

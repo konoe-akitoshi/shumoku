@@ -432,7 +432,7 @@ describe('loadSandboxedPlugin', () => {
       requestedUrls.push(url)
       // Hold A's own request open until B's whole call has run, so B's
       // fetches happen while A's call is still in flight.
-      if (url.startsWith('https://a.example.com')) await aReleased
+      if (new URL(url).host === 'a.example.com') await aReleased
       return new Response(new URL(url).host)
     }
 
