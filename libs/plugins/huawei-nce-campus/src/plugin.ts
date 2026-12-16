@@ -34,7 +34,13 @@ import type {
   SourceNetwork,
   TopologyCapable,
 } from '@shumoku/core'
-import { buildIdentity, flattenObject, mapWithConcurrency, severityAtLeast } from '@shumoku/core'
+import {
+  buildIdentity,
+  createRequestCache,
+  flattenObject,
+  mapWithConcurrency,
+  severityAtLeast,
+} from '@shumoku/core'
 import { HuaweiNceCampusApi } from './api.js'
 import { buildTopology, linkCapacityBps } from './topology.js'
 import type {
@@ -85,10 +91,8 @@ export class HuaweiNceCampusPlugin
 
   private api: HuaweiNceCampusApi | null = null
   private config: HuaweiNceCampusConfig | null = null
-  private devicesCache: { value: NceDevice[]; expiresAt: number } | null = null
-  private devicesInFlight: Promise<NceDevice[]> | null = null
-  private linksCache: { value: NceNetworkLink[]; expiresAt: number } | null = null
-  private linksInFlight: Promise<NceNetworkLink[]> | null = null
+  private readonly devices = createRequestCache<NceDevice[]>(10_000)
+  private readonly links = createRequestCache<NceNetworkLink[]>(10_000)
 
   initialize(config: unknown): void {
     const c = config as Partial<HuaweiNceCampusConfig>
@@ -99,19 +103,15 @@ export class HuaweiNceCampusPlugin
     }
     this.config = c as HuaweiNceCampusConfig
     this.api = new HuaweiNceCampusApi(this.config)
-    this.devicesCache = null
-    this.devicesInFlight = null
-    this.linksCache = null
-    this.linksInFlight = null
+    this.devices.clear()
+    this.links.clear()
   }
 
   dispose(): void {
     this.config = null
     this.api = null
-    this.devicesCache = null
-    this.devicesInFlight = null
-    this.linksCache = null
-    this.linksInFlight = null
+    this.devices.clear()
+    this.links.clear()
   }
 
   async testConnection(): Promise<ConnectionResult> {
@@ -342,25 +342,14 @@ export class HuaweiNceCampusPlugin
   // ============================================================
 
   private async fetchDevices(): Promise<NceDevice[]> {
-    if (!this.api) return []
-    const now = Date.now()
-    if (this.devicesCache && this.devicesCache.expiresAt > now) return this.devicesCache.value
-    if (this.devicesInFlight) return this.devicesInFlight
-
-    const request = this.api.getPaged<NceDevice>(
-      '/controller/campus/v3/devices',
-      this.config?.siteId ? { siteId: this.config.siteId } : undefined,
+    const api = this.api
+    if (!api) return []
+    const siteId = this.config?.siteId
+    // Mapping/auto-map asks once per mapped host. Reuse the same inventory
+    // snapshot across that burst instead of re-listing per host.
+    return this.devices.get(() =>
+      api.getPaged<NceDevice>('/controller/campus/v3/devices', siteId ? { siteId } : undefined),
     )
-    this.devicesInFlight = request
-    try {
-      const value = await request
-      // Mapping/auto-map asks once per mapped host. Reuse the same inventory
-      // snapshot across that burst instead of re-listing per host.
-      this.devicesCache = { value, expiresAt: Date.now() + 10_000 }
-      return value
-    } finally {
-      if (this.devicesInFlight === request) this.devicesInFlight = null
-    }
   }
 
   /**
@@ -374,21 +363,9 @@ export class HuaweiNceCampusPlugin
    */
   private async fetchNetworkLinks(): Promise<NceNetworkLink[]> {
     if (!this.api) return []
-    const now = Date.now()
-    if (this.linksCache && this.linksCache.expiresAt > now) return this.linksCache.value
-    if (this.linksInFlight) return this.linksInFlight
-
-    const request = this.walkNetworkLinks()
-    this.linksInFlight = request
-    try {
-      const value = await request
-      // getHostItems is called once per mapped host in an auto-map burst;
-      // reuse one walk across that burst.
-      this.linksCache = { value, expiresAt: Date.now() + 10_000 }
-      return value
-    } finally {
-      if (this.linksInFlight === request) this.linksInFlight = null
-    }
+    // getHostItems is called once per mapped host in an auto-map burst;
+    // reuse one walk across that burst.
+    return this.links.get(() => this.walkNetworkLinks())
   }
 
   /**
