@@ -20,7 +20,7 @@ pnpm run dev:server    # Run the Server API + Web UI with a loopback dev credent
 pnpm run dev:server:request -- GET /api/topologies  # Authenticated dev API request
 pnpm run typecheck     # Type check all packages
 pnpm run lint          # Lint all packages
-pnpm run lint:workflows  # Lint .github/ (workflows, dependabot.yml) with arbitre and shellcheck
+pnpm run lint:workflows  # Lint .github/ workflows with arbitre and shellcheck
 pnpm run format        # Format with Oxfmt and rsvelte, and apply lint fixes
 pnpm run test          # Run tests across packages
 ```
