@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import yaml from 'js-yaml'
 import type * as input from '../input/model.js'
 import type { DrawingLayer, NetworkModel } from './network-model.js'
 import { getStandardSpec } from './standards.js'
@@ -14,11 +13,6 @@ import {
   type NodePort,
   type Subgraph,
 } from './types.js'
-
-/** Writes a model's configuration as the network YAML. Its drawing is not written. */
-export function writeNetworkModel(model: NetworkModel): string {
-  return yaml.dump(model.config, { lineWidth: 100, noRefs: true })
-}
 
 type Entry<T> = NonNullable<T>[string & keyof NonNullable<T>]
 

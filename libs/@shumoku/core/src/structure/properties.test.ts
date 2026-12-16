@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type * as input from '../input/model.js'
-import { readNetworkModel } from '../models/network-model-graph.js'
+import { readNetworkModel } from '../models/network-yaml.js'
 import { plainNetwork, stagesOfYaml, structureOfYaml } from './fixtures.js'
 import { deriveStructure, setKey } from './index.js'
 import type { Stages } from './stage-types.js'

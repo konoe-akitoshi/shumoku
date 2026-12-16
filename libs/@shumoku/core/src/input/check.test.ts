@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { readNetworkModel } from '../models/network-model-graph.js'
+import { readNetworkModel } from '../models/network-yaml.js'
 import { NetworkInputError } from './check.js'
 
 // Every state of knowledge the input-model work met stays writable (`pass/`), and every shape the
