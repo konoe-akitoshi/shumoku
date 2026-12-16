@@ -12,19 +12,25 @@ package; there is no monorepo-wide Shumoku version.
 
 ## npm Libraries And CLI
 
-Public libraries and `@shumoku/cli` use independent versions managed by
-Changesets:
+npm gets two packages, `@shumoku/renderer` and `@shumoku/cli`, with independent versions
+managed by Changesets. Every other workspace package is private: the renderer publishes core
+inside it, and the CLI bundles core and the renderers.
 
 ```bash
 pnpm run changeset
 ```
 
+A changeset names only those two. A change to a private package one of them carries is released
+through it: a change to core names both, a change to `@shumoku/renderer-png` names the CLI. The
+CI `changeset` job checks this with `scripts/bundled-release.ts`, because `changeset status` skips
+private packages. A change that needs no release adds `pnpm exec changeset add --empty`.
+
 Merging the Changesets release PR publishes affected packages under npm's
 `latest` dist-tag. Package-specific Git tags such as
-`@shumoku/core@0.2.24` are created, but npm releases do not create GitHub
+`@shumoku/renderer@0.3.2` are created, but npm releases do not create GitHub
 Releases.
 
-The CLI is installed independently from the `shumoku` library:
+The CLI is installed independently from the `@shumoku/renderer` library:
 
 ```bash
 npx @shumoku/cli render network.yaml -o network.svg
@@ -65,15 +71,15 @@ pending releases, including empty changesets. Invalid release plans still fail.
 
 These each stopped a release once (core 0.5.0, November 2026):
 
-- **Workspace dependencies by workspace range.** A published package that depends on
+- **No workspace package in what is published.** A published package that depends on
   `workspace:*` as written cannot be installed (`@shumoku/renderer` 0.1.5 and the NetBox and
   Zabbix plugins 0.2.30 went out that way, when the repository used Bun and npm published the
-  manifest unchanged). Published packages name their workspace dependencies as
-  `workspace:^X.Y.Z`. `changeset publish` runs `pnpm publish`, which writes `^X.Y.Z` into the
-  published manifest, and `version-packages` refreshes `pnpm-lock.yaml` after
-  `changeset version` rewrites the ranges. Checked by `scripts/release-workflow.test.ts`, which
-  also fails when a dependency on a workspace package is installed from npm instead, and by
-  `scripts/changeset-cli.test.ts`, which packs a fixture.
+  manifest unchanged). The two published packages name workspace packages only in
+  `devDependencies` and carry them: the CLI bundles them, and `@shumoku/renderer` publishes
+  `pack/` (`publishConfig.directory`), which `scripts/pack.ts` assembles from `dist/` with core's
+  build as `dist/core/`. The renderer therefore declares core's own dependencies. Checked by
+  `scripts/release-workflow.test.ts`, which also fails when a dependency on a workspace package is
+  installed from npm instead.
 - **No changeset for a private package.** `privatePackages.version` is `false`, so a changeset
   naming a private package is never consumed. The Action then keeps opening an empty release PR
   instead of publishing. Checked by the same test.
@@ -81,15 +87,15 @@ These each stopped a release once (core 0.5.0, November 2026):
   exists on npm, without failing. `@shumoku/renderer` had an older 0.2.x line, so a new 0.2.0
   was skipped. Look at `npm view <name> versions` before choosing a version for a package with
   history (#862 tracks a check).
-- **A token that covers every package.** `NPM_TOKEN` must be allowed to publish each public
-  package. A granular token scoped to `@shumoku/*` does not cover the unscoped `shumoku`
-  package, nor the `shumoku-plugin-*` packages. A package outside the token fails with `E404`
-  or `E403` on `PUT`.
+- **A token that covers every package.** `NPM_TOKEN` must be allowed to publish
+  `@shumoku/renderer` and `@shumoku/cli`. A package outside the token fails with `E404` or
+  `E403` on `PUT`.
 - **The CLI with the libraries it bundles.** `@shumoku/cli` builds core and the renderers into
   its own file (they are its `devDependencies`), so a release of those libraries does not reach
   the CLI unless the CLI is released too. core 0.6.0 went out with the CLI still carrying core
-  0.5.0. A changeset that releases a library the CLI bundles, directly or through its
-  dependencies, names `@shumoku/cli` as well. Checked by the same test.
+  0.5.0. A changeset that releases `@shumoku/renderer` names `@shumoku/cli` as well (checked by
+  the same test), and a change to core or `@shumoku/renderer-png` names the packages carrying it
+  (checked by `scripts/bundled-release.ts`).
 
 A publish that stops part way leaves the packages before the failure on npm. Fix the cause and
 re-run the failed Release run: packages already on npm are skipped, and the rest publish. A
@@ -103,7 +109,7 @@ changeset files. It creates ephemeral versions such as
 `beta` dist-tag:
 
 ```bash
-npm install @shumoku/core@beta
+npm install @shumoku/renderer@beta
 npx @shumoku/cli@beta render network.yaml -o network.svg
 ```
 

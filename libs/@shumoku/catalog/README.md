@@ -4,9 +4,7 @@ Device and service catalog for [Shumoku](https://github.com/konoe-akitoshi/shumo
 
 ## Install
 
-```bash
-npm install @shumoku/catalog @shumoku/core
-```
+This package is private to the workspace and is not published to npm. The Server and the Editor build it in.
 
 ## Quick start
 

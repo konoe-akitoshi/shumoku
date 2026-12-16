@@ -209,10 +209,8 @@ flowchart TB
     COR[core<br/>models, layout, parser]
     CAT[catalog<br/>device/service catalog]
     SDK[plugin-sdk<br/>HTTP client, pagination]
-    RND[renderer<br/>Svelte + static SVG]
-    RHT[renderer-html<br/>embeddable]
+    RND[renderer<br/>Svelte, SVG, HTML]
     RPN[renderer-png<br/>resvg]
-    SHU[shumoku<br/>umbrella]
   end
 
   subgraph libp[libs/plugins/]
@@ -231,21 +229,15 @@ flowchart TB
   CLI --> COR
   CLI --> RND
   CLI --> RPN
-  CLI --> RHT
 
   SRV --> COR
-  SRV --> RHT
   SRV --> RND
   SRV --> CAT
   SRV --> RPN
 
   CAT --> COR
   RND --> COR
-  RHT --> RND
   RPN --> RND
-  SHU --> COR
-  SHU --> RND
-  SHU --> RHT
 
   PAI --> COR
   PGF --> COR
@@ -273,8 +265,11 @@ flowchart TB
   with `ShumokuRenderer`.
 - **CLI SVG, PNG, and standalone HTML share one drawing** — `drawNetwork`
   makes the scene, `@shumoku/renderer/static` renders it with the kit, and
-  `renderer-html` adds the tooltip and pan/zoom runtime shell around the
-  same SVG.
+  `@shumoku/renderer/html` adds the tooltip and pan/zoom runtime shell around
+  the same SVG.
+- **Only `@shumoku/renderer` and `@shumoku/cli` are published** — the
+  renderer publishes core's build inside it (`scripts/pack.ts`), and the CLI
+  bundles core and the renderers. Every other package is private.
 - **Apps don't cross-depend** — editor doesn't import from docs, etc.
 
 The **canonical data shape** is `NetworkModel`: `config`, the configuration
