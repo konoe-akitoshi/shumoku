@@ -49,11 +49,12 @@
   ],
   "scripts": {
     "dev": "vite dev",
-    "build": "svelte-package -i src && vite build --outDir dist/wc --emptyOutDir && vite build -c vite.static.config.ts && vite build -c vite.iife.config.ts && tsx scripts/build-iife-string.ts && tsx scripts/build-css.ts && tsx scripts/pack.ts",
+    "build": "svelte-package -i src && vite build --outDir dist/wc --emptyOutDir && vite build -c vite.static.config.ts && vite build -c vite.iife.config.ts && tsx scripts/build-iife-string.ts && tsx scripts/build-css.ts",
     "test": "vitest run --passWithNoTests",
     "typecheck": "rsvelte typecheck",
     "lint": "vp check && rsvelte lint && rsvelte format --check '**/*.svelte'",
-    "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'"
+    "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'",
+    "build:publish": "tsx scripts/pack.ts"
   },
   "dependencies": {
     "dompurify": "^3.5.0",

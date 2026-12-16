@@ -77,7 +77,8 @@ These each stopped a release once (core 0.5.0, November 2026):
   manifest unchanged). The two published packages name workspace packages only in
   `devDependencies` and carry them: the CLI bundles them, and `@shumoku/renderer` publishes
   `pack/` (`publishConfig.directory`), which `scripts/pack.ts` assembles from `dist/` with core's
-  build as `dist/core/`. The renderer therefore declares core's own dependencies. Checked by
+  build as `dist/core/`. `build:packages`, which both release workflows run before publishing,
+  assembles it. The renderer therefore declares core's own dependencies. Checked by
   `scripts/release-workflow.test.ts`, which also fails when a dependency on a workspace package is
   installed from npm instead.
 - **No changeset for a private package.** `privatePackages.version` is `false`, so a changeset
