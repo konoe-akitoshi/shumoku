@@ -22,7 +22,7 @@ pnpm exec vp run typecheck
 pnpm exec vp run -t @shumoku/docs#build
 ```
 
-`build` and `typecheck` first run the build-time generators (`pnpm run generate`).
+`build` first runs the build-time generators (`pnpm run generate`, the `server-docs` task).
 `build` then creates `dist/` and indexes it with Pagefind. Search assets do not
 exist during `astro dev`, so it shows an availability notice. Use `pnpm exec vp run -t @shumoku/docs#build`
 followed by `pnpm run preview` to test search. Pagefind loads the current HTML
@@ -38,8 +38,10 @@ fills from `content/server/` and the manifest's Server entries.
 
 Reference generation is intentionally outside Astro: the scripts in `scripts/` write plain
 JSON that the pages read (see [Reference generation](#reference-generation)). Shared
-contracts and navigation live in `src/lib/`. `vp run` caches the Docs build and typecheck; the
-`SHUMOKU_DOCS_*` variables and `CF_PAGES_COMMIT_SHA` are part of their cache key. The pages link
+contracts and navigation live in `src/lib/`. The `server-docs` task runs `pnpm run generate`
+uncached, because the GitHub release mode reads the network. `vp run` caches `typecheck` and
+`build`; the cache key of `build` includes the files `server-docs` writes, `SHUMOKU_DOCS_COMMIT`
+and `CF_PAGES_COMMIT_SHA`. The pages link
 to GitHub at the commit `SHUMOKU_DOCS_COMMIT` or `CF_PAGES_COMMIT_SHA` names, and to `main`
 without either: the build does not read git, so a commit alone does not invalidate the cache. CI and builds must stay deterministic
 and must not call AI or LLM services.
@@ -107,7 +109,7 @@ request bumps; the site reads those from `package.json`.
 - `yaml.json`: the YAML input types as JSON Schema, with the getting-started example;
 - `plugins.json`: the bundled plugin descriptors and the Manual source descriptor.
 
-`pnpm run generate`, which `build` runs, writes these files to `.generated/`, which is not
+`pnpm run generate`, which the `server-docs` task runs before `build`, writes these files to `.generated/`, which is not
 committed:
 
 - `server-guide-index.json`: the metadata of the Server guides in `content/server/guides/`;
