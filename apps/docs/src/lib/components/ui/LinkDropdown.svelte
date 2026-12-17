@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { dismissible } from './dismissible.js'
+
   let {
     label,
     value,
@@ -8,26 +10,10 @@
     value: string
     links: Array<{ label: string; href: string; current?: boolean }>
   } = $props()
-
-  let open = $state(false)
-  let root: HTMLDetailsElement | undefined = $state()
-  let summary: HTMLElement | undefined = $state()
-
-  function onpointerdown(event: PointerEvent) {
-    if (open && event.target instanceof Node && !root?.contains(event.target)) open = false
-  }
-  function onkeydown(event: KeyboardEvent) {
-    if (!open || event.key !== 'Escape') return
-    const focused = root?.contains(document.activeElement)
-    open = false
-    if (focused) summary?.focus()
-  }
 </script>
 
-<svelte:document {onpointerdown} {onkeydown} />
-
-<details class="link-dropdown" bind:this={root} bind:open>
-  <summary bind:this={summary} aria-label={`${label}: ${value}`}>
+<details class="link-dropdown" {@attach dismissible}>
+  <summary aria-label={`${label}: ${value}`}>
     <span>{value}</span><span class="chevron" aria-hidden="true">⌄</span>
   </summary>
   <nav aria-label={label}>

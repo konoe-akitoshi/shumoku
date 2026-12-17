@@ -4,6 +4,7 @@
   import DocsBrand from './DocsBrand.svelte'
   import Search from './Search.svelte'
   import ThemeToggle from './ThemeToggle.svelte'
+  import { dismissible } from './ui/dismissible.js'
   import Icon from './ui/Icon.svelte'
   import './ui/control.css'
 
@@ -25,28 +26,7 @@
     },
     { label: 'GitHub', href: 'https://github.com/konoe-akitoshi/shumoku', icon: 'github' },
   ] as const)
-
-  let menuOpen = $state(false)
-  let menu: HTMLDetailsElement | undefined = $state()
-  let menuSummary: HTMLElement | undefined = $state()
-
-  function onclick(event: MouseEvent) {
-    if (!menuOpen || !(event.target instanceof Node)) return
-    if (
-      !menu?.contains(event.target) ||
-      (event.target instanceof Element && event.target.closest('a'))
-    )
-      menuOpen = false
-  }
-  function onkeydown(event: KeyboardEvent) {
-    if (!menuOpen || event.key !== 'Escape') return
-    const focused = menu?.contains(document.activeElement)
-    menuOpen = false
-    if (focused) menuSummary?.focus()
-  }
 </script>
-
-<svelte:document {onclick} {onkeydown} />
 
 <header class="docs-header">
   <div class="header-inner">
@@ -82,13 +62,8 @@
         </a>
         <ThemeToggle {lang} />
       </div>
-      <details class="project-menu" bind:this={menu} bind:open={menuOpen}>
-        <summary
-          bind:this={menuSummary}
-          class="docs-control docs-control--icon"
-          aria-label={menuLabel}
-          title={menuLabel}
-        >
+      <details class="project-menu" {@attach dismissible}>
+        <summary class="docs-control docs-control--icon" aria-label={menuLabel} title={menuLabel}>
           <Icon name="menu" />
         </summary>
         <nav aria-label={menuLabel}>
