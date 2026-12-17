@@ -1,3 +1,12 @@
+---
+id: server-topology-rendering
+route: concepts/topology-rendering
+locale: ja
+title: トポロジー描画
+description: Serverにおけるトポロジー描画の仕組みです。
+kind: reference
+audience: developer
+---
 # Topology 描画アーキテクチャ
 
 サーバー Web アプリのトポロジー描画スタック — `@shumoku/renderer` を

@@ -89,4 +89,4 @@ logo is not a fourth recommended variant; do not use it for new work.
    A published renderer code change requires its own changeset.
 4. Run `pnpm run check:brand-assets`.
 
-See [the name and logo origin](../docs/ORIGIN.md).
+See [the name and logo origin](../apps/docs/content/project/origin.md).

@@ -19,12 +19,7 @@ test('released navigation remains authoritative even for IDs unknown to the curr
   ]
   artifact.navigation = { en: groups, ja: groups }
   expect(
-    docsNavigation(
-      '/ja/server/1.0.0',
-      'ja',
-      { schemaVersion: 2, sourceCommit: 'test', pages: [] },
-      artifact,
-    ),
+    docsNavigation('/ja/server/1.0.0', 'ja', { sourceCommit: 'test', pages: [] }, artifact),
   ).toEqual(groups)
 })
 

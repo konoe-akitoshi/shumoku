@@ -298,7 +298,7 @@ upsert の軽量さは参考になる。
 
 ## 関連メモ
 
-- 既存のプラグイン契約（`docs/plugin-authoring.md`）— コア型が表示契約。
+- 既存のプラグイン契約（`apps/docs/content/project/plugin-authoring.md`）— コア型が表示契約。
   プラグインは境界で自分の語彙をコア語彙へ翻訳する。発見プラグインも同様。
 - auto-layout MVP / pinned positions（PR #282 周辺）— discovered ノードの配置に活用。
 - 比較対象ツール: Scanopy / Zabbix(+proxy) / LibreNMS / Netdisco /

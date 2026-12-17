@@ -1,3 +1,12 @@
+---
+id: project-plugin-authoring
+route: developers/plugin-authoring
+locale: en
+title: Plugin authoring
+description: Build a data-source plugin for Shumoku Server.
+kind: guide
+audience: developer
+---
 # Authoring a data source plugin
 
 A `DataSourcePlugin` is what connects shumoku to a monitoring or
@@ -11,7 +20,7 @@ This document is the contract reference for authors of bundled and
 external plugins. "Bundled" vs "external" is a purely technical
 distinction; which plugins ship with the open-source project and how
 custom plugin development is handled commercially is described in the
-[plugin policy](../COMMERCIAL_SUPPORT.md#plugin-policy).
+[plugin policy](../../../../COMMERCIAL_SUPPORT.md#plugin-policy).
 
 ## Contents
 

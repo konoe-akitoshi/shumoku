@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "tsx scripts/generate/normalize-core.ts && pnpm run generate:openapi && tsx scripts/generate/normalize-cli.ts && tsx scripts/generate/normalize-yaml.ts && tsx scripts/generate/normalize-plugins.ts && tsx scripts/generate/normalize-server-guides.ts && tsx scripts/generate/normalize-repository-docs.ts && tsx scripts/generate/generate-server-artifact.ts && tsx scripts/generate/sync-server-versions.ts",
+    "generate": "tsx scripts/generate/normalize-core.ts && pnpm run generate:openapi && tsx scripts/generate/normalize-cli.ts && tsx scripts/generate/normalize-yaml.ts && tsx scripts/generate/normalize-plugins.ts && tsx scripts/generate/normalize-server-guides.ts && tsx scripts/generate/generate-server-artifact.ts && tsx scripts/generate/sync-server-versions.ts",
     "generate:openapi": "pnpm --dir ../server run openapi:check && tsx scripts/generate/normalize-openapi.ts",
     "artifact:server": "tsx scripts/generate/generate-server-artifact.ts",
     "versions:server": "tsx scripts/generate/sync-server-versions.ts",

@@ -32,7 +32,7 @@ register(pluginRegistry)
 
 `register(registry)`, `GrafanaPlugin`, `isGrafanaWebhookPayload`, and the types `GrafanaPluginConfig`, `GrafanaWebhookPayload`, `GrafanaWebhookAlert`, `AlertStoreService`.
 
-Alert parsing and severity mapping reuse the shared Alertmanager helpers from [`@shumoku/core`](../../@shumoku/core)'s plugin kit, so Grafana and Prometheus alerts render identically. See [Plugin Authoring](../../../docs/plugin-authoring.md).
+Alert parsing and severity mapping reuse the shared Alertmanager helpers from [`@shumoku/core`](../../@shumoku/core)'s plugin kit, so Grafana and Prometheus alerts render identically. See [Plugin Authoring](../../../apps/docs/content/project/plugin-authoring.md).
 
 ## License
 

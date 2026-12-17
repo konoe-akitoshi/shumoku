@@ -1,5 +1,5 @@
 // Sample external data source plugin — a worked example for
-// docs/plugin-authoring.md. Plain ESM (what an external plugin ships); it
+// apps/docs/content/project/plugin-authoring.md. Plain ESM (what an external plugin ships); it
 // imports NOTHING from the host. The whole point: this plugin reaches the UI
 // (config form, capability dispatch, validation) purely through its descriptor
 // — adding it requires ZERO edits to @shumoku/core or the web app.

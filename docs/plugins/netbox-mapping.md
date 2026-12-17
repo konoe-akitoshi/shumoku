@@ -14,7 +14,7 @@ Governing rules, from the model's own comments:
   (`drawing/draw.ts`, `beyond()`); otherwise it guesses (`drawing/upstream.ts`). So the one thing
   this plugin must get right is *what lies beyond the network*: providers, provider networks,
   IX/transit, cloud.
-- **Identity, not names, correlates nodes** across rescans and sources (`docs/plugin-authoring.md`,
+- **Identity, not names, correlates nodes** across rescans and sources (`apps/docs/content/project/plugin-authoring.md`,
   "Identity contract"). Every node carries ≥1 key; ports carry `ifName`; `sysName` is a
   self-reported name, never an operator string.
 

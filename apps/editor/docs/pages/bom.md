@@ -97,4 +97,4 @@ BOM
 - [`../design/data-model.md`](../design/data-model.md) — データ構造（前提）
 - [`../design/connection-model.md`](../design/connection-model.md) — Module / Cable の設計
 - [`materials.md`](./materials.md) — Materials の操作フロー
-- [`connections.md`](./connections.md) — Connections ページ
+- [`connections.md`](../../../docs/content/editor/connections.md) — Connections ページ
