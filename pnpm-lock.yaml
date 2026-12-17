@@ -204,8 +204,8 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
       typescript7:
-        specifier: npm:typescript@~7.0.2
-        version: typescript@7.0.2
+        specifier: npm:typescript@7.1.1-rc
+        version: typescript@7.1.1-rc
       vite-plus:
         specifier: ^1.9.0
         version: 1.10.0(@astrojs/compiler-rs@0.5.3)(@types/node@26.6.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.3.0)(svelte@5.57.1)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
