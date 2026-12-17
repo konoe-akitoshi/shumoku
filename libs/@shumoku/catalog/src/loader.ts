@@ -7,7 +7,7 @@
  * and converts them into CatalogEntry objects.
  */
 
-import yaml from 'js-yaml'
+import * as yaml from 'js-yaml'
 import type { CatalogEntry } from './types.js'
 
 /**

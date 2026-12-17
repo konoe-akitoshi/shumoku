@@ -46,7 +46,9 @@ export function loadConfig(configPath?: string): Config {
   const filePath = configPath || process.env['SHUMOKU_CONFIG'] || './config.yaml'
   if (fs.existsSync(filePath)) {
     const content = fs.readFileSync(filePath, 'utf-8')
-    const fileConfig = yaml.load(content) as Partial<Config>
+    const fileConfig = yaml.load(content, {
+      schema: yaml.CORE_SCHEMA.withTags(yaml.mergeTag),
+    }) as Partial<Config>
 
     config = {
       ...config,
