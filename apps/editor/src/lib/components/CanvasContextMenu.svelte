@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { runAction, visibleActionsByGroup } from '$lib/actions/registry'
-  import type { Action, ActionContext, SubmenuItem } from '$lib/actions/types'
-  import * as ContextMenu from '$lib/components/ui/context-menu'
   import type { Snippet } from 'svelte'
+  import { runAction, visibleActionsByGroup } from '#lib/actions/registry.js'
+  import type { Action, ActionContext, SubmenuItem } from '#lib/actions/types.js'
+  import * as ContextMenu from '#lib/components/ui/context-menu/index.js'
 
   // Canvas right-click menu. Wraps the canvas surface in
   // shadcn-svelte's ContextMenu (which delegates to bits-ui's

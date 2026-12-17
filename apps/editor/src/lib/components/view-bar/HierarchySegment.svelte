@@ -1,9 +1,9 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { page } from '$app/stores'
-  import { diagramState } from '$lib/context.svelte'
+  import { page } from '$app/state'
   import { DropdownMenu } from 'bits-ui'
   import { CaretDown, Stack } from 'phosphor-svelte'
+  import { diagramState } from '#lib/context.svelte.js'
   import HierarchyMenu, { type Entry } from './HierarchyMenu.svelte'
   import { segmentClass } from './segment'
 
@@ -12,7 +12,7 @@
   let { active = false }: { active?: boolean } = $props()
 
   const sheets = $derived(diagramState.scopeOptions)
-  const activeId = $derived($page.url.searchParams.get('focus') || null)
+  const activeId = $derived(page.url.searchParams.get('focus') || null)
   const activeSheet = $derived(sheets.find((s) => s.id === activeId)?.label ?? 'Root')
 
   const entries = $derived<Entry[]>(
@@ -24,10 +24,10 @@
   }
 
   function selectSheet(id: string | null) {
-    const url = new URL($page.url)
+    const url = new URL(page.url.href)
     if (id === null) url.searchParams.delete('focus')
     else url.searchParams.set('focus', id)
-    goto(`${url.pathname}${url.search}`, { replaceState: true, keepFocus: true })
+    goto(`${url.pathname}${url.search}`, { replace: true, reset: false })
   }
 </script>
 

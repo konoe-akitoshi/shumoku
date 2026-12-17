@@ -1,12 +1,12 @@
 <script lang="ts">
   import { page } from '$app/state'
-  import { api } from '$lib/api'
-  import Logo from '$lib/components/Logo.svelte'
-  import ThemeToggle from '$lib/components/ThemeToggle.svelte'
-  import { DashboardState } from '$lib/dashboard/dashboard.svelte'
-  import DashboardGrid from '$lib/dashboard/DashboardGrid.svelte'
-  import { type DashboardLayout, parseLayout } from '$lib/dashboard/layout'
-  import { readerFor } from '$lib/dashboard/reader'
+  import { api } from '#lib/api.js'
+  import Logo from '#lib/components/Logo.svelte'
+  import ThemeToggle from '#lib/components/ThemeToggle.svelte'
+  import { DashboardState } from '#lib/dashboard/dashboard.svelte.js'
+  import DashboardGrid from '#lib/dashboard/DashboardGrid.svelte'
+  import { type DashboardLayout, parseLayout } from '#lib/dashboard/layout.js'
+  import { readerFor } from '#lib/dashboard/reader.js'
 
   const token = $derived(page.params.token ?? '')
 

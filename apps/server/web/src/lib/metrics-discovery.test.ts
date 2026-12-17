@@ -1,5 +1,5 @@
-import type { SourceMetricsMapping } from '$lib/types'
 import { describe, expect, it } from 'vitest'
+import type { SourceMetricsMapping } from '#lib/types.js'
 import { resolveNodeMetricsTarget } from './metrics-discovery'
 
 function source(

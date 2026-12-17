@@ -1,23 +1,23 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { page } from '$app/stores'
-  import ResyncDiffDialog from '$lib/components/ResyncDiffDialog.svelte'
-  import { Badge } from '$lib/components/ui/badge'
-  import { Button } from '$lib/components/ui/button'
-  import * as Card from '$lib/components/ui/card'
-  import * as Table from '$lib/components/ui/table'
-  import { diagramState } from '$lib/context.svelte'
-  import { assetStore } from '$lib/state/assets.svelte'
-  import type { ResyncPreview } from '$lib/state/resync-diff'
-  import { productLabel } from '$lib/types'
+  import { page } from '$app/state'
   import type { HardwareProperties } from '@shumoku/catalog'
   import { classifyIcon } from '@shumoku/core'
   import { sanitizeInlineIcon } from '@shumoku/renderer'
   import { Dialog } from 'bits-ui'
   import { ArrowClockwise, ArrowLeft, GitBranch, Trash, X } from 'phosphor-svelte'
+  import ResyncDiffDialog from '#lib/components/ResyncDiffDialog.svelte'
+  import { Badge } from '#lib/components/ui/badge/index.js'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import * as Card from '#lib/components/ui/card/index.js'
+  import * as Table from '#lib/components/ui/table/index.js'
+  import { diagramState } from '#lib/context.svelte.js'
+  import { assetStore } from '#lib/state/assets.svelte.js'
+  import type { ResyncPreview } from '#lib/state/resync-diff.js'
+  import { productLabel } from '#lib/types.js'
 
-  const projectId = $derived($page.params.id ?? '')
-  const productId = $derived($page.params.productId ?? '')
+  const projectId = $derived(page.params.id ?? '')
+  const productId = $derived(page.params.productId ?? '')
   const product = $derived(diagramState.products.find((p) => p.id === productId))
 
   let removeOpen = $state(false)

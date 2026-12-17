@@ -17,24 +17,24 @@
     type Device,
     type ReadPlan,
     type TopologyCredential,
-  } from '$lib/api'
-  import CredentialEditor, { type CredentialOutcome } from '$lib/components/CredentialEditor.svelte'
-  import CredentialSection from '$lib/components/CredentialSection.svelte'
-  import CredentialSheet from '$lib/components/CredentialSheet.svelte'
-  import DeviceList from '$lib/components/DeviceList.svelte'
-  import DeviceNotice from '$lib/components/DeviceNotice.svelte'
-  import DeviceSheet from '$lib/components/DeviceSheet.svelte'
-  import ReadConfirmDialog from '$lib/components/ReadConfirmDialog.svelte'
-  import { Button } from '$lib/components/ui/button'
+  } from '#lib/api.js'
+  import CredentialEditor, { type CredentialOutcome } from '#lib/components/CredentialEditor.svelte'
+  import CredentialSection from '#lib/components/CredentialSection.svelte'
+  import CredentialSheet from '#lib/components/CredentialSheet.svelte'
+  import DeviceList from '#lib/components/DeviceList.svelte'
+  import DeviceNotice from '#lib/components/DeviceNotice.svelte'
+  import DeviceSheet from '#lib/components/DeviceSheet.svelte'
+  import ReadConfirmDialog from '#lib/components/ReadConfirmDialog.svelte'
+  import { Button } from '#lib/components/ui/button/index.js'
   import {
     changeNotice,
     type DeviceChange,
     effectNotice,
     type UndoCall,
     undoCalls,
-  } from '$lib/device-actions'
-  import { errorMessage, readSummary } from '$lib/devices'
-  import { authAccess } from '$lib/stores/auth'
+  } from '#lib/device-actions.js'
+  import { errorMessage, readSummary } from '#lib/devices.js'
+  import { authAccess } from '#lib/stores/auth.js'
   import { useTopologyCtx } from '../_context.svelte'
 
   const ctx = useTopologyCtx()

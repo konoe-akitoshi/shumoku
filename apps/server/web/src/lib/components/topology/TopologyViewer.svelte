@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { preferences } from '$lib/stores'
   /**
    * Shared topology rendering core used by the widget, detail page, and
    * share page. Draws the scene the Server baked with @shumoku/renderer; it never lays a
@@ -24,6 +23,7 @@
   } from '@shumoku/renderer'
   import ShumokuRenderer from '@shumoku/renderer/components/ShumokuRenderer.svelte'
   import type { Snippet } from 'svelte'
+  import { preferences } from '#lib/stores/index.js'
 
   export interface ViewerContext {
     svgElement: SVGSVGElement | null

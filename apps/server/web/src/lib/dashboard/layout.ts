@@ -5,7 +5,7 @@
  * those two keys keep their names in every widget's config.
  */
 
-import type { DashboardLayout, WidgetInstance, WidgetPosition } from '$lib/types'
+import type { DashboardLayout, WidgetInstance, WidgetPosition } from '#lib/types.js'
 
 export type { DashboardLayout, WidgetInstance, WidgetPosition }
 

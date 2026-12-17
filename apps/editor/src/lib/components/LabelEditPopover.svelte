@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { diagramState } from '$lib/context.svelte'
+  import { diagramState } from '#lib/context.svelte.js'
 
   let {
     portId,

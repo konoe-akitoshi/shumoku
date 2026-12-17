@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { preferences, watchTopologyLive } from '$lib/stores'
-  import { statusColor } from '$lib/weathermap'
   /**
    * A topology's devices by type, as a donut of up / down / unknown (Lighthouse-style score).
    * Status comes from the topology's live feed. Hovering a type or a segment brings those nodes
@@ -8,6 +6,8 @@
    */
   import { type Node as NetworkNode, specDeviceType } from '@shumoku/core'
   import { CpuIcon, SpinnerIcon } from 'phosphor-svelte'
+  import { preferences, watchTopologyLive } from '#lib/stores/index.js'
+  import { statusColor } from '#lib/weathermap/index.js'
   import { useDashboard } from '../dashboard.svelte'
   import { configBoolean, configString, type WidgetProps } from '../widget-types'
   import WidgetEmpty from './WidgetEmpty.svelte'

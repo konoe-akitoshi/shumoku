@@ -26,10 +26,7 @@
       "ignoreDependencies": ["@astrojs/check"]
     },
     "apps/editor": {
-      "ignoreDependencies": ["typescript7"],
-      "paths": {
-        "$lib/*": ["src/lib/*"]
-      }
+      "ignoreDependencies": ["typescript7"]
     },
     "apps/server": {
       "ignoreDependencies": ["@shumoku/server-api", "@shumoku/server-web"]
@@ -43,10 +40,7 @@
     },
     "apps/server/web": {
       "entry": ["src/routes/**/*.journey.ts", "static/theme-init.js"],
-      "ignoreDependencies": ["typescript7"],
-      "paths": {
-        "$lib/*": ["src/lib/*"]
-      }
+      "ignoreDependencies": ["typescript7"]
     }
   },
   "rules": {

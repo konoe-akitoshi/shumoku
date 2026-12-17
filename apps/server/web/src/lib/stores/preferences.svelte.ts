@@ -8,7 +8,7 @@
  * applies the same rules before the first paint, so the page does not flash the other theme.
  */
 
-import { browser } from '$app/environment'
+import { browser } from '$app/env'
 import type { WheelChoice } from '@shumoku/renderer'
 
 export type ThemeChoice = 'light' | 'dark' | 'system'

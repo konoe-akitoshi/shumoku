@@ -1,17 +1,4 @@
 <script lang="ts">
-  import { api } from '$lib/api'
-  import { Button } from '$lib/components/ui/button'
-  import {
-    hostInterfaces,
-    linkMapping,
-    mappingError,
-    mappingHosts,
-    mappingStore,
-    nodeMapping,
-  } from '$lib/stores'
-  import type { MetricsData } from '$lib/stores/metrics'
-  import type { EdgeEndpoint, Identity, MetricsMapping } from '$lib/types'
-  import { nodeLabelById, nodeLabel as resolveNodeLabel } from '$lib/utils/node-label'
   /**
    * Mapping — wires every node and link in the diagram to a monitored
    * host/interface from the attached metrics sources. The link half is
@@ -27,6 +14,19 @@
    * the same store) updates without a refresh.
    */
   import { ArrowRightIcon, CheckCircleIcon } from 'phosphor-svelte'
+  import { api } from '#lib/api.js'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import {
+    hostInterfaces,
+    linkMapping,
+    mappingError,
+    mappingHosts,
+    mappingStore,
+    nodeMapping,
+  } from '#lib/stores/index.js'
+  import type { MetricsData } from '#lib/stores/metrics.js'
+  import type { EdgeEndpoint, Identity, MetricsMapping } from '#lib/types.js'
+  import { nodeLabelById, nodeLabel as resolveNodeLabel } from '#lib/utils/node-label.js'
   import { useTopologyCtx } from '../_context.svelte'
   import MappingPanel from './MappingPanel.svelte'
   import VirtualList from './VirtualList.svelte'

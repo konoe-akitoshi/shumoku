@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { copyTextToClipboard } from '$lib/clipboard'
   import { CheckIcon, LinkSimpleIcon, ShareNetworkIcon, XIcon } from 'phosphor-svelte'
+  import { copyTextToClipboard } from '#lib/clipboard.js'
 
   interface Props {
     shareToken?: string

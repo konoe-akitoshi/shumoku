@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { page } from '$app/stores'
+  import { page } from '$app/state'
   import { Cube, GearSix, PlugsConnected, Table, Toolbox } from 'phosphor-svelte'
 
   // Extract project ID from URL
-  const projectId = $derived($page.params.id ?? '')
+  const projectId = $derived(page.params.id ?? '')
 
   const navItems = $derived([
     { href: `/project/${projectId}/diagram`, label: 'Diagram', icon: Cube },
@@ -29,7 +29,7 @@
     <a
       href={item.href}
       class="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium transition-colors
-        {$page.url.pathname === item.href
+        {page.url.pathname === item.href
         ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400'
         : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700/50'}"
     >

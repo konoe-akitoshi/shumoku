@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { AccessMethod, TopologyCredential } from '$lib/api'
-  import { Button } from '$lib/components/ui/button'
-  import { usageSummary } from '$lib/device-actions'
-  import { TONE_CLASS } from '$lib/devices'
   import type { Snippet } from 'svelte'
+  import type { AccessMethod, TopologyCredential } from '#lib/api.js'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import { usageSummary } from '#lib/device-actions.js'
+  import { TONE_CLASS } from '#lib/devices.js'
 
   /**
    * The credentials this topology uses, at the top of the Devices card. A row

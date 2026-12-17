@@ -1,13 +1,13 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { Button } from '$lib/components/ui/button'
-  import { diagramState } from '$lib/context.svelte'
-  import { projectsDb } from '$lib/persistence/projects-store'
-  import { cache } from '$lib/state/cache.svelte'
-  import { sessionStore } from '$lib/state/session.svelte'
-  import { setWheelBehavior, viewPrefs } from '$lib/state/view-prefs.svelte'
   import type { WheelChoice } from '@shumoku/renderer'
   import { DownloadSimple, Trash } from 'phosphor-svelte'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import { diagramState } from '#lib/context.svelte.js'
+  import { projectsDb } from '#lib/persistence/projects-store.js'
+  import { cache } from '#lib/state/cache.svelte.js'
+  import { sessionStore } from '#lib/state/session.svelte.js'
+  import { setWheelBehavior, viewPrefs } from '#lib/state/view-prefs.svelte.js'
 
   async function handleExportProject() {
     const blob = await diagramState.exportProjectZip(sessionStore.projectName)

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { cn, type WithoutChildrenOrChild } from '$lib/utils.js'
   import { ContextMenu as ContextMenuPrimitive } from 'bits-ui'
   import CheckIcon from 'phosphor-svelte/lib/Check'
   import type { Snippet } from 'svelte'
+  import { cn, type WithoutChildrenOrChild } from '#lib/utils.js'
 
   let {
     ref = $bindable(null),

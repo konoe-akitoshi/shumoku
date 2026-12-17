@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { Device, TopologyCredential } from '$lib/api'
-  import { Button } from '$lib/components/ui/button'
-  import * as Dialog from '$lib/components/ui/dialog'
-  import { Input } from '$lib/components/ui/input'
-  import { STATE_META, TONE_CLASS } from '$lib/devices'
+  import type { Device, TopologyCredential } from '#lib/api.js'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import * as Dialog from '#lib/components/ui/dialog/index.js'
+  import { Input } from '#lib/components/ui/input/index.js'
+  import { STATE_META, TONE_CLASS } from '#lib/devices.js'
 
   /**
    * One device, opened from the list: what happened to it, the exceptions a
