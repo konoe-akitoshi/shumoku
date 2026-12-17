@@ -1,8 +1,6 @@
-import { createMarkdownProcessor } from '@astrojs/markdown-remark'
 // Shared version and content resolution for generated documentation.
 import type { ServerDocsArtifact, ServerGuideArtifact, ServerVersionsModel } from './docs-model'
-
-const markdownProcessor = createMarkdownProcessor()
+import { renderMarkdown } from './markdown'
 
 export interface ServerVersionContext {
   routeVersion: string
@@ -95,12 +93,10 @@ export function versionedGuideBody(body: string, lang: 'en' | 'ja', version: str
     .replaceAll(`/${lang}/reference/yaml`, `/${lang}/library/yaml`)
 }
 
-export async function renderVersionedGuide(
+export function renderVersionedGuide(
   body: string,
   lang: 'en' | 'ja',
   version: string,
 ): Promise<string> {
-  const processor = await markdownProcessor
-  const rendered = await processor.render(versionedGuideBody(body, lang, version))
-  return rendered.code
+  return renderMarkdown(versionedGuideBody(body, lang, version))
 }
