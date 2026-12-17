@@ -30,7 +30,7 @@ interface PluginReference {
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
-const outputPath = path.join(repositoryRoot, 'apps/docs/.generated/plugins.json')
+const outputPath = path.join(repositoryRoot, 'apps/docs/references/plugins.json')
 
 function asRecord(value: unknown, context: string): JsonRecord {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {

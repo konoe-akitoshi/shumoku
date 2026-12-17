@@ -42,7 +42,7 @@ jobs:
           key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-
 
-      # `pnpm run build` without the Docs, which the docs job builds. The Docs build is not cached.
+      # `pnpm run build` without the Docs, which the docs job builds.
       - name: Build
         run: pnpm exec vp run --filter '!{.}' --filter '!@shumoku/server' --filter '!@shumoku/docs' build
 
@@ -63,13 +63,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # The Docs tasks are not cached, so this job only replays the build and saves nothing.
+      # This job replays the build job's tasks from its cache and saves nothing.
       - name: Restore Vite+ task cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.vite/task-cache
           key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
+
+      - name: Verify committed references
+        run: pnpm --dir apps/docs run check:references
 
       # One Docs build serves both checks: next with stable, archived stable and beta fixtures.
       - name: Verify generated documentation contracts
@@ -216,7 +219,7 @@ jobs:
           key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
 
-      # `pnpm run build` without the Docs, which the docs job builds. The Docs build is not cached.
+      # `pnpm run build` without the Docs, which the docs job builds.
       - name: Build
         run: pnpm exec vp run --filter '!{.}' --filter '!@shumoku/server' --filter '!@shumoku/docs' build
 

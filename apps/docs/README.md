@@ -22,7 +22,7 @@ pnpm exec vp run typecheck
 pnpm exec vp run -t @shumoku/docs#build
 ```
 
-Each command first runs the deterministic reference generator (`pnpm run generate`).
+`build` and `typecheck` first run the build-time generators (`pnpm run generate`).
 `build` then creates `dist/` and indexes it with Pagefind. Search assets do not
 exist during `astro dev`, so it shows an availability notice. Use `pnpm exec vp run -t @shumoku/docs#build`
 followed by `pnpm run preview` to test search. Pagefind loads the current HTML
@@ -38,10 +38,11 @@ fills from `content/server/` and the manifest's Server entries.
 
 Reference generation is intentionally outside Astro: the scripts in `scripts/` write plain
 JSON that the pages read (see [Reference generation](#reference-generation)). Shared
-contracts and navigation live in `src/lib/`. Docs builds and
-typechecks bypass the `vp run` cache because their sources span the repository and
-release discovery depends on external state. CI and builds must stay deterministic and must
-not call AI or LLM services.
+contracts and navigation live in `src/lib/`. `vp run` caches the Docs build and typecheck; the
+`SHUMOKU_DOCS_*` variables and `CF_PAGES_COMMIT_SHA` are part of their cache key. The pages link
+to GitHub at the commit `SHUMOKU_DOCS_COMMIT` or `CF_PAGES_COMMIT_SHA` names, and to `main`
+without either: the build does not read git, so a commit alone does not invalidate the cache. CI and builds must stay deterministic
+and must not call AI or LLM services.
 
 The public information architecture is product-first: `/:lang/library/` contains
 the topology schema and TypeScript API, `/:lang/cli/` contains command reference,
@@ -91,8 +92,11 @@ to match every English MDX page still served by the website.
 
 ## Reference generation
 
-`pnpm run generate` (`pnpm run docs:generate` from the repository root) runs the scripts in
-`scripts/generate/` and writes these files to `.generated/`, which is not committed:
+`pnpm run generate:references` (`pnpm run docs:generate` from the repository root, which builds
+the workspace packages first) writes the references generated from the code to `references/`.
+They are committed: CI regenerates them and fails when they differ from the commit
+(`pnpm run check:references`). They leave out the package versions, which the release pull
+request bumps; the site reads those from `package.json`.
 
 - `core.json`: every function `libs/@shumoku/renderer/src/static.ts` exports, read with the
   JavaScript API of TypeScript 7.1 (`typescript7/sync`); a function it re-exports from core is
@@ -101,7 +105,11 @@ to match every English MDX page still served by the website.
   checked-in `openapi.json` is current;
 - `cli.json`: the typed CLI command model;
 - `yaml.json`: the YAML input types as JSON Schema, with the getting-started example;
-- `plugins.json`: the bundled plugin descriptors and the Manual source descriptor;
+- `plugins.json`: the bundled plugin descriptors and the Manual source descriptor.
+
+`pnpm run generate`, which `build` runs, writes these files to `.generated/`, which is not
+committed:
+
 - `server-guide-index.json`: the metadata of the Server guides in `content/server/guides/`;
 - `server-artifact.json`: the Server documentation artifact for the working tree;
 - `server-versions.json`: the Server versions and aliases the site builds.

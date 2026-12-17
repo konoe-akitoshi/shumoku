@@ -43,7 +43,11 @@ const rendered = await renderVersionedGuide(overview.body, lang, artifact.releas
 ---
 
 <DocsLayout lang={lang} title={title} description={description} server={server}>
-  <p class="eyebrow">{artifact.release.channel} · {artifact.release.sourceCommit.slice(0, 12)}</p>
+  <p class="eyebrow">
+    {artifact.release.channel}
+    {/^[0-9a-f]{40}$/.test(artifact.release.sourceCommit) &&
+      ` · ${artifact.release.sourceCommit.slice(0, 12)}`}
+  </p>
   <h1>{title}</h1>
   <p class="lead">{description}</p>
   <article class="markdown-body repository-document" set:html={rendered} />

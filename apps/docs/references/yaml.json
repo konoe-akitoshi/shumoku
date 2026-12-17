@@ -1,0 +1,719 @@
+{
+  "schemaVersion": 2,
+  "title": "Shumoku YAML",
+  "description": "The input: the network as it is known now. What is written is known, and anything not written is unknown, not absent: a link without `segments` may still carry some, and a node without links may still be connected somewhere. A written node or link is known to exist unless it is marked assumed. A link that lists its segments carries those and no others. Other lists, such as a segment's addresses, may be partial. A network is read only as written: a field not described here, a value of the wrong shape or an id nothing defines is refused, and the reader lists every such issue with where it is, such as `nodes[3].lable: unknown field; did you mean label?`.",
+  "sections": [
+    {
+      "id": "document",
+      "title": "Document",
+      "description": "The whole YAML document: one network.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "The network's name.",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "description": "What the network is, in words.",
+          "required": false
+        },
+        {
+          "name": "groups",
+          "type": "Group[]",
+          "description": "Its places, written nested: sites, buildings, rooms, racks.",
+          "required": false
+        },
+        {
+          "name": "routingDomains",
+          "type": "RoutingDomain[]",
+          "description": "Its separate routing domains, such as VPCs and VRFs.",
+          "required": false
+        },
+        {
+          "name": "connections",
+          "type": "Connection[]",
+          "description": "Logical connections made of several links.",
+          "required": false
+        },
+        {
+          "name": "segments",
+          "type": "Segment[]",
+          "description": "Its shared networks, such as VLANs and subnets.",
+          "required": false
+        },
+        {
+          "name": "redundancy",
+          "type": "Redundancy[]",
+          "description": "Its redundancy sets, such as VRRP pairs and HA clusters.",
+          "required": false
+        },
+        {
+          "name": "nodes",
+          "type": "Node[]",
+          "description": "Its devices, virtual machines and services.",
+          "required": true
+        },
+        {
+          "name": "links",
+          "type": "Link[]",
+          "description": "Its links, each between two nodes or between a node and a segment or routing domain.",
+          "required": true
+        },
+        {
+          "name": "terminations",
+          "type": "Termination[]",
+          "description": "The passive points its cables run through: outlets, risers, patch panels.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "node",
+      "title": "Node",
+      "description": "A device, a virtual machine or a service: one thing links end at. Two nodes written by\ndifferent sources are one device when they share an `address`, a `chassisId`, a `sysName` or\na `mac`.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "node id",
+          "description": "Unique among nodes; links, segments and redundancy sets name the node by it.",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "The node's name, left out when it is not known; the id is then only a handle.",
+          "required": false
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "description": "What kind of node it is, such as router, l3-switch, firewall, server, virtual-machine\nor access-point.",
+          "required": false
+        },
+        {
+          "name": "product",
+          "type": "Product",
+          "description": "What it is, from its maker down to its model, as far as is known.",
+          "required": false
+        },
+        {
+          "name": "productId",
+          "type": "string",
+          "description": "The product in the project's own library that this node is, by that product's id. A\ndifferent thing from `product`, which names the maker and model.",
+          "required": false
+        },
+        {
+          "name": "platform",
+          "type": "string",
+          "description": "For a virtual machine, what runs it, such as ec2, esxi or proxmox.",
+          "required": false
+        },
+        {
+          "name": "service",
+          "type": "string",
+          "description": "For a managed service, the service's name within its provider, such as lambda or s3.",
+          "required": false
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "description": "For a managed service, the kind of resource within the service, such as function or bucket.",
+          "required": false
+        },
+        {
+          "name": "software",
+          "type": "string",
+          "description": "The software it runs, such as its operating system or hypervisor.",
+          "required": false
+        },
+        {
+          "name": "address",
+          "type": "string",
+          "description": "An address the node is known by apart from any segment, such as the one it is managed at;\nonce the segment is known, the address goes in the segment.",
+          "required": false
+        },
+        {
+          "name": "sysName",
+          "type": "string",
+          "description": "The name the device reports for itself, such as its SNMP sysName or LLDP system name. Not\nthe name it is shown with, which is `label`.",
+          "required": false
+        },
+        {
+          "name": "chassisId",
+          "type": "string",
+          "description": "What the device announces as its chassis over LLDP, usually a MAC address.",
+          "required": false
+        },
+        {
+          "name": "mac",
+          "type": "string",
+          "description": "The device's own hardware address, apart from its ports', such as the one its address\nanswers ARP with.",
+          "required": false
+        },
+        {
+          "name": "asn",
+          "type": "number",
+          "description": "The autonomous system it is in, such as a router's local AS.",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "description": "Anything else worth knowing about it, in words.",
+          "required": false
+        },
+        {
+          "name": "group",
+          "type": "group id",
+          "description": "The place it is in.",
+          "required": false
+        },
+        {
+          "name": "assumed",
+          "type": "true",
+          "description": "Its existence is not confirmed. Details that are not known are left out instead.",
+          "required": false,
+          "values": [
+            "true"
+          ]
+        },
+        {
+          "name": "host",
+          "type": "node id | redundancy id",
+          "description": "What it runs on: a node, or a redundancy set when which of its nodes is not known.\nThis is a hosting relationship, not a network link; communication is written in links.\nA host alone does not identify a VM: services and other workloads can also be hosted.\nThe drawing draws a host as a box holding what runs on it, its own card at the top; a\nredundancy set named as a host becomes a frame round its nodes and its guests. A node that\nnames a group other than its host's stays in that group.",
+          "required": false
+        },
+        {
+          "name": "members",
+          "type": "string[]",
+          "description": "The devices it stands for when their links are not told apart, such as stack units.",
+          "required": false
+        },
+        {
+          "name": "ports",
+          "type": "Port[]",
+          "description": "Its ports, when more than their names is known or the node has ports no link uses.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "port",
+      "title": "Port",
+      "description": "A port of a node: what the device calls it, and what is known of the receptacle. A link end\nnames the port by its name; a port is written here when something more than the name is known,\nor when the node has ports no link uses.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Its name as the device calls it, such as `ge-0/0/1`; unique among the node's ports. A port\nknown only by its hardware address is named by that address.",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "The name it is shown with, when it differs from `name`, such as `Gi1/0/1`.",
+          "required": false
+        },
+        {
+          "name": "interfaceName",
+          "type": "string",
+          "description": "The full interface name the operating system reports, such as `GigabitEthernet1/0/1`.",
+          "required": false
+        },
+        {
+          "name": "aliases",
+          "type": "string[]",
+          "description": "Other names it goes by, for matching.",
+          "required": false
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "description": "What it is for, such as downlink, uplink, wan, lan, management, power or console.",
+          "required": false
+        },
+        {
+          "name": "faceplateLabel",
+          "type": "string",
+          "description": "The marking on the faceplate, such as `1`, when it differs from the name.",
+          "required": false
+        },
+        {
+          "name": "speed",
+          "type": "string",
+          "description": "The rate the port is made for, such as 1G or 10G.",
+          "required": false
+        },
+        {
+          "name": "connectors",
+          "type": "string[]",
+          "description": "The receptacles it has, such as rj45, sfp+ or qsfp28; two or more when they share the port\nand only one is in use at a time (a combo port).",
+          "required": false
+        },
+        {
+          "name": "poe",
+          "type": "boolean",
+          "description": "Whether it can power the device at the other end (PoE).",
+          "required": false
+        },
+        {
+          "name": "source",
+          "type": "'catalog' | 'custom'",
+          "description": "Where the port's description came from: the product's catalog entry, or written by hand.",
+          "required": false,
+          "values": [
+            "'catalog'",
+            "'custom'"
+          ]
+        },
+        {
+          "name": "mac",
+          "type": "string",
+          "description": "Its hardware address, such as `cc:d8:1f:9f:d4:ab`.",
+          "required": false
+        },
+        {
+          "name": "notes",
+          "type": "string",
+          "description": "Anything else worth knowing about it, in words.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "link",
+      "title": "Link",
+      "description": "Undirected: the two ends have no order. Two nodes may have several links, such as parallel\ncables or the two tunnels of one VPN.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "link id",
+          "description": "Written only when something refers to the link, such as its drawing or its cable run.",
+          "required": false
+        },
+        {
+          "name": "endpoints",
+          "type": "[Endpoint, Endpoint]",
+          "description": "Its two ends, in either order.",
+          "required": true
+        },
+        {
+          "name": "speed",
+          "type": "Rate",
+          "description": "The rate the link runs at.",
+          "required": false
+        },
+        {
+          "name": "bandwidth",
+          "type": "Rate",
+          "description": "A lower rate than the link runs at, that traffic over it is held to.",
+          "required": false
+        },
+        {
+          "name": "cable",
+          "type": "string | Cable",
+          "description": "The cable: its type, such as cat6, om4, smf or dac, written bare; or the cable in full.",
+          "required": false
+        },
+        {
+          "name": "length",
+          "type": "Length",
+          "description": "The cable's length.",
+          "required": false
+        },
+        {
+          "name": "via",
+          "type": "string[]",
+          "description": "The terminations the cable passes, in order from the first end to the second.",
+          "required": false
+        },
+        {
+          "name": "segments",
+          "type": "segment id[]",
+          "description": "The segments the link carries. Both ends are in each of them.",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "description": "Anything else worth knowing about it, in words.",
+          "required": false
+        },
+        {
+          "name": "connection",
+          "type": "connection id",
+          "description": "The connection this link is one part of.",
+          "required": false
+        },
+        {
+          "name": "assumed",
+          "type": "true",
+          "description": "Its existence is not confirmed. Unknown ports or segments are left out instead.",
+          "required": false,
+          "values": [
+            "true"
+          ]
+        },
+        {
+          "name": "virtual",
+          "type": "true",
+          "description": "It has no cable of its own, such as a VPN tunnel, a VM's adapter in a port group, or a BGP\nsession across a shared LAN. A link whose way is not known is neither virtual nor cabled.",
+          "required": false,
+          "values": [
+            "true"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "node-end",
+      "title": "Link end: node",
+      "description": "One end of a link: a node (and its port when known), a segment the node is in, or a routing\ndomain the node is attached to as a whole.",
+      "fields": [
+        {
+          "name": "node",
+          "type": "node id",
+          "description": "The node the link ends at.",
+          "required": true
+        },
+        {
+          "name": "port",
+          "type": "string",
+          "description": "The port's name as the device calls it, such as `ge-0/0/1`; left out when not known.",
+          "required": false
+        },
+        {
+          "name": "plug",
+          "type": "Plug",
+          "description": "What is plugged into the port at this end.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "segment-end",
+      "title": "Link end: segment",
+      "description": "A link end at a segment: the node at the other end is joined to the segment as a whole.",
+      "fields": [
+        {
+          "name": "segment",
+          "type": "segment id",
+          "description": "The segment the node is joined to.",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "routing-domain-end",
+      "title": "Link end: routing domain",
+      "description": "A link end at a routing domain: the node at the other end is attached to it as a whole.",
+      "fields": [
+        {
+          "name": "routingDomain",
+          "type": "routing domain id",
+          "description": "The routing domain the node is attached to.",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "plug",
+      "title": "Plug",
+      "description": "What is plugged into a port at one end of a link: the cable's plug, and the transceiver in it.",
+      "fields": [
+        {
+          "name": "cage",
+          "type": "string",
+          "description": "The form the plug presents, such as rj45, sfp+ or qsfp28. Left out when the port's\nconnectors or the module's standard already say it.",
+          "required": false
+        },
+        {
+          "name": "module",
+          "type": "Module",
+          "description": "The transceiver in the plug, for a pluggable cage. An RJ45 plug, a DAC or an AOC has none.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "module",
+      "title": "Module",
+      "description": "A transceiver in a plug.",
+      "fields": [
+        {
+          "name": "standard",
+          "type": "string",
+          "description": "The standard it implements, such as 10GBASE-SR, 1000BASE-T or 100GBASE-LR4.",
+          "required": true
+        },
+        {
+          "name": "sku",
+          "type": "string",
+          "description": "Its part number, such as SFP-10G-SR-S.",
+          "required": false
+        },
+        {
+          "name": "productId",
+          "type": "string",
+          "description": "The product in the project's own library that this module is, by that product's id.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "cable",
+      "title": "Cable",
+      "description": "A cable, when more than its type is known. Written bare, a cable is its type.",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string",
+          "description": "Its type: a grade, such as cat6, om4 or os2, or a medium, such as twisted-pair, mmf, smf,\ndac or aoc.",
+          "required": false
+        },
+        {
+          "name": "productId",
+          "type": "string",
+          "description": "The product in the project's own library that this cable is, by that product's id.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "termination",
+      "title": "Termination",
+      "description": "A passive point a cable runs through on its way between two nodes: a wall outlet, a riser\n(EPS) or a patch panel. Links name the terminations they pass in `via`. Where a termination\nsits on a floor plan is not part of the network.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Unique among terminations; links name it by this.",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "Its name, such as `Outlet 1F-03`.",
+          "required": false
+        },
+        {
+          "name": "role",
+          "type": "'outlet' | 'eps' | 'panel'",
+          "description": "What it is: a wall outlet, a riser (eps) or a patch panel.",
+          "required": true,
+          "values": [
+            "'outlet'",
+            "'eps'",
+            "'panel'"
+          ]
+        },
+        {
+          "name": "autoFor",
+          "type": "string",
+          "description": "Written on an outlet a routing dialog made for one link's run through one riser, as\n`<link id>:<riser id>`, so the outlet goes when that run does.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "group",
+      "title": "Group",
+      "description": "A place: site, building, room. A group written inside another is a place within it.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "group id",
+          "description": "Unique among groups; nodes and segments name their group by it.",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "The place's name, such as `Tokyo DC` or `Rack A1`.",
+          "required": false
+        },
+        {
+          "name": "groups",
+          "type": "Group[]",
+          "description": "The places within it.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "segment",
+      "title": "Segment",
+      "description": "A shared network that any number of links can carry, such as a VLAN, a handoff segment or a\ncloud subnet. A node is in a segment when it has an address there, when a link carrying the\nsegment ends at it, or when a link joins it to the segment itself.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "segment id",
+          "description": "Unique among segments; links name the segments they carry by it.",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "Its name, such as `mgmt` or `users-a`.",
+          "required": false
+        },
+        {
+          "name": "vlan",
+          "type": "number",
+          "description": "Its VLAN ID, 1 to 4094.",
+          "required": false
+        },
+        {
+          "name": "prefix",
+          "type": "OneOrMore<string>",
+          "description": "Its subnets, such as `10.0.10.0/24`, or one for each address family.",
+          "required": false
+        },
+        {
+          "name": "routingDomain",
+          "type": "routing domain id",
+          "description": "The routing domain it belongs to, when it is a separate one such as a VPC or a VRF.",
+          "required": false
+        },
+        {
+          "name": "group",
+          "type": "group id",
+          "description": "The place the segment is confined to, such as an availability zone.",
+          "required": false
+        },
+        {
+          "name": "addresses",
+          "type": "Readonly<Record<node id | redundancy id, OneOrMore<string>>>",
+          "description": "The addresses nodes have in the segment, by node. An address belongs to a node's presence in\nthe segment rather than to a port. A redundancy set's shared address is written under the set.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "routing-domain",
+      "title": "Routing domain",
+      "description": "A separate routing domain that segments belong to, such as a VPC, a cloud virtual network or\na VRF. Written only when such a domain is known; a network with a single routing table has\nnone, and a subnet, a place or an autonomous system is not one (see a node's asn).",
+      "fields": [
+        {
+          "name": "id",
+          "type": "routing domain id",
+          "description": "Unique among routing domains; segments name theirs by it.",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "Its name, such as the VPC's or the VRF's.",
+          "required": false
+        },
+        {
+          "name": "prefix",
+          "type": "OneOrMore<string>",
+          "description": "The address ranges it holds, such as a VPC's CIDR blocks.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "connection",
+      "title": "Connection",
+      "description": "One logical connection made of several links, such as a VPN made of two tunnels.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "connection id",
+          "description": "Unique among connections; each of its links names it by this.",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "Its name, such as the VPN's.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "redundancy",
+      "title": "Redundancy set",
+      "description": "Separate nodes that stand in for one another, such as a VRRP pair or an HA cluster.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "redundancy id",
+          "description": "Unique among redundancy sets; a node's host or a segment address can name the set by it.",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "Its name, such as the cluster's.",
+          "required": false
+        },
+        {
+          "name": "nodes",
+          "type": "node id[]",
+          "description": "Two or more.",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "How they stand in for one another, such as ha (VRRP, HSRP), vc (a virtual chassis), vss,\nvpc, mlag or stack.",
+          "required": false
+        },
+        {
+          "name": "assumed",
+          "type": "true",
+          "description": "The pairing is believed but not confirmed.",
+          "required": false,
+          "values": [
+            "true"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "value-types",
+      "title": "Value types",
+      "description": "Shapes that fields above refer to by name.",
+      "fields": [
+        {
+          "name": "Rate",
+          "type": "`${number}${'M' | 'G' | 'T'}`",
+          "description": "A rate: a number and its unit, such as 100M, 2.5G or 50M.",
+          "required": false
+        },
+        {
+          "name": "Length",
+          "type": "`${number}${'mm' | 'cm' | 'm' | 'km' | 'in' | 'ft'}`",
+          "description": "A cable's length with its unit, such as 3m.",
+          "required": false
+        },
+        {
+          "name": "Product",
+          "type": "string",
+          "description": "A product path from its maker down to as specific as is known, such as `juniper`,\n`juniper/ex4400` or `juniper/ex4400/ex4400-48p`. An unknown maker is `?`, as in `?/ex4400-48p`.",
+          "required": false
+        },
+        {
+          "name": "OneOrMore",
+          "type": "T | [T, ...T[]]",
+          "description": "One value is written bare and several as a list, which is never empty.",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "example": {
+    "file": "examples/getting-started.yaml",
+    "contents": "name: Branch network\nnodes:\n  - id: router\n    label: Router\n    type: router\n  - id: switch\n    label: Access switch\n    type: l2-switch\nlinks:\n  - endpoints: [{node: router}, {node: switch}]\n"
+  },
+  "source": {
+    "file": "libs/@shumoku/core/src/input/model.ts",
+    "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/libs/@shumoku/core/src/input/model.ts"
+  }
+}

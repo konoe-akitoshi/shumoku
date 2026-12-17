@@ -1,11 +1,10 @@
-import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ServerDocsArtifact } from '../../src/lib/docs-model'
 import { docsNavigation } from '../../src/lib/navigation'
-import { loadRepositoryPages } from '../../src/lib/repository-sources'
+import { documentationSourceCommit, loadRepositoryPages } from '../../src/lib/repository-sources'
 
 type Channel = 'development' | 'beta' | 'stable'
 type JsonRecord = Record<string, unknown>
@@ -32,17 +31,6 @@ async function readJson(filePath: string): Promise<JsonRecord> {
     throw new Error(`${filePath} must contain a JSON object`)
   }
   return value as JsonRecord
-}
-
-function currentCommit(): string {
-  const configured = process.env['SHUMOKU_DOCS_COMMIT']?.trim()
-  if (configured) return configured
-  const result = spawnSync('git', ['rev-parse', 'HEAD'], {
-    cwd: repositoryRoot,
-    encoding: 'utf8',
-  })
-  if (result.status !== 0) throw new Error('Unable to resolve the docs source commit')
-  return result.stdout.trim()
 }
 
 function withSourceRef<T>(value: T, sourceRef: string): T {
@@ -77,10 +65,16 @@ if (configuredTag && configuredTag !== tag) {
   throw new Error(`Server docs tag ${configuredTag} does not match ${tag}`)
 }
 
-const commit = currentCommit()
+const configuredCommit = documentationSourceCommit()
+if (releaseMode && !configuredCommit) {
+  throw new Error('Set SHUMOKU_DOCS_COMMIT to the commit a Server release documents')
+}
+// Without a configured commit, the working-tree artifact links to `main`.
+const commit = configuredCommit ?? 'main'
 const sourceRef = tag ?? commit
-const serverPath = path.join(generatedRoot, 'server.json')
-const pluginsPath = path.join(generatedRoot, 'plugins.json')
+const referencesRoot = path.join(repositoryRoot, 'apps/docs/references')
+const serverPath = path.join(referencesRoot, 'server.json')
+const pluginsPath = path.join(referencesRoot, 'plugins.json')
 const guideIndexPath = path.join(generatedRoot, 'server-guide-index.json')
 const server = await readJson(serverPath)
 const plugins = await readJson(pluginsPath)
