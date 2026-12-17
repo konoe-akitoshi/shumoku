@@ -5,26 +5,26 @@
       "id": "core-api",
       "kind": "typescript-api",
       "source": "libs/@shumoku/renderer/src/static.ts",
-      "generated": "apps/docs/.generated/core.json"
+      "generated": "apps/docs/references/core.json"
     },
     {
       "id": "server-api",
       "kind": "openapi",
       "source": "apps/server/api/openapi.json",
-      "generated": "apps/docs/.generated/server.json"
+      "generated": "apps/docs/references/server.json"
     },
     {
       "id": "cli",
       "kind": "command-model",
       "source": "apps/cli/src/command.ts",
-      "generated": "apps/docs/.generated/cli.json"
+      "generated": "apps/docs/references/cli.json"
     },
     {
       "id": "yaml-schema",
       "kind": "type-schema",
       "source": "libs/@shumoku/core/src/input/model.ts",
       "inputs": ["examples/getting-started.yaml"],
-      "generated": "apps/docs/.generated/yaml.json"
+      "generated": "apps/docs/references/yaml.json"
     },
     {
       "id": "server-guide-index",
@@ -37,15 +37,15 @@
       "kind": "plugin-descriptors",
       "source": "libs/plugins",
       "inputs": ["apps/server/api/src/plugins/manual-plugin.ts"],
-      "generated": "apps/docs/.generated/plugins.json"
+      "generated": "apps/docs/references/plugins.json"
     },
     {
       "id": "server-release-artifact",
       "kind": "release-artifact",
       "source": "apps/server/package.json",
       "inputs": [
-        "apps/docs/.generated/server.json",
-        "apps/docs/.generated/plugins.json",
+        "apps/docs/references/server.json",
+        "apps/docs/references/plugins.json",
         "apps/docs/.generated/server-guide-index.json",
         "apps/docs/content/server",
         "apps/docs/docs.manifest.json"

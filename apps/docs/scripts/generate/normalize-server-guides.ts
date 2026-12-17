@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -214,6 +214,7 @@ for (const [key, group] of groups) {
   }
 }
 
+await mkdir(path.dirname(outputPath), { recursive: true })
 await writeFile(outputPath, `${JSON.stringify({ schemaVersion: 1, guides }, null, 2)}\n`)
 console.log(
   `[docs] generated ${path.relative(repositoryRoot, outputPath)} (${guides.length} localized Server guides)`,

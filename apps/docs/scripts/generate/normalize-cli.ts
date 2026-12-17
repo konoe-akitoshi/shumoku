@@ -1,23 +1,15 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { renderCommand } from '../../../cli/src/command.js'
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
-const packagePath = path.join(repositoryRoot, 'apps/cli/package.json')
-const outputPath = path.join(repositoryRoot, 'apps/docs/.generated/cli.json')
-
-const packageValue: unknown = JSON.parse(await readFile(packagePath, 'utf8'))
-if (typeof packageValue !== 'object' || packageValue === null || Array.isArray(packageValue)) {
-  throw new Error('CLI package.json must be an object')
-}
-const version = (packageValue as Record<string, unknown>)['version']
-if (typeof version !== 'string') throw new Error('CLI package.json has no version')
+const outputPath = path.join(repositoryRoot, 'apps/docs/references/cli.json')
 
 const model = {
   schemaVersion: 1,
-  package: { name: '@shumoku/cli', version },
+  package: { name: '@shumoku/cli' },
   commands: [renderCommand],
   source: {
     file: 'apps/cli/src/command.ts',

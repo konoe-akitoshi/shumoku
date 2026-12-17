@@ -1,10 +1,6 @@
-import path from 'node:path'
 import { getCollection } from 'astro:content'
 import type { RepositoryDocsModel, RepositoryPage } from './docs-model'
-import { repositorySourceCommit } from './repository-sources'
-
-// Astro runs from apps/docs, as `docs-model.ts` assumes.
-const repositoryRoot = path.resolve('../..')
+import { documentationSourceCommit } from './repository-sources'
 
 let model: Promise<RepositoryDocsModel> | undefined
 
@@ -13,7 +9,7 @@ async function readModel(): Promise<RepositoryDocsModel> {
   const pages = entries
     .map(({ data }) => data as RepositoryPage)
     .sort((left, right) => left.id.localeCompare(right.id))
-  return { sourceCommit: repositorySourceCommit(repositoryRoot), pages }
+  return { sourceCommit: documentationSourceCommit() ?? 'main', pages }
 }
 
 /** The repository documents in the `documents` collection, with the commit they link to. */
