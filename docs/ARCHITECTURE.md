@@ -7,9 +7,6 @@ link composition (port / plug / module / cable) is in
 [`apps/editor/docs/design/connection-model.md`](../apps/editor/docs/design/connection-model.md);
 this doc focuses on the flows that span packages.
 
-How the input network model is being redesigned is in
-[`network-model.ja.md`](network-model.ja.md).
-
 ## Contents
 
 - [Bird's-eye view](#birds-eye-view)
@@ -389,8 +386,7 @@ The renderer always emits a `<g class="viewport">` as its zoom target;
 
 ### How it works
 
-A small core of its own (no d3-zoom, no wheel-gestures); the design is in
-`docs/camera-redesign.md`.
+A small core of its own (no d3-zoom, no wheel-gestures).
 
 - **One view** `{ x, y, z }` in the container's CSS px (`camera-view.ts`). The viewBox is
   read only when the transform is written, so a pan follows the finger 1:1 whatever the
