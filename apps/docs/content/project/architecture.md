@@ -206,7 +206,7 @@ What each package owns, and what it doesn't:
 flowchart TB
   subgraph apps[apps/]
     ED[editor<br/>SvelteKit UI, state, routes]
-    DOC[docs<br/>Astro]
+    DOC[docs<br/>SvelteKit]
     CLI[cli<br/>shumoku render]
     SRV[server<br/>topology API]
   end
