@@ -11,7 +11,7 @@
 
 import { lstat, mkdir, open, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { dump as dumpYaml, load as parseYaml } from 'js-yaml'
+import { CORE_SCHEMA, dump as dumpYaml, load as parseYaml, mergeTag } from 'js-yaml'
 import { pluginRegistry } from './registry.js'
 import { readSandboxLimits, type SandboxLimits } from './sandbox/sandbox-limits.js'
 import { loadSandboxedPlugin } from './sandbox/sandboxed-plugin.js'
@@ -124,7 +124,9 @@ async function readConfig(configPath: string): Promise<PluginsConfig> {
       return { plugins: [] }
     }
     const content = await file.readFile('utf-8')
-    return (parseYaml(content) as PluginsConfig) || { plugins: [] }
+    // Merge keys (`<<`) as js-yaml 4 read them. A file with no document throws and lists none.
+    const schema = CORE_SCHEMA.withTags(mergeTag)
+    return (parseYaml(content, { schema }) as PluginsConfig) || { plugins: [] }
   } catch {
     return { plugins: [] }
   }
