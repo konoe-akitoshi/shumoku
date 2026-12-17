@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
   "scripts": {
     "generate:references": "tsx scripts/generate/normalize-core.ts && pnpm run generate:openapi && tsx scripts/generate/normalize-cli.ts && tsx scripts/generate/normalize-yaml.ts && tsx scripts/generate/normalize-plugins.ts",
     "generate": "tsx scripts/generate/normalize-server-guides.ts && tsx scripts/generate/generate-server-artifact.ts && tsx scripts/generate/sync-server-versions.ts",
@@ -12,27 +15,37 @@
     "check": "vp run -t @shumoku/docs#references && vp run -t @shumoku/docs#build && tsx scripts/check/check.ts && tsx scripts/check/check-server-versions.ts",
     "check:references": "vp run -t @shumoku/docs#references && tsx scripts/check/check-references.ts",
     "check:versions": "tsx scripts/check/check-multiple-versions.ts",
-    "dev": "pnpm run generate && astro dev",
-    "preview": "astro preview",
+    "dev": "pnpm run generate && vite dev",
+    "preview": "vite preview",
     "test": "vitest run",
-    "lint": "vp check",
-    "format": "vp check --fix"
-  },
-  "dependencies": {
-    "astro": "^7.4.13"
+    "lint": "vp check && rsvelte lint && rsvelte format --check '**/*.svelte'",
+    "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
-    "@astrojs/markdown-remark": "^7.3.0",
+    "@shikijs/rehype": "^4.6.1",
     "@shumoku/core": "workspace:*",
     "@shumoku/renderer": "workspace:*",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.2",
+    "@sveltejs/vite-plugin-svelte": "^7.3.0",
     "@types/turndown": "^5.0.6",
     "cheerio": "^1.2.0",
-    "pagefind": "^1.5.2",
+    "minisearch": "^7.2.0",
+    "rehype-raw": "^7.0.0",
+    "rehype-slug": "^6.0.0",
+    "rehype-stringify": "^10.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "remark-smartypants": "^3.1.0",
     "schema-dts": "^2.0.0",
+    "shiki": "^4.6.1",
+    "svelte": "^5.57.1",
     "turndown": "^7.2.4",
     "turndown-plugin-gfm": "^1.0.2",
     "typescript": "^6.0.3",
-    "typescript7": "npm:typescript@7.1.1-rc"
+    "typescript7": "npm:typescript@7.1.1-rc",
+    "unified": "^11.0.5",
+    "vite": "^8.3.0"
   }
 }

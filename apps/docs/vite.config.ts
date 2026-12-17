@@ -1,7 +1,55 @@
+import { copyFile } from 'node:fs/promises'
+import adapter from '@sveltejs/adapter-static'
+import { sveltekit } from '@sveltejs/kit/vite'
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vite-plus'
 
-// Tasks for `vp run`. Astro does not read this file.
+const brandAssets = [
+  'favicon.ico',
+  'favicon.svg',
+  'favicon-96x96.png',
+  'apple-touch-icon.png',
+  'web-app-manifest-192x192.png',
+  'web-app-manifest-512x512.png',
+]
+
 export default defineConfig({
+  plugins: [
+    {
+      // The icons live in the repository's `assets/`; `static/` gets a copy (gitignored).
+      name: 'shumoku-brand-assets',
+      async config() {
+        for (const name of brandAssets) {
+          await copyFile(
+            new URL(`../../assets/${name}`, import.meta.url),
+            new URL(`./static/${name}`, import.meta.url),
+          )
+        }
+      },
+    },
+    sveltekit({
+      preprocess: vitePreprocess(),
+      adapter: adapter({ pages: 'dist', assets: 'dist', strict: true }),
+      // The pages' CSS (about 14 KB) goes into each page, so that the first paint does not wait
+      // for a stylesheet.
+      inlineStyleThreshold: 32_768,
+      // The default, the build time, changes every build and keeps the Vite+ cache from hitting.
+      version: {
+        name: process.env['SHUMOKU_DOCS_COMMIT'] ?? process.env['CF_PAGES_COMMIT_SHA'] ?? 'local',
+      },
+      paths: { origin: 'https://docs.shumoku.dev' },
+      prerender: {
+        // `server/beta` has no pages while there is no beta release.
+        handleUnseenRoutes: 'ignore',
+        // The Markdown copies and `llms.txt` are written after the build
+        // (`generate-machine-docs.ts`). Other broken links are reported, not fatal.
+        handleHttpError: ({ path, referrer, message }) => {
+          if (/\.md$|\/llms\.txt$/.test(path)) return
+          console.warn(`${message} (linked from ${referrer})`)
+        },
+      },
+    }),
+  ],
   run: {
     tasks: {
       // Regenerates the committed references in `references/` from the code. Not cached: its
@@ -24,12 +72,12 @@ export default defineConfig({
       // (`documentationSourceCommit`).
       build: {
         command:
-          'astro build && tsx scripts/generate/write-routes.ts && tsx scripts/generate/generate-machine-docs.ts && pagefind --site dist && tsx scripts/check/check-site-identity.ts',
+          'vite build && tsx scripts/generate/write-routes.ts && tsx scripts/generate/generate-machine-docs.ts && tsx scripts/generate/generate-search-index.ts && tsx scripts/check/check-site-identity.ts',
         dependsOn: ['server-docs'],
         cache: { env: ['SHUMOKU_DOCS_COMMIT', 'CF_PAGES_COMMIT_SHA'] },
       },
       typecheck: {
-        command: 'astro check && tsc -p scripts',
+        command: 'svelte-kit sync && rsvelte typecheck && tsc -p scripts',
         // `tsc -p scripts` reads the plugins' types, which need the plugin SDK's build.
         dependsOn: ['@shumoku/plugin-sdk#build'],
       },
