@@ -23,7 +23,7 @@
   const sf = useSvelteFlow()
 
   function fitForPrint() {
-    sf.fitView({ padding: 0.04, duration: 0 })
+    sf.fitView({ padding: '1.92%', duration: 0 })
   }
 
   onMount(() => {
