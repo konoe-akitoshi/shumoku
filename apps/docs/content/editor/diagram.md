@@ -1,13 +1,25 @@
+---
+id: editor-diagram
+route: diagram
+locale: ja
+canonicalLocale: ja
+title: Diagramの操作
+description: 構成図の編集とショートカット。
+kind: guide
+audience: user
+publication: public
+searchable: true
+---
 # Diagram ページ
 
-トポロジー編集の正本。`NetworkModel` から描いた `NetworkGraph` を編集するキャンバス。データ構造の前提は [`../design/data-model.md`](../design/data-model.md)。配置は座標を持たず、描画エンジン（`layoutNetwork`）が毎回引き直す。ドラッグは直前の配置（Arrangement）に対して読み、変わったものだけ、所属グループ（構成）と枠内の疎な並び順（`drawing.order`）として残す（設計: [`../design/arrangement.md`](../design/arrangement.md)）。シートは廃止した（履歴: [`../design/sheet-model.md`](../design/sheet-model.md)）。
+トポロジー編集の正本。`NetworkModel` から描いた `NetworkGraph` を編集するキャンバス。データ構造の前提は [`apps/editor/docs/design/data-model.md`](../../../editor/docs/design/data-model.md)。配置は座標を持たず、描画エンジン（`layoutNetwork`）が毎回引き直す。ドラッグは直前の配置（Arrangement）に対して読み、変わったものだけ、所属グループ（構成）と枠内の疎な並び順（`drawing.order`）として残す（設計: [`apps/editor/docs/design/arrangement.md`](../../../editor/docs/design/arrangement.md)）。シートは廃止した（履歴: [`apps/editor/docs/design/sheet-model.md`](../../../editor/docs/design/sheet-model.md)）。
 
 ## 基本操作
 
 Diagram は `ShumokuRenderer` による論理トポロジー編集画面。平面図の配線は [Scene](./scene.md) を使う。
 
 - 編集するときは Edit モードに切り替える。右クリックのメニューで選択対象への操作を選ぶ。
-- **Information** で選択した対象の詳細を開く。製品の紐付けは [Materials](./materials.md) も参照。
+- **Information** で選択した対象の詳細を開く。製品の紐付けは [Materials](../../../editor/docs/pages/materials.md) も参照。
 - **Auto-arrange** で自動配置する。手動位置を変更する操作なので、必要なら Undo で戻す。
 - **Move to group** で選択したノードの所属グループを変更する。
 - ホイールとトラックパッドの二本指操作は図をスクロール（パン）、ピンチと Ctrl/⌘＋ホイールはカーソル位置へズーム。
@@ -70,7 +82,7 @@ Diagram
 
 ## 3. 関連 doc
 
-- [`../design/data-model.md`](../design/data-model.md) — Node / Link / Subgraph の型
-- [`../../../../docs/ARCHITECTURE.md`](../../../../docs/ARCHITECTURE.md) — 描画（`drawNetwork`）とエディタの編集の流れ
-- [`../design/connection-model.md`](../design/connection-model.md) — Port / Link / Module / Cable
-- [`materials.md`](./materials.md) — DetailPanel での Product bind フロー
+- [`apps/editor/docs/design/data-model.md`](../../../editor/docs/design/data-model.md) — Node / Link / Subgraph の型
+- [`apps/docs/content/project/architecture.md`](../project/architecture.md) — 描画（`drawNetwork`）とエディタの編集の流れ
+- [`apps/editor/docs/design/connection-model.md`](../../../editor/docs/design/connection-model.md) — Port / Link / Module / Cable
+- [`apps/editor/docs/pages/materials.md`](../../../editor/docs/pages/materials.md) — DetailPanel での Product bind フロー

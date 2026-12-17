@@ -1,10 +1,7 @@
 ---
 import DocsLayout from '../../layouts/DocsLayout.astro'
-import {
-  loadRepositoryDocs,
-  type RepositoryDocsModel,
-  type RepositoryPage,
-} from '../../lib/docs-model'
+import { type RepositoryDocsModel, type RepositoryPage } from '../../lib/docs-model'
+import { loadRepositoryDocs } from '../../lib/repository-collection'
 import { localizedPage, renderRepositoryPage } from '../../lib/repository-docs'
 
 export async function getStaticPaths() {

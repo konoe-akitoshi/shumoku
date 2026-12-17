@@ -1,3 +1,11 @@
+---
+id: server-helm
+route: deploy/kubernetes
+locale: ja
+title: Kubernetes / Helm
+description: Helm Chartを使ったShumoku Serverのデプロイ方法です。
+kind: guide
+---
 # Helm Chart
 
 Shumoku Server を Kubernetes にデプロイするための Helm chart です。

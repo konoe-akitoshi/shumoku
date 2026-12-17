@@ -155,7 +155,7 @@ Plugins implement `DataSourcePlugin` from `@shumoku/core` and depend only on cor
 - **aruba-instant-on**: Hosts, metrics, alerts from the (unofficial) Aruba Instant On portal API
 - **arista-cv-cue**: Topology (AP↔switch from LLDP uplinks), hosts (APs + uplink switches), metrics, alerts from the Arista CV-CUE (CloudVision CUE) Wi-Fi Open API (session auth)
 
-**Plugin contract invariants** (see `docs/plugin-authoring.md` for the full reference):
+**Plugin contract invariants** (see `apps/docs/content/project/plugin-authoring.md` for the full reference):
 - Core types are the display contract. Plugins translate their upstream vocabulary
   (Zabbix priorities, Prometheus severities, Aruba health tokens) into core's
   vocab at the plugin boundary — never widen core types with plugin-name literals.

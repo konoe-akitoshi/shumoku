@@ -1,10 +1,19 @@
+---
+id: project-architecture
+route: developers/architecture
+locale: en
+title: Architecture
+description: The Shumoku monorepo, data flow, and major components.
+kind: reference
+audience: developer
+---
 # Architecture
 
 Cross-cutting overview of how the shumoku monorepo fits together.
 Editor-specific data model details live in
-[`apps/editor/docs/design/data-model.md`](../apps/editor/docs/design/data-model.md);
+[`apps/editor/docs/design/data-model.md`](../../../editor/docs/design/data-model.md);
 link composition (port / plug / module / cable) is in
-[`apps/editor/docs/design/connection-model.md`](../apps/editor/docs/design/connection-model.md);
+[`apps/editor/docs/design/connection-model.md`](../../../editor/docs/design/connection-model.md);
 this doc focuses on the flows that span packages.
 
 ## Contents

@@ -1,28 +1,14 @@
-import { glob } from 'astro/loaders'
-import { z } from 'astro/zod'
+import path from 'node:path'
 import { defineCollection } from 'astro:content'
+import { loadRepositoryPages } from './lib/repository-sources'
 
-const guides = defineCollection({
-  loader: glob({
-    base: new URL('../../..', import.meta.url),
-    pattern: 'apps/*/{docs,web/src/routes}/**/*.guide.{en,ja}.md',
-    generateId: ({ data }) => `${String(data['locale'])}/${String(data['slug'])}`,
-  }),
-  schema: z.object({
-    id: z.string(),
-    title: z.string(),
-    description: z.string(),
-    locale: z.enum(['en', 'ja']),
-    canonicalLocale: z.enum(['en', 'ja']),
-    slug: z.string(),
-    status: z.enum(['stable', 'preview', 'deprecated']),
-    audience: z.enum(['user', 'operator', 'maintainer']),
-    owner: z.string(),
-    journey: z.string().optional(),
-    journeyFile: z.string().optional(),
-    canonicalDigest: z.string().optional(),
-    related: z.array(z.string()).default([]),
-  }),
+// Astro runs from apps/docs, as `docs-model.ts` assumes.
+const repositoryRoot = path.resolve('../..')
+
+// The documents without Server versions: the Markdown under `content/` and the files
+// `docs.manifest.json` lists. Server pages render from the Server artifact instead.
+const documents = defineCollection({
+  loader: async () => loadRepositoryPages(repositoryRoot),
 })
 
-export const collections = { guides }
+export const collections = { documents }

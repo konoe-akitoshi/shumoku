@@ -38,7 +38,7 @@ const devices = await paginate('/api/dcim/devices/?limit=100', async (path) => {
 - **`HttpError`** — thrown on non-2xx; carries `status`, `url`, `bodyText`.
 - **`paginate(firstPath, fetchPage, options?)`** — walks `next` cursors, accumulating `items`. `options.maxPages` defaults to 1000 (`onTruncated` fires if hit).
 
-See [Plugin Authoring](../../../docs/plugin-authoring.md) and the bundled plugins in [`libs/plugins`](../../plugins) for real usage.
+See [Plugin Authoring](../../../apps/docs/content/project/plugin-authoring.md) and the bundled plugins in [`libs/plugins`](../../plugins) for real usage.
 
 ## License
 
