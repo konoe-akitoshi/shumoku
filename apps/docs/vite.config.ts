@@ -12,19 +12,26 @@ export default defineConfig({
         dependsOn: ['@shumoku/core#build', '@shumoku/plugin-sdk#build'],
         cache: false,
       },
-      // `SHUMOKU_DOCS_*` select the Server versions and the release the artifact describes, and
-      // with CF_PAGES_COMMIT_SHA the commit the pages link to (`documentationSourceCommit`).
-      // GITHUB_TOKEN only authenticates the release download.
+      // Writes `.generated/`: the Server guide index, the working tree's Server artifact and the
+      // Server versions to build. Not cached: with `SHUMOKU_DOCS_SERVER_RELEASES=github`, the
+      // versions come from GitHub Releases, which no file or variable in the cache key tracks.
+      // The tasks below read its output, so a new release misses their cache.
+      'server-docs': {
+        command: 'pnpm run generate',
+        cache: false,
+      },
+      // SHUMOKU_DOCS_COMMIT and CF_PAGES_COMMIT_SHA name the commit the pages link to
+      // (`documentationSourceCommit`).
       build: {
         command:
-          'pnpm run generate && astro build && tsx scripts/generate/write-routes.ts && tsx scripts/generate/generate-machine-docs.ts && pagefind --site dist && tsx scripts/check/check-site-identity.ts',
-        cache: { env: ['SHUMOKU_DOCS_*', 'CF_PAGES_COMMIT_SHA'], untrackedEnv: ['GITHUB_TOKEN'] },
+          'astro build && tsx scripts/generate/write-routes.ts && tsx scripts/generate/generate-machine-docs.ts && pagefind --site dist && tsx scripts/check/check-site-identity.ts',
+        dependsOn: ['server-docs'],
+        cache: { env: ['SHUMOKU_DOCS_COMMIT', 'CF_PAGES_COMMIT_SHA'] },
       },
       typecheck: {
-        command: 'pnpm run generate && astro check && tsc -p scripts',
+        command: 'astro check && tsc -p scripts',
         // `tsc -p scripts` reads the plugins' types, which need the plugin SDK's build.
         dependsOn: ['@shumoku/plugin-sdk#build'],
-        cache: { env: ['SHUMOKU_DOCS_*', 'CF_PAGES_COMMIT_SHA'], untrackedEnv: ['GITHUB_TOKEN'] },
       },
     },
   },
