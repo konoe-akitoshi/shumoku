@@ -76,6 +76,27 @@ describe('loadPluginsFromConfig', () => {
     return pluginDir
   }
 
+  it('loads no plugin from a plugins.yaml of comments only', async () => {
+    const configPath = join(workDir, 'plugins.yaml')
+    await writeFile(configPath, '# no plugins yet\n')
+
+    expect(await loadPluginsFromConfig(configPath)).toEqual([])
+  })
+
+  it('reads merge keys in plugins.yaml', async () => {
+    await writePlugin('process-probe', PROCESS_PROBE_MANIFEST, PROCESS_PROBE_BUNDLE)
+    const configPath = join(workDir, 'plugins.yaml')
+    await writeFile(
+      configPath,
+      'probe: &probe\n  path: ./process-probe\nplugins:\n  - <<: *probe\n    id: process-probe\n',
+    )
+
+    const [info] = await loadPluginsFromConfig(configPath)
+
+    expect(info?.id).toBe('process-probe')
+    expect(info?.error).toBeUndefined()
+  })
+
   // SHUMOKU_PLUGIN_SANDBOX=off was the pre-sandbox escape hatch that put every
   // external plugin back in the Server process with full privileges; it is
   // gone, and setting it must change nothing.
