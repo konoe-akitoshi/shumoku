@@ -7,8 +7,9 @@
  * `topology_data_sources` (m2m). Every contribution is stored DB-native in the
  * `contribution_*` store (decomposed into queryable element/link/attachment rows;
  * see db-native-persistence.md). `topology_observations` is now just the
- * append-only audit/history log. The metrics mapping is `metrics-binding`
- * attachments on the resolved graph (no `mapping_json`); a bake's merged model,
+ * append-only audit/history log. The metrics mapping is not in the resolved
+ * graph: `buildMappingsBySource` reads a source's `metrics-binding` attachments
+ * as defaults and the entity-keyed `metrics_mapping` rows over them; a bake's merged model,
  * its record and its scene are materialized in `topology_resolved_graph`, and
  * the graph is drawn from the model when read.
  *
@@ -675,14 +676,15 @@ export class TopologyService {
    * Create a new topology shell. No sources, no content. Callers attach
    * Manual / NetBox / SNMP via `POST /topologies/:id/sources` afterwards.
    * Keeping create() to the topology shell only mirrors the structure:
-   * Topology owns name + mapping + share state; sources own graph content.
+   * Topology owns name + share state; sources own graph content. The metrics
+   * mapping lives in `metrics_mapping` rows.
    */
   async create({ name }: TopologyInput): Promise<Topology> {
     const id = await generateId()
     const now = timestamp()
 
     // Shell only: sources are attached via topology_data_sources; the mapping
-    // lives as metrics-binding attachments on the authored overlay.
+    // lives in metrics_mapping rows.
     this.db
       .prepare('INSERT INTO topologies (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)')
       .run(id, name, now, now)
@@ -715,7 +717,7 @@ export class TopologyService {
       values.push(input.name)
     }
     // Source pointers + mapping_json columns are gone: sources live in
-    // topology_data_sources; the mapping is set via updateMapping (bindings).
+    // topology_data_sources; the mapping is set via updateMapping (metrics_mapping rows).
 
     if (updates.length > 0) {
       updates.push('updated_at = ?')
@@ -1146,15 +1148,15 @@ export class TopologyService {
   }
 
   /**
-   * One-shot migration of the legacy `mapping_json` blob into identity-keyed
-   * metrics bindings, then DROP the column (no-backcompat). Runs at startup,
+   * One-shot migration of the legacy `mapping_json` blob into entity-keyed
+   * `metrics_mapping` rows, then DROP the column (no-backcompat). Runs at startup,
    * guarded by a `settings` flag. Best-effort and audited: a topology that
    * fails to resolve is logged and the column is NOT dropped this run (retry
    * next start) so no mapping is lost before it's migrated.
    *
    * The column is created by migration 001 and can't be removed by a SQL
    * migration (those run before this code), so the drop is imperative here —
-   * after the data is safely in bindings.
+   * after the data is safely in rows.
    */
   async backfillMetricsBindings(): Promise<void> {
     const flag = this.db
@@ -1186,7 +1188,7 @@ export class TopologyService {
         const mapping = JSON.parse(row.mapping_json) as MetricsMapping
         const originalCount =
           Object.keys(mapping.nodes ?? {}).length + Object.keys(mapping.links ?? {}).length
-        // Re-apply through updateMapping → writes node + link bindings.
+        // Re-apply through updateMapping → writes node + link metrics_mapping rows.
         await this.updateMapping(row.id, mapping)
         migrated++
         // Audit coverage: entries that couldn't be anchored (no metrics source,

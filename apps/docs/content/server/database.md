@@ -62,15 +62,18 @@ contribution is stored DB-native in the `contribution_*` store, keyed by
   the SAME path as any source (no manual-specific code).
 - **the project overlay** (`attachment_id` NULL, sentinel `source_id='intrinsic'`,
   one per topology via `idx_contrib_one_intrinsic`) — the operator's **curation**:
-  exclusions, field overrides, metrics bindings, display settings. Owned by the
+  exclusions, field overrides, display settings. Owned by the
   project, **not a data source**; writing it never creates/attaches anything.
 
 `resolve()` reads the `contribution_*` rows (NOT `topology_observations`), folds the
 project overlay as the top-priority `authored` input plus every source contribution
 by priority, and materializes the result in `topology_resolved_graph` (invalidated by
 `composition_revision`). `topology_observations` is now just the append-only
-audit/history log. The **metrics mapping** is not a column — it is `metrics-binding`
-attachments folded onto the resolved graph. See
+audit/history log. The **metrics mapping** is not part of the resolved graph: the bindings a
+person sets are rows of `metrics_mapping`, keyed by entity id. A source's own
+`metrics-binding` attachments are the defaults: with `autoBindMetrics` set, a topology
+source that also serves hosts and metrics binds its nodes to its own hosts. A row overrides
+or clears them. See
 `docs/design/db-native-persistence.md` (storage), `topology-source-priority-merge.md`
 (merge), and `manual-source-unification.md` (Manual = uniform source).
 
@@ -122,8 +125,8 @@ External data source connections (Zabbix, NetBox, Prometheus, etc.)
 ### topologies
 
 Topology **shell** only. Graph content lives in the `contribution_*` store (source
-contributions + the project overlay); the metrics mapping lives as `metrics-binding`
-attachments folded onto the resolved graph (no column). Legacy columns `content_json`
+contributions + the project overlay); the metrics mapping lives in `metrics_mapping`
+(no column). Legacy columns `content_json`
 (dropped m010), `topology_source_id` / `metrics_source_id` / `mapping_json` (dropped in
 the composition-store refactor) are gone.
 
@@ -218,6 +221,25 @@ Junction table for topology-datasource relationships (many-to-many).
 
 **Unique constraint:** `(topology_id, data_source_id, purpose)`
 
+### metrics_mapping
+
+The metrics bindings a person sets: which host a node is, which interface a link is measured
+on. One row per entity and metrics source (migrations `026`, `028`). The HTTP API stays
+element-keyed; the server translates to entity ids with the resolved graph. A row whose
+payload is empty clears the source's default binding for that element.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `topology_id` | TEXT (FK) | Reference to topologies.id |
+| `entity_id` | TEXT | Entity id from `entity_registry` (an alias resolves to its survivor on read) |
+| `kind` | TEXT | `node` or `link` |
+| `source_id` | TEXT | The metrics source the binding is for |
+| `payload_json` | TEXT | `NodeMetricsMapping` (`hostId` / `hostName`) or the link's `monitoredNodeEntityId` / `interface` / `bandwidth` |
+| `created_at` | INTEGER | Creation timestamp (ms) |
+| `updated_at` | INTEGER | Last update timestamp (ms) |
+
+**Primary key:** `(topology_id, entity_id, source_id)`
+
 ### dashboards
 
 Dashboard layouts for displaying multiple topologies.
@@ -283,11 +305,13 @@ Schema migrations use numbered SQL files in `src/db/migrations/`. On startup, th
 | `016_contribution_store.sql` | **DB-native contribution store** (`contribution_source`/`element`/`identity`/`link`/`link_via`/`attachment`) — the canonical composition store resolve() reads |
 | `017_drop_dead_tables.sql` | Drop dead tables (`manual_source_graph`, `snmp_credentials`) |
 
-(`009` and `015` are intentionally skipped. Two startup-time imperative migrations
+(`009` and `015` are intentionally skipped. Three startup-time imperative migrations
 run AFTER SQL migrations — they need the resolver / TS, so they aren't SQL files:
-the `mapping_json` → bindings backfill, and `migrateManualToProject` which folds any
-legacy Manual content into each topology's project overlay and retires the Manual
-data sources, both settings-guarded one-shots.)
+`backfillEntityRegistry` mints entity ids for existing contributions,
+`backfillMetricsBindings` moves the legacy `mapping_json` column into `metrics_mapping`
+rows and drops the column, and `backfillMetricsMappingRows` moves the project overlay's
+`metrics-binding` attachments into `metrics_mapping` rows and removes them from the
+overlay. All three are settings-guarded one-shots.)
 
 **Adding a new migration:**
 
@@ -310,8 +334,8 @@ See `apps/server/api/src/types.ts` for corresponding TypeScript interfaces:
 - `TopologyDataSource` - topology_data_sources table
 - `TopologyObservation` (`api/src/services/observations.ts`) - topology_observations table
 - `Dashboard` - dashboards table
-- `MetricsMapping` (core `plugin-types.ts`) - the mapping shape derived from
-  `metrics-binding` attachments at read/poll time (no longer a stored column)
+- `MetricsMapping` (core `plugin-types.ts`) - the element-keyed mapping built at read/poll
+  time from a source's `metrics-binding` attachments and the `metrics_mapping` rows
 
 ## Database Configuration
 

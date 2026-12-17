@@ -586,7 +586,8 @@ export interface Node {
 
   /**
    * Display label - can be single line or multiple lines
-   * Supports basic HTML: <b>, <i>, <br/>
+   * A line containing <b> or <strong> is drawn bold. Those tags and <br/> are removed
+   * from the drawn text; any other markup is drawn as written.
    */
   label: string | string[]
 
