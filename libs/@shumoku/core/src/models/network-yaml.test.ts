@@ -14,7 +14,7 @@ const yamlIn = (path: string) =>
 
 const saved = [
   ...yamlIn('../input/fixtures/pass/'),
-  ...yamlIn('../../../../../examples/'),
+  ...yamlIn('../../examples/'),
   ['sample', sampleNetworkYaml] as const,
 ]
 

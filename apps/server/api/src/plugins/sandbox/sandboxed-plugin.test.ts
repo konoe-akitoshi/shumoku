@@ -18,8 +18,6 @@ const SAMPLE_BUNDLE_PATH = join(
   '..',
   '..',
   '..',
-  '..',
-  '..',
   'examples',
   'sample-plugin',
   'index.mjs',

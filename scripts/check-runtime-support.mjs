@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const pack = join(root, 'libs/@shumoku/renderer/pack')
 const cli = join(root, 'apps/cli/dist/shumoku.js')
-const example = join(root, 'examples/getting-started.yaml')
+const example = join(root, 'libs/@shumoku/core/examples/getting-started.yaml')
 
 const fail = (message) => {
   throw new Error(`${process.version}: ${message}`)
