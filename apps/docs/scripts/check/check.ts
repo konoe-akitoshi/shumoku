@@ -165,7 +165,7 @@ for (const entry of inventory) {
   }
 }
 
-const examplePath = path.join(repositoryRoot, 'examples/getting-started.yaml')
+const examplePath = path.join(repositoryRoot, 'libs/@shumoku/core/examples/getting-started.yaml')
 let exampleModel: NetworkModel | undefined
 try {
   exampleModel = readNetworkModel(await readFile(examplePath, 'utf8'))

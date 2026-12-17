@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/knip/schema.json",
-  "ignore": ["libs/@shumoku/core/src/icons/build-icons.ts", "examples/**"],
+  "ignore": ["libs/@shumoku/core/src/icons/build-icons.ts", "apps/server/examples/**"],
   "ignoreBinaries": ["arbitre"],
   "workspaces": {
     ".": { "entry": ["scripts/check-runtime-support.mjs"] },
