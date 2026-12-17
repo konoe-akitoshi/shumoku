@@ -85,7 +85,7 @@ Also in the Server: dashboards that combine maps and metric widgets, and read-on
 Several sources can describe one network. Shumoku matches the devices across them and draws one map.
 
 Reading a subnet to find devices on its own is on the [roadmap](ROADMAP.md); today a device is registered, or comes from one of the sources above.
-To add a source of your own, see [Plugin Authoring](docs/plugin-authoring.md).
+To add a source of your own, see [Plugin Authoring](apps/docs/content/project/plugin-authoring.md).
 
 ## In the field
 
@@ -102,7 +102,7 @@ A network diagram is drawn by hand, updated by hand, and slowly drifts away from
 diagram as a generated view of the network: it is drawn from the data, and drawn again when the data changes.
 It still has to read like a diagram an engineer drew, so the layout is the part we work on most.
 
-Read the full [design philosophy](docs/PHILOSOPHY.md).
+Read the full [design philosophy](apps/docs/content/project/philosophy.md).
 
 ## For developers
 
@@ -110,7 +110,7 @@ The drawing engine is also a library, a CLI and an editor.
 
 The layout is not force-directed and not ELK. Ranks, left-to-right order and wire routes are decided from the
 network's relations first, and coordinates are solved once at the end, so the same network gives the same drawing.
-See [Architecture](docs/ARCHITECTURE.md).
+See [Architecture](apps/docs/content/project/architecture.md).
 
 | Product | What it does | Path |
 |---|---|---|
@@ -210,8 +210,8 @@ monorepo with tasks run by Vite+. Sample network YAML files and a sample plugin 
 - [Server Guide](https://docs.shumoku.dev/server) — Setup, data sources, dashboards
 - [YAML Reference](https://docs.shumoku.dev/library/yaml) — Full YAML syntax
 - [Roadmap](ROADMAP.md) — What is being worked on, and what comes later
-- [Architecture](docs/ARCHITECTURE.md) — Monorepo overview, load pipeline, drawing engine
-- [Plugin Authoring](docs/plugin-authoring.md) — Writing a `DataSourcePlugin`: capability mixins, data shapes, severity mapping
+- [Architecture](apps/docs/content/project/architecture.md) — Monorepo overview, load pipeline, drawing engine
+- [Plugin Authoring](apps/docs/content/project/plugin-authoring.md) — Writing a `DataSourcePlugin`: capability mixins, data shapes, severity mapping
 
 ## Community & governance
 
@@ -221,7 +221,7 @@ Contributions are welcome under the AGPL-3.0 license.
 - [Contributing](CONTRIBUTING.md) — dev setup, pull requests, DCO sign-off
 - [Governance](GOVERNANCE.md) — roles, decision-making, releases
 - [Support](SUPPORT.md) — community help on GitHub · [Commercial support](COMMERCIAL_SUPPORT.md) — paid implementation / integration services
-- [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Brand guidelines](TRADEMARK.md) · [Name & logo story](docs/ORIGIN.md) (Japanese)
+- [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Brand guidelines](TRADEMARK.md) · [Name & logo story](apps/docs/content/project/origin.md) (Japanese)
 - News: [@shumoku_dev](https://x.com/shumoku_dev) on X · [Blog](https://www.shumoku.dev/blog)
 
 ## License

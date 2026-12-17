@@ -1,13 +1,13 @@
 ---
 import DocsLayout from '../../../../layouts/DocsLayout.astro'
 import {
-  loadRepositoryDocs,
   loadServerVersions,
   type RepositoryDocsModel,
   type RepositoryPage,
   type ServerDocsArtifact,
   type ServerVersionsModel,
 } from '../../../../lib/docs-model'
+import { loadRepositoryDocs } from '../../../../lib/repository-collection'
 import { localizedPage, renderRepositoryPage } from '../../../../lib/repository-docs'
 import { versionContext } from '../../../../lib/server-version'
 

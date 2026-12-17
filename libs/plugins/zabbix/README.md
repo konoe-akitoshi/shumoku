@@ -59,7 +59,7 @@ Core types are the display contract; the plugin translates Zabbix vocabulary at 
 | `ZabbixPlugin` | The plugin class (advanced / direct use) |
 | `ZabbixHost`, `ZabbixItem`, `ZabbixPluginConfig` | Types |
 
-Depends on [`@shumoku/core`](../../@shumoku/core) (types + plugin kit) and [`@shumoku/plugin-sdk`](../../@shumoku/plugin-sdk) (HTTP client). See [Plugin Authoring](../../../docs/plugin-authoring.md) for the plugin contract.
+Depends on [`@shumoku/core`](../../@shumoku/core) (types + plugin kit) and [`@shumoku/plugin-sdk`](../../@shumoku/plugin-sdk) (HTTP client). See [Plugin Authoring](../../../apps/docs/content/project/plugin-authoring.md) for the plugin contract.
 
 ## License
 

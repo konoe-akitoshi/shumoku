@@ -170,7 +170,6 @@ export type RepositoryDocumentPublication = 'public' | 'unlisted' | 'private'
 export interface RepositoryDocumentSource {
   locale: 'en' | 'ja'
   file: string
-  manifest: string
   body: string
 }
 
@@ -189,7 +188,6 @@ export interface RepositoryPage {
 }
 
 export interface RepositoryDocsModel {
-  schemaVersion: 2
   sourceCommit: string
   pages: RepositoryPage[]
 }
@@ -350,23 +348,6 @@ export async function loadPluginsReference(): Promise<PluginsReferenceModel> {
     throw new Error(`Invalid generated Plugins reference model at ${modelPath}`)
   }
   return model as PluginsReferenceModel
-}
-
-export async function loadRepositoryDocs(): Promise<RepositoryDocsModel> {
-  const modelPath = path.resolve('.generated/repository-docs.json')
-  const model: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
-  if (typeof model !== 'object' || model === null || Array.isArray(model)) {
-    throw new Error(`Invalid generated repository documents model at ${modelPath}`)
-  }
-  const record = model as Record<string, unknown>
-  if (
-    record['schemaVersion'] !== 2 ||
-    typeof record['sourceCommit'] !== 'string' ||
-    !Array.isArray(record['pages'])
-  ) {
-    throw new Error(`Invalid generated repository documents model at ${modelPath}`)
-  }
-  return model as RepositoryDocsModel
 }
 
 export async function loadServerVersions(): Promise<ServerVersionsModel> {

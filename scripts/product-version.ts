@@ -33,7 +33,7 @@ const products: Record<ProductName, ProductConfig> = {
         ],
       },
       {
-        path: 'apps/server/docs/helm-chart.md',
+        path: 'apps/docs/content/server/helm-chart.md',
         versionPatterns: [
           /(?<prefix>--version\s+)(?<version>\d+\.\d+\.\d+(?:-beta\.\d+)?)/g,
           /(?<prefix>image\.tag=)(?<version>\d+\.\d+\.\d+(?:-beta\.\d+)?)/g,

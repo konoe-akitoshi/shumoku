@@ -12,7 +12,7 @@
  * 2. resolve which source to ask for a given host's interfaces.
  *
  * The persisted mapping shape (`MetricsMapping` from `@shumoku/core`)
- * is intentionally source-agnostic — see `docs/plugin-authoring.md`'s
+ * is intentionally source-agnostic — see `apps/docs/content/project/plugin-authoring.md`'s
  * "core defines the display contract" principle.
  */
 

@@ -1,3 +1,11 @@
+---
+id: project-philosophy
+route: about/philosophy
+locale: ja
+title: Shumokuの設計思想
+description: ネットワーク構成図を実態に追従する運用の地図として扱う理由です。
+kind: overview
+---
 # Shumoku — 設計思想
 
 > 構成図を、描いて古くなる資料から、実態に追従し続ける運用の地図へ。

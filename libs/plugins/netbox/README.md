@@ -98,7 +98,7 @@ Other exports: `NetBoxPlugin`, `ROLE_TO_TYPE`, `nominalSpeedFromInterfaceType`, 
 
 `src/converter.test.ts` runs the mapping over the responses recorded from a seeded NetBox (`src/fixtures/fictional-corp/`, recorded by `live/`) and asserts the design document's expected output. `src/client.test.ts` and `src/plugin.test.ts` answer the client's calls from the same recordings. NetBox itself is not needed to run them.
 
-Depends on [`@shumoku/core`](../../@shumoku/core) and [`@shumoku/plugin-sdk`](../../@shumoku/plugin-sdk). See [Plugin Authoring](../../../docs/plugin-authoring.md).
+Depends on [`@shumoku/core`](../../@shumoku/core) and [`@shumoku/plugin-sdk`](../../@shumoku/plugin-sdk). See [Plugin Authoring](../../../apps/docs/content/project/plugin-authoring.md).
 
 ## License
 

@@ -10,7 +10,7 @@ import type { AlertSeverity } from '../plugin-types.js'
  * `AlertSeverity` is core's neutral, CVSS-flavored scale. Plugins translate
  * their upstream vocabulary (Zabbix priorities, Prometheus/Alertmanager
  * `severity` labels, Aruba health tokens) into it at the plugin boundary —
- * see `docs/plugin-authoring.md`. This module owns the *ranking* and the
+ * see `apps/docs/content/project/plugin-authoring.md`. This module owns the *ranking* and the
  * *Alertmanager* dialect mapping, which previously lived as identical copies
  * in grafana and prometheus.
  */

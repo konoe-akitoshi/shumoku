@@ -7,8 +7,9 @@ import PageActions from '../components/PageActions.astro'
 import PageMetadata from '../components/PageMetadata.astro'
 import SiteIdentity from '../components/SiteIdentity.astro'
 import VersionNotice from '../components/VersionNotice.astro'
-import { loadRepositoryDocs, loadServerVersions } from '../lib/docs-model'
+import { loadServerVersions } from '../lib/docs-model'
 import { docsNavigation, docsSections } from '../lib/navigation'
+import { loadRepositoryDocs } from '../lib/repository-collection'
 import { localizedPage, repositoryPagePath } from '../lib/repository-docs'
 import {
   correspondingServerPage,

@@ -2,7 +2,7 @@
   "id": "sample-hosts",
   "name": "Sample Hosts",
   "version": "1.0.0",
-  "description": "A minimal external data source plugin — a worked example for docs/plugin-authoring.md. Returns a canned host list so you can see a plugin appear in the UI with zero host edits.",
+  "description": "A minimal external data source plugin — a worked example for apps/docs/content/project/plugin-authoring.md. Returns a canned host list so you can see a plugin appear in the UI with zero host edits.",
   "capabilities": ["hosts"],
   "entry": "index.mjs",
   "configSchema": {

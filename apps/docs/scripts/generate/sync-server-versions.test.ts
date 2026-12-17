@@ -84,4 +84,50 @@ describe('Server docs versions', () => {
     expect(parsed['pages']).toHaveLength(1)
     expect(parsed['documents']).toBeUndefined()
   })
+
+  test('reads a published artifact whose page sources name their manifest', () => {
+    const content = {
+      schemaVersion: 2,
+      product: 'server',
+      release: {
+        version: '0.3.0',
+        productVersion: '0.3.0',
+        channel: 'stable',
+        tag: 'server-v0.3.0',
+        sourceCommit: 'abc123',
+      },
+      references: { api: {}, plugins: {} },
+      guides: [],
+      pages: [
+        {
+          id: 'server-database',
+          owner: 'server',
+          route: 'operations/database',
+          sources: {
+            en: {
+              locale: 'en',
+              file: 'apps/server/docs/database.md',
+              manifest: 'apps/server/docs.manifest.json',
+              body: '# Database',
+            },
+          },
+        },
+      ],
+    }
+    const parsed = parseArtifact(
+      {
+        ...content,
+        integrity: {
+          algorithm: 'sha256',
+          inputs: {},
+          contentDigest: createHash('sha256').update(JSON.stringify(content)).digest('hex'),
+        },
+      },
+      'published fixture',
+    )
+
+    expect(parsed).toMatchObject({
+      pages: [{ sources: { en: { file: 'apps/server/docs/database.md' } } }],
+    })
+  })
 })

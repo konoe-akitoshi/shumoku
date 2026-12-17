@@ -127,7 +127,7 @@ pnpm run version:products:check
 ```
 
 The Server command also synchronizes the Helm chart and server versions in
-`apps/server/README.md` and `apps/server/docs/helm-chart.md`. `pnpm-lock.yaml` does not
+`apps/server/README.md` and `apps/docs/content/server/helm-chart.md`. `pnpm-lock.yaml` does not
 record workspace versions, so it does not change. API and web implementation
 workspaces remain at `0.0.0`.
 
@@ -141,7 +141,7 @@ Prepare the version in a pull request:
 # Use X.Y.(Z+1)-beta.1 after X.Y.Z has become stable. Never publish another
 # X.Y.Z-beta.N after X.Y.Z.
 pnpm run version:server 0.2.0-beta.1
-git add apps/server/package.json apps/server/chart/shumoku/Chart.yaml apps/server/README.md apps/server/docs/helm-chart.md
+git add apps/server/package.json apps/server/chart/shumoku/Chart.yaml apps/server/README.md apps/docs/content/server/helm-chart.md
 git commit -m "chore(server): release 0.2.0-beta.1"
 ```
 

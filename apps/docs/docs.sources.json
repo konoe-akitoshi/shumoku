@@ -28,21 +28,9 @@
     },
     {
       "id": "server-guide-index",
-      "kind": "colocated-server-guides",
-      "source": "apps/server",
+      "kind": "server-guides",
+      "source": "apps/docs/content/server",
       "generated": "apps/docs/.generated/server-guide-index.json"
-    },
-    {
-      "id": "repository-documents",
-      "kind": "directory-manifests",
-      "source": "docs.manifest.json",
-      "inputs": [
-        "apps/cli/docs.manifest.json",
-        "apps/server/docs.manifest.json",
-        "examples/docs.manifest.json",
-        "libs/docs.manifest.json"
-      ],
-      "generated": "apps/docs/.generated/repository-docs.json"
     },
     {
       "id": "plugins",
@@ -59,7 +47,8 @@
         "apps/docs/.generated/server.json",
         "apps/docs/.generated/plugins.json",
         "apps/docs/.generated/server-guide-index.json",
-        "apps/docs/.generated/repository-docs.json"
+        "apps/docs/content/server",
+        "apps/docs/docs.manifest.json"
       ],
       "generated": "apps/docs/.generated/server-artifact.json"
     },

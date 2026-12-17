@@ -40,7 +40,7 @@ interface Journey {
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
-const guidesRoot = path.join(repositoryRoot, 'apps/server')
+const guidesRoot = path.join(repositoryRoot, 'apps/docs/content/server')
 const outputPath = path.join(repositoryRoot, 'apps/docs/.generated/server-guide-index.json')
 
 async function collectGuides(directory: string): Promise<string[]> {
