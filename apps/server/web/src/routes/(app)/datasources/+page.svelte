@@ -1,18 +1,23 @@
 <script lang="ts">
-  import { api } from '$lib/api'
-  import SchemaForm from '$lib/components/SchemaForm.svelte'
-  import { Button } from '$lib/components/ui/button'
-  import * as Dialog from '$lib/components/ui/dialog'
-  import { dataSources, dataSourcesError, dataSourcesList, dataSourcesLoading } from '$lib/stores'
-  import { readOnlyAccess } from '$lib/stores/auth'
+  import { ChartLineIcon, DatabaseIcon, PlusIcon, TreeStructureIcon } from 'phosphor-svelte'
+  import { onMount } from 'svelte'
+  import { api } from '#lib/api.js'
+  import SchemaForm from '#lib/components/SchemaForm.svelte'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import * as Dialog from '#lib/components/ui/dialog/index.js'
+  import { readOnlyAccess } from '#lib/stores/auth.js'
+  import {
+    dataSources,
+    dataSourcesError,
+    dataSourcesList,
+    dataSourcesLoading,
+  } from '#lib/stores/index.js'
   import type {
     ConnectionResult,
     DataSource,
     DataSourcePluginInfo,
     PluginConfigSchema,
-  } from '$lib/types'
-  import { ChartLineIcon, DatabaseIcon, PlusIcon, TreeStructureIcon } from 'phosphor-svelte'
-  import { onMount } from 'svelte'
+  } from '#lib/types.js'
 
   let showCreateModal = $state(false)
   let testingId = $state<string | null>(null)

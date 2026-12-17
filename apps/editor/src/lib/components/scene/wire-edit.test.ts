@@ -1,5 +1,5 @@
-import type { Bend } from '$lib/scene/wire-drag'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { Bend } from '#lib/scene/wire-drag.js'
 
 const state = vi.hoisted(() => ({
   links: [{ id: 'wire' }],
@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
   endTx: vi.fn(),
   setLinkBends: vi.fn(),
 }))
-vi.mock('$lib/context.svelte', () => ({ diagramState: state }))
+vi.mock('#lib/context.svelte.js', () => ({ diagramState: state }))
 
 import { bendOnDrag } from './wire-edit'
 

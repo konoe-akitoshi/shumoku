@@ -1,10 +1,5 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { api } from '$lib/api'
-  import { DEFAULT_LAYOUT } from '$lib/dashboard/layout'
-  import { dashboardNames } from '$lib/dashboard/names.svelte'
-  import { readOnlyAccess } from '$lib/stores/auth'
-  import type { Dashboard } from '$lib/types'
   import {
     CaretRightIcon,
     PlusIcon,
@@ -13,6 +8,11 @@
     TrashIcon,
   } from 'phosphor-svelte'
   import { onMount } from 'svelte'
+  import { api } from '#lib/api.js'
+  import { DEFAULT_LAYOUT } from '#lib/dashboard/layout.js'
+  import { dashboardNames } from '#lib/dashboard/names.svelte.js'
+  import { readOnlyAccess } from '#lib/stores/auth.js'
+  import type { Dashboard } from '#lib/types.js'
 
   let dashboards = $state<Dashboard[]>([])
   let loading = $state(true)

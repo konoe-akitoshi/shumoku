@@ -1,8 +1,5 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { api } from '$lib/api'
-  import { Button } from '$lib/components/ui/button'
-  import { liveConnection, preferences, topologies } from '$lib/stores'
   import type { WheelChoice } from '@shumoku/renderer'
   /**
    * Settings — display preferences + danger zone for a topology.
@@ -21,6 +18,9 @@
    */
   import { TrashIcon } from 'phosphor-svelte'
   import { onMount } from 'svelte'
+  import { api } from '#lib/api.js'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import { liveConnection, preferences, topologies } from '#lib/stores/index.js'
   import { useTopologyCtx } from '../_context.svelte'
 
   const ctx = useTopologyCtx()

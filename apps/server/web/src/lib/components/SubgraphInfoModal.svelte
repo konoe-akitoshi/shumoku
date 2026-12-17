@@ -1,6 +1,6 @@
 <script lang="ts">
-  import * as Dialog from '$lib/components/ui/dialog'
   import { GraphIcon } from 'phosphor-svelte'
+  import * as Dialog from '#lib/components/ui/dialog/index.js'
   import type { SubgraphSelectEvent } from './topology/TopologyView.svelte'
 
   interface Props {

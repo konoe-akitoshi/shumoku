@@ -61,24 +61,6 @@
 </script>
 
 <script lang="ts">
-  import { api } from '$lib/api'
-  import {
-    type LiveSource,
-    linkMapping,
-    liveSourceOf,
-    nodeMapping,
-    preferences,
-    watchTopologyLive,
-  } from '$lib/stores'
-  import { identityOf, type ResolvedRecordView } from '$lib/types'
-  import { formatTraffic } from '$lib/utils/format'
-  import { nodeLabel, nodeLabelById } from '$lib/utils/node-label'
-  import {
-    IDLE_LINK_METRICS,
-    isLinkInstrumented,
-    UTILIZATION_STEPS,
-    utilizationColor,
-  } from '$lib/weathermap'
   /**
    * A topology, as every page shows one: the detail page, the share page and a dashboard widget.
    * Loads the drawing the Server baked (polling while it is baked again), draws it with the
@@ -99,6 +81,24 @@
   } from '@shumoku/renderer'
   import { GearSixIcon, JoystickIcon, MagnifyingGlassIcon } from 'phosphor-svelte'
   import { onDestroy, type Snippet } from 'svelte'
+  import { api } from '#lib/api.js'
+  import {
+    type LiveSource,
+    linkMapping,
+    liveSourceOf,
+    nodeMapping,
+    preferences,
+    watchTopologyLive,
+  } from '#lib/stores/index.js'
+  import { identityOf, type ResolvedRecordView } from '#lib/types.js'
+  import { formatTraffic } from '#lib/utils/format.js'
+  import { nodeLabel, nodeLabelById } from '#lib/utils/node-label.js'
+  import {
+    IDLE_LINK_METRICS,
+    isLinkInstrumented,
+    UTILIZATION_STEPS,
+    utilizationColor,
+  } from '#lib/weathermap/index.js'
   import ConflictLinkOverlay from './ConflictLinkOverlay.svelte'
   import HighlightOverlay from './HighlightOverlay.svelte'
   import NodeStatusOverlay from './NodeStatusOverlay.svelte'

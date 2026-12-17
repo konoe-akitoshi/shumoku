@@ -4,7 +4,7 @@
    * topology's structure. Stored on the Server (`settings`) and used by it; a data source can
    * override the first two on its own page.
    */
-  import { api } from '$lib/api'
+  import { api } from '#lib/api.js'
   import {
     ALERTS_CHOICES,
     intervalLabel,
@@ -13,8 +13,8 @@
     POLLING_KEYS,
     type PollingChoice,
     SYNC_CHOICES,
-  } from '$lib/polling'
-  import { readOnlyAccess } from '$lib/stores/auth'
+  } from '#lib/polling.js'
+  import { readOnlyAccess } from '#lib/stores/auth.js'
 
   type Key = keyof typeof POLLING_KEYS
 

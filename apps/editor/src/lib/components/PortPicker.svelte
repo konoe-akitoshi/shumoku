@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { diagramState } from '$lib/context.svelte'
   import type { NodePort } from '@shumoku/core'
   import { CaretDown } from 'phosphor-svelte'
+  import { diagramState } from '#lib/context.svelte.js'
 
   let {
     nodeId,

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { getActionContext } from '$lib/actions/context-provider.svelte'
-  import { closePalette, isPaletteOpen } from '$lib/actions/palette.svelte'
-  import { runAction, visibleActions } from '$lib/actions/registry'
-  import type { Action } from '$lib/actions/types'
   import { Dialog } from 'bits-ui'
   import { tick } from 'svelte'
+  import { getActionContext } from '#lib/actions/context-provider.svelte.js'
+  import { closePalette, isPaletteOpen } from '#lib/actions/palette.svelte.js'
+  import { runAction, visibleActions } from '#lib/actions/registry.js'
+  import type { Action } from '#lib/actions/types.js'
 
   // Cmd+K-style command palette. Renders into +layout.svelte so it
   // works on every page; consumes the action registry directly.

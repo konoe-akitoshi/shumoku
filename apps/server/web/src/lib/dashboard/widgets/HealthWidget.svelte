@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { api } from '$lib/api'
   /** The Server's own state: API, topologies, data sources connected. Workspace only. */
   import { CheckCircleIcon, HeartIcon, SpinnerIcon, XCircleIcon } from 'phosphor-svelte'
   import { onMount } from 'svelte'
+  import { api } from '#lib/api.js'
   import { configBoolean, type WidgetProps } from '../widget-types'
 
   let { config }: WidgetProps = $props()

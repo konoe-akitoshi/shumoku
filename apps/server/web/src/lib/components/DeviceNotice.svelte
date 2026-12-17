@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button } from '$lib/components/ui/button'
+  import { Button } from '#lib/components/ui/button/index.js'
 
   /** One dismissible result notice (read summary, edit result), with an optional undo. */
   interface Props {

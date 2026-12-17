@@ -1,8 +1,8 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { auth } from '$lib/api'
-  import Logo from '$lib/components/Logo.svelte'
   import { onMount } from 'svelte'
+  import { auth } from '#lib/api.js'
+  import Logo from '#lib/components/Logo.svelte'
 
   let password = ''
   let confirmPassword = ''

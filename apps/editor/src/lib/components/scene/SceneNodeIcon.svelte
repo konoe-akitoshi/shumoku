@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { TerminationRole } from '$lib/scene/node-geometry'
   import { type NodeSpec, resolveIcon, specDeviceType } from '@shumoku/core'
   import { sanitizeInlineIcon } from '@shumoku/renderer'
+  import type { TerminationRole } from '#lib/scene/node-geometry.js'
 
   let {
     spec,

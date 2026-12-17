@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { diagramState } from '$lib/context.svelte'
+  import { Dialog } from 'bits-ui'
+  import { CaretDown, X } from 'phosphor-svelte'
+  import { tick, untrack } from 'svelte'
+  import { diagramState } from '#lib/context.svelte.js'
   import {
     autoOutletPosition,
     autoOutletTag,
     buildViaForLink,
     findAutoOutlet,
-  } from '$lib/scene/auto-outlets'
-  import { Dialog } from 'bits-ui'
-  import { CaretDown, X } from 'phosphor-svelte'
-  import { tick, untrack } from 'svelte'
+  } from '#lib/scene/auto-outlets.js'
 
   // Per-node routing modal. One row per wire incident to this node,
   // labeled by destination. Each row picks ONE EPS to route through

@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { api } from '$lib/api'
-  import type { DataSource } from '$lib/types'
   /** Every data source and whether it is connected. Workspace only. */
   import {
     CheckCircleIcon,
@@ -10,6 +8,8 @@
     XCircleIcon,
   } from 'phosphor-svelte'
   import { onMount } from 'svelte'
+  import { api } from '#lib/api.js'
+  import type { DataSource } from '#lib/types.js'
   import { configBoolean, type WidgetProps } from '../widget-types'
 
   let { config }: WidgetProps = $props()

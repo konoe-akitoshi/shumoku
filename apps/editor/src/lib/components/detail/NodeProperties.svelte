@@ -1,6 +1,4 @@
 <script lang="ts">
-  import type { Product } from '$lib/types'
-  import { productLabel } from '$lib/types'
   import {
     DeviceType,
     type Node,
@@ -10,6 +8,8 @@
   } from '@shumoku/core'
   import { Combobox } from 'bits-ui'
   import { CaretUpDown } from 'phosphor-svelte'
+  import type { Product } from '#lib/types.js'
+  import { productLabel } from '#lib/types.js'
 
   let {
     node,

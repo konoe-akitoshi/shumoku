@@ -1,9 +1,9 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { page } from '$app/stores'
-  import { diagramState } from '$lib/context.svelte'
-  import { isPhysicalSubgraph } from '$lib/scene/scope'
+  import { page } from '$app/state'
   import { MapPin } from 'phosphor-svelte'
+  import { diagramState } from '#lib/context.svelte.js'
+  import { isPhysicalSubgraph } from '#lib/scene/scope.js'
   import { segmentClass } from './segment'
 
   // Scene view button. The scope is whatever Hierarchy has currently
@@ -11,7 +11,7 @@
   // Navigates to /project/[id]/scene[?focus=<id>] preserving focus.
   let { active = false }: { active?: boolean } = $props()
 
-  const sheetId = $derived($page.url.searchParams.get('focus') || null)
+  const sheetId = $derived(page.url.searchParams.get('focus') || null)
   const subgraph = $derived(sheetId ? diagramState.subgraphs.get(sheetId) : undefined)
   // Scene view only makes sense for physical subgraphs (a logical
   // service group has no floor plan). Disable when focused subgraph
@@ -20,7 +20,7 @@
 
   function selectScene() {
     if (!allowed) return
-    const projectId = $page.params.id
+    const projectId = page.params.id
     const target = `/project/${projectId}/scene${sheetId ? `?focus=${encodeURIComponent(sheetId)}` : ''}`
     goto(target)
   }
