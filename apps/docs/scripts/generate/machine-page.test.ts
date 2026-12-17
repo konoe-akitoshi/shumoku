@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { machinePage, xmlEscape } from './machine-page'
 
 const document = (body: string, head = '') =>
-  `<html lang="ja"><head><title>Guide · Shumoku Docs</title><link rel="canonical" href="https://docs.shumoku.dev/ja/server/next/guide">${head}</head><body><nav>DO NOT INCLUDE</nav><main data-pagefind-body data-docs-version="next" data-docs-product-version="0.1.0" data-docs-channel="development">${body}</main></body></html>`
+  `<html lang="ja"><head><title>Guide · Shumoku Docs</title><link rel="canonical" href="https://docs.shumoku.dev/ja/server/next/guide">${head}</head><body><nav>DO NOT INCLUDE</nav><main data-docs-body data-docs-version="next" data-docs-product-version="0.1.0" data-docs-channel="development">${body}</main></body></html>`
 
 test('Markdown preserves version, code, tables and absolute citations without navigation', () => {
   const page = machinePage(

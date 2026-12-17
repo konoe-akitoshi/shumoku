@@ -23,11 +23,13 @@ pnpm exec vp run -t @shumoku/docs#build
 ```
 
 `build` first runs the build-time generators (`pnpm run generate`, the `server-docs` task).
-`build` then creates `dist/` and indexes it with Pagefind. Search assets do not
-exist during `vite dev`, so it shows an availability notice. Use `pnpm exec vp run -t @shumoku/docs#build`
-followed by `pnpm run preview` to test search. Pagefind loads the current HTML
-language's index. Global search includes shared documents and the current public
-Server release; versioned Server pages search only their selected version.
+`build` then creates `dist/` and writes the search indexes from the built pages
+(`scripts/generate/generate-search-index.ts`): MiniSearch indexes of each page's `<main>`, cut at
+its `h2` and `h3` headings, under `dist/search/`. They do not exist during `vite dev`, so search
+shows an availability notice. Use `pnpm exec vp run -t @shumoku/docs#build` followed by
+`pnpm run preview` to test search. Search loads the page language's index on the first query.
+Global search covers shared documents and the current public Server release; versioned Server
+pages search only their selected version.
 
 Prose lives in `content/`, one directory per owner (`project`, `editor`, `server`), with each
 page's id, title, description and route in its frontmatter. Files that GitHub or npm show, such

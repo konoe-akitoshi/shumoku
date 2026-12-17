@@ -43,9 +43,6 @@
 <svelte:head>
   <SiteIdentity />
   <meta name="description" content={layout.description} />
-  {#if layout.server}
-    <meta data-pagefind-filter={`server-version:${layout.server.routeVersion}`} />
-  {/if}
   <link rel="canonical" href={layout.canonicalUrl} />
   <link rel="alternate" type="text/markdown" href={`${layout.canonicalPath}.md`} />
   <link rel="describedby" type="text/plain" href="/llms.txt" />
@@ -88,15 +85,13 @@
   <main
     id="main-content"
     tabindex="-1"
-    data-pagefind-body
+    data-docs-body
     data-docs-version={layout.server?.routeVersion}
     data-docs-product-version={layout.server?.productVersion}
     data-docs-channel={layout.server?.channel}
-    data-pagefind-meta={`url:${layout.canonicalPath}`}
-    data-pagefind-ignore={layout.searchable ? undefined : true}
-    data-pagefind-filter={`search-scope:${layout.searchScope}`}
+    data-search-scope={layout.searchable ? layout.searchScope : undefined}
   >
-    <div data-pagefind-ignore data-machine-ignore>
+    <div data-machine-ignore>
       <PageActions {lang} pathname={layout.canonicalPath} sourceUrl={layout.sourceUrl} />
     </div>
     {#if layout.server}<VersionNotice {lang} channel={layout.server.channel} />{/if}
