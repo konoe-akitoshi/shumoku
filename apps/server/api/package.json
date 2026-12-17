@@ -38,7 +38,7 @@
     "hono": "^4.13.23",
     "js-yaml": "^4.3.2",
     "jsdom": "^26.0.0",
-    "nanoid": "^5.1.16",
+    "nanoid": "^6.0.2",
     "net-snmp": "^3.29.3",
     "quickjs-wasi": "^3.7.1",
     "shumoku-plugin-arista-cv-cue": "workspace:*",
