@@ -205,15 +205,6 @@ if (routeBySource.size !== migrationRoutes.length) {
   failures.push('migration.routes.json contains duplicate legacy routes')
 }
 
-const legacyCollection = spawnSync(
-  'node',
-  [path.join(docsRoot, 'scripts/check/collect-legacy.mjs')],
-  {
-    encoding: 'utf8',
-  },
-)
-if (legacyCollection.status !== 0)
-  throw new Error(legacyCollection.stderr || 'Legacy inventory collection failed')
 const legacyRoot = path.join(docsRoot, 'legacy-content')
 const legacyEnglishFiles = await collectFiles(legacyRoot, '.en.mdx')
 const legacyRoutes = legacyEnglishFiles.map((file) => {
@@ -225,7 +216,8 @@ for (const legacyRoute of legacyRoutes) {
     failures.push(`migration inventory is missing ${legacyRoute}`)
 }
 for (const route of migrationRoutes) {
-  if (!legacyRoutes.includes(route.from))
+  // A ready route has migrated, so its original MDX is no longer kept
+  if (route.status !== 'ready' && !legacyRoutes.includes(route.from))
     failures.push(`migration inventory has unknown route ${route.from}`)
   if (route.status === 'ready') {
     if (!route.to) failures.push(`${route.from}: ready migration has no destination`)
