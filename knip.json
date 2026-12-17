@@ -18,8 +18,12 @@
       "ignoreDependencies": ["@resvg/resvg-js"]
     },
     "apps/docs": {
-      "entry": ["scripts/generate/*.ts", "scripts/check/*.ts", "../../functions/[[path]].ts"],
-      "ignoreDependencies": ["@astrojs/check"]
+      "entry": [
+        "src/params.ts",
+        "scripts/generate/*.ts",
+        "scripts/check/*.ts",
+        "../../functions/[[path]].ts"
+      ]
     },
     "apps/editor": {},
     "apps/server": {

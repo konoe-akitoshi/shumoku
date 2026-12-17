@@ -11,8 +11,8 @@ import type {
 // Reads the documents the site renders from the repository: the Markdown under `apps/docs/content/`
 // (metadata in frontmatter, owner from the first directory) and the files `apps/docs/docs.manifest.json`
 // lists, which stay where GitHub and npm show them. Server guides (`*.guide.{en,ja}.md`) are read
-// by `normalize-server-guides.ts` instead. Plain TypeScript: the Astro content collection and the
-// generation scripts both use it.
+// by `normalize-server-guides.ts` instead. Plain TypeScript: the site's loaders and the generation
+// scripts both use it.
 
 type Locale = 'en' | 'ja'
 

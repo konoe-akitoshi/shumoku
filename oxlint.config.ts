@@ -160,7 +160,6 @@ export const lint = {
   ignorePatterns: [
     '**/dist/**',
     '**/build/**',
-    '**/.astro/**',
     '**/.generated/**',
     '**/.svelte-kit/**',
     '**/.vercel/**',
