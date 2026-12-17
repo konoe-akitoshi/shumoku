@@ -1,9 +1,7 @@
 import path from 'node:path'
-// Repository source resolution is independent of the Astro application.
-import { createMarkdownProcessor } from '@astrojs/markdown-remark'
 import type { RepositoryDocumentSource, RepositoryPage } from './docs-model'
+import { renderMarkdown } from './markdown'
 
-const markdownProcessor = createMarkdownProcessor()
 const repositoryUrl = 'https://github.com/konoe-akitoshi/shumoku'
 const rawRepositoryUrl = 'https://raw.githubusercontent.com/konoe-akitoshi/shumoku'
 
@@ -136,6 +134,5 @@ export async function renderRepositoryPage(
     return `${attribute}="${rewritten}"`
   })
 
-  const processor = await markdownProcessor
-  return (await processor.render(body)).code
+  return renderMarkdown(body)
 }
