@@ -8,7 +8,7 @@
     type Node as SfNode,
     SvelteFlow,
   } from '@xyflow/svelte'
-  import '@xyflow/svelte/dist/style.css'
+  import '@xyflow/svelte/style.css'
   import { onDestroy, onMount, untrack } from 'svelte'
   import { diagramState, editorState } from '#lib/context.svelte.js'
   import { cableSegmentLengths, visibleCableSegments } from '#lib/scene/cable-length.js'
@@ -635,7 +635,7 @@
       showLock={false}
       style="bottom: 56px; left: 12px;"
       class="print:hidden"
-      fitViewOptions={{ padding: 0.2 }}
+      fitViewOptions={{ padding: '8.33%' }}
     />
     <SceneFitOnLoad bounds={fitBounds} refitKey={bg?.src ?? ''} />
     <ScenePrintFitter />
@@ -711,8 +711,9 @@
   }
   /* Placement-pending: crosshair cursor on the pane so users see
                                    "click somewhere to drop the item". */
-  .scene-canvas-placing :global(.svelte-flow__pane) {
-    /* !important overrides Svelte Flow defaults. */
+  .scene-canvas-placing :global(.svelte-flow__pane),
+  .scene-canvas-placing :global(.svelte-flow__pane::before) {
+    /* !important overrides Svelte Flow defaults, which set the cursor on the pane's ::before. */
     cursor: crosshair !important;
   }
 </style>
