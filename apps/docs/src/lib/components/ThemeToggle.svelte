@@ -1,51 +1,49 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
+  import { MediaQuery } from 'svelte/reactivity'
   import type { Lang } from '#lib/site.js'
   import Icon from './ui/Icon.svelte'
   import './ui/control.css'
 
   let { lang }: { lang: Lang } = $props()
   const label = $derived(lang === 'ja' ? 'ダークモード' : 'Dark mode')
-  let dark = $state(false)
+  const systemDark = new MediaQuery('(prefers-color-scheme: dark)')
+  // `localStorage` exists only in the browser: the choice is read once the page has mounted.
+  let preference: string | null | undefined = $state()
+  // False until mounted, as the server rendered it: hydration keeps the server's attributes.
+  const dark = $derived(
+    preference !== undefined &&
+      (preference === 'dark' || (preference !== 'light' && systemDark.current)),
+  )
 
-  const read = () => {
+  onMount(() => {
     try {
-      return localStorage.getItem('theme')
+      preference = localStorage.getItem('theme')
     } catch {
-      return null
-    }
-  }
-
-  $effect(() => {
-    const media = matchMedia('(prefers-color-scheme: dark)')
-    let preference = read()
-    const sync = () => {
-      dark = preference === 'dark' || (preference !== 'light' && media.matches)
-      document.documentElement.dataset['theme'] = dark ? 'dark' : 'light'
-    }
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === 'theme' || event.key === null) {
-        preference = event.newValue
-        sync()
-      }
-    }
-    sync()
-    media.addEventListener('change', sync)
-    window.addEventListener('storage', onStorage)
-    return () => {
-      media.removeEventListener('change', sync)
-      window.removeEventListener('storage', onStorage)
+      preference = null
     }
   })
 
+  // The inline script in `SiteIdentity` sets the theme before the page paints; this keeps it
+  // in step with the choice and the system setting.
+  $effect(() => {
+    if (preference !== undefined)
+      document.documentElement.dataset['theme'] = dark ? 'dark' : 'light'
+  })
+
+  function onstorage(event: StorageEvent) {
+    if (event.key === 'theme' || event.key === null) preference = event.newValue
+  }
+
   function toggle() {
-    const next = document.documentElement.dataset['theme'] === 'dark' ? 'light' : 'dark'
+    preference = dark ? 'light' : 'dark'
     try {
-      localStorage.setItem('theme', next)
+      localStorage.setItem('theme', preference)
     } catch {}
-    dark = next === 'dark'
-    document.documentElement.dataset['theme'] = next
   }
 </script>
+
+<svelte:window {onstorage} />
 
 <button
   type="button"
