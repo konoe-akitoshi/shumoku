@@ -66,6 +66,20 @@ links:
     expect(issues[0]?.message).toMatch(/^unknown field/)
   })
 
+  it('reads merge keys', () => {
+    const { config } = readNetworkModel(`
+nodes:
+  - &core { id: core, type: router }
+  - { <<: *core, id: core-2 }
+links: []
+`)
+    expect(config.nodes[1]).toEqual({ id: 'core-2', type: 'router' })
+  })
+
+  it('reports a YAML with no document as an issue', () => {
+    expect(issuesOf('# nothing yet\n')[0]?.message).toMatch(/empty/)
+  })
+
   it('reads a port YAML read as a number as that port name', () => {
     const { config } = readNetworkModel(`
 nodes: [{ id: a }, { id: b }]
