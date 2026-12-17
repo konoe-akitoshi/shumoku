@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { diagramState } from '$lib/context.svelte'
-  import type { PoEBudget } from '$lib/poe-analysis'
   import { getDeviceIcon, type Link, type Node, type NodeSpec, specDeviceType } from '@shumoku/core'
   import { X } from 'phosphor-svelte'
+  import { diagramState } from '#lib/context.svelte.js'
+  import type { PoEBudget } from '#lib/poe-analysis.js'
 
   let {
     node,

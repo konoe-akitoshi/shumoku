@@ -1,7 +1,4 @@
 <script lang="ts">
-  import { api, type PluginInfo } from '$lib/api'
-  import { Button } from '$lib/components/ui/button'
-  import * as Dialog from '$lib/components/ui/dialog'
   import {
     ArrowsClockwiseIcon,
     BellIcon,
@@ -17,6 +14,9 @@
     XIcon,
   } from 'phosphor-svelte'
   import { onMount } from 'svelte'
+  import { api, type PluginInfo } from '#lib/api.js'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import * as Dialog from '#lib/components/ui/dialog/index.js'
 
   // State
   let plugins = $state<PluginInfo[]>([])

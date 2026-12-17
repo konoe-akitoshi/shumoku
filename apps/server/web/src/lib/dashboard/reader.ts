@@ -5,9 +5,9 @@
  * only an editor can use), so no widget branches on where it is shown.
  */
 
-import { api, sharedDashboardStreamUrl } from '$lib/api'
-import type { LiveSource } from '$lib/stores/live.svelte'
-import type { Alert, AlertQueryOptions, Topology, TopologyContext } from '$lib/types'
+import { api, sharedDashboardStreamUrl } from '#lib/api.js'
+import type { LiveSource } from '#lib/stores/live.svelte.js'
+import type { Alert, AlertQueryOptions, Topology, TopologyContext } from '#lib/types.js'
 
 export type DashboardScope = { kind: 'workspace' } | { kind: 'shared'; token: string }
 

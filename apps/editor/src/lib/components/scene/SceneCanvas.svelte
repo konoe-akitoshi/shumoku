@@ -1,16 +1,4 @@
 <script lang="ts">
-  import { diagramState, editorState } from '$lib/context.svelte'
-  import { cableSegmentLengths, visibleCableSegments } from '$lib/scene/cable-length'
-  import '@xyflow/svelte/dist/style.css'
-  import {
-    effectiveNodeSize,
-    pickSideForDirection,
-    sceneInteractionScale,
-    sceneNodeSize,
-  } from '$lib/scene/node-geometry'
-  import { nodesInScope } from '$lib/scene/scope'
-  import type { WirePoint } from '$lib/scene/wire-drag'
-  import type { Scene } from '$lib/types'
   import type { CableGrade } from '@shumoku/core'
   import {
     type Connection,
@@ -20,7 +8,19 @@
     type Node as SfNode,
     SvelteFlow,
   } from '@xyflow/svelte'
+  import '@xyflow/svelte/dist/style.css'
   import { onDestroy, onMount, untrack } from 'svelte'
+  import { diagramState, editorState } from '#lib/context.svelte.js'
+  import { cableSegmentLengths, visibleCableSegments } from '#lib/scene/cable-length.js'
+  import {
+    effectiveNodeSize,
+    pickSideForDirection,
+    sceneInteractionScale,
+    sceneNodeSize,
+  } from '#lib/scene/node-geometry.js'
+  import { nodesInScope } from '#lib/scene/scope.js'
+  import type { WirePoint } from '#lib/scene/wire-drag.js'
+  import type { Scene } from '#lib/types.js'
   import CableLegend from './CableLegend.svelte'
   import EpsRoutingModal from './EpsRoutingModal.svelte'
   import NodeRoutingModal from './NodeRoutingModal.svelte'

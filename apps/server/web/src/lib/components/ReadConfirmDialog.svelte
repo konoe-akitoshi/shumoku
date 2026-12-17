@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { ReadPlan } from '$lib/api'
-  import { Button } from '$lib/components/ui/button'
-  import * as Dialog from '$lib/components/ui/dialog'
+  import type { ReadPlan } from '#lib/api.js'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import * as Dialog from '#lib/components/ui/dialog/index.js'
 
   /** Consent before a trial: it sends SNMP requests to live devices. */
   interface Props {

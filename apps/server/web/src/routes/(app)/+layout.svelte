@@ -1,11 +1,7 @@
 <script lang="ts">
-  import { browser } from '$app/environment'
+  import { browser } from '$app/env'
   import { goto } from '$app/navigation'
   import { page } from '$app/state'
-  import { auth, system } from '$lib/api'
-  import Header from '$lib/components/header.svelte'
-  import { type AuthPermission, type AuthRole, authAccess } from '$lib/stores/auth'
-  import { preferences } from '$lib/stores/preferences.svelte'
   import {
     CaretDoubleLeftIcon,
     CaretDoubleRightIcon,
@@ -18,6 +14,10 @@
     TreeStructureIcon,
   } from 'phosphor-svelte'
   import { onMount } from 'svelte'
+  import { auth, system } from '#lib/api.js'
+  import Header from '#lib/components/header.svelte'
+  import { type AuthPermission, type AuthRole, authAccess } from '#lib/stores/auth.js'
+  import { preferences } from '#lib/stores/preferences.svelte.js'
 
   interface NavItem {
     href: string

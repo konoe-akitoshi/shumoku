@@ -1,15 +1,5 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { api } from '$lib/api'
-  import ShareButton from '$lib/components/ShareButton.svelte'
-  import { DashboardState } from '$lib/dashboard/dashboard.svelte'
-  import DashboardGrid from '$lib/dashboard/DashboardGrid.svelte'
-  import { type DashboardLayout, parseLayout } from '$lib/dashboard/layout'
-  import { dashboardNames } from '$lib/dashboard/names.svelte'
-  import { readerFor } from '$lib/dashboard/reader'
-  import { WIDGETS } from '$lib/dashboard/widgets'
-  import { readOnlyAccess } from '$lib/stores/auth'
-  import type { Dashboard } from '$lib/types'
   import {
     FloppyDiskIcon,
     PencilSimpleIcon,
@@ -18,6 +8,16 @@
     SquaresFourIcon,
     XIcon,
   } from 'phosphor-svelte'
+  import { api } from '#lib/api.js'
+  import ShareButton from '#lib/components/ShareButton.svelte'
+  import { DashboardState } from '#lib/dashboard/dashboard.svelte.js'
+  import DashboardGrid from '#lib/dashboard/DashboardGrid.svelte'
+  import { type DashboardLayout, parseLayout } from '#lib/dashboard/layout.js'
+  import { dashboardNames } from '#lib/dashboard/names.svelte.js'
+  import { readerFor } from '#lib/dashboard/reader.js'
+  import { WIDGETS } from '#lib/dashboard/widgets.js'
+  import { readOnlyAccess } from '#lib/stores/auth.js'
+  import type { Dashboard } from '#lib/types.js'
 
   let { data } = $props()
 

@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
+import adapter from '@sveltejs/adapter-vercel'
 import { sveltekit } from '@sveltejs/kit/vite'
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import wasm from 'vite-plugin-wasm'
@@ -28,5 +30,17 @@ export default defineConfig({
     ),
     __SHUMOKU_EDITOR_CHANNEL__: JSON.stringify(channel),
   },
-  plugins: [tailwindcss(), wasm(), sveltekit()],
+  plugins: [
+    tailwindcss(),
+    wasm(),
+    sveltekit({
+      preprocess: vitePreprocess(),
+      adapter: adapter({
+        runtime: 'nodejs24.x',
+      }),
+      // The default, the build time, changes every build and keeps the Vite+ cache from hitting.
+      // A deploy on Vercel gets its commit, so that open tabs reload after a redeploy.
+      version: { name: process.env['VERCEL_GIT_COMMIT_SHA'] ?? manifest.version },
+    }),
+  ],
 })

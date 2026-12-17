@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { nanoid } from '$lib/utils/id'
   /**
    * A dashboard's widgets on its grid: the same for a workspace dashboard and a shared one, which
    * differ only in the `DashboardState` given (its reader, and whether it can be edited).
@@ -8,6 +7,7 @@
    * and, while editing, moves and resizes them (by the header) into `layout`, which is bound.
    */
   import Grid, { type GridController, GridItem } from '@appulsauce/svelte-grid'
+  import { nanoid } from '#lib/utils/id.js'
   import { type DashboardState, provideDashboard } from './dashboard.svelte'
   import { type DashboardLayout, rowBelow } from './layout'
   import { type WidgetDefinition, withDefaults } from './widget-types'

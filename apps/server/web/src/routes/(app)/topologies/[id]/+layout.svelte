@@ -1,11 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
   import { page } from '$app/state'
-  import { api } from '$lib/api'
-  import ShareButton from '$lib/components/ShareButton.svelte'
-  import TopologyExportMenu from '$lib/components/TopologyExportMenu.svelte'
-  import { topologies } from '$lib/stores'
-  import { readOnlyAccess } from '$lib/stores/auth'
   /**
    * Shell for everything under `/topologies/[id]/*`.
    *
@@ -23,6 +18,11 @@
    */
   import { GearSixIcon, XIcon } from 'phosphor-svelte'
   import { onMount } from 'svelte'
+  import { api } from '#lib/api.js'
+  import ShareButton from '#lib/components/ShareButton.svelte'
+  import TopologyExportMenu from '#lib/components/TopologyExportMenu.svelte'
+  import { readOnlyAccess } from '#lib/stores/auth.js'
+  import { topologies } from '#lib/stores/index.js'
   import { createTopologyCtx } from './_context.svelte'
   import TopologyCanvas from './TopologyCanvas.svelte'
 
@@ -78,7 +78,7 @@
     if (typeof window !== 'undefined') {
       const path = window.location.pathname
       if (/\/topologies\/[^/]+\/discovery\/?$/.test(path)) {
-        await goto(`${base}/composition`, { replaceState: true })
+        await goto(`${base}/composition`, { replace: true })
         return
       }
       const hash = window.location.hash.slice(1)
@@ -93,7 +93,7 @@
         }
         const dest = legacyMap[hash]
         if (dest && dest !== 'settings') {
-          await goto(`${base}/${dest}`, { replaceState: true })
+          await goto(`${base}/${dest}`, { replace: true })
           return
         }
         if (dest === 'settings') {

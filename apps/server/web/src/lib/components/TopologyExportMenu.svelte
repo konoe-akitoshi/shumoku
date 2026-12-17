@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { api } from '$lib/api'
   import { DropdownMenu } from 'bits-ui'
   import { DownloadSimpleIcon } from 'phosphor-svelte'
+  import { api } from '#lib/api.js'
 
   let { topologyId }: { topologyId: string } = $props()
 

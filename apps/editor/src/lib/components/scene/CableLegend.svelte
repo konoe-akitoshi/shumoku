@@ -1,7 +1,11 @@
 <script lang="ts">
-  import { CABLE_GRADE_ORDER, cableCategoryColor, cableGradeLabel } from '$lib/scene/cable-colors'
   import type { CableGrade } from '@shumoku/core'
   import { Panel } from '@xyflow/svelte'
+  import {
+    CABLE_GRADE_ORDER,
+    cableCategoryColor,
+    cableGradeLabel,
+  } from '#lib/scene/cable-colors.js'
 
   // In-canvas color legend for scene wires. The wire stroke palette
   // lives in `cable-colors.ts`; this component is the visual readout

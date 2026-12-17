@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { editorState } from '$lib/context.svelte'
   import type { NodeSpec } from '@shumoku/core'
   import {
     Handle,
@@ -10,6 +9,7 @@
     Position,
   } from '@xyflow/svelte'
   import { ArrowsOut, PencilSimple, Trash } from 'phosphor-svelte'
+  import { editorState } from '#lib/context.svelte.js'
   import SceneNodeIcon from './SceneNodeIcon.svelte'
   import SceneNodeLabel from './SceneNodeLabel.svelte'
 

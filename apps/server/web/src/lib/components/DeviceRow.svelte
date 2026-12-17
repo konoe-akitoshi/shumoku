@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Device, TopologyCredential } from '$lib/api'
-  import { STATE_META, TONE_CLASS } from '$lib/devices'
+  import type { Device, TopologyCredential } from '#lib/api.js'
+  import { STATE_META, TONE_CLASS } from '#lib/devices.js'
 
   /**
    * One device: a checkbox, the tappable body (opens the sheet) and a compact

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { page } from '$app/stores'
+  import { page } from '$app/state'
   import DiagramSegment from './DiagramSegment.svelte'
   import HierarchySegment from './HierarchySegment.svelte'
   import SceneSegment from './SceneSegment.svelte'
@@ -10,7 +10,7 @@
   //   Scene      — switch to /project/[id]/scene.
   // Active state lights one of Diagram / Scene based on the URL
   // pathname so reload / back-forward stay in sync.
-  const sceneActive = $derived($page.url.pathname.endsWith('/scene'))
+  const sceneActive = $derived(page.url.pathname.endsWith('/scene'))
 </script>
 
 <div

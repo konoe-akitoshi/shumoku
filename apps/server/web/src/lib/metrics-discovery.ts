@@ -1,4 +1,4 @@
-import type { SourceMetricsMapping } from '$lib/types'
+import type { SourceMetricsMapping } from '#lib/types.js'
 
 export interface NodeMetricsTarget {
   sourceId: string
