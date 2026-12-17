@@ -37,6 +37,17 @@ const DEFAULT_CONFIG: Config = {
 }
 
 /**
+ * Reads `config.yaml` with merge keys (`<<`), as js-yaml 4 did. A file with no document, such as
+ * an empty one or one of comments only, sets nothing; a file of more than one document throws.
+ */
+function readConfigFile(content: string): Partial<Config> {
+  const schema = yaml.CORE_SCHEMA.withTags(yaml.mergeTag)
+  const docs = yaml.loadAll(content, { schema })
+  if (docs.length > 1) throw new Error('config.yaml holds more than one YAML document')
+  return (docs[0] ?? {}) as Partial<Config>
+}
+
+/**
  * Load configuration from file or environment
  */
 export function loadConfig(configPath?: string): Config {
@@ -46,9 +57,7 @@ export function loadConfig(configPath?: string): Config {
   const filePath = configPath || process.env['SHUMOKU_CONFIG'] || './config.yaml'
   if (fs.existsSync(filePath)) {
     const content = fs.readFileSync(filePath, 'utf-8')
-    const fileConfig = yaml.load(content, {
-      schema: yaml.CORE_SCHEMA.withTags(yaml.mergeTag),
-    }) as Partial<Config>
+    const fileConfig = readConfigFile(content)
 
     config = {
       ...config,
