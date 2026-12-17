@@ -8,7 +8,7 @@ markdown.use(gfm)
 export function machinePage(html: string) {
   const $ = load(html)
   if ($('meta[name="robots"]').attr('content')?.includes('noindex')) return undefined
-  const main = $('main[data-pagefind-body]')
+  const main = $('main[data-docs-body]')
   const canonical = $('link[rel="canonical"]').attr('href')
   if (!main.length || !canonical) return undefined
   const url = new URL(canonical)

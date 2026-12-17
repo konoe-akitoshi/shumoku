@@ -1,10 +1,11 @@
 import { access, glob, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { searchIndexPath } from '../../src/lib/search'
 import { fixtureVersions } from '../generate/sync-server-versions'
 
 // Checks a site built with `SHUMOKU_DOCS_SERVER_RELEASES=fixtures`, which `docs:check` builds and
-// checks first in CI: the version switch, the Pagefind filters and the internal links across the
+// checks first in CI: the version switch, the search indexes and the internal links across the
 // fixture versions.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const docs = path.join(root, 'apps/docs')
@@ -20,11 +21,6 @@ if (!fixtureVersions.every((version) => built.includes(version))) {
 
 for await (const file of glob('**/*.html', { cwd: path.join(docs, 'dist') })) {
   const html = await readFile(path.join(docs, 'dist', file), 'utf8')
-  for (const filter of html.matchAll(/data-pagefind-filter="([^"]+)"/g)) {
-    if (/:[^"\n]*,/.test(filter[1] ?? '')) {
-      throw new Error(`${file}: inline Pagefind filters must use separate elements`)
-    }
-  }
   for (const match of html.matchAll(/href="([^"]+)"/g)) {
     const href = match[1]
     if (!href) continue
@@ -45,6 +41,16 @@ for await (const file of glob('**/*.html', { cwd: path.join(docs, 'dist') })) {
         ),
     )
     if (!exists.some(Boolean)) throw new Error(`${file}: broken link ${href}`)
+  }
+}
+for (const lang of ['en', 'ja']) {
+  for (const version of fixtureVersions) {
+    const index = path.join(docs, 'dist', searchIndexPath(lang, version))
+    const exists = await access(index).then(
+      () => true,
+      () => false,
+    )
+    if (!exists) throw new Error(`${version}: missing ${lang} search index`)
   }
 }
 const apiPage = await readFile(path.join(docs, 'dist/ja/server/0.0.1/api.html'), 'utf8')

@@ -9,8 +9,8 @@
   Clear-Site-Data: "cache"
   Cache-Control: no-store
 
-/pagefind/*
-  Cache-Control: public, max-age=31536000, immutable
+/search/*
+  Cache-Control: public, max-age=0, must-revalidate
 
 /favicon.ico
   Cache-Control: public, max-age=3600, must-revalidate

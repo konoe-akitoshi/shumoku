@@ -22,7 +22,7 @@ the Pages Function in `functions/`.
 | Unit | Root directory | Build command | Output | Purpose |
 | --- | --- | --- | --- | --- |
 | Website | [`shumoku-dev/shumoku-website`](https://github.com/shumoku-dev/shumoku-website) | `pnpm run build` | `.vercel/output` | SvelteKit homepage and Playground; compatibility routes |
-| Docs | repository root | `pnpm exec vp run -t @shumoku/docs#build` | `apps/docs/dist` | Fully static SvelteKit documentation and Pagefind index |
+| Docs | repository root | `pnpm exec vp run -t @shumoku/docs#build` | `apps/docs/dist` | Fully static SvelteKit documentation and search indexes |
 
 Install Docs dependencies from this repository root with `pnpm install --frozen-lockfile`.
 The Website installs from its own repository. Give each deployment its own cache and
@@ -59,7 +59,7 @@ environment-variable scope; Docs does not require the Website's runtime variable
 Docs uses SvelteKit `trailingSlash: 'never'`, which writes `path.html` files, and
 extensionless URLs without trailing slashes. Cloudflare Pages serves these directly;
 directory output would add a redirect to every navigation. The layout normalizes the
-build-time `.html` pathname for navigation, language/version switching, and Pagefind
+build-time `.html` pathname for navigation, language/version switching, and search
 result URLs. The SvelteKit client router moves between pages without full browser
 reloads, fetching each page's `__data.json`. Visible sidebar links load their page's
 code on viewport entry; internal links load the page's data on hover/focus. The pages
@@ -84,11 +84,11 @@ Cloudflare cache purges do not clear redirects stored in visitors' browsers.
 
 Create a separate Vercel project with `apps/docs` as its Root Directory. The
 committed `vercel.json` installs the monorepo from the repository root, builds
-the SvelteKit site and Pagefind, and serves `dist`. Keep “Include source files outside of the
+the SvelteKit site and its search indexes, and serves `dist`. Keep “Include source files outside of the
 Root Directory in the Build Step” enabled because reference generation reads
 `libs/` and `apps/server/`.
 
-Before attaching a production domain, verify both locales, Pagefind search, the
+Before attaching a production domain, verify both locales, search, the
 Core and Server indexes, the YAML example, and the Server topology guide on the
 preview URL. Preview builds need no environment variables and publish the current
 Server source under `/en/server/next` and `/ja/server/next`.

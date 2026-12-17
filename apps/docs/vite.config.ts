@@ -72,7 +72,7 @@ export default defineConfig({
       // (`documentationSourceCommit`).
       build: {
         command:
-          'vite build && tsx scripts/generate/write-routes.ts && tsx scripts/generate/generate-machine-docs.ts && pagefind --site dist && tsx scripts/check/check-site-identity.ts',
+          'vite build && tsx scripts/generate/write-routes.ts && tsx scripts/generate/generate-machine-docs.ts && tsx scripts/generate/generate-search-index.ts && tsx scripts/check/check-site-identity.ts',
         dependsOn: ['server-docs'],
         cache: { env: ['SHUMOKU_DOCS_COMMIT', 'CF_PAGES_COMMIT_SHA'] },
       },

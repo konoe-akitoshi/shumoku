@@ -78,8 +78,8 @@ for (const artifact of artifacts) {
     const landing = path.join(docsDist, lang, 'server', `${version}.html`)
     if (!(await exists(landing))) throw new Error(`${version}: missing ${lang} Server landing`)
     const html = await readFile(landing, 'utf8')
-    if (!html.includes(`server-version:${version}`)) {
-      throw new Error(`${version}: ${lang} page has no scoped Pagefind filter`)
+    if (!html.includes(`data-docs-version="${version}"`)) {
+      throw new Error(`${version}: ${lang} page does not name its version`)
     }
     const expectedSearchScope =
       version === aliasRecord['latest'] ||
@@ -88,8 +88,8 @@ for (const artifact of artifacts) {
         : channel === 'stable'
           ? 'archive'
           : 'prerelease'
-    if (!html.includes(`search-scope:${expectedSearchScope}`)) {
-      throw new Error(`${version}: ${lang} page has the wrong Pagefind search scope`)
+    if (!html.includes(`data-search-scope="${expectedSearchScope}"`)) {
+      throw new Error(`${version}: ${lang} page has the wrong search scope`)
     }
   }
 }
