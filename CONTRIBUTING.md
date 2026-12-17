@@ -51,7 +51,7 @@ prioritization are at the discretion of the maintainers and Project Lead — see
 Shumoku is a [pnpm](https://pnpm.io) workspaces monorepo on Node.js. [Vite+](https://viteplus.dev)
 (`vp run`) runs tasks across the packages in dependency order and caches them; `pnpm install`
 installs it with the other dependencies. [mise](https://mise.jdx.dev) installs the pinned versions
-of Node.js and pnpm from `mise.toml`.
+of Node.js, pnpm and the workflow linters (jactionlint and shellcheck) from `mise.toml`.
 
 ```bash
 # Clone

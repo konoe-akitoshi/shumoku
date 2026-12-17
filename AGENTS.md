@@ -5,7 +5,8 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 ## Project Overview
 
 Shumoku is a modern network topology visualization library for Markdown. It enables network engineers to create interactive network diagrams directly in documentation. The project is a TypeScript monorepo using pnpm workspaces, with tasks run by Vite+ (`vp run`). Toolchain versions
-(Node.js and pnpm) are pinned in `mise.toml` / `mise.lock`.
+(Node.js, pnpm and the workflow linters jactionlint and shellcheck) are pinned in `mise.toml` /
+`mise.lock`.
 
 ## Commands
 
@@ -242,14 +243,14 @@ Server: resolveNetwork(project, snapshots) → NetworkModel → drawNetworkScene
 - ESM modules (`"type": "module"`)
 
 ### Lint Rules (IMPORTANT)
-コミット前に必ず `pnpm exec vp check <変更ファイル>` を実行して、lint と整形のエラーがないか確認する。`.svelte` を変更したら、`pnpm exec rsvelte lint <ファイル>` と `pnpm exec rsvelte format --check <ファイル>` も実行する。
+コミット前に必ず `pnpm exec vp check --no-error-on-unmatched-pattern <変更ファイル>` を実行して、lint と整形のエラーがないか確認する。このオプションがないと、Oxlint や Oxfmt が扱わないファイル（`package.json` だけ、`.yml` だけなど）を渡したときに失敗する。`.svelte` を変更したら、`pnpm exec rsvelte lint <ファイル>` と `pnpm exec rsvelte format --check <ファイル>` も実行する。
 
 - **Non-null assertion (`!`) は使わない** — optional chaining (`?.`) またはガード句 (`if (!x) return/continue`) を使う
 - **`any` は原則使わない** — 外部ライブラリのWASMバインディング等でやむを得ない場合のみ `// oxlint-disable-next-line typescript/no-explicit-any -- <理由>` で抑制
 - **`for...of` を使う** — `for (const item of array)` または `for (const [i, item] of array.entries())` を使う。通常の `for (let i = 0; ...)` は使わない
 - **未使用変数/importを残さない** — Oxlint が検出する（`.svelte` の中は検出しない）。`_` プレフィックスで意図的な未使用を明示
 - **import順序** — Oxfmt の `sortImports` に従う（整形で自動修正される）
-- **引数を破壊的に変更しない** — 引数を変更する場合はコピーして変更後の値を返す
+- **引数を破壊的に変更しない** — 引数を変更する場合はコピーして変更後の値を返す（lint では検査しない）
 
 ## Key Types
 

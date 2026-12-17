@@ -25,9 +25,12 @@ shumoku の中心は図である。本基盤は NetBrain 的な「運用デー�
    resolved artifact はそのキャッシュ）。本設計は observations を「デバッグ監査」から
    「一次ストリーム」へ昇格させ、同じ規律で他のシグナルを一般化する。矢印の向きを公式化するだけで、
    既存コードの書き換えは最小。
-2. **変化時のみ実体保存（content-hash dedup）。** topology ストリームには既に実装済み
-   （`contributionContentHash`）。全ストリームで同じゲートを使う。
-3. **保持はポリシーであって定数ではない。** 現行の「ソースあたり10件」のようなハードコード prune を
+2. **変化時のみ実体保存（content-hash dedup）。** 全ストリームで同じゲートを使う。
+   topology ストリームにはまだこのゲートがない。`ObservationsService.record()` は、内容が
+   同じでも `topology_observations` に生の観測（`graph_json`）を 1 行足す。
+   `materializeContribution` は `contributionContentHash` を、contribution を書き換えて
+   `composition_revision` を上げるかの判定にだけ使う。
+3. **保持はポリシーであって定数ではない。** 以前の「ソースあたり10件」のようなハードコード prune を
    廃し、ストリームごとに期間 / 容量ベースの retention を設定化する。
 4. **identity が時間軸の相関キー。** ソース横断の identity クラスタリング（mgmtIp / chassisId /
    sysName / ifName …）をそのまま時間方向にも使う。「このノードの履歴」はストリーム横断で
@@ -45,10 +48,14 @@ shumoku の中心は図である。本基盤は NetBrain 的な「運用デー�
 
 ### 2.1 topology（既存の昇格）
 
-`topology_observations` をそのまま使う。変更は2点のみ:
+`topology_observations` をそのまま使う。変更は3点のみ:
 
+- **hash ゲート**: §1 の 2 のゲートを `topology_observations` への追記にも掛け、
+  「変化のないスキャン」は実体を持たないようにする。
 - **retention**: 「ソースあたり10件」→ 期間ベース（default 90日、設定可）。
-  hash ゲートが既にあるため「変化のないスキャン」は実体を持たず、実コストは変化回数に比例する。
+  期間ベースは `ObservationsService.pruneOldObservations` で実装済みで、90日より古い行を消す。
+  ただし、ソースごとに新しい3件は期間を過ぎても残す。期間はまだ設定できない。
+  hash ゲートを掛ければ、実コストは変化回数に比例する。
 - **index**: `(topology_id, captured_at)` を追加（as-of クエリの主経路）。
 
 ### 2.2 metrics（新設、2層 — Zabbix history/trends 方式）
