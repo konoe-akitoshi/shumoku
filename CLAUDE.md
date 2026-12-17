@@ -266,12 +266,12 @@ Plugin fetchTopology() → SourceNetwork → sourceToGraph() → (server resolve
     **`apps/docs/.generated/` は生成物なので直接編集しない。**
   - `apps/docs/legacy-content/` は旧サイトの MDX の保管用で、現在の Docs の正本ではない。
 - **開発・設計メモ（サイトに出ない）**: 各アプリの `docs/` か、プロジェクト横断のものは
-  ルート `docs/`（ARCHITECTURE, releasing 等）に置く。guide でなく、`docs.manifest.json`
-  にも登録していない `.md` はサイトに載らない。
+  ルート `docs/`（ARCHITECTURE, releasing 等）に置く。guide でもなく `docs.manifest.json`
+  にも登録していない `.md` は、サイトに載らない。
 - **利用者に見える挙動（YAML 構文、CLI、server の機能・設定、プラグイン）を変える PR では、
-  対応する guide かページを同じ PR で更新する。** guide は日本語が正本。英語版の
-  `canonicalDigest` が日本語版と合わないと Docs の生成が失敗するので、日本語版を変えたら
-  英語版を直して `canonicalDigest` を更新する。
+  対応する guide か、`docs.manifest.json` に登録した文書を同じ PR で更新する。** guide は
+  日本語が正本。英語版の `canonicalDigest` が日本語版と合わないと Docs の生成が失敗するので、
+  日本語版を変えたら英語版を直して `canonicalDigest` を更新する。
 
 ## Versioning & Releases
 
