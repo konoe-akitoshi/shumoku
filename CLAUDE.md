@@ -257,8 +257,9 @@ Plugin fetchTopology() → SourceNetwork → sourceToGraph() → (server resolve
 ドキュメントの正本は読者・対象ごとに1箇所。**二重に書かない。**
 
 - **利用者向け（docs.shumoku.dev）**
-  - 操作の手順: `*.guide.ja.md` と `*.guide.en.md` に書き、`apps/<app>/docs/` か、
-    Server の Web UI のルート（`apps/server/web/src/routes/`）の隣に置く。
+  - Server の操作の手順: `*.guide.ja.md` と `*.guide.en.md` に書き、`apps/server/docs/` か、
+    Web UI のルート（`apps/server/web/src/routes/`）の隣に置く。Docs の生成は `apps/server/` の
+    外にある guide を読まない。
   - そのほかのページ: `.md` を書き、そのディレクトリの `docs.manifest.json` に登録する。
   - API・CLI・YAML・プラグインのリファレンス: コードから生成する。説明は TSDoc、
     コマンドの定義、`configSchema` などコードの中を直す。
