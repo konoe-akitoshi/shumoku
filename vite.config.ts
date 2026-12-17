@@ -21,7 +21,7 @@ export default defineConfig({
   },
   // `vp staged`, run by .vite-hooks/pre-commit. Files that the fixes change are staged again.
   staged: {
-    '*.{js,ts,mjs,mts,jsx,tsx,svelte,astro,html,json,jsonc}': (files) => {
+    '*.{js,ts,mjs,mts,jsx,tsx,svelte,html,json,jsonc}': (files) => {
       const svelte = files.filter((file) => file.endsWith('.svelte'))
       const rest = files.filter((file) => !file.endsWith('.svelte'))
       return [

@@ -1,4 +1,10 @@
 {
-  "extends": "astro/tsconfigs/strict",
-  "exclude": ["dist", "scripts"]
+  "extends": ["../../tsconfig.base.json", "$app/tsconfig"],
+  "compilerOptions": {
+    "declaration": false,
+    "declarationMap": false,
+    // `$app/tsconfig` replaces the base's `types`; the pages' `load` and the build run on Node.
+    "types": ["node", "$app/types"]
+  },
+  "include": ["src", "vite.config.ts"]
 }
