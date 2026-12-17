@@ -40,7 +40,6 @@ interface PackageReferenceModel {
   schemaVersion: 1
   package: {
     name: string
-    version: string
   }
   symbols: ReferenceSymbol[]
 }
@@ -48,7 +47,7 @@ interface PackageReferenceModel {
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const docsRoot = path.resolve(scriptDirectory, '../..')
 const repositoryRoot = path.resolve(docsRoot, '../..')
-const outputDirectory = path.join(repositoryRoot, 'apps/docs/.generated')
+const outputDirectory = path.join(repositoryRoot, 'apps/docs/references')
 const outputPath = path.join(outputDirectory, 'core.json')
 const rendererRoot = path.join(repositoryRoot, 'libs/@shumoku/renderer')
 const packagePath = path.join(rendererRoot, 'package.json')
@@ -160,7 +159,6 @@ const packageRecord =
     ? (packageJson as Record<string, unknown>)
     : {}
 const packageName = packageRecord['name']
-const packageVersion = packageRecord['version']
 const api = new API({ cwd: repositoryRoot })
 const symbols = (() => {
   try {
@@ -176,7 +174,6 @@ const model: PackageReferenceModel = {
   schemaVersion: 1,
   package: {
     name: `${typeof packageName === 'string' ? packageName : '@shumoku/renderer'}/static`,
-    version: typeof packageVersion === 'string' ? packageVersion : '0.0.0',
   },
   symbols,
 }
