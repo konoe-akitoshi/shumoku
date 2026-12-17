@@ -3,6 +3,7 @@
   "ignore": ["libs/@shumoku/core/src/icons/build-icons.ts", "examples/**"],
   "ignoreBinaries": ["arbitre"],
   "workspaces": {
+    ".": { "entry": ["scripts/check-runtime-support.mjs"] },
     "libs/@shumoku/core": {},
     "libs/@shumoku/renderer-png": {},
     "libs/@shumoku/renderer": {
