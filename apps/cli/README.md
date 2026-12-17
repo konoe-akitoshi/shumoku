@@ -6,7 +6,7 @@ SVG, PNG, and standalone HTML use the canonical framework-free `@shumoku/rendere
 
 ## Install
 
-Run it with `npx` (no install):
+The CLI runs on Node.js 22 or later. Run it with `npx` (no install):
 
 ```bash
 npx @shumoku/cli render network.yaml -o diagram.svg
