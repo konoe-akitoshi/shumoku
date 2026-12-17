@@ -40,8 +40,13 @@ environment-variable scope; Docs does not require the Website's runtime variable
   version in `packageManager`, so the setting needs no change when `packageManager` moves.
   Cloudflare's default pnpm 10 cannot make that switch. `scripts/toolchain-versions.test.ts` checks
   `.node-version` and `packageManager` against `mise.lock`.
-  `vp run -t` builds the workspace dependencies before reference generation. The Docs build is
-  not cached, so it receives every environment variable the dashboard sets.
+  `vp run -t` builds the workspace dependencies before the Docs. The Docs build task is cached, so
+  it receives only the `SHUMOKU_DOCS_*` variables and `CF_PAGES_COMMIT_SHA`, which are part of its
+  cache key, `GITHUB_TOKEN` and the variables `vp run` passes by default. A new variable the build
+  reads must be added to the task in `apps/docs/vite.config.ts`.
+  The pages link to the GitHub source at `CF_PAGES_COMMIT_SHA`, which Cloudflare Pages sets to the
+  commit it builds; `SHUMOKU_DOCS_COMMIT` overrides it. The build does not read git, so a build
+  without either links to `main`.
 
 - Bootstrap publication uses `next`. Existing Server releases do not yet have docs
   artifacts. Enable GitHub release discovery only after a release provides one;
@@ -134,7 +139,7 @@ Preview and localhost cookies are host-only. Clearing the preference restores
 browser-language detection; no IP/geolocation or automatic per-page redirects are used.
 
 Use the repository-root build settings above so workspace packages are available
-before reference generation. `public/_headers` carries the static cache and security
+before the build. `public/_headers` carries the static cache and security
 headers.
 
 The project name, production domain, DNS, and credentials are owner decisions and

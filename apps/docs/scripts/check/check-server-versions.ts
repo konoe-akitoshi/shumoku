@@ -66,7 +66,12 @@ for (const artifact of artifacts) {
   } else if (tag !== `server-v${version}`) {
     throw new Error(`${version}: tag and version do not match`)
   }
-  if (collectStrings(artifact).some((item) => item.includes('/blob/main/'))) {
+  // A release documents one commit. The working-tree artifact links to `main` when no commit is
+  // configured (`documentationSourceCommit`).
+  if (
+    channel !== 'development' &&
+    collectStrings(artifact).some((item) => item.includes('/blob/main/'))
+  ) {
     throw new Error(`${version}: source links must use an immutable tag or commit`)
   }
   for (const lang of ['en', 'ja']) {
