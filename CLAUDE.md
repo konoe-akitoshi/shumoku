@@ -100,7 +100,7 @@ libs/
 
 apps/
   cli/     ← CLI tool (shumoku render)
-  docs/    ← Documentation site (Astro, Cloudflare)
+  docs/    ← Documentation site (SvelteKit, Cloudflare)
   server/  ← Real-time visualization server
 ```
 
