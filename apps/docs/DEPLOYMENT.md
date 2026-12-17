@@ -22,7 +22,7 @@ the Pages Function in `functions/`.
 | Unit | Root directory | Build command | Output | Purpose |
 | --- | --- | --- | --- | --- |
 | Website | [`shumoku-dev/shumoku-website`](https://github.com/shumoku-dev/shumoku-website) | `pnpm run build` | `.vercel/output` | SvelteKit homepage and Playground; compatibility routes |
-| Docs | repository root | `pnpm exec vp run -t @shumoku/docs#build` | `apps/docs/dist` | Fully static Astro documentation and Pagefind index |
+| Docs | repository root | `pnpm exec vp run -t @shumoku/docs#build` | `apps/docs/dist` | Fully static SvelteKit documentation and Pagefind index |
 
 Install Docs dependencies from this repository root with `pnpm install --frozen-lockfile`.
 The Website installs from its own repository. Give each deployment its own cache and
@@ -56,15 +56,15 @@ environment-variable scope; Docs does not require the Website's runtime variable
   never relabel working-tree docs as a published Server release.
 - Changing Vercel's root affects future builds, not the already-serving deployment.
 
-Docs uses Astro `build.format: 'file'` and extensionless URLs without trailing
-slashes. Cloudflare Pages serves these directly; directory output would add a
-redirect to every navigation. The layout normalizes Astro's build-time `.html`
-pathname for navigation, language/version switching, and Pagefind result URLs.
-Astro ClientRouter swaps documents without full browser reloads. Visible sidebar
-links prefetch on viewport entry; other internal links prefetch on hover/focus.
-Search destroys its Pagefind UI and document listeners before each swap, while
-the responsive sidebar refreshes on `astro:page-load`. No transition animation
-is added to delay reading.
+Docs uses SvelteKit `trailingSlash: 'never'`, which writes `path.html` files, and
+extensionless URLs without trailing slashes. Cloudflare Pages serves these directly;
+directory output would add a redirect to every navigation. The layout normalizes the
+build-time `.html` pathname for navigation, language/version switching, and Pagefind
+result URLs. The SvelteKit client router moves between pages without full browser
+reloads, fetching each page's `__data.json`. Visible sidebar links load their page's
+code on viewport entry; internal links load the page's data on hover/focus. The pages
+inline their CSS, and the head preloads no JavaScript, so a slow connection paints the
+page before the client loads. No transition animation is added to delay reading.
 
 ### Recovery from pre-migration redirect caches
 
@@ -84,7 +84,7 @@ Cloudflare cache purges do not clear redirects stored in visitors' browsers.
 
 Create a separate Vercel project with `apps/docs` as its Root Directory. The
 committed `vercel.json` installs the monorepo from the repository root, builds
-Astro and Pagefind, and serves `dist`. Keep “Include source files outside of the
+the SvelteKit site and Pagefind, and serves `dist`. Keep “Include source files outside of the
 Root Directory in the Build Step” enabled because reference generation reads
 `libs/` and `apps/server/`.
 
@@ -129,9 +129,10 @@ reads the English page behind an unprefixed link.
 
 `scripts/generate/write-routes.ts` writes `dist/_routes.json` from the built sections, so only those
 paths invoke the Function; localized documents, search and assets remain static. Do not add
-a blanket `/*` invocation. `404.astro` builds the top-level `404.html`: without it Pages
-answers an unknown path with the root `index.html` and status 200.
-The static root page is a browser-language fallback for local Astro previews or
+a blanket `/*` invocation. `routes/404` builds the top-level `404.html`: without it Pages
+answers an unknown path with the root `index.html` and status 200. It has no client
+(`csr = false`), so the client router does not take over the missing URL.
+The static root page is a browser-language fallback for local previews or
 Pages fail-open behavior, with explicit language links when JavaScript is disabled.
 
 Language preference is shared with the website through the non-sensitive
@@ -142,7 +143,7 @@ Preview and localhost cookies are host-only. Clearing the preference restores
 browser-language detection; no IP/geolocation or automatic per-page redirects are used.
 
 Use the repository-root build settings above so workspace packages are available
-before the build. `public/_headers` carries the static cache and security
+before the build. `static/_headers` carries the static cache and security
 headers.
 
 The project name, production domain, DNS, and credentials are owner decisions and
