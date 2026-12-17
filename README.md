@@ -203,8 +203,7 @@ Data-source plugins live in [`libs/plugins`](libs/plugins), all bundled in the S
 ### Contributing
 
 Setup, tests and pull requests are in [CONTRIBUTING.md](CONTRIBUTING.md). The repository is a pnpm workspaces
-monorepo with tasks run by Vite+; each top-level directory has an index: [`apps/`](apps/README.md) · [`libs/`](libs/README.md) ·
-[`examples/`](examples/README.md).
+monorepo with tasks run by Vite+. Sample network YAML files and a sample plugin are in [`examples/`](examples/README.md).
 
 ## Documentation
 

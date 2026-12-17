@@ -37,7 +37,6 @@
       "kind": "directory-manifests",
       "source": "docs.manifest.json",
       "inputs": [
-        "apps/docs.manifest.json",
         "apps/cli/docs.manifest.json",
         "apps/server/docs.manifest.json",
         "examples/docs.manifest.json",
