@@ -75,8 +75,6 @@
     "@sveltejs/package": "^3.0.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
     "svelte": "^5.57.1",
-    "typescript": "^6.0.3",
-    "typescript7": "npm:typescript@7.1.1-rc",
     "vite": "^8.3.0"
   },
   "peerDependencies": {

@@ -1,1 +1,1 @@
-{ "plugins": { "typescript.check": { "command": ["node_modules/typescript7/bin/tsc"] } } }
+{ "plugins": { "typescript.check": { "command": ["../../../node_modules/typescript7/bin/tsc"] } } }
