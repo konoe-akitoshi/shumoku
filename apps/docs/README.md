@@ -71,8 +71,8 @@ stable and beta aliases from GitHub Release assets. No versioned Markdown copies
 are committed.
 
 User workflows that cannot live in API comments use colocated
-`*.guide.en.md` / `*.guide.ja.md` files under an owning app's `docs` directory or
-beside its UI route. UI workflows may point to a typed `*.journey.ts`; generation
+`*.guide.en.md` / `*.guide.ja.md` files under `apps/server/docs` or beside a Server Web UI
+route; generation collects guides only under `apps/server/`. UI workflows may point to a typed `*.journey.ts`; generation
 then verifies that its stable `data-doc-step` anchors still exist in the UI.
 A digest on translated guides makes `docs:check` fail with an actionable message
 when the canonical text changes. Concept and operations guides do not need to
@@ -96,7 +96,8 @@ to match every English MDX page still served by the website.
 - `cli.json`: the typed CLI command model;
 - `yaml.json`: the YAML input types as JSON Schema, with the getting-started example;
 - `plugins.json`: the bundled plugin descriptors and the Manual source descriptor;
-- `guides.json`: the colocated `*.guide.en.md` / `*.guide.ja.md` guides;
+- `server-guide-index.json`: the metadata of the colocated Server guides (`*.guide.en.md` /
+  `*.guide.ja.md` under `apps/server/`);
 - `repository-docs.json`: the pages that `docs.manifest.json` files declare;
 - `server-artifact.json`: the Server documentation artifact for the working tree;
 - `server-versions.json`: the Server versions and aliases the site builds.

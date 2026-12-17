@@ -27,10 +27,10 @@
       "generated": "apps/docs/.generated/yaml.json"
     },
     {
-      "id": "guides",
-      "kind": "colocated-guides",
-      "source": "apps",
-      "generated": "apps/docs/.generated/guides.json"
+      "id": "server-guide-index",
+      "kind": "colocated-server-guides",
+      "source": "apps/server",
+      "generated": "apps/docs/.generated/server-guide-index.json"
     },
     {
       "id": "repository-documents",
@@ -58,7 +58,7 @@
       "inputs": [
         "apps/docs/.generated/server.json",
         "apps/docs/.generated/plugins.json",
-        "apps/docs/.generated/guides.json",
+        "apps/docs/.generated/server-guide-index.json",
         "apps/docs/.generated/repository-docs.json"
       ],
       "generated": "apps/docs/.generated/server-artifact.json"
