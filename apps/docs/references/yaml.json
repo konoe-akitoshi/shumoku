@@ -709,7 +709,7 @@
     }
   ],
   "example": {
-    "file": "examples/getting-started.yaml",
+    "file": "libs/@shumoku/core/examples/getting-started.yaml",
     "contents": "name: Branch network\nnodes:\n  - id: router\n    label: Router\n    type: router\n  - id: switch\n    label: Access switch\n    type: l2-switch\nlinks:\n  - endpoints: [{node: router}, {node: switch}]\n"
   },
   "source": {

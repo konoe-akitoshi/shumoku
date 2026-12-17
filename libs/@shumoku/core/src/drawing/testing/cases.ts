@@ -22,7 +22,7 @@ const yamlsIn = (dir: string): [string, string][] =>
 
 export const goldenCases: [string, string, string[]][] = [
   ['sample', sampleNetworkYaml, []],
-  ...yamlsIn(fileDir('../../../../../../examples')).map(([f, yaml]): [string, string, string[]] => [
+  ...yamlsIn(fileDir('../../../examples')).map(([f, yaml]): [string, string, string[]] => [
     `examples/${f}`,
     yaml,
     [],

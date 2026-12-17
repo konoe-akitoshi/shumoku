@@ -107,15 +107,6 @@
       "description": "Install, operate, and integrate the real-time topology server."
     },
     {
-      "id": "library-examples",
-      "owner": "library",
-      "source": "examples/README.md",
-      "route": "examples",
-      "locale": "en",
-      "title": "Examples",
-      "description": "Runnable topology YAML files and a sample data-source plugin."
-    },
-    {
       "id": "library-overview",
       "owner": "library",
       "source": "libs/@shumoku/renderer/README.md",
