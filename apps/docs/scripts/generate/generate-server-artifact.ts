@@ -86,19 +86,21 @@ const commit = currentCommit()
 const sourceRef = tag ?? commit
 const serverPath = path.join(generatedRoot, 'server.json')
 const pluginsPath = path.join(generatedRoot, 'plugins.json')
-const guidesPath = path.join(generatedRoot, 'guides.json')
+const guideIndexPath = path.join(generatedRoot, 'server-guide-index.json')
 const repositoryDocsPath = path.join(generatedRoot, 'repository-docs.json')
 const server = await readJson(serverPath)
 const plugins = await readJson(pluginsPath)
-const guideModel = await readJson(guidesPath)
+const guideModel = await readJson(guideIndexPath)
 const repositoryDocsModel = await readJson(repositoryDocsPath)
-if (!Array.isArray(guideModel['guides'])) throw new Error('guides.json has no guides array')
+if (!Array.isArray(guideModel['guides'])) {
+  throw new Error('server-guide-index.json has no guides array')
+}
 if (!Array.isArray(repositoryDocsModel['pages'])) {
   throw new Error('repository-docs.json has no pages array')
 }
 
 const inputDigests: Record<string, string> = {}
-for (const filePath of [packagePath, serverPath, pluginsPath, guidesPath, repositoryDocsPath]) {
+for (const filePath of [packagePath, serverPath, pluginsPath, guideIndexPath, repositoryDocsPath]) {
   inputDigests[path.relative(repositoryRoot, filePath)] = sha256(await readFile(filePath))
 }
 
