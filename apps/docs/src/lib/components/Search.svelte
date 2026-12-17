@@ -1,81 +1,33 @@
 <script lang="ts" module>
-  /** The part of Pagefind's browser API (`/pagefind/pagefind.js`) this search uses. */
-  interface PagefindSubResult {
-    title: string
-    url: string
-    excerpt: string
-    locations: number[]
-  }
-  interface PagefindResultData {
-    url: string
-    excerpt: string
-    meta: { title?: string; url?: string }
-    sub_results?: PagefindSubResult[]
-  }
-  interface PagefindResult {
-    id: string
-    data(): Promise<PagefindResultData>
-  }
-  interface Pagefind {
-    search(
-      term: string,
-      options: { filters: Record<string, string> },
-    ): Promise<{ results: PagefindResult[] } | null>
-  }
-  interface PagefindModule {
-    createInstance(options: { basePath: string }): Pagefind
-  }
+  import type MiniSearch from 'minisearch'
+  import {
+    indexOptions,
+    type Excerpt,
+    type SearchDocument,
+    type SearchHit,
+    searchIndexPath,
+    toHit,
+  } from '#lib/search.js'
 
-  // Pagefind reads `<html lang>` when an instance is made and searches that language's index.
-  // A built file of the site, not a module of the bundle.
-  const pagefindScript = '/pagefind/pagefind.js'
-  const instances = new Map<string, Promise<Pagefind>>()
-  function pagefind(lang: string): Promise<Pagefind> {
-    const existing = instances.get(lang)
+  // Each index is fetched once, on the first search that needs it; MiniSearch loads with it.
+  const indexes = new Map<string, Promise<MiniSearch<SearchDocument>>>()
+  function loadIndex(path: string): Promise<MiniSearch<SearchDocument>> {
+    const existing = indexes.get(path)
     if (existing) return existing
-    const created = (import(/* @vite-ignore */ pagefindScript) as Promise<PagefindModule>)
-      .then((module) => module.createInstance({ basePath: '/pagefind/' }))
+    const loading = Promise.all([
+      import('minisearch'),
+      fetch(path).then((response) => {
+        if (!response.ok) throw new Error(`${path}: ${response.status}`)
+        return response.text()
+      }),
+    ])
+      .then(([{ default: Index }, json]) => Index.loadJSON<SearchDocument>(json, indexOptions))
       .catch((error: unknown) => {
-        instances.delete(lang)
+        indexes.delete(path)
         throw error
       })
-    instances.set(lang, created)
-    return created
-  }
-
-  interface Hit {
-    id: string
-    title: string
-    url: string
-    excerpt: string
-    sections: Array<{ title: string; url: string; excerpt: string }>
-  }
-
-  // As Pagefind's own UI: the three sections with the most matches, in page order, leaving out
-  // the section that is the top of the page itself.
-  function toHit(id: string, data: PagefindResultData): Hit {
-    const url = data.meta.url ?? data.url
-    const all = data.sub_results ?? []
-    const sections = all[0]?.url === url ? all.slice(1) : all
-    const top = new Set(
-      [...sections]
-        .sort((a, b) => b.locations.length - a.locations.length)
-        .slice(0, 3)
-        .map((section) => section.url),
-    )
-    return {
-      id,
-      title: data.meta.title ?? url,
-      url,
-      excerpt: data.excerpt,
-      sections: sections
-        .filter((section) => top.has(section.url))
-        .map((section) => ({
-          title: section.title,
-          url: `${url}${new URL(section.url, 'http://x').hash}`,
-          excerpt: section.excerpt,
-        })),
-    }
+    indexes.set(path, loading)
+    return loading
   }
 
   const pageSize = 5
@@ -98,9 +50,8 @@
   let shortcut = $state('⌘ K')
   let query = $state('')
   let searched = $state('')
-  let results: PagefindResult[] = $state.raw([])
+  let hits: SearchHit[] = $state.raw([])
   let shown = $state(pageSize)
-  let hits: Hit[] = $state.raw([])
   let searching = $state(false)
   let failed = $state(false)
 
@@ -111,11 +62,9 @@
   // Search once the visitor stops typing; a newer query drops the older one's answer.
   $effect(() => {
     const term = query.trim()
-    const filters: Record<string, string> = serverVersion
-      ? { 'server-version': serverVersion }
-      : { 'search-scope': 'default' }
+    const path = searchIndexPath(lang, serverVersion)
     if (dev || !term) {
-      results = []
+      hits = []
       searched = ''
       searching = false
       return
@@ -124,9 +73,9 @@
     searching = true
     const timer = setTimeout(async () => {
       try {
-        const search = await (await pagefind(lang)).search(term, { filters })
+        const index = await loadIndex(path)
         if (stale) return
-        results = search?.results ?? []
+        hits = index.search(term).map(toHit)
         shown = pageSize
         searched = term
       } catch {
@@ -141,23 +90,6 @@
     }
   })
 
-  // Pagefind loads a result's text only when asked: the ones shown.
-  $effect(() => {
-    const page = results.slice(0, shown)
-    let stale = false
-    Promise.all(page.map(async (result) => toHit(result.id, await result.data()))).then(
-      (loaded) => {
-        if (!stale) hits = loaded
-      },
-      () => {
-        if (!stale) failed = true
-      },
-    )
-    return () => {
-      stale = true
-    }
-  })
-
   const status = $derived.by(() => {
     if (failed)
       return ja
@@ -169,11 +101,11 @@
         : 'Search is available in the built preview.'
     if (searching) return ja ? '検索中…' : 'Searching…'
     if (!searched) return ''
-    if (results.length === 0)
+    if (hits.length === 0)
       return ja ? `「${searched}」に一致するページはありません` : `No results for “${searched}”`
     return ja
-      ? `「${searched}」の検索結果 ${results.length}件`
-      : `${results.length} ${results.length === 1 ? 'result' : 'results'} for “${searched}”`
+      ? `「${searched}」の検索結果 ${hits.length}件`
+      : `${hits.length} ${hits.length === 1 ? 'result' : 'results'} for “${searched}”`
   })
 
   function open() {
@@ -254,19 +186,25 @@
       spellcheck="false"
     />
     <p class="status" role="status">{status}</p>
+    {#snippet excerpt(parts: Excerpt)}
+      <p>
+        {#each parts as part, index (index)}{#if part.match}<mark>
+              {part.text}
+            </mark>{:else}{part.text}{/if}{/each}
+      </p>
+    {/snippet}
     {#if hits.length > 0}
       <ol class="results">
-        {#each hits as hit (hit.id)}
+        {#each hits.slice(0, shown) as hit (hit.url)}
           <li>
             <a href={hit.url} onclick={close}>{hit.title}</a>
-            <!-- Pagefind's excerpts are the indexed text escaped, with the matches in `<mark>`. -->
-            <p>{@html hit.excerpt}</p>
+            {@render excerpt(hit.excerpt)}
             {#if hit.sections.length > 0}
               <ul>
                 {#each hit.sections as section (section.url)}
                   <li>
                     <a href={section.url} onclick={close}>{section.title}</a>
-                    <p>{@html section.excerpt}</p>
+                    {@render excerpt(section.excerpt)}
                   </li>
                 {/each}
               </ul>
@@ -274,7 +212,7 @@
           </li>
         {/each}
       </ol>
-      {#if shown < results.length}
+      {#if shown < hits.length}
         <button
           class="docs-control docs-control--outline more"
           type="button"
@@ -379,7 +317,10 @@
   .results ul a {
     font-size: 0.9rem;
   }
-  .results :global(mark) {
+  .results p {
+    overflow-wrap: anywhere;
+  }
+  .results mark {
     color: inherit;
     background: color-mix(in srgb, var(--accent) 22%, transparent);
     border-radius: 0.15rem;
