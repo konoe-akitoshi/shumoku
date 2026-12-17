@@ -574,8 +574,8 @@ importers:
   libs/@shumoku/plugin-sdk:
     dependencies:
       undici:
-        specifier: ^6.29.1
-        version: 6.29.2
+        specifier: ^8.14.1
+        version: 8.14.1
 
   libs/@shumoku/renderer:
     dependencies:
@@ -5137,10 +5137,6 @@ packages:
 
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
-
-  undici@6.29.2:
-    resolution: {integrity: sha512-C+UmjyhIX6k9Mtr3VtxoPU6FmxV44MSEX/y/TSJG67OkAAYdrCUyBf9V9WGGejinKm/x3vj9CYCTmF5NV0cq2w==}
-    engines: {node: '>=18.17'}
 
   undici@7.30.5:
     resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
@@ -10048,8 +10044,6 @@ snapshots:
   undici-types@7.16.0: {}
 
   undici-types@8.9.0: {}
-
-  undici@6.29.2: {}
 
   undici@7.30.5: {}
 
