@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import yaml from 'js-yaml'
+import { CORE_SCHEMA, dump, load, mergeTag } from 'js-yaml'
 import { checkNetwork, NetworkInputError } from '../input/check.js'
 import type * as input from '../input/model.js'
 import type { NetworkModel } from './network-model.js'
+
+/** YAML 1.2's core schema, with the merge keys (`<<`) js-yaml 4 read by default. */
+const networkSchema = CORE_SCHEMA.withTags(mergeTag)
 
 /**
  * Reads a network YAML into a model that holds it as its configuration. A network that cannot be
@@ -14,7 +17,7 @@ import type { NetworkModel } from './network-model.js'
 export function readNetworkModel(text: string): NetworkModel {
   let value: unknown
   try {
-    value = yaml.load(text)
+    value = load(text, { schema: networkSchema })
   } catch (e) {
     const mark = (e as { mark?: { line: number; column: number } }).mark
     const where = mark ? `line ${mark.line + 1}, column ${mark.column + 1}` : 'yaml'
@@ -53,5 +56,5 @@ function withPortNames(config: input.Network): input.Network {
 
 /** Writes a model's configuration as the network YAML. Its drawing is not written. */
 export function writeNetworkModel(model: NetworkModel): string {
-  return yaml.dump(model.config, { lineWidth: 100, noRefs: true })
+  return dump(model.config, { lineWidth: 100, noRefs: true })
 }
