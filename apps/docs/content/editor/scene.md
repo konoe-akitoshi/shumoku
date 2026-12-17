@@ -1,10 +1,22 @@
+---
+id: editor-scene
+route: scene
+locale: ja
+canonicalLocale: ja
+title: Sceneの操作
+description: 平面図の登録、縮尺設定、機器配置と配線の微調整。
+kind: guide
+audience: user
+publication: public
+searchable: true
+---
 # Scene ページ
 
 Scene は、平面図上に機器・端子を配置して物理的な配線経路を編集する画面。
 論理的な接続構造を扱う [Diagram](./diagram.md) とは役割を分ける。
 この文書は現在の操作と、座標・表示・操作判定の設計方針を扱う。
-保存ファイルは [project-file.md](../design/project-file.md)、アイコンの優先順位は
-[icon-model.md](../design/icon-model.md) を参照。
+保存ファイルは [project-file.md](../../../editor/docs/design/project-file.md)、アイコンの優先順位は
+[icon-model.md](../../../editor/docs/design/icon-model.md) を参照。
 
 ## 図面の準備
 

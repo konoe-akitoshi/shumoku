@@ -202,4 +202,4 @@ flowchart TD
 - `apps/editor/src/lib/context.svelte.ts` — `currentSheetId` / `sheetView` / `sheetCache` / `sheetLinkCache` / `sheetCacheGeneration`、`switchSheet` / `availableSheets` / `activeView` / `invalidateSheetCache`、`applyResolvedLayout` ヘルパ。
 - `apps/editor/src/lib/components/SheetBar.svelte` — Root + 子シートのタブ UI。
 - `apps/editor/src/routes/project/[id]/diagram/+page.svelte` — `bind:nodes={diagramState.activeView.nodes}`、子シート時の View モード強制、renderer イベントから `invalidateSheetCache` 呼び出し。
-- `docs/ARCHITECTURE.md` — リポジトリ全体俯瞰の中の "Known gaps" 節。
+- `apps/docs/content/project/architecture.md` — リポジトリ全体俯瞰の中の "Known gaps" 節。

@@ -1,8 +1,20 @@
+---
+id: editor-projects
+route: projects
+locale: ja
+canonicalLocale: ja
+title: プロジェクトと保存
+description: 新規作成、読込、バックアップ、Settingsの使い方。
+kind: guide
+audience: user
+publication: public
+searchable: true
+---
 # プロジェクトと Settings
 
 現行のホーム画面・Settings の基本操作。ファイル構造は
-[project-file.md](../design/project-file.md)、保存処理は
-[local-cache.md](../design/local-cache.md) を参照。
+[project-file.md](../../../editor/docs/design/project-file.md)、保存処理は
+[local-cache.md](../../../editor/docs/design/local-cache.md) を参照。
 
 ## 開始・再開
 

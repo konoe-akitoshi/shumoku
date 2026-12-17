@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import type { RepositoryDocsModel, ServerDocsArtifact } from './docs-model'
 import { docsNavigation, docsSections } from './navigation'
 
-const repository: RepositoryDocsModel = { schemaVersion: 2, sourceCommit: 'test', pages: [] }
+const repository: RepositoryDocsModel = { sourceCommit: 'test', pages: [] }
 
 test('intro and product pages are standalone entries, not artificial groups', () => {
   for (const lang of ['en', 'ja'] as const) {
@@ -53,8 +53,7 @@ test('editor guides have a dedicated section and localized routes', () => {
         sources: {
           ja: {
             locale: 'ja',
-            file: 'apps/editor/docs/guide.md',
-            manifest: 'apps/editor/docs.manifest.json',
+            file: 'apps/docs/content/editor/overview.md',
             body: '# Editor',
           },
         },

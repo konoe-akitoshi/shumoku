@@ -1,3 +1,12 @@
+---
+id: server-database
+route: operations/database
+locale: en
+title: Database schema
+description: The Shumoku Server database schema and persistence model.
+kind: reference
+audience: developer
+---
 # Database Schema
 
 Shumoku Server uses SQLite (via `node:sqlite`) for persistent storage. The database file is stored at `{dataDir}/shumoku.db`.

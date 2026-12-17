@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { RepositoryDocsModel, ServerDocsArtifact } from '../../src/lib/docs-model'
+import type { ServerDocsArtifact } from '../../src/lib/docs-model'
 import { docsNavigation } from '../../src/lib/navigation'
+import { loadRepositoryPages } from '../../src/lib/repository-sources'
 
 type Channel = 'development' | 'beta' | 'stable'
 type JsonRecord = Record<string, unknown>
@@ -13,12 +14,6 @@ interface GeneratedGuide extends JsonRecord {
   file: string
   locale: 'en' | 'ja'
   slug: string
-}
-
-interface RepositoryPage extends JsonRecord {
-  owner: string
-  route: string
-  sources: Record<string, { file: string }>
 }
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
@@ -87,20 +82,15 @@ const sourceRef = tag ?? commit
 const serverPath = path.join(generatedRoot, 'server.json')
 const pluginsPath = path.join(generatedRoot, 'plugins.json')
 const guideIndexPath = path.join(generatedRoot, 'server-guide-index.json')
-const repositoryDocsPath = path.join(generatedRoot, 'repository-docs.json')
 const server = await readJson(serverPath)
 const plugins = await readJson(pluginsPath)
 const guideModel = await readJson(guideIndexPath)
-const repositoryDocsModel = await readJson(repositoryDocsPath)
 if (!Array.isArray(guideModel['guides'])) {
   throw new Error('server-guide-index.json has no guides array')
 }
-if (!Array.isArray(repositoryDocsModel['pages'])) {
-  throw new Error('repository-docs.json has no pages array')
-}
 
 const inputDigests: Record<string, string> = {}
-for (const filePath of [packagePath, serverPath, pluginsPath, guideIndexPath, repositoryDocsPath]) {
+for (const filePath of [packagePath, serverPath, pluginsPath, guideIndexPath]) {
   inputDigests[path.relative(repositoryRoot, filePath)] = sha256(await readFile(filePath))
 }
 
@@ -125,18 +115,14 @@ guides.sort((left, right) =>
   `${left.locale}/${left.slug}`.localeCompare(`${right.locale}/${right.slug}`),
 )
 
-const pages = repositoryDocsModel['pages']
-  .filter((value): value is RepositoryPage => {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
-    const document = value as JsonRecord
-    return (
-      document['owner'] === 'server' &&
-      typeof document['route'] === 'string' &&
-      typeof document['sources'] === 'object' &&
-      document['sources'] !== null
-    )
-  })
+const pages = (await loadRepositoryPages(repositoryRoot))
+  .filter(({ owner }) => owner === 'server')
   .sort((left, right) => left.route.localeCompare(right.route))
+for (const page of pages) {
+  for (const { file } of Object.values(page.sources)) {
+    inputDigests[file] = sha256(await readFile(path.join(repositoryRoot, file)))
+  }
+}
 
 const content = withSourceRef(
   {
@@ -168,12 +154,7 @@ const snapshot = content as unknown as ServerDocsArtifact
 const navigation = Object.fromEntries(
   (['en', 'ja'] as const).map((lang) => {
     const base = `/${lang}/server/${version}`
-    const groups = docsNavigation(
-      base,
-      lang,
-      { pages: [] } as unknown as RepositoryDocsModel,
-      snapshot,
-    )
+    const groups = docsNavigation(base, lang, { sourceCommit: commit, pages: [] }, snapshot)
     const linked = new Set(
       groups.flatMap((item) => ('href' in item ? [item.href] : item.links.map(({ href }) => href))),
     )

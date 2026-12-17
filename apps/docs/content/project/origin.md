@@ -1,3 +1,11 @@
+---
+id: project-origin
+route: about/origin
+locale: ja
+title: Shumokuの名前とロゴ
+description: Shumokuの名前とロゴに込められた背景です。
+kind: overview
+---
 # shumoku という名前と、羽のロゴについて
 
 shumoku という名前は、実家のお茶室で見た喚鐘に由来しています。

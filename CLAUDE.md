@@ -211,7 +211,7 @@ Plugins implement `DataSourcePlugin` from `@shumoku/core` and depend only on cor
 - **aruba-instant-on**: Hosts, metrics, alerts from the (unofficial) Aruba Instant On portal API
 - **arista-cv-cue**: Topology (AP↔switch from LLDP uplinks), hosts (APs + uplink switches), metrics, alerts from the Arista CV-CUE (CloudVision CUE) Wi-Fi Open API (session auth)
 
-**Plugin contract invariants** (see `docs/plugin-authoring.md` for the full reference):
+**Plugin contract invariants** (see `apps/docs/content/project/plugin-authoring.md` for the full reference):
 - Core types are the display contract. Plugins translate their upstream vocabulary
   (Zabbix priorities, Prometheus severities, Aruba health tokens) into core's
   vocab at the plugin boundary — never widen core types with plugin-name literals.
@@ -256,21 +256,23 @@ Plugin fetchTopology() → SourceNetwork → sourceToGraph() → (server resolve
 
 ドキュメントの正本は読者・対象ごとに1箇所。**二重に書かない。**
 
-- **利用者向け（docs.shumoku.dev）**
-  - Server の操作の手順: `*.guide.ja.md` と `*.guide.en.md` に書き、`apps/server/docs/` か、
-    Web UI のルート（`apps/server/web/src/routes/`）の隣に置く。Docs の生成は `apps/server/` の
-    外にある guide を読まない。
-  - そのほかのページ: `.md` を書き、そのディレクトリの `docs.manifest.json` に登録する。
+- **利用者向け（docs.shumoku.dev）**: 手で書く文書は `apps/docs/content/` に置く。
+  - Server の操作の手順: `content/server/guides/` に `*.guide.ja.md` と `*.guide.en.md` を書く。
+    UI の操作を追う guide は、UI の隣の `*.journey.ts` を frontmatter の `journeyFile` で指す。
+  - そのほかのページ: `content/<owner>/`（`project`、`editor`、`server`）に `.md` を書き、
+    id・title・description・route などを frontmatter に書く。
+  - GitHub や npm が表示する README などは置き場所を変えず、`apps/docs/docs.manifest.json` に
+    登録する。
   - API・CLI・YAML・プラグインのリファレンス: コードから生成する。説明は TSDoc、
     コマンドの定義、`configSchema` などコードの中を直す。
   - 収集・生成の契約は `apps/docs/docs.sources.json` を参照する。
     **`apps/docs/.generated/` は生成物なので直接編集しない。**
   - `apps/docs/legacy-content/` は旧サイトの MDX の保管用で、現在の Docs の正本ではない。
 - **開発・設計メモ（サイトに出ない）**: 各アプリの `docs/` か、プロジェクト横断のものは
-  ルート `docs/`（ARCHITECTURE, releasing 等）に置く。guide でもなく `docs.manifest.json`
-  にも登録していない `.md` は、サイトに載らない。
+  ルート `docs/`（releasing 等）に置く。`apps/docs/content/` の外にあり
+  `apps/docs/docs.manifest.json` にも登録していない `.md` は、サイトに載らない。
 - **利用者に見える挙動（YAML 構文、CLI、server の機能・設定、プラグイン）を変える PR では、
-  対応する guide か、`docs.manifest.json` に登録した文書を同じ PR で更新する。** guide は
+  対応する guide か、サイトに載る文書を同じ PR で更新する。** guide は
   日本語が正本。英語版の `canonicalDigest` が日本語版と合わないと Docs の生成が失敗するので、
   日本語版を変えたら英語版を直して `canonicalDigest` を更新する。
 
