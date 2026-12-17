@@ -4,8 +4,8 @@
    * scripts). The secret is shown once, right after it is issued; the Server keeps only a
    * digest of it.
    */
-  import { type ApiToken, type ApiTokenRole, api } from '$lib/api'
-  import { copyTextToClipboard } from '$lib/clipboard'
+  import { type ApiToken, type ApiTokenRole, api } from '#lib/api.js'
+  import { copyTextToClipboard } from '#lib/clipboard.js'
 
   const ROLES: { value: ApiTokenRole; label: string }[] = [
     { value: 'viewer', label: 'Viewer: read only' },

@@ -1,19 +1,19 @@
 <script lang="ts">
-  import { page } from '$app/stores'
-  import { clearActionContext, provideActionContext } from '$lib/actions/context-provider.svelte'
-  import type { ActionContext } from '$lib/actions/types'
-  import CanvasContextMenu from '$lib/components/CanvasContextMenu.svelte'
-  import CodePanel from '$lib/components/CodePanel.svelte'
-  import DetailPanel from '$lib/components/DetailPanel.svelte'
-  import ExportMenu from '$lib/components/ExportMenu.svelte'
-  import HeaderBar from '$lib/components/HeaderBar.svelte'
-  import SceneCanvas from '$lib/components/scene/SceneCanvas.svelte'
-  import SceneSideToolbar from '$lib/components/scene/SceneSideToolbar.svelte'
-  import StatusBadge from '$lib/components/StatusBadge.svelte'
-  import ViewBar from '$lib/components/view-bar/ViewBar.svelte'
-  import { diagramState } from '$lib/context.svelte'
-  import { preventBrowserZoom } from '$lib/utils/prevent-browser-zoom'
+  import { page } from '$app/state'
   import { renderNetworkSvg } from '@shumoku/renderer/static'
+  import { clearActionContext, provideActionContext } from '#lib/actions/context-provider.svelte.js'
+  import type { ActionContext } from '#lib/actions/types.js'
+  import CanvasContextMenu from '#lib/components/CanvasContextMenu.svelte'
+  import CodePanel from '#lib/components/CodePanel.svelte'
+  import DetailPanel from '#lib/components/DetailPanel.svelte'
+  import ExportMenu from '#lib/components/ExportMenu.svelte'
+  import HeaderBar from '#lib/components/HeaderBar.svelte'
+  import SceneCanvas from '#lib/components/scene/SceneCanvas.svelte'
+  import SceneSideToolbar from '#lib/components/scene/SceneSideToolbar.svelte'
+  import StatusBadge from '#lib/components/StatusBadge.svelte'
+  import ViewBar from '#lib/components/view-bar/ViewBar.svelte'
+  import { diagramState } from '#lib/context.svelte.js'
+  import { preventBrowserZoom } from '#lib/utils/prevent-browser-zoom.js'
 
   preventBrowserZoom()
 
@@ -27,7 +27,7 @@
 
   // Sync URL → state: the scene's scope is the `focus` group.
   $effect(() => {
-    const focus = $page.url.searchParams.get('focus')
+    const focus = page.url.searchParams.get('focus')
     const want = focus || undefined
     const have = diagramState.currentScene
     // The "no scene yet" case has to be handled explicitly: at root

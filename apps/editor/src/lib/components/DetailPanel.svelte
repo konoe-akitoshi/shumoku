@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { diagramState, editorState } from '$lib/context.svelte'
   import { Dialog, ScrollArea, Tabs } from 'bits-ui'
   import { X } from 'phosphor-svelte'
+  import { diagramState, editorState } from '#lib/context.svelte.js'
   import LinkContent from './detail/LinkContent.svelte'
   import LinkProperties from './detail/LinkProperties.svelte'
   import NodeContent from './detail/NodeContent.svelte'

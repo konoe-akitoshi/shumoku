@@ -1,16 +1,16 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { page } from '$app/stores'
-  import { Badge } from '$lib/components/ui/badge'
-  import { Button } from '$lib/components/ui/button'
-  import * as Card from '$lib/components/ui/card'
-  import * as Table from '$lib/components/ui/table'
-  import { diagramState } from '$lib/context.svelte'
-  import { cableSegmentLengths } from '$lib/scene/cable-length'
-  import { productLabel } from '$lib/types'
-  import { nodeDisplayLabel } from '$lib/utils/labels'
-  import { csvCell, tsvCell } from '$lib/utils/tabular'
+  import { page } from '$app/state'
   import { Check, Copy, DownloadSimple } from 'phosphor-svelte'
+  import { Badge } from '#lib/components/ui/badge/index.js'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import * as Card from '#lib/components/ui/card/index.js'
+  import * as Table from '#lib/components/ui/table/index.js'
+  import { diagramState } from '#lib/context.svelte.js'
+  import { cableSegmentLengths } from '#lib/scene/cable-length.js'
+  import { productLabel } from '#lib/types.js'
+  import { nodeDisplayLabel } from '#lib/utils/labels.js'
+  import { csvCell, tsvCell } from '#lib/utils/tabular.js'
 
   type BomLine = {
     key: string
@@ -54,8 +54,8 @@
 
   function actionForCategory(category: BomCategory): { label: string; path: string } {
     if (category === 'equipment')
-      return { label: 'Open Materials', path: `/project/${$page.params.id}/materials` }
-    return { label: 'Open Connections', path: `/project/${$page.params.id}/connections` }
+      return { label: 'Open Materials', path: `/project/${page.params.id}/materials` }
+    return { label: 'Open Connections', path: `/project/${page.params.id}/connections` }
   }
 
   function buildBomTsv(): string {
@@ -259,7 +259,7 @@
     <Button
       variant="outline"
       size="sm"
-      onclick={() => goto(`/project/${$page.params.id}/materials`)}
+      onclick={() => goto(`/project/${page.params.id}/materials`)}
     >
       Open Materials
     </Button>

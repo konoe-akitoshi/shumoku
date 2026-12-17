@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { api } from '$lib/api'
-  import type { Dashboard, DataSource, Topology } from '$lib/types'
   import {
     ArrowRightIcon,
     DatabaseIcon,
@@ -10,6 +8,8 @@
     TreeStructureIcon,
   } from 'phosphor-svelte'
   import { onMount } from 'svelte'
+  import { api } from '#lib/api.js'
+  import type { Dashboard, DataSource, Topology } from '#lib/types.js'
 
   let topologies: Topology[] = $state([])
   let dataSources: DataSource[] = $state([])

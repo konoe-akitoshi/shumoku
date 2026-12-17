@@ -1,16 +1,4 @@
 <script lang="ts">
-  import EndpointModulePicker from '$lib/components/EndpointModulePicker.svelte'
-  import IssuesBanner, { type RowIssue } from '$lib/components/IssuesBanner.svelte'
-  import PortPicker from '$lib/components/PortPicker.svelte'
-  import StandardImpliedBlock from '$lib/components/StandardImpliedBlock.svelte'
-  import { Badge } from '$lib/components/ui/badge'
-  import { Button } from '$lib/components/ui/button'
-  import * as Card from '$lib/components/ui/card'
-  import * as Table from '$lib/components/ui/table'
-  import ValidationCell from '$lib/components/ValidationCell.svelte'
-  import { diagramState } from '$lib/context.svelte'
-  import { formatMeters } from '$lib/scene/cable-length'
-  import { nodeDisplayLabel } from '$lib/utils/labels'
   import {
     type CableGrade,
     cableGradesForStandard,
@@ -27,6 +15,18 @@
     validateLinkCompatibility,
   } from '@shumoku/core'
   import { Info, MagnifyingGlass, Plus, Trash, Warning, WarningCircle } from 'phosphor-svelte'
+  import EndpointModulePicker from '#lib/components/EndpointModulePicker.svelte'
+  import IssuesBanner, { type RowIssue } from '#lib/components/IssuesBanner.svelte'
+  import PortPicker from '#lib/components/PortPicker.svelte'
+  import StandardImpliedBlock from '#lib/components/StandardImpliedBlock.svelte'
+  import { Badge } from '#lib/components/ui/badge/index.js'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import * as Card from '#lib/components/ui/card/index.js'
+  import * as Table from '#lib/components/ui/table/index.js'
+  import ValidationCell from '#lib/components/ValidationCell.svelte'
+  import { diagramState } from '#lib/context.svelte.js'
+  import { formatMeters } from '#lib/scene/cable-length.js'
+  import { nodeDisplayLabel } from '#lib/utils/labels.js'
 
   // =========================================================================
   // Derived: nodes, ports, connections

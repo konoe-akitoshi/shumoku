@@ -16,9 +16,11 @@
  * "core defines the display contract" principle.
  */
 
-import { api } from '$lib/api'
-import { matchNodeToHost } from '$lib/auto-mapping'
-import { topologies } from '$lib/stores/topologies'
+import type { Identity } from '@shumoku/core'
+import { derived, get, writable } from 'svelte/store'
+import { api } from '#lib/api.js'
+import { matchNodeToHost } from '#lib/auto-mapping.js'
+import { topologies } from '#lib/stores/topologies.js'
 import type {
   Host,
   HostItem,
@@ -27,9 +29,7 @@ import type {
   SourceMetricsMapping,
   Topology,
   TopologyDataSource,
-} from '$lib/types'
-import type { Identity } from '@shumoku/core'
-import { derived, get, writable } from 'svelte/store'
+} from '#lib/types.js'
 
 /**
  * A `Host` annotated with its origin data source. Web-local — does not

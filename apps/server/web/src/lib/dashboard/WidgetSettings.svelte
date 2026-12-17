@@ -5,9 +5,9 @@
    * choices come straight from the workspace.
    */
 
-  import { api } from '$lib/api'
-  import SchemaForm from '$lib/components/SchemaForm.svelte'
-  import * as Dialog from '$lib/components/ui/dialog'
+  import { api } from '#lib/api.js'
+  import SchemaForm from '#lib/components/SchemaForm.svelte'
+  import * as Dialog from '#lib/components/ui/dialog/index.js'
   import type { WidgetInstance } from './layout'
   import { type WidgetDefinition, withDefaults } from './widget-types'
 

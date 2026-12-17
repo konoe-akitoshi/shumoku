@@ -1,5 +1,5 @@
-import { sharedDashboardStreamUrl } from '$lib/api'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sharedDashboardStreamUrl } from '#lib/api.js'
 import { holdTopologyLive, liveConnection } from './live.svelte'
 
 class SocketMock {

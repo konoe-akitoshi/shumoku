@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { LinkOverlayContext } from '@shumoku/renderer'
+  import { polylineOffsetPath } from '@shumoku/renderer'
   import {
     bpsToDurationMs,
     computeLaneGeometry,
@@ -8,9 +10,7 @@
     utilizationColor,
     utilizationFlowColor,
     utilizationToDurationMs,
-  } from '$lib/weathermap'
-  import type { LinkOverlayContext } from '@shumoku/renderer'
-  import { polylineOffsetPath } from '@shumoku/renderer'
+  } from '#lib/weathermap/index.js'
 
   export type WeathermapAnimation = 'full' | 'reduced' | 'off'
 

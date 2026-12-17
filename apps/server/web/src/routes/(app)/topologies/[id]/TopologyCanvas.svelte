@@ -10,17 +10,17 @@
    * shell context, so there is no second fetch.
    */
 
-  import NodeMappingModal from '$lib/components/NodeMappingModal.svelte'
-  import NodeSearchPalette from '$lib/components/NodeSearchPalette.svelte'
-  import SubgraphInfoModal from '$lib/components/SubgraphInfoModal.svelte'
+  import NodeMappingModal from '#lib/components/NodeMappingModal.svelte'
+  import NodeSearchPalette from '#lib/components/NodeSearchPalette.svelte'
+  import SubgraphInfoModal from '#lib/components/SubgraphInfoModal.svelte'
   import type {
     NodeSelectEvent,
     SubgraphSelectEvent,
-  } from '$lib/components/topology/TopologyView.svelte'
-  import TopologyView from '$lib/components/topology/TopologyView.svelte'
-  import { liveConnection, mappingStore } from '$lib/stores'
-  import { readOnlyAccess } from '$lib/stores/auth'
-  import type { TopologyDataSource } from '$lib/types'
+  } from '#lib/components/topology/TopologyView.svelte'
+  import TopologyView from '#lib/components/topology/TopologyView.svelte'
+  import { readOnlyAccess } from '#lib/stores/auth.js'
+  import { liveConnection, mappingStore } from '#lib/stores/index.js'
+  import type { TopologyDataSource } from '#lib/types.js'
   import { useTopologyCtx } from './_context.svelte'
 
   const ctx = useTopologyCtx()

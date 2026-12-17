@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { editorState } from '$lib/context.svelte'
-  import { cableCategoryColor } from '$lib/scene/cable-colors'
-  import { formatMeters } from '$lib/scene/cable-length'
-  import { sceneWireWidth, WIRE_CORNER_RADIUS } from '$lib/scene/node-geometry'
-  import type { WirePoint } from '$lib/scene/wire-drag'
   import type { CableGrade } from '@shumoku/core'
   import { BaseEdge, type Edge, type EdgeProps, useSvelteFlow } from '@xyflow/svelte'
   import { onDestroy } from 'svelte'
+  import { editorState } from '#lib/context.svelte.js'
+  import { cableCategoryColor } from '#lib/scene/cable-colors.js'
+  import { formatMeters } from '#lib/scene/cable-length.js'
+  import { sceneWireWidth, WIRE_CORNER_RADIUS } from '#lib/scene/node-geometry.js'
+  import type { WirePoint } from '#lib/scene/wire-drag.js'
   import { bendOnDrag, polylinePath, type Waypoint } from './wire-edit'
 
   // One Svelte Flow edge per visible cable segment. SceneCanvas

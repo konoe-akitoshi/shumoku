@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { preferences } from '$lib/stores/preferences.svelte'
   import { MoonIcon, SunIcon } from 'phosphor-svelte'
+  import { preferences } from '#lib/stores/preferences.svelte.js'
 </script>
 
 <!-- Switches between light and dark. The choice is the viewer's, kept in this browser, and every

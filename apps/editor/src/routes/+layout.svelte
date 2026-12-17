@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { registerBuiltinActions } from '$lib/actions/builtin'
-  import { installKeyboardShortcuts } from '$lib/actions/keyboard'
-  import CommandPalette from '$lib/components/CommandPalette.svelte'
-  import { initDarkMode } from '$lib/context.svelte'
   import { Tooltip } from 'bits-ui'
+  import { registerBuiltinActions } from '#lib/actions/builtin.js'
+  import { installKeyboardShortcuts } from '#lib/actions/keyboard.js'
+  import CommandPalette from '#lib/components/CommandPalette.svelte'
+  import { initDarkMode } from '#lib/context.svelte.js'
   import '../app.css'
 
   let { children } = $props()

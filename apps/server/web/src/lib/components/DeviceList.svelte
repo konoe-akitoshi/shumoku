@@ -1,13 +1,18 @@
 <script lang="ts">
-  import type { Device, DeviceState, TopologyCredential } from '$lib/api'
-  import DeviceGroupMenu from '$lib/components/DeviceGroupMenu.svelte'
-  import DeviceRow from '$lib/components/DeviceRow.svelte'
-  import DeviceSelectionBar from '$lib/components/DeviceSelectionBar.svelte'
-  import { Button } from '$lib/components/ui/button'
-  import { Input } from '$lib/components/ui/input'
-  import { canReadGroup, credentialBreakdown, selectionState, toggleIds } from '$lib/device-actions'
-  import { STATE_META, STATE_ORDER, TONE_CLASS } from '$lib/devices'
   import { CaretDownIcon, CaretRightIcon, XIcon } from 'phosphor-svelte'
+  import type { Device, DeviceState, TopologyCredential } from '#lib/api.js'
+  import DeviceGroupMenu from '#lib/components/DeviceGroupMenu.svelte'
+  import DeviceRow from '#lib/components/DeviceRow.svelte'
+  import DeviceSelectionBar from '#lib/components/DeviceSelectionBar.svelte'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import { Input } from '#lib/components/ui/input/index.js'
+  import {
+    canReadGroup,
+    credentialBreakdown,
+    selectionState,
+    toggleIds,
+  } from '#lib/device-actions.js'
+  import { STATE_META, STATE_ORDER, TONE_CLASS } from '#lib/devices.js'
 
   /**
    * The devices grouped by what happened to them. The server decides each
