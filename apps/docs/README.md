@@ -69,7 +69,7 @@ The CLI reference comes from the same typed command model used by argument
 parsing and `--help`.
 
 The YAML reference is generated from the input types in `libs/@shumoku/core/src/input/model.ts`. Its
-getting-started example is stored once in `examples/getting-started.yaml` and is parsed, laid out,
+getting-started example is stored once in `libs/@shumoku/core/examples/getting-started.yaml` and is parsed, laid out,
 and rendered during `docs:check`.
 
 Server releases produce one immutable, digest-verified artifact containing the
