@@ -569,9 +569,6 @@ async function installPluginFromTarGz(
   subdirectory?: string,
 ): Promise<AddPluginResult> {
   try {
-    const { createGunzip } = await import('node:zlib')
-    const { Readable } = await import('node:stream')
-    const { pipeline } = await import('node:stream/promises')
     const tar = await import('tar')
 
     // Create temp directory for extraction
@@ -580,10 +577,7 @@ async function installPluginFromTarGz(
 
     try {
       // Extract tar.gz
-      const gunzip = createGunzip()
-      const extract = tar.extract({ cwd: tempDir })
-
-      await pipeline(Readable.from(buffer), gunzip, extract)
+      await tar.extract({ input: buffer, cwd: tempDir })
 
       // Find plugin.json
       const { findPluginRoot, movePluginToFinal } = await getPluginHelpers()
