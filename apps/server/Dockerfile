@@ -5,7 +5,7 @@
 # ============================================
 # The build installs with pnpm on Node.js. The versions here and in the production stage
 # follow mise.lock; scripts/toolchain-versions.test.ts checks them.
-FROM node:26.14.0-bookworm-slim AS builder
+FROM node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS builder
 
 RUN npm install -g pnpm@12.25.1
 
@@ -88,7 +88,7 @@ RUN node scripts/materialize-runtime.js
 # ============================================
 # Production stage - Node.js runtime
 # ============================================
-FROM node:26.14.0-bookworm-slim
+FROM node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
 
 ARG SHUMOKU_VERSION=dev
 ARG SHUMOKU_COMMIT=unknown
@@ -105,9 +105,12 @@ LABEL org.opencontainers.image.created=$SHUMOKU_BUILD_DATE
 
 WORKDIR /app
 
-# Install curl for health check
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
+# Take Debian's security updates the base image does not have yet, install curl for the
+# health check, and remove npm, which the server does not run
+RUN apt-get update && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # Create non-root user (use existing group if GID 1000 exists)
 RUN getent group 1000 || groupadd --gid 1000 shumoku \
