@@ -17,7 +17,7 @@
  *   POST / DELETE /discovery-policy/exclusions  — hide / unhide (overlay).
  */
 
-import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi'
+import { createRoute, z } from '@hono/zod-openapi'
 import type { NodeExclusion, SourceNetwork } from '@shumoku/core'
 import { nodeIdentitiesMatch } from '../../app/node-identity.js'
 import type { AppServices } from '../../app/services.js'
@@ -155,71 +155,9 @@ const removeExclusionRoute = createRoute({
   },
 })
 
-export function createDiscoveryPolicyApi(
-  services: Pick<AppServices, 'discoveryPolicy'>,
-): OpenAPIHono {
+export function createDiscoveryPolicyApi(services: Pick<AppServices, 'discoveryPolicy'>) {
   const app = createOpenAPIApp()
   const service = services.discoveryPolicy
-
-  app.openapi(patchPolicyRoute, async (c) => {
-    const topologyId = c.req.param('id')
-    const body: PatchBody = c.req.valid('json')
-
-    const topology = service.getTopology(topologyId)
-    if (!topology) return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
-
-    const nodeId = body.id
-
-    const labelProvided = body.label !== undefined
-    let labelTrimmed = ''
-    if (labelProvided) {
-      if (body.label !== null && typeof body.label !== 'string') {
-        return c.json(apiErrorPayload(c, 'label must be a string or null', 400), 400)
-      }
-      labelTrimmed = typeof body.label === 'string' ? body.label.trim() : ''
-    }
-
-    const suppressedProvided = body.suppressedAttachments !== undefined
-    let suppressed: string[] | undefined
-    if (suppressedProvided) {
-      const raw = body.suppressedAttachments
-      if (raw !== null && !Array.isArray(raw)) {
-        return c.json(
-          apiErrorPayload(c, 'suppressedAttachments must be an array or null', 400),
-          400,
-        )
-      }
-      const keys = Array.isArray(raw) ? raw : []
-      for (const k of keys) {
-        if (typeof k !== 'string' || !isValidAttachmentKey(k)) {
-          return c.json(apiErrorPayload(c, `invalid attachment key: ${String(k)}`, 400), 400)
-        }
-      }
-      suppressed = keys.length > 0 ? (keys as string[]) : undefined
-    }
-
-    if (!labelProvided && !suppressedProvided) {
-      return c.json(
-        apiErrorPayload(c, 'nothing to update: provide label or suppressedAttachments', 400),
-        400,
-      )
-    }
-
-    const overlayError = await patchOverlayNode(topologyId, nodeId, {
-      labelProvided,
-      labelTrimmed,
-      suppressedProvided,
-      suppressed,
-    })
-    if (overlayError) {
-      return c.json(
-        apiErrorPayload(c, overlayError.error, overlayError.status),
-        overlayError.status,
-      )
-    }
-    service.clearCache(topologyId)
-    return c.json({ success: true as const }, 200)
-  })
 
   /**
    * Apply a label override and/or suppression set to the node's authored
@@ -329,41 +267,100 @@ export function createDiscoveryPolicyApi(
   const exclusionKey = (e: NodeExclusion): string =>
     `${e.mgmtIp ?? ''}|${e.chassisId ?? ''}|${e.sysName ?? ''}`
 
-  app.openapi(addExclusionRoute, async (c) => {
-    const topologyId = c.req.param('id')
-    const ex: NodeExclusion = c.req.valid('json')
-    const topology = service.getTopology(topologyId)
-    if (!topology) return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
-    const authored: SourceNetwork = service.readOverlay(topologyId) ?? {
-      network: { name: topology.name, nodes: [], links: [] },
-    }
-    const exclusions = [...(authored.observation?.exclusions ?? [])]
-    if (!exclusions.some((e) => exclusionKey(e) === exclusionKey(ex))) exclusions.push(ex)
-    await service.writeOverlay(topologyId, {
-      ...authored,
-      observation: { ...authored.observation, exclusions },
-    })
-    service.clearCache(topologyId)
-    return c.json({ exclusions }, 200)
-  })
-
-  app.openapi(removeExclusionRoute, async (c) => {
-    const topologyId = c.req.param('id')
-    const ex: NodeExclusion = c.req.valid('json')
-    const topology = service.getTopology(topologyId)
-    if (!topology) return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
-    const authored = service.readOverlay(topologyId)
-    if (!authored) return c.json({ exclusions: [] }, 200)
-    const exclusions = (authored.observation?.exclusions ?? []).filter(
-      (e) => exclusionKey(e) !== exclusionKey(ex),
-    )
-    await service.writeOverlay(topologyId, {
-      ...authored,
-      observation: { ...authored.observation, exclusions },
-    })
-    service.clearCache(topologyId)
-    return c.json({ exclusions }, 200)
-  })
-
   return app
+    .openapi(patchPolicyRoute, async (c) => {
+      const topologyId = c.req.param('id')
+      const body: PatchBody = c.req.valid('json')
+
+      const topology = service.getTopology(topologyId)
+      if (!topology) return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
+
+      const nodeId = body.id
+
+      const labelProvided = body.label !== undefined
+      let labelTrimmed = ''
+      if (labelProvided) {
+        if (body.label !== null && typeof body.label !== 'string') {
+          return c.json(apiErrorPayload(c, 'label must be a string or null', 400), 400)
+        }
+        labelTrimmed = typeof body.label === 'string' ? body.label.trim() : ''
+      }
+
+      const suppressedProvided = body.suppressedAttachments !== undefined
+      let suppressed: string[] | undefined
+      if (suppressedProvided) {
+        const raw = body.suppressedAttachments
+        if (raw !== null && !Array.isArray(raw)) {
+          return c.json(
+            apiErrorPayload(c, 'suppressedAttachments must be an array or null', 400),
+            400,
+          )
+        }
+        const keys = Array.isArray(raw) ? raw : []
+        for (const k of keys) {
+          if (typeof k !== 'string' || !isValidAttachmentKey(k)) {
+            return c.json(apiErrorPayload(c, `invalid attachment key: ${String(k)}`, 400), 400)
+          }
+        }
+        suppressed = keys.length > 0 ? (keys as string[]) : undefined
+      }
+
+      if (!labelProvided && !suppressedProvided) {
+        return c.json(
+          apiErrorPayload(c, 'nothing to update: provide label or suppressedAttachments', 400),
+          400,
+        )
+      }
+
+      const overlayError = await patchOverlayNode(topologyId, nodeId, {
+        labelProvided,
+        labelTrimmed,
+        suppressedProvided,
+        suppressed,
+      })
+      if (overlayError) {
+        return c.json(
+          apiErrorPayload(c, overlayError.error, overlayError.status),
+          overlayError.status,
+        )
+      }
+      service.clearCache(topologyId)
+      return c.json({ success: true as const }, 200)
+    })
+
+    .openapi(addExclusionRoute, async (c) => {
+      const topologyId = c.req.param('id')
+      const ex: NodeExclusion = c.req.valid('json')
+      const topology = service.getTopology(topologyId)
+      if (!topology) return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
+      const authored: SourceNetwork = service.readOverlay(topologyId) ?? {
+        network: { name: topology.name, nodes: [], links: [] },
+      }
+      const exclusions = [...(authored.observation?.exclusions ?? [])]
+      if (!exclusions.some((e) => exclusionKey(e) === exclusionKey(ex))) exclusions.push(ex)
+      await service.writeOverlay(topologyId, {
+        ...authored,
+        observation: { ...authored.observation, exclusions },
+      })
+      service.clearCache(topologyId)
+      return c.json({ exclusions }, 200)
+    })
+
+    .openapi(removeExclusionRoute, async (c) => {
+      const topologyId = c.req.param('id')
+      const ex: NodeExclusion = c.req.valid('json')
+      const topology = service.getTopology(topologyId)
+      if (!topology) return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
+      const authored = service.readOverlay(topologyId)
+      if (!authored) return c.json({ exclusions: [] }, 200)
+      const exclusions = (authored.observation?.exclusions ?? []).filter(
+        (e) => exclusionKey(e) !== exclusionKey(ex),
+      )
+      await service.writeOverlay(topologyId, {
+        ...authored,
+        observation: { ...authored.observation, exclusions },
+      })
+      service.clearCache(topologyId)
+      return c.json({ exclusions }, 200)
+    })
 }

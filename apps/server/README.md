@@ -211,8 +211,9 @@ The OpenAPI document is generated from the same Zod schemas that validate every
 HTTP route at runtime. It is the source of truth for management, sharing,
 discovery, rendering, mapping, sync, plugin, and webhook operations.
 `pnpm run openapi:generate` (from the repository root) writes the committed
-OpenAPI snapshot and typed web client definitions. CI rejects stale artifacts
-and any runtime route missing from the contract. Every operation receives a
+OpenAPI snapshot. The web client is typed from the routes through Hono's RPC
+client (`hc`), not from the snapshot. CI rejects a stale snapshot and any
+runtime route missing from the contract. Every operation receives a
 deterministic, unique `operationId`, and CI uses `oasdiff` to reject breaking
 contract changes against the PR base branch.
 

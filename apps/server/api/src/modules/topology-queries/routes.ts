@@ -40,7 +40,7 @@ const commonResponses = {
   500: errorResponse,
 } as const
 
-function readRoute(path: string, summary: string, schema: ZodType) {
+function readRoute<P extends string>(path: P, summary: string, schema: ZodType) {
   return createRoute({
     method: 'get',
     path,
@@ -186,39 +186,37 @@ function contentDisposition(filename: string): string {
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encodedFilename(filename)}`
 }
 
-export function createTopologyQueryApi(
-  services: Pick<AppServices, 'topologyQueries'>,
-): OpenAPIHono {
+export function createTopologyQueryApi(services: Pick<AppServices, 'topologyQueries'>) {
   const app = createOpenAPIApp()
   const service = services.topologyQueries
-  app.openapi(parsedRoute, async (c) => respond(c, await service.parsed(c.req.valid('param').id)))
-  app.openapi(viewRoute, async (c) => {
-    const result = await service.serializedView(c.req.valid('param').id)
-    if (result.kind === 'ready') return c.json(JSON.parse(result.value), 200)
-    return respondPendingOrError(c, result)
-  })
-  app.openapi(renderRoute, async (c) => respond(c, await service.render(c.req.valid('param').id)))
-  app.openapi(exportRoute, async (c) => {
-    const result = await service.export(c.req.valid('param').id, c.req.valid('query'))
-    if (result.kind !== 'ready') return respondPendingOrError(c, result)
-    const body =
-      typeof result.value.body === 'string'
-        ? result.value.body
-        : Uint8Array.from(result.value.body).buffer
-    return new Response(body, {
-      headers: {
-        'Content-Type': result.value.contentType,
-        'Content-Disposition': contentDisposition(result.value.filename),
-        'Cache-Control': 'private, no-store',
-      },
-    })
-  })
-  app.openapi(contextRoute, async (c) => respond(c, await service.context(c.req.valid('param').id)))
-  app.openapi(compositionRoute, (c) =>
-    respondImmediate(c, service.getComposition(c.req.valid('param').id)),
-  )
-  app.openapi(updateCompositionRoute, (c) =>
-    respondImmediate(c, service.updateComposition(c.req.valid('param').id, c.req.valid('json'))),
-  )
   return app
+    .openapi(parsedRoute, async (c) => respond(c, await service.parsed(c.req.valid('param').id)))
+    .openapi(viewRoute, async (c) => {
+      const result = await service.serializedView(c.req.valid('param').id)
+      if (result.kind === 'ready') return c.json(JSON.parse(result.value), 200)
+      return respondPendingOrError(c, result)
+    })
+    .openapi(renderRoute, async (c) => respond(c, await service.render(c.req.valid('param').id)))
+    .openapi(exportRoute, async (c) => {
+      const result = await service.export(c.req.valid('param').id, c.req.valid('query'))
+      if (result.kind !== 'ready') return respondPendingOrError(c, result)
+      const body =
+        typeof result.value.body === 'string'
+          ? result.value.body
+          : Uint8Array.from(result.value.body).buffer
+      return new Response(body, {
+        headers: {
+          'Content-Type': result.value.contentType,
+          'Content-Disposition': contentDisposition(result.value.filename),
+          'Cache-Control': 'private, no-store',
+        },
+      })
+    })
+    .openapi(contextRoute, async (c) => respond(c, await service.context(c.req.valid('param').id)))
+    .openapi(compositionRoute, (c) =>
+      respondImmediate(c, service.getComposition(c.req.valid('param').id)),
+    )
+    .openapi(updateCompositionRoute, (c) =>
+      respondImmediate(c, service.updateComposition(c.req.valid('param').id, c.req.valid('json'))),
+    )
 }

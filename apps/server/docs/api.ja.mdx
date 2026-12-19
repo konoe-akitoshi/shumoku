@@ -73,12 +73,12 @@ request/response schemaはすべてのHTTPルートの唯一の定義で、reque
 Webhook入口まで生成ドキュメントに収録されます。
 
 リポジトリ開発では`pnpm run openapi:generate`により、決定的な
-`apps/server/api/openapi.json`スナップショットとWebクライアント用TypeScript型を
-生成します。Webクライアントはその型を`openapi-fetch`経由で利用し、生のfetchは
-multipart uploadとMapタグ付きview payloadに限定します。CIは生成物の差分を検査し、
-すべてのruntime HTTPルートがOpenAPIに存在することを強制します。各操作にはHTTP
-methodとpathから決定的に生成される一意な`operationId`が付くため、routeが変わらない
-限り生成SDKの名前も安定します。またCIはPRのbase branchに対して`oasdiff`を実行し、
+`apps/server/api/openapi.json`スナップショットを生成します。WebクライアントはHonoの
+RPCクライアント（`hc`）でAPIを呼び、型はスナップショットではなくルート定義から
+得ます。生のfetchはmultipart uploadとMapタグ付きview payloadに限定します。
+CIはスナップショットの差分を検査し、すべてのruntime HTTPルートがOpenAPIに存在する
+ことを強制します。各操作にはHTTP methodとpathから決定的に生成される一意な
+`operationId`が付くため、routeが変わらない限り生成SDKの名前も安定します。またCIはPRのbase branchに対して`oasdiff`を実行し、
 確実または潜在的な破壊的変更を拒否します。破壊的変更が必要な場合は、設計を見直すか
 意図的なversioned changeとして扱います。
 

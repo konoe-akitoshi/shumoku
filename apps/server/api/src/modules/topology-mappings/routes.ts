@@ -39,7 +39,7 @@ const errors = {
   422: errorResponse,
   500: errorResponse,
 } as const
-const success = (description: string, schema: z.ZodType) => ({
+const success = <S extends z.ZodType>(description: string, schema: S) => ({
   description,
   content: { 'application/json': { schema } },
 })
@@ -193,49 +193,47 @@ function respond<T>(
     : c.json(apiErrorPayload(c, result.error, result.status), result.status)
 }
 
-export function createTopologyMappingApi(
-  services: Pick<AppServices, 'topologyMappings'>,
-): OpenAPIHono {
+export function createTopologyMappingApi(services: Pick<AppServices, 'topologyMappings'>) {
   const app = createOpenAPIApp()
   const service = services.topologyMappings
-  app.openapi(getRoute, async (c) =>
-    respond(c, await service.get(c.req.valid('param').id, c.req.valid('query').sourceId)),
-  )
-  app.openapi(sourcesRoute, async (c) =>
-    respond(c, await service.listSources(c.req.valid('param').id)),
-  )
-  app.openapi(orphansRoute, async (c) =>
-    respond(c, await service.listOrphans(c.req.valid('param').id)),
-  )
-  app.openapi(reassignRoute, async (c) => {
-    const { id, entityId } = c.req.valid('param')
-    return respond(c, await service.reassignOrphan(id, entityId, c.req.valid('json').toEntityId))
-  })
-  app.openapi(discardRoute, (c) => {
-    const { id, entityId } = c.req.valid('param')
-    return respond(c, service.discardOrphan(id, entityId))
-  })
-  app.openapi(resetRoute, (c) => respond(c, service.resetRegistry(c.req.valid('param').id)))
-  app.openapi(replaceRoute, async (c) => {
-    const { mapping, sourceId } = c.req.valid('json')
-    return respond(c, await service.replace(c.req.valid('param').id, mapping, sourceId))
-  })
-  app.openapi(patchNodeRoute, async (c) => {
-    const { id, nodeId } = c.req.valid('param')
-    return respond(c, await service.patchNode(id, nodeId, c.req.valid('json')))
-  })
-  app.openapi(patchLinkRoute, async (c) => {
-    const { id, linkId } = c.req.valid('param')
-    return respond(c, await service.patchLink(id, linkId, c.req.valid('json')))
-  })
-  app.openapi(clearNodesRoute, (c) =>
-    respond(c, service.clear(c.req.valid('param').id, 'node', c.req.valid('query').sourceId)),
-  )
-  app.openapi(clearLinksRoute, (c) =>
-    respond(c, service.clear(c.req.valid('param').id, 'link', c.req.valid('query').sourceId)),
-  )
-  app.openapi(autoMapRoute, async (c) =>
-    respond(c, await service.autoMapLinks(c.req.valid('param').id, c.req.valid('json') ?? {})),
-  )
   return app
+    .openapi(getRoute, async (c) =>
+      respond(c, await service.get(c.req.valid('param').id, c.req.valid('query').sourceId)),
+    )
+    .openapi(sourcesRoute, async (c) =>
+      respond(c, await service.listSources(c.req.valid('param').id)),
+    )
+    .openapi(orphansRoute, async (c) =>
+      respond(c, await service.listOrphans(c.req.valid('param').id)),
+    )
+    .openapi(reassignRoute, async (c) => {
+      const { id, entityId } = c.req.valid('param')
+      return respond(c, await service.reassignOrphan(id, entityId, c.req.valid('json').toEntityId))
+    })
+    .openapi(discardRoute, (c) => {
+      const { id, entityId } = c.req.valid('param')
+      return respond(c, service.discardOrphan(id, entityId))
+    })
+    .openapi(resetRoute, (c) => respond(c, service.resetRegistry(c.req.valid('param').id)))
+    .openapi(replaceRoute, async (c) => {
+      const { mapping, sourceId } = c.req.valid('json')
+      return respond(c, await service.replace(c.req.valid('param').id, mapping, sourceId))
+    })
+    .openapi(patchNodeRoute, async (c) => {
+      const { id, nodeId } = c.req.valid('param')
+      return respond(c, await service.patchNode(id, nodeId, c.req.valid('json')))
+    })
+    .openapi(patchLinkRoute, async (c) => {
+      const { id, linkId } = c.req.valid('param')
+      return respond(c, await service.patchLink(id, linkId, c.req.valid('json')))
+    })
+    .openapi(clearNodesRoute, (c) =>
+      respond(c, service.clear(c.req.valid('param').id, 'node', c.req.valid('query').sourceId)),
+    )
+    .openapi(clearLinksRoute, (c) =>
+      respond(c, service.clear(c.req.valid('param').id, 'link', c.req.valid('query').sourceId)),
+    )
+    .openapi(autoMapRoute, async (c) =>
+      respond(c, await service.autoMapLinks(c.req.valid('param').id, c.req.valid('json') ?? {})),
+    )
 }

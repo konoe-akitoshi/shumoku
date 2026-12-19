@@ -1,4 +1,4 @@
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi'
+import { createRoute } from '@hono/zod-openapi'
 import type { AppServices } from '../../app/services.js'
 import {
   apiErrorPayload,
@@ -47,10 +47,10 @@ const scanRoute = createRoute({
 
 export function createDataSourceScanApi(services: {
   dataSources: Pick<AppServices['dataSources'], 'scan'>
-}): OpenAPIHono {
+}) {
   const app = createOpenAPIApp()
 
-  app.openapi(scanRoute, async (c) => {
+  return app.openapi(scanRoute, async (c) => {
     try {
       const result = await services.dataSources.scan.scan(
         c.req.valid('param').id,
@@ -70,6 +70,4 @@ export function createDataSourceScanApi(services: {
       )
     }
   })
-
-  return app
 }
