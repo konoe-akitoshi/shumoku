@@ -27,7 +27,7 @@ jobs:
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -58,7 +58,7 @@ jobs:
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -89,7 +89,7 @@ jobs:
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -119,7 +119,7 @@ jobs:
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -147,7 +147,7 @@ jobs:
       # answer only warns; the daily audit (workflow-audit.yml) runs them strictly.
       - name: Lint workflows
         env:
-          JACTIONLINT_ONLINE: 1
+          ARBITRE_ONLINE: 1
           GITHUB_TOKEN: ${{ github.token }}
         run: pnpm run lint:workflows
 
@@ -163,7 +163,7 @@ jobs:
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -200,7 +200,7 @@ jobs:
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -238,7 +238,7 @@ jobs:
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
