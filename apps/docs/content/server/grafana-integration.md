@@ -1,3 +1,11 @@
+---
+id: server-grafana
+route: integrations/grafana
+locale: ja
+title: Grafana連携
+description: Shumoku ServerとGrafanaを連携する方法です。
+kind: guide
+---
 # Grafana Integration
 
 Shumoku ServerのGrafana連携に関する開発ドキュメント。

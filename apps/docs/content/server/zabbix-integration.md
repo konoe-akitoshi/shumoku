@@ -1,3 +1,11 @@
+---
+id: server-zabbix
+route: integrations/zabbix
+locale: ja
+title: Zabbix連携
+description: Shumoku ServerとZabbixを連携する方法です。
+kind: guide
+---
 # Zabbix Integration
 
 Shumoku ServerのZabbix連携に関する開発ドキュメント。

@@ -29,6 +29,13 @@ followed by `pnpm run preview` to test search. Pagefind loads the current HTML
 language's index. Global search includes shared documents and the current public
 Server release; versioned Server pages search only their selected version.
 
+Prose lives in `content/`, one directory per owner (`project`, `editor`, `server`), with each
+page's id, title, description and route in its frontmatter. Files that GitHub or npm show, such
+as the READMEs, stay where they are and are listed in `docs.manifest.json`. The `documents`
+content collection reads both through `src/lib/repository-sources.ts`; the pages without Server
+versions render from it. Server pages render from the Server artifact, which the same module
+fills from `content/server/` and the manifest's Server entries.
+
 Reference generation is intentionally outside Astro: the scripts in `scripts/` write plain
 JSON that the pages read (see [Reference generation](#reference-generation)). Shared
 contracts and navigation live in `src/lib/`. Docs builds and
@@ -39,9 +46,8 @@ not call AI or LLM services.
 The public information architecture is product-first: `/:lang/library/` contains
 the topology schema and TypeScript API, `/:lang/cli/` contains command reference,
 and `/:lang/server/` contains version-matched guides, API, and bundled data
-sources. Repository ownership remains code-first; those routes are generated
-from `libs/`, `apps/cli`, and `apps/server` rather than being authored as a second
-site-shaped content tree. Old `reference/*` and `guides/server/*` URLs are
+sources. The reference pages under those routes are generated from `libs/`, `apps/cli`, and
+`apps/server`; only prose is authored in `content/`. Old `reference/*` and `guides/server/*` URLs are
 non-indexed compatibility redirects.
 
 Navigation is an ordered list of standalone links (`{ label, href }`) and topic
@@ -70,9 +76,9 @@ builds expose the working tree at `/:lang/server/next`; production can set
 stable and beta aliases from GitHub Release assets. No versioned Markdown copies
 are committed.
 
-User workflows that cannot live in API comments use colocated
-`*.guide.en.md` / `*.guide.ja.md` files under `apps/server/docs` or beside a Server Web UI
-route; generation collects guides only under `apps/server/`. UI workflows may point to a typed `*.journey.ts`; generation
+User workflows that cannot live in API comments use `*.guide.en.md` / `*.guide.ja.md` files
+in `content/server/guides/`. UI workflows may point to a typed `*.journey.ts` beside the UI
+route; generation
 then verifies that its stable `data-doc-step` anchors still exist in the UI.
 A digest on translated guides makes `docs:check` fail with an actionable message
 when the canonical text changes. Concept and operations guides do not need to
@@ -96,9 +102,7 @@ to match every English MDX page still served by the website.
 - `cli.json`: the typed CLI command model;
 - `yaml.json`: the YAML input types as JSON Schema, with the getting-started example;
 - `plugins.json`: the bundled plugin descriptors and the Manual source descriptor;
-- `server-guide-index.json`: the metadata of the colocated Server guides (`*.guide.en.md` /
-  `*.guide.ja.md` under `apps/server/`);
-- `repository-docs.json`: the pages that `docs.manifest.json` files declare;
+- `server-guide-index.json`: the metadata of the Server guides in `content/server/guides/`;
 - `server-artifact.json`: the Server documentation artifact for the working tree;
 - `server-versions.json`: the Server versions and aliases the site builds.
 

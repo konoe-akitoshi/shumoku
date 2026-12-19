@@ -4,7 +4,7 @@
 
 **前提**: 現実の操作は線形フローにならない。ユーザは複数の入口から始め、操作を自由に交ぜる。本 doc は「フロー = 線」ではなく **状態 + 入口 + atomic 操作の遷移グラフ** として表現する。Pattern 一覧（§5）は典型的なナラティブの例で、正解ではない。
 
-**スコープ**: 本 doc は **device（Node）軸** に限定する。Link の Module / Cable に Product を紐付けるフローは Connections ページ側の責務（[`connections.md`](./connections.md) 参照）。
+**スコープ**: 本 doc は **device（Node）軸** に限定する。Link の Module / Cable に Product を紐付けるフローは Connections ページ側の責務（[`connections.md`](../../../docs/content/editor/connections.md) 参照）。
 
 **数量モデル**: 個体（Inventory）は持たず、**Product ごとの `requiredQty`（procurement target）** と diagram から派生する `placedCount` の 2 値で扱う。`requiredQty` は手動編集、`placedCount` は read-only。「数量を減らす」操作で diagram のノードが消えることは構造的に発生しない（§8 安全性の保証）。
 
@@ -21,7 +21,7 @@
 | ダイヤグラムに空ノード追加                 | Node (productId なし) | トポロジー設計            |
 | ダイヤグラムに Library から drop / Place   | Node + Product 紐付け | 1 個サクッと置きたい      |
 | 既存ノードのコピペ                         | Node 増加             | 同構成の複製              |
-| ホームの Import Project / Import Diagram | プロジェクト / 図 | `.neted.zip` / NetworkGraph JSON。[手順](./projects.md)を参照。Materials 内の CSV 一括取込とは別 |
+| ホームの Import Project / Import Diagram | プロジェクト / 図 | `.neted.zip` / NetworkGraph JSON。[手順](../../../docs/content/editor/projects.md)を参照。Materials 内の CSV 一括取込とは別 |
 
 どこから入っても以降は §3 の atomic 操作の自由な合成になる。
 
@@ -269,5 +269,5 @@ Connections ページから直接 Module/Cable Product を追加できる UI が
 - [`../design/data-model.md`](../design/data-model.md) — データ構造（前提）
 - [`../design/connection-model.md`](../design/connection-model.md) — Port / Link / Module / Cable
 - [`bom.md`](./bom.md) — BOM 派生ロジック
-- [`connections.md`](./connections.md) — Connections ページ
-- [`diagram.md`](./diagram.md) — Diagram ページ
+- [`connections.md`](../../../docs/content/editor/connections.md) — Connections ページ
+- [`diagram.md`](../../../docs/content/editor/diagram.md) — Diagram ページ

@@ -56,7 +56,7 @@ will be — part of the open-source project. There are three kinds:
    project and covered by community support.
 2. **Community plugins** — plugins anyone can build and publish independently
    using the public plugin contract (see
-   [docs/plugin-authoring.md](docs/plugin-authoring.md)). They are maintained by
+   [docs/plugin-authoring.md](apps/docs/content/project/plugin-authoring.md)). They are maintained by
    their authors, not by the Shumoku Project.
 3. **Commercially developed plugins** — plugins built as commercial work for a
    specific organization. These may remain private to that customer. Whether

@@ -69,7 +69,7 @@ The host validates config against `configSchema` and renders the form genericall
 
 `register(registry)`, `PrometheusPlugin`, and the types `PrometheusPluginConfig`, `PrometheusCustomMetrics`, `PrometheusMetricPreset`, `PrometheusNodeMapping`, `PrometheusLinkMapping`.
 
-Depends on [`@shumoku/core`](../../@shumoku/core) and [`@shumoku/plugin-sdk`](../../@shumoku/plugin-sdk). See [Plugin Authoring](../../../docs/plugin-authoring.md).
+Depends on [`@shumoku/core`](../../@shumoku/core) and [`@shumoku/plugin-sdk`](../../@shumoku/plugin-sdk). See [Plugin Authoring](../../../apps/docs/content/project/plugin-authoring.md).
 
 ## License
 

@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
-  "owner": "project",
+  "schemaVersion": 2,
   "documents": [
     {
       "id": "project-overview",
+      "owner": "project",
       "source": "README.md",
       "route": "overview",
       "locale": "en",
@@ -12,45 +12,8 @@
       "description": "Network diagrams that do not drift away from reality."
     },
     {
-      "id": "project-philosophy",
-      "source": "docs/PHILOSOPHY.md",
-      "route": "about/philosophy",
-      "locale": "ja",
-      "kind": "overview",
-      "title": "Shumokuの設計思想",
-      "description": "ネットワーク構成図を実態に追従する運用の地図として扱う理由です。"
-    },
-    {
-      "id": "project-origin",
-      "source": "docs/ORIGIN.md",
-      "route": "about/origin",
-      "locale": "ja",
-      "kind": "overview",
-      "title": "Shumokuの名前とロゴ",
-      "description": "Shumokuの名前とロゴに込められた背景です。"
-    },
-    {
-      "id": "project-architecture",
-      "source": "docs/ARCHITECTURE.md",
-      "route": "developers/architecture",
-      "locale": "en",
-      "kind": "reference",
-      "audience": "developer",
-      "title": "Architecture",
-      "description": "The Shumoku monorepo, data flow, and major components."
-    },
-    {
-      "id": "project-plugin-authoring",
-      "source": "docs/plugin-authoring.md",
-      "route": "developers/plugin-authoring",
-      "locale": "en",
-      "kind": "guide",
-      "audience": "developer",
-      "title": "Plugin authoring",
-      "description": "Build a data-source plugin for Shumoku Server."
-    },
-    {
       "id": "project-contributing",
+      "owner": "project",
       "source": "CONTRIBUTING.md",
       "route": "community/contributing",
       "locale": "en",
@@ -60,6 +23,7 @@
     },
     {
       "id": "project-support",
+      "owner": "project",
       "source": "SUPPORT.md",
       "route": "community/support",
       "locale": "en",
@@ -68,6 +32,7 @@
     },
     {
       "id": "project-commercial-support",
+      "owner": "project",
       "source": "COMMERCIAL_SUPPORT.md",
       "route": "community/commercial-support",
       "locale": "en",
@@ -76,6 +41,7 @@
     },
     {
       "id": "project-security",
+      "owner": "project",
       "source": "SECURITY.md",
       "route": "project/security",
       "locale": "en",
@@ -87,6 +53,7 @@
     },
     {
       "id": "project-governance",
+      "owner": "project",
       "source": "GOVERNANCE.md",
       "route": "project/governance",
       "locale": "en",
@@ -98,6 +65,7 @@
     },
     {
       "id": "project-code-of-conduct",
+      "owner": "project",
       "source": "CODE_OF_CONDUCT.md",
       "route": "project/code-of-conduct",
       "locale": "en",
@@ -109,6 +77,7 @@
     },
     {
       "id": "project-trademark",
+      "owner": "project",
       "source": "TRADEMARK.md",
       "route": "project/trademark",
       "locale": "en",
@@ -117,6 +86,43 @@
       "searchable": false,
       "title": "Name and brand guidelines",
       "description": "Guidelines for using the Shumoku name and visual identity."
+    },
+    {
+      "id": "cli-overview",
+      "owner": "cli",
+      "source": "apps/cli/README.md",
+      "route": "overview",
+      "locale": "en",
+      "title": "Shumoku CLI",
+      "description": "Render topology files from scripts, terminals, and CI."
+    },
+    {
+      "id": "server-overview",
+      "owner": "server",
+      "source": "apps/server/README.md",
+      "route": "overview",
+      "locale": "en",
+      "kind": "overview",
+      "title": "Shumoku Server",
+      "description": "Install, operate, and integrate the real-time topology server."
+    },
+    {
+      "id": "library-examples",
+      "owner": "library",
+      "source": "examples/README.md",
+      "route": "examples",
+      "locale": "en",
+      "title": "Examples",
+      "description": "Runnable topology YAML files and a sample data-source plugin."
+    },
+    {
+      "id": "library-overview",
+      "owner": "library",
+      "source": "libs/@shumoku/renderer/README.md",
+      "route": "overview",
+      "locale": "en",
+      "title": "Shumoku library",
+      "description": "Render a network YAML as SVG or a standalone HTML page, or draw it live in Svelte."
     }
   ]
 }

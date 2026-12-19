@@ -4,7 +4,7 @@
 > C1–C11 ＋ 回帰すべて緑（typecheck / lint / vitest / svelte-check、dev サーバで live 検証済み）。
 > 実体マップは §0.5 末尾「実装結果」を参照。
 > `#270`（web の per-plugin ハードコード設定フォーム）を**内包する、より広い設計修正**。
-> 既存 `plugin-types.ts` / `docs/plugin-authoring.md` の contract を**一般化・強制・拡張**する
+> 既存 `plugin-types.ts` / `apps/docs/content/project/plugin-authoring.md` の contract を**一般化・強制・拡張**する
 > （後方互換な移行を含む — §6）。
 
 ## 0. なぜこのドキュメントが要るか
@@ -86,7 +86,7 @@
       ＋TLS 無効化の Node 対応、prometheus=metadataMap 代入＋PromQL エスケープ＋Alertmanager URL を
       推測しない、grafana=webhook payload 検証＋定数時間 secret 比較、全 HTTP に timeout、
       zabbix=config 検証＋severity `ok` 整合＋ホスト一括取得。各々回帰テスト。(plugin test)
-- [x] **C11 開発者ドキュメント**: `docs/plugin-authoring.md` が新契約（descriptor / configSchema・
+- [x] **C11 開発者ドキュメント**: `apps/docs/content/project/plugin-authoring.md` が新契約（descriptor / configSchema・
       optionsSchema の全機能 / `@shumoku/plugin-sdk` / `stampObserved`・identity / severity 中立マッピング /
       capability 準拠 / セキュリティ作法）を網羅し、**動くサンプル外部プラグイン**を worked example として含む。
       新規作者が**この doc だけでホスト無編集のプラグインを書ける**。(doc レビュー + サンプルが C8 で緑)
@@ -111,7 +111,7 @@
 - **C10** → netbox=httpClient＋真のページング＋identity/provenance スタンプ、prometheus=metadataMap 代入＋
   PromQL エスケープ＋Alertmanager dedup、grafana=payload 検証＋**定数時間 secret 比較**（generic
   `POST /api/webhooks/:type/:id`、F6）、全 HTTP に timeout。
-- **C11** → `docs/plugin-authoring.md` を新契約に全面改訂、C8 のサンプルを worked example として収録。
+- **C11** → `apps/docs/content/project/plugin-authoring.md` を新契約に全面改訂、C8 のサンプルを worked example として収録。
 
 ### スコープ外（この設計でやらない）
 - **sandbox / permission の実装**（信頼モデル(a)。manifest に `apiVersion`/`permissions` の宣言余地のみ）。
@@ -137,7 +137,7 @@
     **バンドルには載せない**（`:768-779`）。web は汎用レンダラを持つが**バンドルを除外**
     （`datasources/+page.svelte:770` `… && !['zabbix','netbox',…].includes(type)`）。
 - **設計意図は既にホスト非依存**: 「UI/runtime はどのプラグインが存在するか知らない。capability 契約
-  だけを知る」(`docs/plugin-authoring.md`)。**バンドルの特権ショートカットがこの意図を破っている。**
+  だけを知る」(`apps/docs/content/project/plugin-authoring.md`)。**バンドルの特権ショートカットがこの意図を破っている。**
 
 ## 2. 根本問題（症状の連鎖）
 
@@ -332,7 +332,7 @@ core に入れるとブラウザバンドルを壊す。よって **3層に分�
 5. **Phase 5 — web 汎用描画一本化＋#270**: 単一 `SchemaForm` で datasources(create/edit)＋Sources options を
    描画、`type===` 全撤去、サーバ config 検証配線。#270 解消。（C4/C5/C7）
 6. **Phase 6 — ガード＋実証**: grep ガード（C7）、**サンプル外部プラグイン**で「ホスト編集ゼロ」を実証（C8）。
-7. **Phase 7 — プラグイン開発者ドキュメント**: `docs/plugin-authoring.md` を新契約に全面改訂（descriptor /
+7. **Phase 7 — プラグイン開発者ドキュメント**: `apps/docs/content/project/plugin-authoring.md` を新契約に全面改訂（descriptor /
    configSchema・optionsSchema の書き方（全フィールド型・候補・条件・派生表示）/ `@shumoku/plugin-sdk` の使い方 /
    `stampObserved`・identity / severity の中立マッピング / capability 準拠 / testConnection・lifecycle / セキュリティ
    作法 / 「ホスト編集ゼロ」の約束）。Phase 6 のサンプル外部プラグインを**動く worked example**として doc に組み込む。（C11）
@@ -357,7 +357,7 @@ core に入れるとブラウザバンドルを壊す。よって **3層に分�
   新 `@shumoku/plugin-sdk`、webhook guard は server。**core はブラウザ安全なので Node コードを入れない。**
 - **決定12**: `extensionPoints` の inert フィールドは**今は足さない**（§3.10）。registry の seam は一般化するが、
   data-source 1種では何も読まないフィールドは飾り。2種目が出た時に追加。
-- **決定13**: **開発者ドキュメント（`docs/plugin-authoring.md` 全面改訂＋動くサンプル外部プラグイン）を
+- **決定13**: **開発者ドキュメント（`apps/docs/content/project/plugin-authoring.md` 全面改訂＋動くサンプル外部プラグイン）を
   成果物に含める**（Phase 7 / C11）。外部 first なので、新規作者がホスト無編集で書けることが完成条件。
 - **決定14**: コードを書く前に **Phase 0** で 6プラグインの schema を doc に書き起こし、`SchemaForm` 要件で
   描けるか机上証明する（足りなければ schema を先に直す）。＝再ハードコード(#270 再来)の防止。

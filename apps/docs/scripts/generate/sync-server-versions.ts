@@ -124,7 +124,6 @@ export function parseArtifact(value: unknown, context: string): ServerDocsArtifa
         [locale]: {
           locale,
           file: document['file'],
-          manifest: document['manifest'],
           body: document['body'],
         },
       },

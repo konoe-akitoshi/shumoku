@@ -337,7 +337,7 @@ export interface AlertWebhookCapable {
 - `@shumoku/core`: 任意フィールドと任意インターフェースの追加。**patch** の changeset。
 - プラグイン（`libs/plugins/*`）: すべて `private: true`。changeset に名前を書かない。
   Server に取り込まれて、Server のリリースで出る。
-- ルート `docs/plugin-authoring.md` に §2.1・§3.2 の契約を書く（同じ PR）。
+- `apps/docs/content/project/plugin-authoring.md` に §2.1・§3.2 の契約を書く（同じ PR）。
 
 ## 4. コレクタ
 
@@ -625,7 +625,7 @@ export interface PluginDescriptor {
 ### Phase 1 — ソースあたり 1 回、全画面で共有（web は変えない）
 
 **PR 1a: 契約を満たす**
-- plugin-kit に `validateAlertsContract` とテスト。`docs/plugin-authoring.md` に契約。
+- plugin-kit に `validateAlertsContract` とテスト。`apps/docs/content/project/plugin-authoring.md` に契約。
 - 各プラグインの確認と修正（§3.3 の Phase 1 列）、フィクスチャに検査を掛けるテスト。
 - changeset: core（patch）、変更したプラグイン。
 - リスク: これまで空を返していた失敗が、エラーとして見えるようになる（意図どおり）。

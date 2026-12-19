@@ -1,6 +1,18 @@
+---
+id: editor-connections
+route: connections
+locale: ja
+canonicalLocale: ja
+title: Connectionsの操作
+description: 接続の追加、配線台帳の編集と問題の確認。
+kind: guide
+audience: user
+publication: public
+searchable: true
+---
 # Connections ページ
 
-Link の配線・ポート・module・cable の台帳。Diagram 上のリンクを 1 件ずつ詳細編集する CAM operation table 的な view。データ構造の前提は [`../design/data-model.md`](../design/data-model.md) と [`../design/connection-model.md`](../design/connection-model.md)。
+Link の配線・ポート・module・cable の台帳。Diagram 上のリンクを 1 件ずつ詳細編集する CAM operation table 的な view。データ構造の前提は [`apps/editor/docs/design/data-model.md`](../../../editor/docs/design/data-model.md) と [`apps/editor/docs/design/connection-model.md`](../../../editor/docs/design/connection-model.md)。
 
 ## 基本操作
 
@@ -54,7 +66,7 @@ Connections
 
 ## 4. 関連 doc
 
-- [`../design/connection-model.md`](../design/connection-model.md) — Port / Link / Module / Cable の正本
-- [`../design/data-model.md`](../design/data-model.md) — `LinkModule.productId` / `LinkCable.productId`
-- [`materials.md`](./materials.md) — device 軸の Product 管理
-- [`bom.md`](./bom.md) — Module / Cable の requirement 派生
+- [`apps/editor/docs/design/connection-model.md`](../../../editor/docs/design/connection-model.md) — Port / Link / Module / Cable の正本
+- [`apps/editor/docs/design/data-model.md`](../../../editor/docs/design/data-model.md) — `LinkModule.productId` / `LinkCable.productId`
+- [`apps/editor/docs/pages/materials.md`](../../../editor/docs/pages/materials.md) — device 軸の Product 管理
+- [`apps/editor/docs/pages/bom.md`](../../../editor/docs/pages/bom.md) — Module / Cable の requirement 派生
