@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/knip/schema.json",
   "ignore": ["libs/@shumoku/core/src/icons/build-icons.ts", "examples/**"],
-  "ignoreBinaries": ["jactionlint"],
+  "ignoreBinaries": ["arbitre"],
   "workspaces": {
     ".": {
       "entry": [
