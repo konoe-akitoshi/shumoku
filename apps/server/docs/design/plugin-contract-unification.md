@@ -103,7 +103,7 @@
   `validateConfigForType` 経由で適用、不正は 400。
 - **C7** → `apps/server/api/src/plugins/host-branch-guard.test.ts`（プラグイン dir 外の plugin-type
   リテラル分岐を grep ガード、`ALLOWED = {manual}`）。
-- **C8** → `examples/sample-plugin/`（新 type・既存 capability・configSchema/optionsSchema）＋
+- **C8** → `apps/server/examples/sample-plugin/`（新 type・既存 capability・configSchema/optionsSchema）＋
   `apps/server/api/src/plugins/sample-plugin.test.ts`（core/api/web 無編集で接続〜options 描画が通る）。
 - **C9** → 3層集約: 純粋 `@shumoku/core/plugin-kit`（severity / alertmanager / metrics-flatten /
   concurrency / stamp / validate-schema）／Node `@shumoku/plugin-sdk`（http-client / paginate）／

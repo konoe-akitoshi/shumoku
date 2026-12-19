@@ -581,7 +581,7 @@ npx rolldown src/index.ts --platform browser --format esm --external undici --fi
 
 The bundle must export `register(registry)` and call
 `registry.registerDescriptor(descriptor, factory)` from it.
-`examples/sample-plugin/index.mjs` imports nothing and is the minimal example.
+`apps/server/examples/sample-plugin/index.mjs` imports nothing and is the minimal example.
 
 ### What the plugin can use
 

@@ -16,15 +16,15 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * Proves the external-plugin contract end-to-end using the worked example in
- * examples/sample-plugin: a plugin reaches the host (config rendering +
+ * apps/server/examples/sample-plugin: a plugin reaches the host (config rendering +
  * validation + capability dispatch) purely through its descriptor, with ZERO
  * edits to @shumoku/core or the web app. This is the executable counterpart to
  * the C7 host-branch guard.
  */
 const here = dirname(fileURLToPath(import.meta.url))
-const SAMPLE_DIR = join(here, '..', '..', '..', '..', '..', 'examples', 'sample-plugin')
+const SAMPLE_DIR = join(here, '..', '..', '..', 'examples', 'sample-plugin')
 
-describe('examples/sample-plugin (external-first contract)', () => {
+describe('apps/server/examples/sample-plugin (external-first contract)', () => {
   it('register() hands the host a descriptor with a configSchema', async () => {
     const mod = await import(pathToFileURL(join(SAMPLE_DIR, 'index.mjs')).href)
     let captured: { descriptor: PluginDescriptor; factory: PluginFactory } | null = null

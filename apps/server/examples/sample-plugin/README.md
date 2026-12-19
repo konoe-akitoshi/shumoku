@@ -1,7 +1,7 @@
 # Sample data source plugin (`sample-hosts`)
 
 A minimal, complete **external** plugin — the worked example referenced by
-[`apps/docs/content/project/plugin-authoring.md`](../../apps/docs/content/project/plugin-authoring.md). It implements
+[`apps/docs/content/project/plugin-authoring.md`](../../../docs/content/project/plugin-authoring.md). It implements
 `HostsCapable` and returns a canned host list, so you can watch a plugin show up
 in the UI — config form, capability dispatch, validation — **without editing
 `@shumoku/core` or the web app**.
