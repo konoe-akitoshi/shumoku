@@ -242,9 +242,7 @@ function isPackageReferenceModel(value: unknown): value is PackageReferenceModel
     return false
   }
   const packageRecord = packageValue as Record<string, unknown>
-  if (typeof packageRecord['name'] !== 'string' || typeof packageRecord['version'] !== 'string') {
-    return false
-  }
+  if (typeof packageRecord['name'] !== 'string') return false
 
   return model['symbols'].every((symbolValue) => {
     if (typeof symbolValue !== 'object' || symbolValue === null || Array.isArray(symbolValue)) {
@@ -263,13 +261,27 @@ function isPackageReferenceModel(value: unknown): value is PackageReferenceModel
   })
 }
 
+// The committed references leave out package versions, which the release pull request bumps
+// without regenerating them. The site reads the version from package.json at build time.
+async function packageVersion(packageDirectory: string): Promise<string> {
+  const manifestPath = path.resolve('../..', packageDirectory, 'package.json')
+  const manifest: unknown = JSON.parse(await readFile(manifestPath, 'utf8'))
+  const version =
+    typeof manifest === 'object' && manifest !== null && !Array.isArray(manifest)
+      ? (manifest as Record<string, unknown>)['version']
+      : undefined
+  if (typeof version !== 'string') throw new Error(`${manifestPath} has no version`)
+  return version
+}
+
 export async function loadCoreReference(): Promise<PackageReferenceModel> {
-  const modelPath = path.resolve('.generated/core.json')
+  const modelPath = path.resolve('references/core.json')
   const model: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
   if (!isPackageReferenceModel(model)) {
     throw new Error(`Invalid generated Core reference model at ${modelPath}`)
   }
-  return model
+  const version = await packageVersion('libs/@shumoku/renderer')
+  return { ...model, package: { ...model.package, version } }
 }
 
 function isServerReferenceModel(value: unknown): value is ServerReferenceModel {
@@ -303,7 +315,7 @@ function isServerReferenceModel(value: unknown): value is ServerReferenceModel {
 }
 
 export async function loadServerReference(): Promise<ServerReferenceModel> {
-  const modelPath = path.resolve('.generated/server.json')
+  const modelPath = path.resolve('references/server.json')
   const model: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
   if (!isServerReferenceModel(model)) {
     throw new Error(`Invalid generated Server reference model at ${modelPath}`)
@@ -312,7 +324,7 @@ export async function loadServerReference(): Promise<ServerReferenceModel> {
 }
 
 export async function loadCliReference(): Promise<CliReferenceModel> {
-  const modelPath = path.resolve('.generated/cli.json')
+  const modelPath = path.resolve('references/cli.json')
   const model: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
   if (typeof model !== 'object' || model === null || Array.isArray(model)) {
     throw new Error(`Invalid generated CLI reference model at ${modelPath}`)
@@ -321,11 +333,12 @@ export async function loadCliReference(): Promise<CliReferenceModel> {
   if (record['schemaVersion'] !== 1 || !Array.isArray(record['commands'])) {
     throw new Error(`Invalid generated CLI reference model at ${modelPath}`)
   }
-  return model as CliReferenceModel
+  const cli = model as CliReferenceModel
+  return { ...cli, package: { ...cli.package, version: await packageVersion('apps/cli') } }
 }
 
 export async function loadYamlReference(): Promise<YamlReferenceModel> {
-  const modelPath = path.resolve('.generated/yaml.json')
+  const modelPath = path.resolve('references/yaml.json')
   const model: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
   if (typeof model !== 'object' || model === null || Array.isArray(model)) {
     throw new Error(`Invalid generated YAML reference model at ${modelPath}`)
@@ -338,7 +351,7 @@ export async function loadYamlReference(): Promise<YamlReferenceModel> {
 }
 
 export async function loadPluginsReference(): Promise<PluginsReferenceModel> {
-  const modelPath = path.resolve('.generated/plugins.json')
+  const modelPath = path.resolve('references/plugins.json')
   const model: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
   if (typeof model !== 'object' || model === null || Array.isArray(model)) {
     throw new Error(`Invalid generated Plugins reference model at ${modelPath}`)

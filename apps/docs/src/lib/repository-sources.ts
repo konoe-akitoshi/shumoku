@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process'
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type {
@@ -219,9 +218,14 @@ export async function loadRepositoryPages(repositoryRoot: string): Promise<Repos
   return [...pages.values()].sort((left, right) => left.id.localeCompare(right.id))
 }
 
-/** The commit the working tree's documents link to on GitHub. */
-export function repositorySourceCommit(repositoryRoot: string): string {
-  const result = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repositoryRoot, encoding: 'utf8' })
-  if (result.status !== 0) throw new Error('Unable to resolve the documentation source commit')
-  return result.stdout.trim()
+/**
+ * The commit the documents link to on GitHub: `SHUMOKU_DOCS_COMMIT`, else the commit Cloudflare
+ * Pages builds (`CF_PAGES_COMMIT_SHA`), else `main`. It is not read from git, so a build whose
+ * inputs did not change stays a cache hit across commits; `vite.config.ts` puts both variables in
+ * the cache key.
+ */
+export function documentationSourceCommit(): string | undefined {
+  const configured =
+    process.env['SHUMOKU_DOCS_COMMIT']?.trim() || process.env['CF_PAGES_COMMIT_SHA']?.trim()
+  return configured || undefined
 }

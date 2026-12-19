@@ -228,8 +228,13 @@ export const fixtureVersions = ['0.0.1', '0.0.2', '0.0.3-beta.1']
 
 export function fixtureArtifacts(source: JsonRecord): ServerDocsArtifact[] {
   return fixtureVersions.map((version) => {
+    // A release links to its tag, as `generate-server-artifact.ts` writes one.
     const content = artifactContent(
-      JSON.parse(JSON.stringify(source).replaceAll('/server/next', `/server/${version}`)),
+      JSON.parse(
+        JSON.stringify(source)
+          .replaceAll('/server/next', `/server/${version}`)
+          .replaceAll('/blob/main/', `/blob/server-v${version}/`),
+      ),
     )
     const release = content['release'] as JsonRecord
     content['release'] = {

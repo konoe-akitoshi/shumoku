@@ -1,0 +1,741 @@
+{
+  "schemaVersion": 1,
+  "plugins": [
+    {
+      "type": "arista-cv-cue",
+      "displayName": "Arista CV-CUE",
+      "description": "",
+      "version": "0.1.0",
+      "capabilities": [
+        "topology",
+        "hosts",
+        "metrics",
+        "alerts"
+      ],
+      "webhook": false,
+      "config": [
+        {
+          "name": "baseUrl",
+          "type": "string",
+          "title": "API base URL",
+          "required": true,
+          "secret": false,
+          "help": "The CV-CUE Open API base, ending in /wifi/api (per tenant/region)."
+        },
+        {
+          "name": "keyId",
+          "type": "string",
+          "title": "API key ID",
+          "required": true,
+          "secret": false,
+          "help": "From CV-CUE → Manage API Keys."
+        },
+        {
+          "name": "keyValue",
+          "type": "string",
+          "title": "API key value",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "customerId",
+          "type": "string",
+          "title": "Customer ID (CID)",
+          "required": false,
+          "secret": false,
+          "help": "Only needed when the key has access to more than one customer."
+        },
+        {
+          "name": "locationId",
+          "type": "number",
+          "title": "Location ID",
+          "required": false,
+          "secret": false,
+          "defaultValue": "0",
+          "help": "Scope queries to a location subtree. 0 is the root."
+        }
+      ],
+      "options": [],
+      "source": {
+        "file": "libs/plugins/arista-cv-cue/src/index.ts",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/libs/plugins/arista-cv-cue/src/index.ts"
+      }
+    },
+    {
+      "type": "aruba-instant-on",
+      "displayName": "Aruba Instant On",
+      "description": "",
+      "version": "0.1.0",
+      "capabilities": [
+        "hosts",
+        "metrics",
+        "alerts"
+      ],
+      "webhook": false,
+      "config": [
+        {
+          "name": "username",
+          "type": "string",
+          "title": "Portal email",
+          "required": true,
+          "secret": false,
+          "warning": "The account must NOT have MFA enabled."
+        },
+        {
+          "name": "password",
+          "type": "string",
+          "title": "Password",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "siteId",
+          "type": "string",
+          "title": "Site ID",
+          "required": false,
+          "secret": false,
+          "help": "Leave blank to poll all sites the account can see."
+        }
+      ],
+      "options": [],
+      "source": {
+        "file": "libs/plugins/aruba-instant-on/src/index.ts",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/libs/plugins/aruba-instant-on/src/index.ts"
+      }
+    },
+    {
+      "type": "grafana",
+      "displayName": "Grafana",
+      "description": "",
+      "version": "0.2.32",
+      "capabilities": [
+        "alerts"
+      ],
+      "webhook": true,
+      "config": [
+        {
+          "name": "url",
+          "type": "string",
+          "title": "Grafana URL",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": "string",
+          "title": "API token",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "useWebhook",
+          "type": "boolean",
+          "title": "Receive alerts via webhook",
+          "required": false,
+          "secret": false,
+          "defaultValue": "false",
+          "help": "Push from Grafana instead of polling Alertmanager."
+        },
+        {
+          "name": "webhookSecret",
+          "type": "string",
+          "title": "Webhook secret",
+          "required": false,
+          "secret": true,
+          "help": "Leave blank to auto-generate on save."
+        }
+      ],
+      "options": [],
+      "source": {
+        "file": "libs/plugins/grafana/src/index.ts",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/libs/plugins/grafana/src/index.ts"
+      }
+    },
+    {
+      "type": "huawei-nce-campus",
+      "displayName": "Huawei iMaster NCE-Campus",
+      "description": "",
+      "version": "0.1.0",
+      "capabilities": [
+        "topology",
+        "hosts",
+        "metrics",
+        "alerts"
+      ],
+      "webhook": false,
+      "config": [
+        {
+          "name": "baseUrl",
+          "type": "string",
+          "title": "NBI base URL",
+          "required": true,
+          "secret": false,
+          "help": "The controller northbound API base (default port 18002)."
+        },
+        {
+          "name": "userName",
+          "type": "string",
+          "title": "Username",
+          "required": true,
+          "secret": false,
+          "help": "Third-party account attached to the NBI User Group role."
+        },
+        {
+          "name": "password",
+          "type": "string",
+          "title": "Password",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "siteId",
+          "type": "string",
+          "title": "Site ID",
+          "required": false,
+          "secret": false,
+          "help": "Optional — scope topology and hosts to one site (UUID). Empty polls every site the account can see."
+        },
+        {
+          "name": "insecure",
+          "type": "boolean",
+          "title": "Skip TLS verification",
+          "required": false,
+          "secret": false,
+          "defaultValue": "false",
+          "warning": "Disables certificate validation. On-prem NCE controllers often serve a self-signed Huawei platform cert — trusted networks only."
+        }
+      ],
+      "options": [],
+      "source": {
+        "file": "libs/plugins/huawei-nce-campus/src/index.ts",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/libs/plugins/huawei-nce-campus/src/index.ts"
+      }
+    },
+    {
+      "type": "manual",
+      "displayName": "Manual",
+      "description": "",
+      "capabilities": [],
+      "webhook": false,
+      "config": [],
+      "options": [],
+      "source": {
+        "file": "apps/server/api/src/plugins/manual-plugin.ts",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/src/plugins/manual-plugin.ts"
+      }
+    },
+    {
+      "type": "netbox",
+      "displayName": "NetBox",
+      "description": "",
+      "version": "0.3.1",
+      "capabilities": [
+        "topology",
+        "hosts"
+      ],
+      "webhook": false,
+      "config": [
+        {
+          "name": "url",
+          "type": "string",
+          "title": "NetBox URL",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": "string",
+          "title": "API token",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "insecure",
+          "type": "boolean",
+          "title": "Skip TLS verification",
+          "required": false,
+          "secret": false,
+          "defaultValue": "false",
+          "warning": "Disables certificate validation. Self-signed certs in trusted networks only."
+        }
+      ],
+      "options": [
+        {
+          "name": "groupDepth",
+          "type": "string",
+          "title": "Group depth",
+          "required": false,
+          "secret": false,
+          "defaultValue": "location",
+          "help": "How deep the places nest: sites, locations within them, or down to the rack.",
+          "choices": [
+            "site — Site",
+            "location — Location",
+            "rack — Rack"
+          ]
+        },
+        {
+          "name": "siteFilter",
+          "type": "string[]",
+          "title": "Sites",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "tagFilter",
+          "type": "string[]",
+          "title": "Tags",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "roleFilter",
+          "type": "string[]",
+          "title": "Roles",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "excludeRoleFilter",
+          "type": "string[]",
+          "title": "Exclude roles",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "excludeTagFilter",
+          "type": "string[]",
+          "title": "Exclude tags",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "tenantFilter",
+          "type": "string[]",
+          "title": "Tenants",
+          "required": false,
+          "secret": false,
+          "help": "Tenant slugs."
+        },
+        {
+          "name": "cloudClusterTypes",
+          "type": "string[]",
+          "title": "Cloud cluster types",
+          "required": false,
+          "secret": false,
+          "help": "Cluster types that are a cloud (such as aws). Each such cluster is drawn as a cloud that hosts its VMs. Nothing is guessed from names."
+        },
+        {
+          "name": "roleTypes",
+          "type": "string[]",
+          "title": "Role to node type",
+          "required": false,
+          "secret": false,
+          "help": "One role-slug=type per line, such as hypervisor=server, for roles the built-in mapping does not know."
+        },
+        {
+          "name": "statusFilter",
+          "type": "string[]",
+          "title": "Device and VM statuses",
+          "required": false,
+          "secret": false,
+          "help": "Statuses that are drawn. Default: active, staged, offline, failed, decommissioning (not planned or inventory)."
+        },
+        {
+          "name": "circuitStatusFilter",
+          "type": "string[]",
+          "title": "Circuit statuses",
+          "required": false,
+          "secret": false,
+          "help": "Statuses that are drawn. Default: active, offline, provisioning, deprovisioning."
+        }
+      ],
+      "source": {
+        "file": "libs/plugins/netbox/src/index.ts",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/libs/plugins/netbox/src/index.ts"
+      }
+    },
+    {
+      "type": "network-scan",
+      "displayName": "Network Discovery",
+      "description": "",
+      "version": "0.0.0",
+      "capabilities": [
+        "autoscan"
+      ],
+      "webhook": false,
+      "config": [
+        {
+          "name": "targets",
+          "type": "string[]",
+          "title": "Targets",
+          "required": false,
+          "secret": false,
+          "help": "IPv4, hostname, or CIDR (10.0.0.0/24). CIDR is expanded and swept for reachability."
+        },
+        {
+          "name": "includeClients",
+          "type": "boolean",
+          "title": "Include client devices",
+          "required": false,
+          "secret": false,
+          "defaultValue": "false",
+          "help": "Keep hosts with a randomised MAC (phones/laptops). Off keeps the sweep to infrastructure."
+        }
+      ],
+      "options": [],
+      "source": {
+        "file": "libs/plugins/network-scan/src/index.ts",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/libs/plugins/network-scan/src/index.ts"
+      }
+    },
+    {
+      "type": "newrelic",
+      "displayName": "New Relic",
+      "description": "",
+      "version": "0.1.0",
+      "capabilities": [
+        "topology",
+        "hosts",
+        "metrics",
+        "alerts"
+      ],
+      "webhook": false,
+      "config": [
+        {
+          "name": "inventoryLookbackDays",
+          "type": "number",
+          "title": "Inventory history (days)",
+          "required": false,
+          "secret": false,
+          "defaultValue": "7"
+        },
+        {
+          "name": "snmpFreshnessSeconds",
+          "type": "number",
+          "title": "SNMP freshness (seconds)",
+          "required": false,
+          "secret": false,
+          "defaultValue": "180"
+        },
+        {
+          "name": "infraFreshnessSeconds",
+          "type": "number",
+          "title": "Infrastructure freshness (seconds)",
+          "required": false,
+          "secret": false,
+          "defaultValue": "1200"
+        },
+        {
+          "name": "neighborMode",
+          "type": "string",
+          "title": "Neighbor discovery",
+          "required": false,
+          "secret": false,
+          "defaultValue": "auto",
+          "choices": [
+            "auto — auto",
+            "required — required",
+            "disabled — disabled"
+          ]
+        },
+        {
+          "name": "includeInfrastructure",
+          "type": "boolean",
+          "title": "Include Infrastructure hosts",
+          "required": false,
+          "secret": false,
+          "defaultValue": "true"
+        },
+        {
+          "name": "accountId",
+          "type": "number",
+          "title": "Account ID",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "apiKey",
+          "type": "string",
+          "title": "User API key",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "region",
+          "type": "string",
+          "title": "Data region",
+          "required": true,
+          "secret": false,
+          "defaultValue": "US",
+          "help": "The account data region, not your location. The key is sent only to this region.",
+          "choices": [
+            "US — US",
+            "EU — EU",
+            "JP — JP"
+          ]
+        }
+      ],
+      "options": [
+        {
+          "name": "autoBindMetrics",
+          "type": "boolean",
+          "title": "Bind monitoring on source sync",
+          "required": false,
+          "secret": false,
+          "defaultValue": "true",
+          "help": "Bind this source’s hosts and ports automatically. Also attach this same data source for metrics. Manual overrides remain authoritative."
+        }
+      ],
+      "source": {
+        "file": "libs/plugins/newrelic/src/index.ts",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/libs/plugins/newrelic/src/index.ts"
+      }
+    },
+    {
+      "type": "prometheus",
+      "displayName": "Prometheus",
+      "description": "",
+      "version": "0.2.32",
+      "capabilities": [
+        "metrics",
+        "hosts",
+        "alerts"
+      ],
+      "webhook": false,
+      "config": [
+        {
+          "name": "url",
+          "type": "string",
+          "title": "Prometheus URL",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "preset",
+          "type": "string",
+          "title": "Metric preset",
+          "required": true,
+          "secret": false,
+          "defaultValue": "snmp",
+          "choices": [
+            "snmp — SNMP Exporter",
+            "node_exporter — Node Exporter",
+            "custom — Custom metrics"
+          ]
+        },
+        {
+          "name": "customMetrics",
+          "type": "object",
+          "title": "Custom metrics",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "customMetrics.inOctets",
+          "type": "string",
+          "title": "Inbound octets metric",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "customMetrics.outOctets",
+          "type": "string",
+          "title": "Outbound octets metric",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "customMetrics.interfaceLabel",
+          "type": "string",
+          "title": "Interface label",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "customMetrics.upMetric",
+          "type": "string",
+          "title": "Up metric",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "hostLabel",
+          "type": "string",
+          "title": "Host label",
+          "required": false,
+          "secret": false,
+          "defaultValue": "instance",
+          "help": "Label identifying hosts."
+        },
+        {
+          "name": "jobFilter",
+          "type": "string",
+          "title": "Job filter",
+          "required": true,
+          "secret": false,
+          "help": "Required job label scope. Use one exact job or switch to regex for a related job family."
+        },
+        {
+          "name": "jobFilterMode",
+          "type": "string",
+          "title": "Job filter mode",
+          "required": false,
+          "secret": false,
+          "defaultValue": "exact",
+          "help": "Regex matches are fully anchored by Prometheus; use snmp-.* for a prefix.",
+          "choices": [
+            "exact — Exact match",
+            "regex — Regular expression (RE2)"
+          ]
+        },
+        {
+          "name": "rateWindow",
+          "type": "string",
+          "title": "Traffic rate window",
+          "required": false,
+          "secret": false,
+          "defaultValue": "5m",
+          "help": "Range of the traffic query as a Prometheus duration. Keep it at least a few scrape intervals long (e.g. 15s for a 1s scrape)."
+        },
+        {
+          "name": "rateFunction",
+          "type": "string",
+          "title": "Traffic rate function",
+          "required": false,
+          "secret": false,
+          "defaultValue": "rate",
+          "choices": [
+            "rate — rate (average over the window)",
+            "irate — irate (last two samples, follows changes fastest)"
+          ]
+        },
+        {
+          "name": "alertmanagerUrl",
+          "type": "string",
+          "title": "Alertmanager URL",
+          "required": false,
+          "secret": false,
+          "help": "Defaults to the Prometheus URL."
+        },
+        {
+          "name": "basicAuth",
+          "type": "object",
+          "title": "Basic auth (optional)",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "basicAuth.username",
+          "type": "string",
+          "title": "Username",
+          "required": false,
+          "secret": false
+        },
+        {
+          "name": "basicAuth.password",
+          "type": "string",
+          "title": "Password",
+          "required": false,
+          "secret": true
+        }
+      ],
+      "options": [],
+      "source": {
+        "file": "libs/plugins/prometheus/src/index.ts",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/libs/plugins/prometheus/src/index.ts"
+      }
+    },
+    {
+      "type": "zabbix",
+      "displayName": "Zabbix",
+      "description": "",
+      "version": "0.3.1",
+      "capabilities": [
+        "metrics",
+        "hosts",
+        "alerts",
+        "topology"
+      ],
+      "webhook": false,
+      "config": [
+        {
+          "name": "url",
+          "type": "string",
+          "title": "Zabbix URL",
+          "required": true,
+          "secret": false
+        },
+        {
+          "name": "token",
+          "type": "string",
+          "title": "API token",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "insecure",
+          "type": "boolean",
+          "title": "Skip TLS verification",
+          "required": false,
+          "secret": false,
+          "defaultValue": "false",
+          "warning": "Disables certificate validation. Self-signed certs in trusted networks only."
+        }
+      ],
+      "options": [
+        {
+          "name": "hostGroups",
+          "type": "string[]",
+          "title": "Host groups",
+          "required": false,
+          "secret": false,
+          "help": "Only keep hosts that belong to these host groups (by name). Empty = all hosts."
+        },
+        {
+          "name": "groupBy",
+          "type": "string",
+          "title": "Group by",
+          "required": false,
+          "secret": false,
+          "defaultValue": "hostgroup",
+          "help": "Nest each node under its most-specific host group, or emit a flat graph.",
+          "choices": [
+            "hostgroup — Host group",
+            "none — No grouping"
+          ]
+        },
+        {
+          "name": "groupExclude",
+          "type": "string[]",
+          "title": "Exclude groups",
+          "required": false,
+          "secret": false,
+          "help": "Drop hosts that belong to these host groups (admin / catch-all groups)."
+        },
+        {
+          "name": "includeExternalNeighbors",
+          "type": "boolean",
+          "title": "Include external neighbors",
+          "required": false,
+          "secret": false,
+          "defaultValue": "true",
+          "help": "Add nodes for LLDP neighbors that are not Zabbix hosts, so their links still render."
+        },
+        {
+          "name": "parentTag",
+          "type": "string",
+          "title": "Parent tag",
+          "required": false,
+          "secret": false,
+          "defaultValue": "PARENT",
+          "help": "Host-tag name whose value names an upstream device — draws a link where LLDP saw no neighbor. Empty to disable."
+        }
+      ],
+      "source": {
+        "file": "libs/plugins/zabbix/src/index.ts",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/libs/plugins/zabbix/src/index.ts"
+      }
+    }
+  ]
+}
