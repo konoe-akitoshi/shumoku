@@ -1,12 +1,12 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { Button } from '$lib/components/ui/button'
-  import * as Card from '$lib/components/ui/card'
-  import { diagramState } from '$lib/context.svelte'
-  import { type ProjectSummary, projectsDb } from '$lib/persistence/projects-store'
   import { Dialog, DropdownMenu } from 'bits-ui'
   import { CaretDown, Cube, FileJs, FolderOpen, Plus, Trash, X } from 'phosphor-svelte'
   import { tick } from 'svelte'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import * as Card from '#lib/components/ui/card/index.js'
+  import { diagramState } from '#lib/context.svelte.js'
+  import { type ProjectSummary, projectsDb } from '#lib/persistence/projects-store.js'
 
   const starters = [
     { id: 'sample', name: 'Sample Network', description: 'Multi-site campus network with PoE' },

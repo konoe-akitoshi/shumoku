@@ -1,6 +1,4 @@
 <script lang="ts">
-  import * as Dialog from '$lib/components/ui/dialog'
-  import type { Alert, AlertSeverity } from '$lib/types'
   /**
    * Alerts from one alert-capable data source. It keeps the alerting hosts marked on the
    * dashboard's topologies until each alert resolves, the stale in grey. A new one (started within
@@ -26,6 +24,8 @@
     SpinnerIcon,
     WarningIcon,
   } from 'phosphor-svelte'
+  import * as Dialog from '#lib/components/ui/dialog/index.js'
+  import type { Alert, AlertSeverity } from '#lib/types.js'
   import {
     type AlertChange,
     type AlertGroup,

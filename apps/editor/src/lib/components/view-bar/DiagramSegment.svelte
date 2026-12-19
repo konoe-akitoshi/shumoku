@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { page } from '$app/stores'
+  import { page } from '$app/state'
   import { ImageSquare } from 'phosphor-svelte'
   import { segmentClass } from './segment'
 
@@ -10,8 +10,8 @@
   let { active = false }: { active?: boolean } = $props()
 
   function selectDiagram() {
-    const url = new URL($page.url)
-    const projectId = $page.params.id
+    const url = new URL(page.url.href)
+    const projectId = page.params.id
     const focus = url.searchParams.get('focus')
     const target = `/project/${projectId}/diagram${focus !== null ? `?focus=${encodeURIComponent(focus)}` : ''}`
     goto(target)

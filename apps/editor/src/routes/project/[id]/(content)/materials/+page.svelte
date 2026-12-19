@@ -1,19 +1,19 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { page } from '$app/stores'
-  import { Badge } from '$lib/components/ui/badge'
-  import { Button } from '$lib/components/ui/button'
-  import * as Card from '$lib/components/ui/card'
-  import * as Table from '$lib/components/ui/table'
-  import { diagramState } from '$lib/context.svelte'
-  import { assetStore } from '$lib/state/assets.svelte'
-  import { type Product, productLabel, specIdentifier } from '$lib/types'
-  import { nodeDisplayLabel } from '$lib/utils/labels'
+  import { page } from '$app/state'
   import type { CatalogEntry } from '@shumoku/catalog'
   import { classifyIcon, newId } from '@shumoku/core'
   import { sanitizeInlineIcon } from '@shumoku/renderer'
   import { Dialog, DropdownMenu, Tabs } from 'bits-ui'
   import { CaretDown, GitBranch, Plus, Trash, X } from 'phosphor-svelte'
+  import { Badge } from '#lib/components/ui/badge/index.js'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import * as Card from '#lib/components/ui/card/index.js'
+  import * as Table from '#lib/components/ui/table/index.js'
+  import { diagramState } from '#lib/context.svelte.js'
+  import { assetStore } from '#lib/state/assets.svelte.js'
+  import { type Product, productLabel, specIdentifier } from '#lib/types.js'
+  import { nodeDisplayLabel } from '#lib/utils/labels.js'
 
   type AssignmentRow =
     | {
@@ -366,7 +366,7 @@
               {@const iconView = classifyIcon(product.icon)}
               <Table.Row
                 class="cursor-pointer hover:bg-muted/40"
-                onclick={() => goto(`/project/${$page.params.id}/materials/${product.id}`)}
+                onclick={() => goto(`/project/${page.params.id}/materials/${product.id}`)}
               >
                 <Table.Cell>
                   {#if iconView?.kind === 'inline'}
@@ -540,7 +540,7 @@
                     <Button
                       variant="ghost"
                       size="sm"
-                      onclick={() => goto(`/project/${$page.params.id}/diagram`)}
+                      onclick={() => goto(`/project/${page.params.id}/diagram`)}
                     >
                       Open
                     </Button>
@@ -582,7 +582,7 @@
               size="sm"
               variant="outline"
               class="mt-2"
-              onclick={() => goto(`/project/${$page.params.id}/diagram`)}
+              onclick={() => goto(`/project/${page.params.id}/diagram`)}
             >
               Open Diagram
             </Button>

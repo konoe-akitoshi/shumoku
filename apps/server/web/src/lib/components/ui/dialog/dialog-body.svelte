@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { cn } from '$lib/utils.js'
   // Wrap any variable-height content between Dialog.Header/Dialog.Footer in this
   // so header/footer stay pinned and only the body scrolls. Content placed
   // directly in Dialog.Content (skipping this) still works, but the whole
   // dialog scrolls together as a fallback — see dialog-content.svelte.
   import type { WithElementRef } from 'bits-ui'
   import type { HTMLAttributes } from 'svelte/elements'
+  import { cn } from '#lib/utils.js'
 
   let {
     ref = $bindable(null),

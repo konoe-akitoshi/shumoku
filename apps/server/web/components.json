@@ -7,8 +7,8 @@
     "baseColor": "slate"
   },
   "aliases": {
-    "components": "$lib/components/ui",
-    "utils": "$lib/utils"
+    "components": "#lib/components/ui",
+    "utils": "#lib/utils"
   },
   "typescript": true
 }

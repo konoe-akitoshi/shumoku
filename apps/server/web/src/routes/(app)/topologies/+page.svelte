@@ -1,13 +1,18 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import { Button } from '$lib/components/ui/button'
-  import * as Dialog from '$lib/components/ui/dialog'
-  import { Input } from '$lib/components/ui/input'
-  import { Label } from '$lib/components/ui/label'
-  import { topologies, topologiesError, topologiesList, topologiesLoading } from '$lib/stores'
-  import { readOnlyAccess } from '$lib/stores/auth'
   import { GearSixIcon, PlusIcon, TreeStructureIcon } from 'phosphor-svelte'
   import { onMount } from 'svelte'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import * as Dialog from '#lib/components/ui/dialog/index.js'
+  import { Input } from '#lib/components/ui/input/index.js'
+  import { Label } from '#lib/components/ui/label/index.js'
+  import { readOnlyAccess } from '#lib/stores/auth.js'
+  import {
+    topologies,
+    topologiesError,
+    topologiesList,
+    topologiesLoading,
+  } from '#lib/stores/index.js'
 
   let showCreateModal = $state(false)
   let formName = $state('')

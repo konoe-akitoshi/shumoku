@@ -5,7 +5,7 @@
  * `@shumoku/core` so plugins and the web app share one display contract.
  * This file only defines the web's wire-format / UI-local shapes (DB rows,
  * widget configs, render context) and re-exports the core types under the
- * `$lib/types` import path for convenience.
+ * `#lib/types.js` import path for convenience.
  */
 
 import type {
@@ -41,7 +41,7 @@ export function identityOf(node: ResolvedNodeView | undefined): Identity | undef
   return Object.keys(identity).length > 0 ? identity : undefined
 }
 
-// Re-export core types so consumers can keep importing from `$lib/types`.
+// Re-export core types so consumers can keep importing from `#lib/types.js`.
 export type {
   Alert,
   AlertQueryOptions,

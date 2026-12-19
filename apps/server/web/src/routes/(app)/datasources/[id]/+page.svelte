@@ -1,17 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
   import { page } from '$app/state'
-  import { api } from '$lib/api'
-  import { copyTextToClipboard } from '$lib/clipboard'
-  import SchemaForm from '$lib/components/SchemaForm.svelte'
-  import DataSourcePolling from '$lib/components/settings/DataSourcePolling.svelte'
-  import { dataSources } from '$lib/stores'
-  import type {
-    ConnectionResult,
-    DataSource,
-    DataSourcePluginInfo,
-    PluginConfigSchema,
-  } from '$lib/types'
   import { readNetworkModel, type SourceNetwork, writeNetworkModel } from '@shumoku/core'
   import {
     ArrowLeftIcon,
@@ -21,6 +10,17 @@
     WarningIcon,
     XCircleIcon,
   } from 'phosphor-svelte'
+  import { api } from '#lib/api.js'
+  import { copyTextToClipboard } from '#lib/clipboard.js'
+  import SchemaForm from '#lib/components/SchemaForm.svelte'
+  import DataSourcePolling from '#lib/components/settings/DataSourcePolling.svelte'
+  import { dataSources } from '#lib/stores/index.js'
+  import type {
+    ConnectionResult,
+    DataSource,
+    DataSourcePluginInfo,
+    PluginConfigSchema,
+  } from '#lib/types.js'
 
   // Get ID from route params (always defined for this route)
   // The route always has an id: `page.params.id` is typed by the route itself.

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { AccessMethod, Credential } from '$lib/api'
-  import CredentialEditor, { type CredentialOutcome } from '$lib/components/CredentialEditor.svelte'
-  import * as Dialog from '$lib/components/ui/dialog'
+  import type { AccessMethod, Credential } from '#lib/api.js'
+  import CredentialEditor, { type CredentialOutcome } from '#lib/components/CredentialEditor.svelte'
+  import * as Dialog from '#lib/components/ui/dialog/index.js'
 
   /**
    * Create or edit a credential (admin). A bottom sheet on a narrow screen, a

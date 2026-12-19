@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { diagramState } from '$lib/context.svelte'
+  import { Dialog } from 'bits-ui'
+  import { CaretDown, Plus, X } from 'phosphor-svelte'
+  import { untrack } from 'svelte'
+  import { diagramState } from '#lib/context.svelte.js'
   import {
     autoOutletPosition,
     autoOutletTag,
     buildViaForLink,
     findAutoOutlet,
-  } from '$lib/scene/auto-outlets'
-  import { Dialog } from 'bits-ui'
-  import { CaretDown, Plus, X } from 'phosphor-svelte'
-  import { untrack } from 'svelte'
+  } from '#lib/scene/auto-outlets.js'
 
   // Per-EPS routing modal. Progressive: shows only the nodes the user
   // has chosen to inspect (or that already have wires through this
