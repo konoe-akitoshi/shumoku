@@ -88,8 +88,8 @@ state is RAM-only and recomputed.** (`services/topology.ts:408-545`,
 ### Baseline schema (the topology layer as it exists today)
 Ground truth for anyone implementing this cold. Migrations live in
 `apps/server/api/src/db/migrations/` (embedded via Rolldown's `text` module type, listed in
-`db/schema.ts`; **next free number is `012`** — note `009` was skipped and is not
-tracked). Tables that make up the topology layer:
+`db/schema.ts`; when this plan was written the next free number was `012` — note `009`
+was skipped and is not tracked; `MIGRATIONS` in `db/schema.ts` lists the current ones). Tables that make up the topology layer:
 
 ```
 data_sources(id PK, name, type, config_json, status, fail_count, created_at, updated_at)
@@ -503,7 +503,7 @@ CREATE TABLE topology_resolved_graph (
 ### Phase 4 — Retire old paths  · no dual model
 Migration `0xx_drop_legacy_topology_columns.sql` (number sequentially).
 > Migration numbers across phases are relative — assign the next free integer at
-> implementation time (next free today is `012`; `009` was skipped). Each phase's
+> implementation time (it was `012` when this plan was written; `009` was skipped). Each phase's
 > drop is its own migration so it lands after its backfill/read-switch.
 - Move authored graph **out of `data_sources.config_json.graph`** into its own
   store (it's content, not config) — or explicitly decide to keep it and document

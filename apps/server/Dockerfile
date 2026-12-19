@@ -10,12 +10,8 @@ FROM node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c4423
 RUN npm install -g pnpm@12.25.1
 
 ARG SHUMOKU_VERSION=dev
-ARG SHUMOKU_COMMIT=unknown
-ARG SHUMOKU_BUILD_DATE=unknown
 ARG SHUMOKU_CHANNEL=development
 ENV SHUMOKU_VERSION=$SHUMOKU_VERSION
-ENV SHUMOKU_COMMIT=$SHUMOKU_COMMIT
-ENV SHUMOKU_BUILD_DATE=$SHUMOKU_BUILD_DATE
 ENV SHUMOKU_CHANNEL=$SHUMOKU_CHANNEL
 
 WORKDIR /app
@@ -48,6 +44,13 @@ COPY apps/server/web/package.json ./apps/server/web/
 # (e.g. the root `prepare`, which installs them). Avoids running JS that isn't needed for the build.
 RUN --mount=type=cache,target=/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts --store-dir /pnpm/store
+
+# Declared after the install: they change on every commit, and every RUN after them misses
+# the cache when they change.
+ARG SHUMOKU_COMMIT=unknown
+ARG SHUMOKU_BUILD_DATE=unknown
+ENV SHUMOKU_COMMIT=$SHUMOKU_COMMIT
+ENV SHUMOKU_BUILD_DATE=$SHUMOKU_BUILD_DATE
 
 # --- Source layer -----------------------------------------------------------
 # Copied AFTER install so source-only changes reuse the cached dependency layer.

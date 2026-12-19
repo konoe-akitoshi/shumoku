@@ -106,7 +106,7 @@ docker compose down
 2. **本番ステージ** (node:<版>-bookworm-slim)
    - バンドル済み JS をコピー
    - Web UI ビルドをコピー
-   - `node server.js` で起動
+   - `node --use-env-proxy server.js` で起動
 
 ### キャッシュ
 
