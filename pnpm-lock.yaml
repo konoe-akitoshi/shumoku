@@ -237,9 +237,6 @@ importers:
 
   apps/docs:
     dependencies:
-      '@shumoku/site-i18n':
-        specifier: workspace:*
-        version: link:../../tooling/site-i18n
       astro:
         specifier: ^7.4.13
         version: 7.4.13(@astrojs/markdown-remark@7.3.1(supports-color@10.2.2))(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -740,8 +737,6 @@ importers:
       '@shumoku/renderer-svg':
         specifier: workspace:^0.3.1
         version: link:../@shumoku/renderer-svg
-
-  tooling/site-i18n: {}
 
 packages:
 
