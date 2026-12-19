@@ -45,9 +45,6 @@
     "@shumoku/renderer": "workspace:^0.3.1",
     "@shumoku/renderer-svg": "workspace:^0.3.1"
   },
-  "devDependencies": {
-    "tsx": "^4.23.15"
-  },
   "publishConfig": {
     "access": "public"
   }
