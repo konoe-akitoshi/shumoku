@@ -24,7 +24,7 @@
     if (!initialized.current) return
     if (refitKey === lastKey) return
     lastKey = refitKey
-    if (bounds) sf.fitBounds(bounds, { padding: 0.1, duration: 0 })
-    else sf.fitView({ padding: 0.1, duration: 0 })
+    if (bounds) sf.fitBounds(bounds, { padding: '4.55%', duration: 0 })
+    else sf.fitView({ padding: '4.55%', duration: 0 })
   })
 </script>

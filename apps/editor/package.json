@@ -22,7 +22,7 @@
     "@shumoku/catalog": "workspace:*",
     "@shumoku/core": "workspace:*",
     "@shumoku/renderer": "workspace:*",
-    "@xyflow/svelte": "^1.6.6",
+    "@xyflow/svelte": "^2.1.0",
     "bits-ui": "^2.22.0",
     "clsx": "^2.1.1",
     "fflate": "^0.8.3",
