@@ -6,10 +6,14 @@ on:
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
+# Each job grants only the permissions it uses.
+permissions: {}
+
 jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       actions: write
       contents: write
@@ -17,17 +21,19 @@ jobs:
       id-token: write
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
+          # A poisoned cache would end up in what this job publishes.
+          cache: false
 
       # setup-node used to write this file; mise installs Node.js instead.
       # The token stays an unexpanded reference that npm and pnpm resolve at publish.
       - name: Configure npm registry authentication
-        run: echo '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' >> ~/.npmrc
+        run: echo "//registry.npmjs.org/:_authToken=\${NODE_AUTH_TOKEN}" >> ~/.npmrc
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

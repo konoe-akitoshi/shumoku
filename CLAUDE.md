@@ -5,13 +5,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Overview
 
 Shumoku is a modern network topology visualization library for Markdown. It enables network engineers to create interactive network diagrams directly in documentation. The project is a TypeScript monorepo using pnpm workspaces, with tasks run by Vite+ (`vp run`). Toolchain versions
-(Node.js and pnpm) are pinned in `mise.toml` / `mise.lock`.
+(Node.js, pnpm and the workflow linters arbitre and shellcheck) are pinned in `mise.toml` /
+`mise.lock`.
 
 ## Commands
 
 ### Development
 ```bash
-mise install           # Install Node.js and pnpm at the versions in mise.toml
+mise install           # Install Node.js, pnpm, arbitre and shellcheck at the versions in mise.toml
 pnpm install           # Install all dependencies
 pnpm run build         # Build all packages (respects dependency order)
 pnpm run dev           # Run all packages in dev mode
@@ -19,6 +20,7 @@ pnpm run dev:server    # Run the Server API + Web UI with a loopback dev credent
 pnpm run dev:server:request -- GET /api/topologies  # Authenticated dev API request
 pnpm run typecheck     # Type check all packages
 pnpm run lint          # Lint all packages
+pnpm run lint:workflows  # Lint .github/ (workflows, dependabot.yml) with arbitre and shellcheck
 pnpm run format        # Format with Oxfmt and rsvelte, and apply lint fixes
 pnpm run test          # Run tests across packages
 ```

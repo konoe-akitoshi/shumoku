@@ -1,0 +1,59 @@
+name: Workflow audit
+
+# arbitre with the online checks: actions with a published advisory, impostor commits, archived
+# or repojackable repositories, and version comments that do not match the pinned commit. Their
+# answers change without a commit here, so the audit runs every day. The findings go to code
+# scanning, where only people with write access to the repository see them.
+
+on:
+  schedule:
+    - cron: "23 0 * * *"
+  # Close the alerts that a change fixed without waiting for the next day.
+  push:
+    branches: [main]
+    paths:
+      - ".github/**"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      # Needed to check out the code.
+      contents: read
+      # Needed to upload SARIF results to code scanning.
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup toolchain (mise.toml)
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.12
+
+      # Status 1 means findings, which the upload below reports. Any other failure, such as a lookup
+      # that GitHub did not answer (status 3 under strict), stops the job here.
+      - name: Audit the workflows
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: arbitre --online=strict --format sarif > arbitre.sarif || [ "$?" -eq 1 ]
+
+      - name: Upload to code scanning
+        uses: github/codeql-action/upload-sarif@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2
+        with:
+          sarif_file: arbitre.sarif
+          category: arbitre
+
+      # The same findings as text, from the answers cached above. A finding of any level fails the
+      # job, so that the run fails while code scanning has an open finding.
+      - name: Print the findings
+        run: arbitre --online=cache,strict --strict-exit
