@@ -257,17 +257,21 @@ Plugin fetchTopology() → SourceNetwork → sourceToGraph() → (server resolve
 ドキュメントの正本は読者・対象ごとに1箇所。**二重に書かない。**
 
 - **利用者向け（docs.shumoku.dev）**
-  - server / editor: `apps/<app>/docs/` に置き、frontmatter に `public: true` を付ける。
-    Docs の収集・生成契約は `apps/docs/docs.sources.json` を参照する。
+  - 操作の手順: `*.guide.ja.md` と `*.guide.en.md` に書き、`apps/<app>/docs/` か、
+    Server の Web UI のルート（`apps/server/web/src/routes/`）の隣に置く。
+  - そのほかのページ: `.md` を書き、そのディレクトリの `docs.manifest.json` に登録する。
+  - API・CLI・YAML・プラグインのリファレンス: コードから生成する。説明は TSDoc、
+    コマンドの定義、`configSchema` などコードの中を直す。
+  - 収集・生成の契約は `apps/docs/docs.sources.json` を参照する。
     **`apps/docs/.generated/` は生成物なので直接編集しない。**
-  - ライブラリ: コード内説明と対象ディレクトリの原稿を更新する。
-    `apps/docs/legacy-content/` は旧MDXの保管用で、現在のDocsの正本ではない。
-- **開発・設計メモ（サイトに出ない）**: 各アプリの `docs/` に `public:` なしで置くか、
-  プロジェクト横断のものはルート `docs/`（ARCHITECTURE, releasing 等）へ。
-  デフォルト非公開なので、`public: true` を付けない限りサイトには載らない。
+  - `apps/docs/legacy-content/` は旧サイトの MDX の保管用で、現在の Docs の正本ではない。
+- **開発・設計メモ（サイトに出ない）**: 各アプリの `docs/` か、プロジェクト横断のものは
+  ルート `docs/`（ARCHITECTURE, releasing 等）に置く。guide でもなく `docs.manifest.json`
+  にも登録していない `.md` は、サイトに載らない。
 - **利用者に見える挙動（YAML 構文、CLI、server の機能・設定、プラグイン）を変える PR では、
-  対応する `.ja.mdx` を同じ PR で更新する。** 日本語が正本。`.en.mdx` が無いページは
-  fallback で ja が表示されるので、翻訳は後追いでよい。
+  対応する guide か、`docs.manifest.json` に登録した文書を同じ PR で更新する。** guide は
+  日本語が正本。英語版の `canonicalDigest` が日本語版と合わないと Docs の生成が失敗するので、
+  日本語版を変えたら英語版を直して `canonicalDigest` を更新する。
 
 ## Versioning & Releases
 
