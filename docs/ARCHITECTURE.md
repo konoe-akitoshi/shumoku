@@ -209,11 +209,8 @@ flowchart TB
     COR[core<br/>models, layout, parser]
     CAT[catalog<br/>device/service catalog]
     SDK[plugin-sdk<br/>HTTP client, pagination]
-    RND[renderer<br/>Svelte + static SVG]
-    RSV[renderer-svg<br/>compatibility SVG]
-    RHT[renderer-html<br/>embeddable]
+    RND[renderer<br/>Svelte, SVG, HTML]
     RPN[renderer-png<br/>resvg]
-    SHU[shumoku<br/>umbrella]
   end
 
   subgraph libp[libs/plugins/]
@@ -228,30 +225,19 @@ flowchart TB
   ED --> COR
   ED --> CAT
   ED --> RND
-  ED --> RSV
 
   CLI --> COR
   CLI --> RND
   CLI --> RPN
-  CLI --> RHT
 
   SRV --> COR
-  SRV --> RHT
   SRV --> RND
   SRV --> CAT
   SRV --> RPN
 
   CAT --> COR
   RND --> COR
-  RSV --> COR
-  RSV --> RND
-  RHT --> RSV
-  RHT --> RND
   RPN --> RND
-  RPN --> RSV
-  SHU --> COR
-  SHU --> RSV
-  SHU --> RHT
 
   PAI --> COR
   PGF --> COR
@@ -272,15 +258,18 @@ flowchart TB
   anywhere.
 - **Renderers depend on `core`** — never on editor. Core models are
   the lingua franca.
-- **Editor depends on core + catalog + renderer** — its `renderer-svg`
-  export facade delegates to the static renderer.
+- **Editor depends on core + catalog + renderer** — its SVG export
+  uses the static renderer.
 - **Server consumes renderers, not just core** — the bake draws a `Scene`
   (`drawNetwork`), exports render it with the kit, and the web UI shows it
   with `ShumokuRenderer`.
 - **CLI SVG, PNG, and standalone HTML share one drawing** — `drawNetwork`
   makes the scene, `@shumoku/renderer/static` renders it with the kit, and
-  `renderer-html` adds the tooltip and pan/zoom runtime shell around the
-  same SVG.
+  `@shumoku/renderer/html` adds the tooltip and pan/zoom runtime shell around
+  the same SVG.
+- **Only `@shumoku/renderer` and `@shumoku/cli` are published** — the
+  renderer publishes core's build inside it (`scripts/pack.ts`), and the CLI
+  bundles core and the renderers. Every other package is private.
 - **Apps don't cross-depend** — editor doesn't import from docs, etc.
 
 The **canonical data shape** is `NetworkModel`: `config`, the configuration

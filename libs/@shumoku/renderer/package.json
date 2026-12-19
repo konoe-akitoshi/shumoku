@@ -31,7 +31,17 @@
     "./static": {
       "types": "./dist/static.d.ts",
       "default": "./dist/ssr/static.js"
-    }
+    },
+    "./html": {
+      "types": "./dist/html/index.d.ts",
+      "default": "./dist/ssr/html.js"
+    },
+    "./html/iife-string": {
+      "types": "./dist/html/iife-string.d.ts",
+      "default": "./dist/html/iife-string.js"
+    },
+    "./html/iife": "./dist/html/shumoku-interactive.iife.js",
+    "./html/style.css": "./dist/html/style.css"
   },
   "files": [
     "dist/",
@@ -39,16 +49,21 @@
   ],
   "scripts": {
     "dev": "vite dev",
-    "build": "svelte-package -i src && vite build --outDir dist/wc --emptyOutDir && vite build -c vite.static.config.ts",
+    "build": "svelte-package -i src && vite build --outDir dist/wc --emptyOutDir && vite build -c vite.static.config.ts && vite build -c vite.iife.config.ts && tsx scripts/build-iife-string.ts && tsx scripts/build-css.ts",
     "test": "vitest run --passWithNoTests",
     "typecheck": "rsvelte typecheck",
     "lint": "vp check && rsvelte lint && rsvelte format --check '**/*.svelte'",
-    "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'"
+    "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'",
+    "build:publish": "tsx scripts/pack.ts"
   },
   "dependencies": {
-    "@shumoku/core": "workspace:^0.6.1"
+    "dompurify": "^3.5.0",
+    "js-yaml": "^4.3.2",
+    "nanoid": "^5.1.16",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@shumoku/core": "workspace:*",
     "@sveltejs/package": "^2.5.8",
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
     "svelte": "^5.57.1",
@@ -63,5 +78,10 @@
     "svelte": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "directory": "pack",
+    "linkDirectory": false
   }
 }

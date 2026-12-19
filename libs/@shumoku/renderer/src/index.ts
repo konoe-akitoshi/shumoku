@@ -3,6 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 export { type DrawOptions, drawNetworkScene, layoutNetwork } from './draw.js'
+export * from './model.js'
 // The kit: draws a drawing scene (`drawNetwork` in core makes one) as SVG, the same component
 // for the interactive viewer and, rendered on the server, for `@shumoku/renderer/static`.
 export { default as Diagram } from './kit/Diagram.svelte'

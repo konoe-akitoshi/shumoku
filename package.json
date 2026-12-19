@@ -30,7 +30,7 @@
     "typecheck": "vp run build:deps && vp run --filter '!{.}' typecheck",
     "changeset": "changeset",
     "version-packages": "changeset version && pnpm install --lockfile-only",
-    "build:packages": "vp run --filter './libs/**' --filter @shumoku/cli build",
+    "build:packages": "vp run --filter './libs/**' --filter @shumoku/cli build && pnpm --filter @shumoku/renderer run build:publish",
     "version:server": "tsx scripts/product-version.ts server",
     "version:server:check": "tsx scripts/product-version.ts server --check",
     "version:server:check-release": "tsx scripts/product-version.ts server --check-release",

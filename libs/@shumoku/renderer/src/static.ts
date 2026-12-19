@@ -12,7 +12,9 @@
 import {
   type DrawingScene,
   darkTheme,
+  fromNetworkGraph,
   lightTheme,
+  type NetworkGraph,
   type NetworkModel,
   type Theme,
 } from '@shumoku/core'
@@ -21,7 +23,12 @@ import type { TextMetrics } from './kit/measure.js'
 import { renderScene } from './kit/static.js'
 import type { Base } from './kit/tokens.js'
 
+export { BRANDING_ICON_SVG, LOGO_PATHS, LOGO_VIEWBOX } from './brand.js'
+export { clearIconCache, DEFAULT_ICON_FETCH_TIMEOUT, fetchIconAsDataUrl } from './icon-fetch.js'
+export type { InteractiveInstance, InteractiveOptions } from './interactive.js'
+export { generateThemeCSS } from './theme-css.js'
 export { drawNetworkScene, layoutNetwork }
+export * from './model.js'
 
 export interface NetworkSvgOptions {
   /** Defaults to the model's own (drawing settings), then light. */
@@ -42,4 +49,15 @@ export function renderNetworkSvg(model: NetworkModel, options: NetworkSvgOptions
   const theme =
     options.theme ?? (model.drawing?.settings?.theme === 'dark' ? darkTheme : lightTheme)
   return renderSceneSvg(drawNetworkScene(model, options), { ...options, theme })
+}
+
+/**
+ * A network graph as an SVG string. The graph is split into a model and drawn by
+ * `renderNetworkSvg`; a graph's theme setting is honoured unless `theme` is given.
+ */
+export async function renderGraphToSvg(
+  graph: NetworkGraph,
+  options: NetworkSvgOptions = {},
+): Promise<string> {
+  return renderNetworkSvg(fromNetworkGraph(graph), options)
 }

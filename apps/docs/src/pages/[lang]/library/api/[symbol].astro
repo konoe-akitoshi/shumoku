@@ -1,19 +1,24 @@
 ---
+import retired from '../../../../../retired-api-symbols.json'
+import RedirectPage from '../../../../components/RedirectPage.astro'
 import CoreSymbol from '../../../../components/reference/CoreSymbol.astro'
 import DocsLayout from '../../../../layouts/DocsLayout.astro'
 import { loadCoreReference, type ReferenceSymbol } from '../../../../lib/docs-model'
 
-interface Props {
-  lang: 'en' | 'ja'
-  symbol: ReferenceSymbol
-  packageName: string
-  packageVersion: string
-}
+type Props =
+  | {
+      lang: 'en' | 'ja'
+      symbol: ReferenceSymbol
+      packageName: string
+      packageVersion: string
+    }
+  | { lang: 'en' | 'ja'; retired: string }
 
 export async function getStaticPaths() {
   const model = await loadCoreReference()
-  return model.symbols.flatMap((symbol) =>
-    (['en', 'ja'] as const).map((lang) => ({
+  const langs = ['en', 'ja'] as const
+  const current = model.symbols.flatMap((symbol) =>
+    langs.map((lang) => ({
       params: { lang, symbol: symbol.name },
       props: {
         lang,
@@ -23,21 +28,38 @@ export async function getStaticPaths() {
       },
     })),
   )
+  // The pages of the @shumoku/core functions, from before the reference covered only what
+  // @shumoku/renderer/static exports. They send a reader to the index.
+  const names = new Set(model.symbols.map((symbol) => symbol.name))
+  const gone = retired.symbols
+    .filter((name) => !names.has(name))
+    .flatMap((name) =>
+      langs.map((lang) => ({ params: { lang, symbol: name }, props: { lang, retired: name } })),
+    )
+  return [...current, ...gone]
 }
 
-const { lang, symbol, packageName, packageVersion } = Astro.props
+const props = Astro.props
 ---
 
-<DocsLayout
-  lang={lang}
-  title={symbol.name}
-  description={symbol.summary}
-  sourceUrl={symbol.source.url}
->
-  <CoreSymbol
-    lang={lang}
-    symbol={symbol}
-    packageName={packageName}
-    packageVersion={packageVersion}
+{'retired' in props ? (
+  <RedirectPage
+    lang={props.lang}
+    destination={`/${props.lang}/library/api`}
+    title={props.retired}
   />
-</DocsLayout>
+) : (
+  <DocsLayout
+    lang={props.lang}
+    title={props.symbol.name}
+    description={props.symbol.summary}
+    sourceUrl={props.symbol.source.url}
+  >
+    <CoreSymbol
+      lang={props.lang}
+      symbol={props.symbol}
+      packageName={props.packageName}
+      packageVersion={props.packageVersion}
+    />
+  </DocsLayout>
+)}

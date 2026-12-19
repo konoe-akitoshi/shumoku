@@ -31,17 +31,6 @@ const editorPages = [
   'editor-bom',
 ]
 
-const libraryPackagePages = [
-  'library-packages',
-  'library-core',
-  'library-catalog',
-  'library-plugin-sdk',
-  'library-renderer',
-  'library-renderer-svg',
-  'library-renderer-html',
-  'library-renderer-png',
-]
-
 const serverRepositoryPages = [
   'server-overview',
   'server-database',
@@ -72,7 +61,6 @@ const navigatedRepositoryPages = new Set([
   'project-overview',
   'library-overview',
   'library-examples',
-  ...libraryPackagePages,
   'cli-overview',
   ...projectGroups.flatMap(({ ids }) => ids),
   ...serverRepositoryPages,
@@ -101,7 +89,6 @@ function labels(lang: 'en' | 'ja') {
     ? {
         start: 'Start here',
         library: 'Library',
-        packages: 'Packages',
         reference: 'Reference',
         cli: 'CLI',
         server: 'Server',
@@ -112,7 +99,6 @@ function labels(lang: 'en' | 'ja') {
     : {
         start: 'はじめに',
         library: 'ライブラリ',
-        packages: 'パッケージ',
         reference: 'リファレンス',
         cli: 'CLI',
         server: 'Server',
@@ -178,10 +164,6 @@ export function docsNavigation(
       { label: text.library, href: `/${lang}/library` },
       { label: 'Topology YAML', href: `/${lang}/library/yaml` },
       ...repositoryLinks(repository, ['library-examples'], lang),
-      {
-        label: text.packages,
-        links: repositoryLinks(repository, libraryPackagePages, lang),
-      },
       {
         label: text.reference,
         links: [{ label: 'TypeScript API', href: `/${lang}/library/api` }],

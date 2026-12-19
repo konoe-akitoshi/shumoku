@@ -29,8 +29,6 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml vite.config.ts tsconfig.bas
 COPY libs/@shumoku/core/package.json ./libs/@shumoku/core/
 COPY libs/@shumoku/catalog/package.json ./libs/@shumoku/catalog/
 COPY libs/@shumoku/renderer/package.json ./libs/@shumoku/renderer/
-COPY libs/@shumoku/renderer-svg/package.json ./libs/@shumoku/renderer-svg/
-COPY libs/@shumoku/renderer-html/package.json ./libs/@shumoku/renderer-html/
 COPY libs/@shumoku/renderer-png/package.json ./libs/@shumoku/renderer-png/
 COPY libs/@shumoku/plugin-sdk/package.json ./libs/@shumoku/plugin-sdk/
 COPY libs/plugins/arista-cv-cue/package.json ./libs/plugins/arista-cv-cue/
@@ -57,8 +55,6 @@ COPY assets/ ./assets/
 COPY libs/@shumoku/core/ ./libs/@shumoku/core/
 COPY libs/@shumoku/catalog/ ./libs/@shumoku/catalog/
 COPY libs/@shumoku/renderer/ ./libs/@shumoku/renderer/
-COPY libs/@shumoku/renderer-svg/ ./libs/@shumoku/renderer-svg/
-COPY libs/@shumoku/renderer-html/ ./libs/@shumoku/renderer-html/
 COPY libs/@shumoku/renderer-png/ ./libs/@shumoku/renderer-png/
 COPY libs/@shumoku/plugin-sdk/ ./libs/@shumoku/plugin-sdk/
 COPY libs/plugins/ ./libs/plugins/
@@ -71,7 +67,7 @@ RUN cd apps/server/web/static && \
 # Build library packages (`vp run` handles dependency order). The task cache
 # mount lets unchanged packages hit Vite+'s local cache across builds.
 RUN --mount=type=cache,target=/app/node_modules/.vite/task-cache \
-    pnpm exec vp run --filter @shumoku/core --filter @shumoku/catalog --filter @shumoku/renderer --filter @shumoku/renderer-svg --filter @shumoku/renderer-html --filter @shumoku/renderer-png --filter @shumoku/plugin-sdk --filter './libs/plugins/**' build
+    pnpm exec vp run --filter @shumoku/core --filter @shumoku/catalog --filter @shumoku/renderer --filter @shumoku/renderer-png --filter @shumoku/plugin-sdk --filter './libs/plugins/**' build
 
 # Build API server (tsc)
 WORKDIR /app/apps/server/api

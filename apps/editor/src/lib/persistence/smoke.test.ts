@@ -4,7 +4,7 @@
 // data, including content-addressed image assets.
 
 import { fromNetworkGraph, type NetworkGraph, type Node, toNetworkGraph } from '@shumoku/core'
-import { renderGraphToSvg } from '@shumoku/renderer-svg'
+import { renderGraphToSvg } from '@shumoku/renderer/static'
 import { unzipSync, zipSync } from 'fflate'
 import { expect, test } from 'vitest'
 import { assetStore } from '../state/assets.svelte'

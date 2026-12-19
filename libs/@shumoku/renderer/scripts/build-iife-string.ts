@@ -9,9 +9,10 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const iifePath = join(import.meta.dirname, '..', 'dist', 'shumoku-interactive.iife.js')
-const outputPath = join(import.meta.dirname, '..', 'dist', 'iife-string.js')
-const dtsPath = join(import.meta.dirname, '..', 'dist', 'iife-string.d.ts')
+const html = join(import.meta.dirname, '..', 'dist', 'html')
+const iifePath = join(html, 'shumoku-interactive.iife.js')
+const outputPath = join(html, 'iife-string.js')
+const dtsPath = join(html, 'iife-string.d.ts')
 
 const iifeContent = readFileSync(iifePath, 'utf-8')
 
@@ -27,4 +28,4 @@ export declare const INTERACTIVE_IIFE: string;
 
 writeFileSync(outputPath, output)
 writeFileSync(dtsPath, dts)
-console.log('IIFE string written to dist/iife-string.js')
+console.log('IIFE string written to dist/html/iife-string.js')

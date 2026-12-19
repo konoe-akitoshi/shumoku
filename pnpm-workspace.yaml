@@ -1,5 +1,7 @@
 packages:
   - libs/**
+  # What the renderer publishes (`publishConfig.directory`), not a workspace package.
+  - '!libs/@shumoku/renderer/pack'
   - apps/*
   - apps/server/api
   - apps/server/web

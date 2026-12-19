@@ -1,5 +1,6 @@
 import { sampleNetworkModel } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
+import { drawNetworkScene } from '../static.js'
 import { renderGraphToHtml, renderHtml, renderSceneHtml } from './pipeline.js'
 
 describe('HTML pipeline', () => {
@@ -34,7 +35,6 @@ describe('HTML pipeline', () => {
   })
 
   it('takes a scene drawn elsewhere', async () => {
-    const { drawNetworkScene } = await import('@shumoku/renderer/static')
     const html = renderSceneHtml(drawNetworkScene(model), { branding: false, toolbar: false })
 
     expect(html).not.toContain('class="branding"')

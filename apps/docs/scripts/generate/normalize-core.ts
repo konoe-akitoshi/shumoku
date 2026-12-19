@@ -42,7 +42,7 @@ const repositoryRoot = path.resolve(docsRoot, '../..')
 const typedocPath = path.join(docsRoot, '.generated/typedoc/core.json')
 const outputDirectory = path.join(repositoryRoot, 'apps/docs/.generated')
 const outputPath = path.join(outputDirectory, 'core.json')
-const packagePath = path.join(repositoryRoot, 'libs/@shumoku/core/package.json')
+const packagePath = path.join(repositoryRoot, 'libs/@shumoku/renderer/package.json')
 
 function asRecord(value: unknown, context: string): JsonRecord {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -142,8 +142,12 @@ function normalizeFunction(declaration: JsonRecord): ReferenceSymbol {
     .map((parameter) => `${parameter.name}${parameter.optional ? '?' : ''}: ${parameter.type}`)
     .join(', ')
 
+  // TypeDoc names a file from `libs/@shumoku` (`basePath`); `tsconfig.typedoc.json` reads core
+  // from its source, so a function the renderer re-exports from core is found there.
+  const sourceFile = `libs/@shumoku/${file}`
+
   return {
-    id: `@shumoku/core.${name}`,
+    id: `@shumoku/renderer/static.${name}`,
     name,
     kind: 'function',
     summary: commentText(signature['comment']),
@@ -151,15 +155,15 @@ function normalizeFunction(declaration: JsonRecord): ReferenceSymbol {
     parameters,
     returns,
     source: {
-      file: `libs/@shumoku/core/src/${file}`,
+      file: sourceFile,
       line,
-      url: `https://github.com/konoe-akitoshi/shumoku/blob/main/libs/@shumoku/core/src/${file}#L${line}`,
+      url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${sourceFile}#L${line}`,
     },
   }
 }
 
 const typedoc = asRecord(JSON.parse(await readFile(typedocPath, 'utf8')), 'TypeDoc project')
-const packageJson = asRecord(JSON.parse(await readFile(packagePath, 'utf8')), 'core package')
+const packageJson = asRecord(JSON.parse(await readFile(packagePath, 'utf8')), 'renderer package')
 const declarations = asArray(typedoc['children']).map((child) =>
   asRecord(child, 'TypeDoc declaration'),
 )
@@ -168,12 +172,12 @@ const symbols = declarations
   .map(normalizeFunction)
   .sort((left, right) => left.name.localeCompare(right.name))
 
-if (symbols.length === 0) throw new Error('TypeDoc produced no public Core functions')
+if (symbols.length === 0) throw new Error('TypeDoc produced no public renderer functions')
 
 const model: PackageReferenceModel = {
   schemaVersion: 1,
   package: {
-    name: readString(packageJson, 'name') ?? '@shumoku/core',
+    name: `${readString(packageJson, 'name') ?? '@shumoku/renderer'}/static`,
     version: readString(packageJson, 'version') ?? '0.0.0',
   },
   symbols,
