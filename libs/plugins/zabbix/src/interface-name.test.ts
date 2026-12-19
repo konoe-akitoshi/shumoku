@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { interfaceOfItemName, keyBracket, withoutAlias } from './interface-name.js'
 import { ZabbixPlugin } from './plugin.js'
 
 /**
@@ -47,5 +48,44 @@ describe('the interface a traffic item belongs to', () => {
     ])
     const names = (await plugin.getHostItems('1')).map((i) => i.interfaceName)
     expect(names).toEqual(['eth0', 'GigabitEthernet1/0/1', 'eth0.100'])
+  })
+})
+
+describe('reading the name out of a key or an item name', () => {
+  it('takes a key bracket from the first [ to the last ]', () => {
+    expect(keyBracket('net.if.in[eth0]')).toBe('eth0')
+    expect(keyBracket('a[b[c]d]')).toBe('b[c]d')
+    expect(keyBracket('a[]')).toBeUndefined()
+    expect(keyBracket('net.if.in')).toBeUndefined()
+  })
+
+  it('drops one trailing alias', () => {
+    expect(withoutAlias('Gi1/0/1 (uplink)')).toBe('Gi1/0/1')
+    expect(withoutAlias('eth0')).toBe('eth0')
+    expect(withoutAlias('a (b) (c)')).toBe('a (b)')
+  })
+
+  it('ends the name at an alias even when the alias holds ": "', () => {
+    expect(interfaceOfItemName('Interface eth0(to: core): Bits received')).toBe('eth0')
+    expect(interfaceOfItemName('Interface 1:1: Bits received')).toBe('1:1')
+    expect(interfaceOfItemName('Bits received')).toBe('Bits received')
+  })
+
+  it('reads as the regular expressions it replaced did around spacing and line breaks', () => {
+    // The spacing gives back its last character, so a blank interface reads as ''.
+    expect(interfaceOfItemName('Interface  : x')).toBe('')
+    expect(interfaceOfItemName('Interface : x')).toBe('Interface : x')
+    // A name and its alias lie on one line, and so do a key's brackets.
+    expect(interfaceOfItemName('Interface eth0\n: x')).toBe('Interface eth0\n: x')
+    expect(interfaceOfItemName('Interface eth0(a\nb): x')).toBe('Interface eth0(a\nb): x')
+    expect(keyBracket('a[b\n]c[d]')).toBe('d')
+  })
+
+  it('reads a long name in linear time', () => {
+    const name = `Interface ${'a('.repeat(50_000)}`
+    const started = performance.now()
+    expect(interfaceOfItemName(name)).toBe(name)
+    expect(withoutAlias('('.repeat(50_000))).toBe('('.repeat(50_000))
+    expect(performance.now() - started).toBeLessThan(1000)
   })
 })
