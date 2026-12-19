@@ -10,7 +10,7 @@ PNG output and the command line are in [`@shumoku/cli`](../../../apps/cli).
 npm install @shumoku/renderer
 ```
 
-Svelte 5 is needed only for the Svelte components (`@shumoku/renderer` and `@shumoku/renderer/components/ShumokuRenderer.svelte`). `@shumoku/renderer/static` and `@shumoku/renderer/html` run in Node and need no Svelte.
+In Node.js, the renderer runs on Node.js 22 or later. Svelte 5 is needed only for the Svelte components (`@shumoku/renderer` and `@shumoku/renderer/components/ShumokuRenderer.svelte`). `@shumoku/renderer/static` and `@shumoku/renderer/html` run in Node and need no Svelte.
 
 ## Quick start
 
