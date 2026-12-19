@@ -40,8 +40,8 @@ interface Journey {
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
-const guidesRoot = path.join(repositoryRoot, 'apps')
-const outputPath = path.join(repositoryRoot, 'apps/docs/.generated/guides.json')
+const guidesRoot = path.join(repositoryRoot, 'apps/server')
+const outputPath = path.join(repositoryRoot, 'apps/docs/.generated/server-guide-index.json')
 
 async function collectGuides(directory: string): Promise<string[]> {
   const files: string[] = []
@@ -216,5 +216,5 @@ for (const [key, group] of groups) {
 
 await writeFile(outputPath, `${JSON.stringify({ schemaVersion: 1, guides }, null, 2)}\n`)
 console.log(
-  `[docs] generated ${path.relative(repositoryRoot, outputPath)} (${guides.length} localized guides)`,
+  `[docs] generated ${path.relative(repositoryRoot, outputPath)} (${guides.length} localized Server guides)`,
 )
