@@ -234,9 +234,6 @@ importers:
       '@shumoku/renderer-png':
         specifier: workspace:*
         version: link:../../libs/@shumoku/renderer-png
-      rolldown:
-        specifier: ~1.4.0
-        version: 1.4.0
 
   apps/docs:
     dependencies:
@@ -502,9 +499,6 @@ importers:
       buffer:
         specifier: ^6.0.3
         version: 6.0.3
-      rolldown:
-        specifier: ~1.4.0
-        version: 1.4.0
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -660,9 +654,6 @@ importers:
         specifier: workspace:^0.3.1
         version: link:../renderer-svg
     devDependencies:
-      rolldown:
-        specifier: ~1.4.0
-        version: 1.4.0
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
