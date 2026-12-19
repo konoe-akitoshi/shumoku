@@ -24,8 +24,6 @@
   },
   "devDependencies": {
     "concurrently": "^10.0.5",
-    "typescript": "^6.0.3",
-    "typescript7": "npm:typescript@~7.0.2",
     "wait-on": "^9.1.0"
   }
 }
