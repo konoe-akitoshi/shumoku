@@ -99,10 +99,9 @@ A digest on translated guides makes `docs:check` fail with an actionable message
 when the canonical text changes. Concept and operations guides do not need to
 invent a journey when no UI flow exists.
 
-From the repository root, `pnpm run docs:check` builds the production site, confirms the source
-inventory, regenerates references a second time to catch nondeterministic output, and validates
-all internal links in the built HTML. It also requires the legacy route inventory
-to match every English MDX page still served by the website.
+From the repository root, `pnpm run docs:check` builds the production site (SvelteKit's
+prerenderer validates all internal links), confirms the generated sources, regenerates references a
+second time to catch nondeterministic output, and renders the executable YAML example.
 
 ## Reference generation
 
@@ -132,9 +131,8 @@ The scripts import only the plain TypeScript model in `src/lib/`, never Svelte c
 `$app/*` modules. `scripts/tsconfig.json` type-checks them without SvelteKit's types, so such an
 import fails `typecheck`. `pnpm run test` runs the tests of both.
 
-`docs.sources.json` lists every generated file with its sources. `scripts/check/` holds the checks
-that `docs:check` and `check:versions` run. `scripts/upload-server-docs.ts` attaches the Server
-documentation artifact to a GitHub Release from `server-release.yml`. `legacy-content/` keeps the
-original website MDX for the migration inventory in `migration.routes.json`.
+`scripts/check/` holds the checks that `docs:check` and `check:versions` run.
+`scripts/upload-server-docs.ts` attaches the Server documentation artifact to a GitHub Release from
+`server-release.yml`.
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for the website/docs deployment boundary.

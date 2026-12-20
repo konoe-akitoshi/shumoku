@@ -3,19 +3,11 @@ import { coreSymbolContent } from '#lib/reference.js'
 import { langs } from '#lib/server/docs.js'
 import { loadCoreReference } from '#lib/server/model.js'
 import type { DocsPage } from '#lib/server/page-source.js'
-import retired from '../../../../../../retired-api-symbols.json' with { type: 'json' }
-
-// Symbols from before the reference covered only `@shumoku/renderer/static` redirect to the index.
-export async function retiredSymbols(): Promise<string[]> {
-  const live = new Set((await loadCoreReference()).symbols.map(({ name }) => name))
-  return retired.symbols.filter((name) => !live.has(name))
-}
 
 export const entries = async () =>
-  [
-    ...(await loadCoreReference()).symbols.map(({ name }) => name),
-    ...(await retiredSymbols()),
-  ].flatMap((symbol) => langs.map((lang) => ({ lang, symbol })))
+  (await loadCoreReference()).symbols.flatMap(({ name }) =>
+    langs.map((lang) => ({ lang, symbol: name })),
+  )
 
 export async function findSymbol(name: string) {
   const core = await loadCoreReference()

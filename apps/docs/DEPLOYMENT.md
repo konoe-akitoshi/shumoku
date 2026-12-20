@@ -83,18 +83,10 @@ and uses `no-store`. If the browser does not support cache clearing, clear cache
 files manually. This is a recovery step, not a header to apply to every page.
 Cloudflare cache purges do not clear redirects stored in visitors' browsers.
 
-## Vercel preview (optional alternative for Docs)
+## Server release discovery
 
-Create a separate Vercel project with `apps/docs` as its Root Directory. The
-committed `vercel.json` installs the monorepo from the repository root, builds
-the SvelteKit site and its search indexes, and serves `dist`. Keep “Include source files outside of the
-Root Directory in the Build Step” enabled because reference generation reads
-`libs/` and `apps/server/`.
-
-Before attaching a production domain, verify both locales, search, the
-Core and Server indexes, the YAML example, and the Server topology guide on the
-preview URL. Preview builds need no environment variables and publish the current
-Server source under `/en/server/next` and `/ja/server/next`.
+Preview builds need no environment variables and publish the current Server source under
+`/en/server/next` and `/ja/server/next`.
 
 Production builds set `SHUMOKU_DOCS_SERVER_RELEASES=github`. The build then reads
 public GitHub Releases, downloads the digest-verified `server-docs-X.Y.Z.json`
@@ -158,8 +150,3 @@ are deliberately not committed here. Website deployment and rollback procedures 
 1. Run `pnpm run docs:check` at the commit being deployed.
 2. Accept the Cloudflare Pages deployment, including a mobile-width pass.
 3. Attach `docs.shumoku.dev` and verify TLS and cache headers.
-4. Apply redirects from the website only for rows marked `ready` in
-   `apps/docs/migration.routes.json`.
-5. Pending/partial routes retain their original MDX under `apps/docs/legacy-content`
-   and temporarily link to GitHub. Review this behavior before website promotion;
-   do not mark these rows `ready` until the content has actually migrated.
