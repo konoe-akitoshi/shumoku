@@ -17,6 +17,7 @@
     "check:versions": "tsx scripts/check/check-multiple-versions.ts",
     "dev": "pnpm run generate && vite dev",
     "preview": "vite preview",
+    "sync": "svelte-kit sync",
     "test": "vitest run"
   },
   "devDependencies": {
