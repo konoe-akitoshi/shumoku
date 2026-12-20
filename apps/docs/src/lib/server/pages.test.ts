@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict'
+import { readdir, readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, test } from 'vitest'
+
+const serverDir = path.dirname(fileURLToPath(import.meta.url))
+const routesDir = path.resolve(serverDir, '../../routes')
+const pagesFile = path.join(serverDir, 'pages.ts')
+
+async function collectFiles(directory: string, filename: string): Promise<string[]> {
+  const entries = await readdir(directory, { withFileTypes: true })
+  const nested = await Promise.all(
+    entries.map(async (entry) => {
+      const entryPath = path.join(directory, entry.name)
+      if (entry.isDirectory()) return collectFiles(entryPath, filename)
+      return entry.isFile() && entry.name === filename ? [entryPath] : []
+    }),
+  )
+  return nested.flat().sort()
+}
+
+describe('pages.ts source registration', () => {
+  test('every +page.server.ts route has a colocated source.ts', async () => {
+    const serverRoutes = await collectFiles(routesDir, '+page.server.ts')
+    const sourceFiles = new Set(await collectFiles(routesDir, 'source.ts'))
+    const missing = serverRoutes
+      .map((routeFile) => path.join(path.dirname(routeFile), 'source.ts'))
+      .filter((expected) => !sourceFiles.has(expected))
+      .map((file) => path.relative(routesDir, file))
+    assert.deepEqual(missing, [], `Routes missing colocated source.ts: ${missing.join(', ')}`)
+  })
+
+  test('every route source.ts is statically imported and listed in pages.ts', async () => {
+    const diskSources = (await collectFiles(routesDir, 'source.ts')).map((file) =>
+      path.relative(routesDir, file).split(path.sep).join('/'),
+    )
+    const contents = await readFile(pagesFile, 'utf8')
+    const imports = Array.from(
+      contents.matchAll(/^import \* as (\w+) from '\.\.\/\.\.\/routes\/(.+)\/source'$/gm),
+    ).map((match) => ({
+      name: match[1] ?? '',
+      relative: `${match[2] ?? ''}/source.ts`,
+    }))
+    const importedPaths = imports.map(({ relative }) => relative).sort()
+    assert.deepEqual(importedPaths, diskSources)
+
+    const arrayMatch = contents.match(/const sources:[^=]+=\s*\[([\s\S]*?)\]/)
+    assert.ok(arrayMatch?.[1], 'pages.ts must define a static `sources` array')
+    const listedNames = new Set(
+      arrayMatch[1]
+        .split(/[\s,]+/)
+        .map((token) => token.trim())
+        .filter(Boolean),
+    )
+    const unlisted = imports.map(({ name }) => name).filter((name) => !listedNames.has(name))
+    assert.deepEqual(
+      unlisted,
+      [],
+      `Imported sources missing from sources array: ${unlisted.join(', ')}`,
+    )
+  })
+})
