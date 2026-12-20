@@ -1,6 +1,7 @@
 import { access, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { searchIndexPath } from '../../src/lib/search'
 import { parseArtifact } from '../generate/sync-server-versions'
 
 type JsonRecord = Record<string, unknown>
@@ -59,6 +60,31 @@ for (const [alias, expectedChannel] of [
   }
 }
 
+async function indexedUrls(indexFile: string): Promise<Set<string>> {
+  const parsed: unknown = JSON.parse(await readFile(indexFile, 'utf8'))
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error(`${indexFile}: invalid MiniSearch index`)
+  }
+  const stored = (parsed as JsonRecord)['storedFields']
+  if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) {
+    throw new Error(`${indexFile}: missing storedFields`)
+  }
+  return new Set(
+    Object.values(stored as Record<string, JsonRecord>)
+      .map((entry) => entry['url'])
+      .filter((url): url is string => typeof url === 'string'),
+  )
+}
+
+const defaultIndexes = new Map(
+  await Promise.all(
+    (['en', 'ja'] as const).map(
+      async (lang) =>
+        [lang, await indexedUrls(path.join(docsDist, searchIndexPath(lang)))] as const,
+    ),
+  ),
+)
+
 for (const artifact of artifacts) {
   const { version, channel, tag } = artifact.release
   if (channel === 'development') {
@@ -74,22 +100,27 @@ for (const artifact of artifacts) {
   ) {
     throw new Error(`${version}: source links must use an immutable tag or commit`)
   }
-  for (const lang of ['en', 'ja']) {
+  const inDefaultSearch =
+    version === aliasRecord['latest'] || (!aliasRecord['latest'] && version === aliasRecord['beta'])
+  for (const lang of ['en', 'ja'] as const) {
     const landing = path.join(docsDist, lang, 'server', `${version}.html`)
     if (!(await exists(landing))) throw new Error(`${version}: missing ${lang} Server landing`)
-    const html = await readFile(landing, 'utf8')
-    if (!html.includes(`data-docs-version="${version}"`)) {
-      throw new Error(`${version}: ${lang} page does not name its version`)
+    const markdownPath = path.join(docsDist, lang, 'server', `${version}.md`)
+    if (!(await exists(markdownPath))) {
+      throw new Error(`${version}: missing ${lang} Server Markdown mirror`)
     }
-    const expectedSearchScope =
-      version === aliasRecord['latest'] ||
-      (!aliasRecord['latest'] && version === aliasRecord['beta'])
-        ? 'default'
-        : channel === 'stable'
-          ? 'archive'
-          : 'prerelease'
-    if (!html.includes(`data-search-scope="${expectedSearchScope}"`)) {
-      throw new Error(`${version}: ${lang} page has the wrong search scope`)
+    const markdown = await readFile(markdownPath, 'utf8')
+    if (!markdown.includes(`Server documentation version: ${version}`)) {
+      throw new Error(`${version}: ${lang} Markdown mirror does not name its version`)
+    }
+    const landingUrl = `/${lang}/server/${version}`
+    const versionUrls = await indexedUrls(path.join(docsDist, searchIndexPath(lang, version)))
+    if (!versionUrls.has(landingUrl)) {
+      throw new Error(`${version}: ${lang} version search index is missing ${landingUrl}`)
+    }
+    const defaultUrls = defaultIndexes.get(lang)
+    if (!defaultUrls || defaultUrls.has(landingUrl) !== inDefaultSearch) {
+      throw new Error(`${version}: ${lang} page has the wrong default search index membership`)
     }
   }
 }

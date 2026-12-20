@@ -9,9 +9,9 @@ export interface SearchSection {
 }
 
 /**
- * One searchable page. The build writes them into `/search/<lang>/<scope>.json`
- * (`scripts/generate/generate-search-index.ts`); a page is ranked as a whole, as Pagefind ranked
- * it, and its sections give the excerpts and the section links.
+ * One searchable page. Prerendered into `/search/<lang>/<scope>.json` from `src/lib/server/pages.ts`;
+ * a page is ranked as a whole, as Pagefind ranked it, and its sections give the excerpts and the
+ * section links.
  */
 export interface SearchDocument {
   id: number

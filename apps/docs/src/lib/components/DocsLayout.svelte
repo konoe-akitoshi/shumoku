@@ -82,18 +82,8 @@
     items={layout.navigation}
     version={layout.versionPicker}
   />
-  <main
-    id="main-content"
-    tabindex="-1"
-    data-docs-body
-    data-docs-version={layout.server?.routeVersion}
-    data-docs-product-version={layout.server?.productVersion}
-    data-docs-channel={layout.server?.channel}
-    data-search-scope={layout.searchable ? layout.searchScope : undefined}
-  >
-    <div data-machine-ignore>
-      <PageActions {lang} pathname={layout.canonicalPath} sourceUrl={layout.sourceUrl} />
-    </div>
+  <main id="main-content" tabindex="-1">
+    <PageActions {lang} pathname={layout.canonicalPath} sourceUrl={layout.sourceUrl} />
     {#if layout.server}<VersionNotice {lang} channel={layout.server.channel} />{/if}
     {@render children()}
   </main>
