@@ -1,37 +1,30 @@
 import assert from 'node:assert/strict'
 import MiniSearch from 'minisearch'
 import { describe, test } from 'vitest'
-import { excerpt, indexOptions, type SearchDocument, searchIndexPath, toHit } from './search'
+import {
+  excerpt,
+  indexOptions,
+  SearchDocument,
+  searchIndexPath,
+  SearchSection,
+  toHit,
+} from './search'
 
 const documents: SearchDocument[] = [
-  {
-    id: 0,
-    url: '/ja/server',
-    page: 'Server',
-    sections: [
-      { url: '/ja/server', title: 'Server', text: 'トポロジー監視環境を構築します。' },
-      { url: '/ja/server#alerts', title: 'アラート', text: 'トポロジーにアラートを重ねます。' },
-      { url: '/ja/server#hosts', title: 'ホスト', text: 'ホストを一覧します。' },
-    ],
-  },
-  {
-    id: 1,
-    url: '/ja/cli',
-    page: 'CLI',
-    sections: [{ url: '/ja/cli', title: 'CLI', text: 'YAMLからトポロジー図を描きます。' }],
-  },
-  {
-    id: 2,
-    url: '/en/alerts',
-    page: 'Alerts',
-    sections: [{ url: '/en/alerts', title: 'Alerts', text: 'What the sources report.' }],
-  },
-  {
-    id: 3,
-    url: '/en/guide',
-    page: 'Guide',
-    sections: [{ url: '/en/guide', title: 'Guide', text: 'A page that mentions alerts once.' }],
-  },
+  SearchDocument.create(0, '/ja/server', 'Server', [
+    SearchSection.create('/ja/server', 'Server', 'トポロジー監視環境を構築します。'),
+    SearchSection.create('/ja/server#alerts', 'アラート', 'トポロジーにアラートを重ねます。'),
+    SearchSection.create('/ja/server#hosts', 'ホスト', 'ホストを一覧します。'),
+  ]),
+  SearchDocument.create(1, '/ja/cli', 'CLI', [
+    SearchSection.create('/ja/cli', 'CLI', 'YAMLからトポロジー図を描きます。'),
+  ]),
+  SearchDocument.create(2, '/en/alerts', 'Alerts', [
+    SearchSection.create('/en/alerts', 'Alerts', 'What the sources report.'),
+  ]),
+  SearchDocument.create(3, '/en/guide', 'Guide', [
+    SearchSection.create('/en/guide', 'Guide', 'A page that mentions alerts once.'),
+  ]),
 ]
 
 // Built and serialized as the build does, then loaded as the browser does.

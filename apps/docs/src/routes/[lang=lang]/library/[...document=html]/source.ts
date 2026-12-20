@@ -1,8 +1,19 @@
 import { resolve } from '$app/paths'
+import { Val } from 'valof'
 import { localizedPage } from '#lib/repository-docs.js'
 import { langs } from '#lib/server/docs.js'
 import { loadRepositoryDocs } from '#lib/server/model.js'
-import { type DocsPage, repositoryPageContent } from '#lib/server/page-source.js'
+import {
+  DocsPage,
+  DocsPath,
+  LlmsScope,
+  PageSource,
+  PageTitle,
+  RepositoryPageId,
+  repositoryPageContent,
+  SearchIndexing,
+  SearchScope,
+} from '#lib/server/page-source.js'
 
 const libraryPages = async () =>
   (await loadRepositoryDocs()).pages.filter(
@@ -19,29 +30,47 @@ export async function findDocument(document: string) {
   return page ? { page, model } : undefined
 }
 
-export async function pages(): Promise<DocsPage[]> {
-  const model = await loadRepositoryDocs()
-  return (await libraryPages()).flatMap((page) =>
-    langs.map((lang) => {
-      const url = resolve('/[lang=lang]/library/[...document=html]', { lang, document: page.route })
-      const localized = localizedPage(page, lang)
-      return {
-        url,
-        lang,
-        title: localized.title,
-        llmsScope: 'library',
-        searchable: page.searchable,
-        searchScope: 'default',
-        content: () =>
-          repositoryPageContent({
-            page,
-            pages: model.pages,
-            lang,
-            url,
-            sourceRef: model.sourceCommit,
-            fallbackNote: 'english',
-          }),
-      }
-    }),
-  )
-}
+type LibraryDocumentPage = Val<'LibraryDocumentPage', { pageId: RepositoryPageId }, DocsPage>
+const LibraryDocumentPage = Val.companion<LibraryDocumentPage>()
+  .implTrait(DocsPage, () => ({
+    content: async (self) => {
+      const model = await loadRepositoryDocs()
+      const page = model.pages.find(({ id }) => id === self.pageId)
+      if (!page) throw new Error(`Library repository document not found: ${self.pageId}`)
+      return repositoryPageContent({
+        page,
+        pages: model.pages,
+        lang: self.lang,
+        url: self.url,
+        sourceRef: model.sourceCommit,
+        fallbackNote: 'english',
+      })
+    },
+  }))
+  .build()
+
+type LibraryDocumentPageSource = Val<'LibraryDocumentPageSource', Record<never, never>, PageSource>
+export const LibraryDocumentPageSource = Val.companion<LibraryDocumentPageSource>()
+  .implTrait(PageSource, () => ({
+    pages: async (_self) =>
+      (await libraryPages()).flatMap((page) =>
+        langs.map((lang) => {
+          const localized = localizedPage(page, lang)
+          const title = PageTitle.seal(localized.title)
+          return LibraryDocumentPage.dyn<DocsPage>(
+            LibraryDocumentPage.seal({
+              url: DocsPath.seal(
+                resolve('/[lang=lang]/library/[...document=html]', { lang, document: page.route }),
+              ),
+              lang,
+              title,
+              llmsScope: LlmsScope.Library.create({}),
+              search: SearchIndexing.forPage(page.searchable, SearchScope.defaultScope(), title),
+              server: undefined,
+              pageId: RepositoryPageId.seal(page.id),
+            }),
+          )
+        }),
+      ),
+  }))
+  .build()

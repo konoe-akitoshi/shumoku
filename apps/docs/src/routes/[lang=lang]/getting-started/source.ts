@@ -1,9 +1,18 @@
 import { resolve } from '$app/paths'
+import { Val } from 'valof'
 import { gettingStartedContent, gettingStartedText } from '#lib/reference/site.js'
-import { langEntries, langs } from '#lib/server/docs.js'
+import { langEntries } from '#lib/server/docs.js'
 import { loadServerVersions } from '#lib/server/model.js'
-import { type DocsPage, selectedServerUrl } from '#lib/server/page-source.js'
-import type { Lang } from '#lib/site.js'
+import {
+  DocsPage,
+  DocsPath,
+  LlmsScope,
+  PageSource,
+  PageTitle,
+  SearchIndexing,
+  selectedServerUrl,
+} from '#lib/server/page-source.js'
+import { Lang } from '#lib/site.js'
 
 export const entries = langEntries
 
@@ -17,25 +26,38 @@ export async function pageData(lang: Lang) {
   }
 }
 
-export async function pages(): Promise<DocsPage[]> {
-  const versions = await loadServerVersions()
-  return langs.map((lang) => {
-    const url = resolve('/[lang=lang]/getting-started', { lang })
-    const labels = gettingStartedText(lang)
-    const server = selectedServerUrl(versions, lang)
-    return {
-      url,
-      lang,
-      title: labels.title,
-      llmsScope: 'overview',
-      searchable: true,
-      searchScope: 'default',
-      content: () =>
-        gettingStartedContent(lang, url, {
-          library: resolve('/[lang=lang]/library', { lang }),
-          cli: resolve('/[lang=lang]/cli', { lang }),
-          server,
-        }),
-    }
-  })
-}
+type GettingStartedPage = Val<'GettingStartedPage', Record<never, never>, DocsPage>
+const GettingStartedPage = Val.companion<GettingStartedPage>()
+  .implTrait(DocsPage, () => ({
+    content: async (page) => {
+      const versions = await loadServerVersions()
+      const server = selectedServerUrl(versions, page.lang)
+      return gettingStartedContent(page.lang, page.url, {
+        library: resolve('/[lang=lang]/library', { lang: page.lang }),
+        cli: resolve('/[lang=lang]/cli', { lang: page.lang }),
+        server,
+      })
+    },
+  }))
+  .build()
+
+type GettingStartedPageSource = Val<'GettingStartedPageSource', Record<never, never>, PageSource>
+export const GettingStartedPageSource = Val.companion<GettingStartedPageSource>()
+  .implTrait(PageSource, () => ({
+    pages: async (_self) =>
+      Lang.all().map((lang) => {
+        const labels = gettingStartedText(lang)
+        const title = PageTitle.seal(labels.title)
+        return GettingStartedPage.dyn<DocsPage>(
+          GettingStartedPage.seal({
+            url: DocsPath.seal(resolve('/[lang=lang]/getting-started', { lang })),
+            lang,
+            title,
+            llmsScope: LlmsScope.Overview.create({}),
+            search: SearchIndexing.defaultIndexed(title),
+            server: undefined,
+          }),
+        )
+      }),
+  }))
+  .build()

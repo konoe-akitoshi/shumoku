@@ -1,12 +1,6 @@
 import type { PackageReferenceModel, ReferenceSymbol } from '#lib/docs-model.js'
 import type { Lang } from '#lib/site.js'
-import {
-  absoluteUrl,
-  type GeneratedPageContent,
-  joinBlocks,
-  mdTable,
-  singleSection,
-} from './format'
+import { absoluteUrl, joinBlocks, mdTable, PageContent, singleSection } from './format'
 
 /** Core API index labels; shared with `CoreIndex.svelte`. */
 export function coreIndexLabels(lang: Lang, count: number) {
@@ -28,11 +22,11 @@ export function coreIndexContent(
   url: string,
   model: PackageReferenceModel,
   symbolHref: (name: string) => string,
-): GeneratedPageContent {
+): PageContent {
   const labels = coreIndexLabels(lang, model.symbols.length)
   const eyebrow = `${model.package.name} · ${model.package.version}`
-  return {
-    markdown: joinBlocks([
+  return PageContent.create(
+    joinBlocks([
       eyebrow,
       labels.description,
       model.symbols
@@ -42,12 +36,12 @@ export function coreIndexContent(
         )
         .join('\n'),
     ]),
-    sections: singleSection(url, labels.title, [
+    singleSection(url, labels.title, [
       eyebrow,
       labels.description,
       ...model.symbols.flatMap((symbol) => [symbol.name, symbol.summary || labels.noSummary]),
     ]),
-  }
+  )
 }
 
 /** Core API symbol labels; shared with `CoreSymbol.svelte`. */
@@ -82,7 +76,7 @@ export function coreSymbolContent(
   url: string,
   model: PackageReferenceModel,
   symbol: ReferenceSymbol,
-): GeneratedPageContent {
+): PageContent {
   const labels = coreSymbolLabels(lang)
   const eyebrow = `${model.package.name} · ${model.package.version} · ${symbol.kind}`
   const rows = symbol.parameters.map((parameter) => [
@@ -91,8 +85,8 @@ export function coreSymbolContent(
     parameter.description || labels.noDescription,
     `\`${parameter.defaultValue ?? '—'}\``,
   ])
-  return {
-    markdown: joinBlocks([
+  return PageContent.create(
+    joinBlocks([
       eyebrow,
       `[${labels.source}](${symbol.source.url})`,
       labels.fallback,
@@ -104,7 +98,7 @@ export function coreSymbolContent(
       `\`\`\`ts\n${symbol.returns}\n\`\`\``,
       `[\`${symbol.source.file}:${symbol.source.line}\`](${symbol.source.url})`,
     ]),
-    sections: singleSection(url, symbol.name, [
+    singleSection(url, symbol.name, [
       eyebrow,
       labels.source,
       labels.fallback,
@@ -125,5 +119,5 @@ export function coreSymbolContent(
       symbol.returns,
       `${symbol.source.file}:${symbol.source.line}`,
     ]),
-  }
+  )
 }

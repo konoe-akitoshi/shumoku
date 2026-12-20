@@ -1,8 +1,16 @@
 import { resolve } from '$app/paths'
+import { Val } from 'valof'
 import { coreSymbolContent } from '#lib/reference/core.js'
 import { langs } from '#lib/server/docs.js'
 import { loadCoreReference } from '#lib/server/model.js'
-import type { DocsPage } from '#lib/server/page-source.js'
+import {
+  DocsPage,
+  DocsPath,
+  LlmsScope,
+  PageSource,
+  PageTitle,
+  SearchIndexing,
+} from '#lib/server/page-source.js'
 
 export const entries = async () =>
   (await loadCoreReference()).symbols.flatMap(({ name }) =>
@@ -15,20 +23,44 @@ export async function findSymbol(name: string) {
   return symbol ? { core, symbol } : undefined
 }
 
-export async function pages(): Promise<DocsPage[]> {
-  const core = await loadCoreReference()
-  return core.symbols.flatMap((symbol) =>
-    langs.map((lang) => {
-      const url = resolve('/[lang=lang]/library/api/[symbol=html]', { lang, symbol: symbol.name })
-      return {
-        url,
-        lang,
-        title: symbol.name,
-        llmsScope: 'library',
-        searchable: true,
-        searchScope: 'default',
-        content: () => coreSymbolContent(lang, url, core, symbol),
-      }
-    }),
-  )
-}
+type CoreSymbolName = Val<'CoreSymbolName', string>
+const CoreSymbolName = Val.companion<CoreSymbolName>().build()
+
+type CoreSymbolPage = Val<'CoreSymbolPage', { symbolName: CoreSymbolName }, DocsPage>
+const CoreSymbolPage = Val.companion<CoreSymbolPage>()
+  .implTrait(DocsPage, () => ({
+    content: async (page) => {
+      const core = await loadCoreReference()
+      const symbol = core.symbols.find(({ name }) => name === page.symbolName)
+      if (!symbol) throw new Error(`Core API symbol not found: ${page.symbolName}`)
+      return coreSymbolContent(page.lang, page.url, core, symbol)
+    },
+  }))
+  .build()
+
+type CoreSymbolPageSource = Val<'CoreSymbolPageSource', Record<never, never>, PageSource>
+export const CoreSymbolPageSource = Val.companion<CoreSymbolPageSource>()
+  .implTrait(PageSource, () => ({
+    pages: async (_self) => {
+      const core = await loadCoreReference()
+      return core.symbols.flatMap((symbol) =>
+        langs.map((lang) => {
+          const title = PageTitle.seal(symbol.name)
+          return CoreSymbolPage.dyn<DocsPage>(
+            CoreSymbolPage.seal({
+              url: DocsPath.seal(
+                resolve('/[lang=lang]/library/api/[symbol=html]', { lang, symbol: symbol.name }),
+              ),
+              lang,
+              title,
+              llmsScope: LlmsScope.Library.create({}),
+              search: SearchIndexing.defaultIndexed(title),
+              server: undefined,
+              symbolName: CoreSymbolName.seal(symbol.name),
+            }),
+          )
+        }),
+      )
+    },
+  }))
+  .build()

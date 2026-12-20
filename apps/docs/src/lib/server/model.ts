@@ -9,10 +9,12 @@ const once = <T>(load: () => Promise<T>) => {
 }
 
 /** The repository documents, with the commit they link to. Vite runs from `apps/docs`. */
-export const loadRepositoryDocs = once(async (): Promise<model.RepositoryDocsModel> => ({
-  sourceCommit: documentationSourceCommit() ?? 'main',
-  pages: await loadRepositoryPages(path.resolve('../..')),
-}))
+export const loadRepositoryDocs = once(async (): Promise<model.RepositoryDocsModel> =>
+  model.RepositoryDocsModel.seal({
+    sourceCommit: documentationSourceCommit() ?? 'main',
+    pages: await loadRepositoryPages(path.resolve('../..')),
+  }),
+)
 export const loadServerVersions = once(model.loadServerVersions)
 export const loadCoreReference = once(model.loadCoreReference)
 export const loadCliReference = once(model.loadCliReference)

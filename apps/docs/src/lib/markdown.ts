@@ -9,7 +9,8 @@ import remarkSmartypants from 'remark-smartypants'
 import { createHighlighter } from 'shiki'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 import { unified } from 'unified'
-import type { SearchSection } from './search'
+import { Enum, Val } from 'valof'
+import { SearchSection } from './search'
 
 // The languages the documents' code blocks name. A block in any other language (`caddyfile`) or
 // in none is set as plain text in the same theme.
@@ -59,14 +60,6 @@ export async function renderMarkdown(markdown: string): Promise<string> {
   return String(await (await processor).process(markdown))
 }
 
-interface HastNode {
-  type: string
-  value?: string
-  tagName?: string
-  properties?: Record<string, unknown>
-  children?: HastNode[]
-}
-
 const skippedTags = new Set(['script', 'style', 'button', 'h1'])
 const blockTags = new Set([
   'address',
@@ -101,33 +94,77 @@ const blockTags = new Set([
   'ul',
 ])
 
-function nodeText(node: HastNode): string {
-  if (node.type === 'text') return node.value ?? ''
-  return (node.children ?? []).map(nodeText).join('')
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined
 }
 
-type SearchPiece = { heading: { url: string; title: string } } | { text: string }
+function nodeText(node: unknown): string {
+  const record = asRecord(node)
+  if (!record) return ''
+  if (record['type'] === 'text') return typeof record['value'] === 'string' ? record['value'] : ''
+  const children = record['children']
+  return Array.isArray(children) ? children.map(nodeText).join('') : ''
+}
 
-function collectPieces(nodes: readonly HastNode[], url: string): SearchPiece[] {
+type HeadingUrl = Val<'HeadingUrl', string>
+const HeadingUrl = Val.companion<HeadingUrl>().build()
+
+type HeadingTitle = Val<'HeadingTitle', string>
+const HeadingTitle = Val.companion<HeadingTitle>().build()
+
+type PieceText = Val<'PieceText', string>
+const PieceText = Val.companion<PieceText>().build()
+
+type SearchPiece = Enum<
+  'SearchPiece',
+  {
+    Heading: { url: HeadingUrl; title: HeadingTitle }
+    Text: { text: PieceText }
+  }
+>
+const SearchPiece = Enum.companion<SearchPiece>().build()
+
+function collectPieces(nodes: readonly unknown[], url: string): SearchPiece[] {
   return nodes.flatMap((node): SearchPiece[] => {
-    if (node.type === 'text') return [{ text: node.value ?? '' }]
-    if (node.type !== 'element' || !node.tagName) return []
-    const tag = node.tagName.toLowerCase()
+    const record = asRecord(node)
+    if (!record) return []
+    if (record['type'] === 'text') {
+      const value = typeof record['value'] === 'string' ? record['value'] : ''
+      return [SearchPiece.Text.create({ text: PieceText.seal(value) })]
+    }
+    const tagName = record['tagName']
+    if (record['type'] !== 'element' || typeof tagName !== 'string') return []
+    const tag = tagName.toLowerCase()
+    const properties = asRecord(record['properties'])
     if (
       skippedTags.has(tag) ||
-      node.properties?.['ariaHidden'] === 'true' ||
-      node.properties?.['aria-hidden'] === 'true'
+      properties?.['ariaHidden'] === 'true' ||
+      properties?.['aria-hidden'] === 'true'
     ) {
       return []
     }
-    const rawId = node.properties?.['id']
+    const rawId = properties?.['id']
     const id = typeof rawId === 'string' && rawId ? rawId : undefined
     if ((tag === 'h2' || tag === 'h3') && id) {
-      return [{ heading: { url: `${url}#${id}`, title: nodeText(node).trim() } }]
+      return [
+        SearchPiece.Heading.create({
+          url: HeadingUrl.seal(`${url}#${id}`),
+          title: HeadingTitle.seal(nodeText(node).trim()),
+        }),
+      ]
     }
-    const inner = collectPieces(node.children ?? [], url)
+    const children = Array.isArray(record['children']) ? record['children'] : []
+    const inner = collectPieces(children, url)
     // A block boundary separates words that the markup does not space.
-    return blockTags.has(tag) ? [{ text: ' ' }, ...inner, { text: ' ' }] : inner
+    return blockTags.has(tag)
+      ? [
+          SearchPiece.Text.create({ text: PieceText.seal(' ') }),
+          ...inner,
+          SearchPiece.Text.create({ text: PieceText.seal(' ') }),
+        ]
+      : inner
   })
 }
 
@@ -141,14 +178,18 @@ export async function markdownSearchSections(
   page: string,
   options: { intro?: string; outro?: string } = {},
 ): Promise<SearchSection[]> {
-  const tree = (await hastProcessor.run(hastProcessor.parse(markdown))) as unknown as HastNode
-  const pieces = collectPieces(tree.children ?? [], url)
-  const grouped = pieces.reduce<SearchSection[]>(
-    (all, piece) => {
-      if ('heading' in piece) return [...all, { ...piece.heading, text: '' }]
-      const current = all.at(-1)
-      return current ? [...all.slice(0, -1), { ...current, text: current.text + piece.text }] : all
-    },
+  const tree = asRecord(await hastProcessor.run(hastProcessor.parse(markdown)))
+  const children = Array.isArray(tree?.['children']) ? tree['children'] : []
+  const pieces = collectPieces(children, url)
+  const grouped = pieces.reduce<Array<{ url: string; title: string; text: string }>>(
+    (all, piece) =>
+      SearchPiece.match(piece, {
+        Heading: ({ url: headingUrl, title }) => [...all, { url: headingUrl, title, text: '' }],
+        Text: ({ text }) => {
+          const current = all.at(-1)
+          return current ? [...all.slice(0, -1), { ...current, text: current.text + text }] : all
+        },
+      }),
     [{ url, title: page, text: options.intro ? `${options.intro} ` : '' }],
   )
   const withOutro =
@@ -162,6 +203,7 @@ export async function markdownSearchSections(
   return withOutro
     .map((section) => ({ ...section, text: section.text.replace(/\s+/g, ' ').trim() }))
     .filter((section) => section.text || section.url === url)
+    .map((section) => SearchSection.create(section.url, section.title, section.text))
 }
 
 function rewriteInlineOutsideCode(line: string, origin: string): string {

@@ -1,7 +1,11 @@
 <script lang="ts">
   import type { Lang } from '#lib/site.js'
 
-  let { lang, pathname, sourceUrl }: { lang: Lang; pathname: string; sourceUrl?: string } = $props()
+  let {
+    lang,
+    pathname,
+    sourceUrl,
+  }: { lang: Lang; pathname: string; sourceUrl?: string | undefined } = $props()
 </script>
 
 <nav

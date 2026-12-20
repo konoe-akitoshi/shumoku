@@ -1,11 +1,12 @@
-import { groupPagesByLlmsScope, loadDocsPages } from '#lib/server/pages.js'
+import { LlmsScope, LlmsScopeGroup } from '#lib/server/page-source.js'
+import { loadDocsPages } from '#lib/server/pages.js'
 import { siteUrl } from '#lib/site.js'
 import type { RequestHandler } from './$types'
 
 export const prerender = true
 
 export const GET: RequestHandler = async () => {
-  const groups = groupPagesByLlmsScope(await loadDocsPages())
+  const groups = LlmsScopeGroup.groupPages(await loadDocsPages())
   const lines = [
     '# Shumoku documentation',
     '',
@@ -18,9 +19,9 @@ export const GET: RequestHandler = async () => {
     '',
     '## Documentation indexes',
     '',
-    ...groups.map(({ fullScope, pages }) => {
+    ...groups.map(({ scope, fullScope, pages }) => {
       const url = new URL(`/${fullScope}/llms.txt`, siteUrl).href
-      const channel = pages[0]?.server?.channel
+      const channel = LlmsScope.channel(scope)
       const description = channel ? ` (${channel})` : ''
       return `- [${fullScope}${description}](${url}): ${pages.length} pages`
     }),

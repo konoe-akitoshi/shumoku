@@ -1,6 +1,6 @@
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity'
-  import type { DocsNavigationItem } from '#lib/navigation.js'
+  import { DocsNavigationItem } from '#lib/navigation.js'
   import type { Lang } from '#lib/site.js'
   import DocsNavLink from './DocsNavLink.svelte'
   import LinkDropdown from './ui/LinkDropdown.svelte'
@@ -20,16 +20,16 @@
   }: {
     lang: Lang
     pathname: string
-    items: DocsNavigationItem[]
-    activeSection: { label: string; href: string } | undefined
-    sections: Link[]
-    version?: { label: string; links: Link[] }
+    items: readonly DocsNavigationItem[]
+    activeSection: { readonly label: string; readonly href: string } | undefined
+    sections: readonly Link[]
+    version?: { readonly label: string; readonly links: readonly Link[] } | undefined
   } = $props()
 
   const normalizedPath = (path: string) => path.replace(/\/$/, '')
   const currentLink = $derived(
     items
-      .flatMap((item) => ('href' in item ? [item] : item.links))
+      .flatMap(DocsNavigationItem.links)
       .find((link) => normalizedPath(link.href) === normalizedPath(pathname)),
   )
 
@@ -71,7 +71,7 @@
     </summary>
     <nav aria-label={lang === 'ja' ? 'ドキュメント目次' : 'Documentation navigation'}>
       {#each items as item, index (index)}
-        {#if 'href' in item}
+        {#if item._tag === 'Link'}
           <DocsNavLink href={item.href} label={item.label} {pathname} />
         {:else if item.links.length > 0}
           <details class="nav-group" open>

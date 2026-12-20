@@ -2,8 +2,12 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { ServerDocsArtifact } from '../../src/lib/docs-model'
-import { docsNavigation } from '../../src/lib/navigation'
+import {
+  LocalizedSources,
+  RepositoryDocsModel,
+  type ServerDocsArtifact,
+} from '../../src/lib/docs-model'
+import { DocsNavigationItem, docsNavigation } from '../../src/lib/navigation'
 import { documentationSourceCommit, loadRepositoryPages } from '../../src/lib/repository-sources'
 
 type Channel = 'development' | 'beta' | 'stable'
@@ -113,7 +117,7 @@ const pages = (await loadRepositoryPages(repositoryRoot))
   .filter(({ owner }) => owner === 'server')
   .sort((left, right) => left.route.localeCompare(right.route))
 for (const page of pages) {
-  for (const { file } of Object.values(page.sources)) {
+  for (const { file } of LocalizedSources.all(page.sources)) {
     inputDigests[file] = sha256(await readFile(path.join(repositoryRoot, file)))
   }
 }
@@ -148,9 +152,14 @@ const snapshot = content as unknown as ServerDocsArtifact
 const navigation = Object.fromEntries(
   (['en', 'ja'] as const).map((lang) => {
     const base = `/${lang}/server/${version}`
-    const groups = docsNavigation(base, lang, { sourceCommit: commit, pages: [] }, snapshot)
-    const linked = new Set(
-      groups.flatMap((item) => ('href' in item ? [item.href] : item.links.map(({ href }) => href))),
+    const groups = docsNavigation(
+      base,
+      lang,
+      RepositoryDocsModel.seal({ sourceCommit: commit, pages: [] }),
+      snapshot,
+    )
+    const linked = new Set<string>(
+      groups.flatMap((item) => DocsNavigationItem.links(item).map(({ href }) => href)),
     )
     const extra = [
       ...snapshot.guides
@@ -166,12 +175,13 @@ const navigation = Object.fromEntries(
           href: `${base}/${page.route}`,
         })),
     ].filter(({ href }) => !linked.has(href))
+    const serialized = groups.map((item) => DocsNavigationItem.toArtifactItem(item))
     if (extra.length)
-      groups.push({
+      serialized.push({
         label: lang === 'ja' ? 'その他のドキュメント' : 'More documentation',
         links: extra,
       })
-    return [lang, groups]
+    return [lang, serialized]
   }),
 )
 const versionedContent = { ...content, navigation }

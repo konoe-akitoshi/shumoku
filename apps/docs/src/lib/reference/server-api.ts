@@ -2,15 +2,15 @@ import type { ApiOperation, ServerDocsChannel, ServerReferenceModel } from '#lib
 import type { Lang } from '#lib/site.js'
 import {
   absoluteUrl,
-  type GeneratedPageContent,
   joinBlocks,
   mdTable,
+  PageContent,
   singleSection,
   versionNoticeText,
 } from './format'
 
 /** Groups operations by their first tag while keeping first-seen tag order (ES2022-compatible). */
-export function groupOperationsByTag<T extends { tags: string[] }>(
+export function groupOperationsByTag<T extends { tags: readonly string[] }>(
   operations: readonly T[],
 ): Array<[string, T[]]> {
   const grouped = operations.reduce((map, operation) => {
@@ -39,7 +39,7 @@ export function serverApiIndexContent(
   model: ServerReferenceModel,
   operationHref: (id: string) => string,
   channel: ServerDocsChannel,
-): GeneratedPageContent {
+): PageContent {
   const labels = serverApiIndexLabels(lang, model.operations.length)
   const notice = versionNoticeText(lang, channel)
   const eyebrow = `${model.api.title} · ${model.api.version}`
@@ -55,9 +55,9 @@ export function serverApiIndexContent(
         .join('\n'),
     ]),
   )
-  return {
-    markdown: joinBlocks([notice, eyebrow, labels.description, ...groupBlocks]),
-    sections: singleSection(url, labels.title, [
+  return PageContent.create(
+    joinBlocks([notice, eyebrow, labels.description, ...groupBlocks]),
+    singleSection(url, labels.title, [
       notice,
       eyebrow,
       labels.description,
@@ -66,7 +66,7 @@ export function serverApiIndexContent(
         ...items.flatMap((operation) => [operation.method, operation.path, operation.summary]),
       ]),
     ]),
-  }
+  )
 }
 
 /** Server API operation labels; shared with `ServerApiOperation.svelte`. */
@@ -104,7 +104,7 @@ export function serverApiOperationContent(
   api: ServerReferenceModel['api'],
   operation: ApiOperation,
   channel: ServerDocsChannel,
-): GeneratedPageContent {
+): PageContent {
   const labels = serverApiOperationLabels(lang)
   const notice = versionNoticeText(lang, channel)
   const eyebrow = `${api.title} · ${api.version} · ${operation.tags.join(', ')}`
@@ -121,8 +121,8 @@ export function serverApiOperationContent(
     response.description,
     `\`${response.schema ?? '—'}\``,
   ])
-  return {
-    markdown: joinBlocks([
+  return PageContent.create(
+    joinBlocks([
       notice,
       eyebrow,
       `[${labels.source}](${operation.source.url})`,
@@ -135,7 +135,7 @@ export function serverApiOperationContent(
       mdTable([labels.status, labels.description, labels.schema], responseRows),
       `[\`${operation.source.file}\`](${operation.source.url})`,
     ]),
-    sections: singleSection(url, operation.summary, [
+    singleSection(url, operation.summary, [
       notice,
       eyebrow,
       labels.source,
@@ -156,5 +156,5 @@ export function serverApiOperationContent(
       ]),
       operation.source.file,
     ]),
-  }
+  )
 }

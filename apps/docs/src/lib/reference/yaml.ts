@@ -1,6 +1,6 @@
 import type { YamlReferenceModel } from '#lib/docs-model.js'
 import type { Lang } from '#lib/site.js'
-import { type GeneratedPageContent, joinBlocks, mdTable, singleSection } from './format'
+import { joinBlocks, mdTable, PageContent, singleSection } from './format'
 
 /** YAML reference labels; shared with `routes/[lang=lang]/library/yaml`. */
 export function yamlReferenceLabels(lang: Lang) {
@@ -37,7 +37,7 @@ export function yamlReferenceContent(
   lang: Lang,
   url: string,
   model: YamlReferenceModel,
-): GeneratedPageContent {
+): PageContent {
   const labels = yamlReferenceLabels(lang)
   const eyebrow = '@shumoku/core · input model'
   const sectionBlocks = model.sections.map((section) =>
@@ -55,8 +55,8 @@ export function yamlReferenceContent(
       ),
     ]),
   )
-  return {
-    markdown: joinBlocks([
+  return PageContent.create(
+    joinBlocks([
       eyebrow,
       `[${labels.source}](${model.source.url})`,
       labels.fallback,
@@ -66,7 +66,7 @@ export function yamlReferenceContent(
       `\`\`\`yaml\n${model.example.contents}\n\`\`\``,
       `\`${model.example.file}\``,
     ]),
-    sections: singleSection(url, labels.title, [
+    singleSection(url, labels.title, [
       eyebrow,
       labels.source,
       labels.fallback,
@@ -89,5 +89,5 @@ export function yamlReferenceContent(
       model.example.contents,
       model.example.file,
     ]),
-  }
+  )
 }

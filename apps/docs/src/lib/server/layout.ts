@@ -1,12 +1,70 @@
 import { resolve } from '$app/paths'
-import { docsNavigation, docsSections } from '#lib/navigation.js'
+import { Val } from 'valof'
+import {
+  type DocsNavigationItem,
+  DocsNavigationLink,
+  docsNavigation,
+  DocsSection,
+  docsSections,
+  NavHref,
+  NavLabel,
+} from '#lib/navigation.js'
 import { localizedPage, repositoryPagePath } from '#lib/repository-docs.js'
 import { correspondingServerPage, type ServerVersionContext } from '#lib/server-version.js'
+import { DocumentDescription } from '#lib/server/docs.js'
 import { loadRepositoryDocs, loadServerVersions } from '#lib/server/model.js'
-import { selectedServerUrl } from '#lib/server/page-source.js'
-import { type Lang, pageTitle, siteUrl } from '#lib/site.js'
+import { DocsPath, selectedServerUrl } from '#lib/server/page-source.js'
+import { type DocumentTitle, Lang, pageTitle } from '#lib/site.js'
 
-export interface LayoutInput {
+export type AbsoluteUrl = Val<'AbsoluteUrl', string>
+export const AbsoluteUrl = Val.companion<AbsoluteUrl>().build()
+
+export type NavCurrentFlag = Val<'NavCurrentFlag', boolean>
+export const NavCurrentFlag = Val.companion<NavCurrentFlag>().build()
+
+export type LayoutSectionLink = Val<
+  'LayoutSectionLink',
+  {
+    label: NavLabel
+    href: NavHref
+    current: NavCurrentFlag
+  }
+>
+export const LayoutSectionLink = Val.companion<LayoutSectionLink>().build()
+
+export type VersionPicker = Val<
+  'VersionPicker',
+  {
+    label: NavLabel
+    links: LayoutSectionLink[]
+  }
+>
+export const VersionPicker = Val.companion<VersionPicker>().build()
+
+export type DocsLayoutData = Val<
+  'DocsLayoutData',
+  {
+    lang: Lang
+    title: DocumentTitle
+    description: DocumentDescription
+    pathname: DocsPath
+    canonicalUrl: AbsoluteUrl
+    canonicalPath: DocsPath
+    alternatePath: DocsPath
+    alternateUrl: AbsoluteUrl
+    sourceUrl: AbsoluteUrl | undefined
+    server: ServerVersionContext | undefined
+    navigation: DocsNavigationItem[]
+    activeSection: DocsNavigationLink | undefined
+    sections: LayoutSectionLink[]
+    versionPicker: VersionPicker | undefined
+    policies: DocsNavigationLink[]
+  }
+>
+export const DocsLayoutData = Val.companion<DocsLayoutData>().build()
+
+/** What `DocsLayout` shows around a page, as plain data from the page's `load`. */
+export async function layoutContext(input: {
   title: string
   description: string
   lang: Lang
@@ -14,16 +72,14 @@ export interface LayoutInput {
   server?: ServerVersionContext
   canonicalPath?: string
   sourceUrl?: string
-}
-
-/** What `DocsLayout` shows around a page, as plain data from the page's `load`. */
-export async function layoutContext(input: LayoutInput) {
+}): Promise<DocsLayoutData> {
   const { title, description, lang, server, canonicalPath } = input
-  const pathname = input.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/'
+  const pathname = DocsPath.seal(input.pathname)
   const documentTitle = pageTitle(title, pathname === `/${lang}`)
-  const canonicalUrl = new URL(canonicalPath ?? pathname, siteUrl)
-  const alternatePath =
-    lang === 'en' ? pathname.replace(/^\/en/, '/ja') : pathname.replace(/^\/ja/, '/en')
+  const resolvedCanonicalPath = DocsPath.seal(canonicalPath ?? pathname)
+  const alternatePath = DocsPath.seal(
+    pathname.replace(/^\/(en|ja)(?=\/|$)/, `/${Lang.alternate(lang)}`),
+  )
   const versions = await loadServerVersions()
   const repositoryDocs = await loadRepositoryDocs()
   const serverEntry = server
@@ -44,49 +100,53 @@ export async function layoutContext(input: LayoutInput) {
       : undefined)
   const sections = docsSections(lang, serverEntry)
   const activeSection =
-    sections.find(({ pathPrefixes }) =>
-      pathPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)),
-    ) ?? sections[0]
-  return {
+    sections.find((section) => DocsSection.matchesPath(section, pathname)) ?? sections[0]
+  return DocsLayoutData.seal({
     lang,
     title: documentTitle,
-    description,
+    description: DocumentDescription.seal(description),
     pathname,
-    canonicalUrl: canonicalUrl.href,
-    canonicalPath: canonicalUrl.pathname,
+    canonicalUrl: AbsoluteUrl.seal(DocsPath.absoluteUrl(resolvedCanonicalPath)),
+    canonicalPath: resolvedCanonicalPath,
     alternatePath,
-    alternateUrl: new URL(alternatePath, siteUrl).href,
-    sourceUrl,
+    alternateUrl: AbsoluteUrl.seal(DocsPath.absoluteUrl(alternatePath)),
+    sourceUrl: sourceUrl ? AbsoluteUrl.seal(sourceUrl) : undefined,
     server,
     navigation: docsNavigation(pathname, lang, repositoryDocs, serverArtifact),
     activeSection: activeSection
-      ? { label: activeSection.label, href: activeSection.href }
+      ? DocsNavigationLink.create(activeSection.label, activeSection.href)
       : undefined,
-    sections: sections.map(({ label, href }) => ({
-      label,
-      href,
-      current: href === activeSection?.href,
-    })),
+    sections: sections.map(({ label, href }) =>
+      LayoutSectionLink.seal({
+        label,
+        href,
+        current: NavCurrentFlag.seal(href === activeSection?.href),
+      }),
+    ),
     versionPicker: server
-      ? {
-          label:
+      ? VersionPicker.seal({
+          label: NavLabel.seal(
             server.routeVersion === 'next' ? 'Server · next' : `Server · ${server.productVersion}`,
-          links: versions.versions.map((target) => ({
-            label: target.release.version === 'next' ? 'next' : target.release.productVersion,
-            href: serverArtifact
-              ? correspondingServerPage(pathname, lang, serverArtifact, target)
-              : `/${lang}/server/${target.release.version}`,
-            current: target.release.version === server.routeVersion,
-          })),
-        }
+          ),
+          links: versions.versions.map((target) =>
+            LayoutSectionLink.seal({
+              label: NavLabel.seal(
+                target.release.version === 'next' ? 'next' : target.release.productVersion,
+              ),
+              href: NavHref.seal(
+                serverArtifact
+                  ? correspondingServerPage(pathname, lang, serverArtifact, target)
+                  : `/${lang}/server/${target.release.version}`,
+              ),
+              current: NavCurrentFlag.seal(target.release.version === server.routeVersion),
+            }),
+          ),
+        })
       : undefined,
     policies: repositoryDocs.pages
       .filter(({ kind, publication }) => kind === 'policy' && publication !== 'private')
-      .map((page) => ({
-        href: repositoryPagePath(page, lang),
-        label: localizedPage(page, lang).title,
-      })),
-  }
+      .map((page) =>
+        DocsNavigationLink.create(localizedPage(page, lang).title, repositoryPagePath(page, lang)),
+      ),
+  })
 }
-
-export type DocsLayoutData = Awaited<ReturnType<typeof layoutContext>>
