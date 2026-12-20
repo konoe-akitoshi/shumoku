@@ -3,23 +3,6 @@
   "version": "0.1.1",
   "private": true,
   "description": "Node-runtime SDK for shumoku data source plugins (HTTP client, pagination)",
-  "license": "AGPL-3.0-only",
-  "author": "konoe-akitoshi",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/konoe-akitoshi/shumoku.git",
-    "directory": "libs/@shumoku/plugin-sdk"
-  },
-  "homepage": "https://www.shumoku.dev/",
-  "bugs": {
-    "url": "https://github.com/konoe-akitoshi/shumoku/issues"
-  },
-  "keywords": [
-    "shumoku",
-    "plugin",
-    "sdk",
-    "http"
-  ],
   "type": "module",
   "engines": {
     "node": ">=22.19"
@@ -33,10 +16,6 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "src"
-  ],
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",

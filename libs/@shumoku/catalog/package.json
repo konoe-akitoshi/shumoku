@@ -3,13 +3,6 @@
   "version": "0.1.7",
   "private": true,
   "description": "Device and service catalog for shumoku network diagrams",
-  "license": "AGPL-3.0-only",
-  "author": "konoe-akitoshi",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/konoe-akitoshi/shumoku.git",
-    "directory": "libs/@shumoku/catalog"
-  },
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -20,11 +13,6 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "src",
-    "data"
-  ],
   "scripts": {
     "build": "tsc --build --force",
     "build:data": "tsx src/build-data.ts",
