@@ -39,15 +39,19 @@ export default defineConfig({
       },
       paths: { origin: 'https://docs.shumoku.dev', relative: false },
       prerender: {
-        // Fail if any route is missing from `pages.ts`, except `server/beta`, which has no pages
+        // Fail if any route is missing from prerendering, except `server/beta`, which has no pages
         // when no beta release exists.
         handleUnseenRoutes: ({ routes, message }) => {
           if (routes.some((route) => route !== '/[lang=lang]/server/beta')) {
             throw new Error(message)
           }
         },
-        // Broken links are reported, not fatal.
-        handleHttpError: ({ referrer, message }) => {
+        // Fail if a canonical page's `.md` mirror or `llms.txt` is missing (missing `source.ts`).
+        // Other broken links are reported, not fatal.
+        handleHttpError: ({ path, referrer, message }) => {
+          if (/\.md$|\/llms\.txt$/.test(path)) {
+            throw new Error(`${message} (linked from ${referrer})`)
+          }
           console.warn(`${message} (linked from ${referrer})`)
         },
       },

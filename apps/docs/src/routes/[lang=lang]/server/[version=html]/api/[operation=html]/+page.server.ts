@@ -1,25 +1,28 @@
+import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
 import { layoutContext } from '#lib/server/layout.js'
-import { findDocsPage, routeEntries } from '#lib/server/pages.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
+import { entries as sourceEntries } from './source'
 
-export const entries: EntryGenerator = () =>
-  routeEntries('/[lang=lang]/server/[version=html]/api/[operation=html]')
+export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params }) => {
-  const page = await findDocsPage('/[lang=lang]/server/[version=html]/api/[operation=html]', params)
-  if (!page) error(404)
-  const { artifact, operation } = page.source
-  const { server } = await serverArtifact(artifact.release.version)
+export const load: PageServerLoad = async ({ params: { lang, version, operation: id } }) => {
+  const { artifact, server } = await serverArtifact(version)
+  const operation = artifact.references.api.operations.find((candidate) => candidate.id === id)
+  if (!operation) error(404)
   return {
     layout: await layoutContext({
-      lang: page.lang,
-      title: page.title,
-      description: page.description,
-      pathname: page.url,
+      lang,
+      title: operation.summary,
+      description: operation.summary,
+      pathname: resolve('/[lang=lang]/server/[version=html]/api/[operation=html]', {
+        lang,
+        version,
+        operation: id,
+      }),
       server,
-      sourceUrl: page.sourceUrl,
+      sourceUrl: operation.source.url,
     }),
     operation,
     apiTitle: artifact.references.api.api.title,

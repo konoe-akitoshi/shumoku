@@ -1,21 +1,23 @@
-import { error } from '@sveltejs/kit'
+import { resolve } from '$app/paths'
+import { coreIndexLabels } from '#lib/reference.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { findDocsPage, routeEntries } from '#lib/server/pages.js'
+import { loadCoreReference } from '#lib/server/model.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
+import { entries as sourceEntries } from './source'
 
-export const entries: EntryGenerator = () => routeEntries('/[lang=lang]/library/api')
+export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params }) => {
-  const page = await findDocsPage('/[lang=lang]/library/api', params)
-  if (!page) error(404)
+export const load: PageServerLoad = async ({ params: { lang } }) => {
+  const model = await loadCoreReference()
+  const labels = coreIndexLabels(lang, model.symbols.length)
   return {
     layout: await layoutContext({
-      lang: page.lang,
-      title: page.title,
-      description: page.description,
-      pathname: page.url,
+      lang,
+      title: labels.title,
+      description: `${model.symbols.length} functions of ${model.package.name}`,
+      pathname: resolve('/[lang=lang]/library/api', { lang }),
     }),
-    packageInfo: page.source.core.package,
-    symbols: page.source.core.symbols.map(({ name, summary }) => ({ name, summary })),
+    packageInfo: model.package,
+    symbols: model.symbols.map(({ name, summary }) => ({ name, summary })),
   }
 }

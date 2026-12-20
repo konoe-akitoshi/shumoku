@@ -1,37 +1,41 @@
-import { error } from '@sveltejs/kit'
-import { serverEyebrow } from '#lib/reference.js'
-import { guideRouteSlug, renderVersionedGuide } from '#lib/server-version.js'
+import { resolve } from '$app/paths'
+import { serverEyebrow, serverOverviewText } from '#lib/reference.js'
+import { guideRouteSlug, localizedGuides, renderVersionedGuide } from '#lib/server-version.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { findDocsPage, routeEntries } from '#lib/server/pages.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
+import { entries as sourceEntries } from './source'
 
-export const entries: EntryGenerator = () => routeEntries('/[lang=lang]/server/[version=html]')
+export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params }) => {
-  const page = await findDocsPage('/[lang=lang]/server/[version=html]', params)
-  if (!page) error(404)
-  const { artifact, overview, guides } = page.source
-  const { server } = await serverArtifact(artifact.release.version)
+export const load: PageServerLoad = async ({ params: { lang, version } }) => {
+  const { artifact, server } = await serverArtifact(version)
+  const guides = localizedGuides(artifact, lang)
+  const overview = guides.find(({ id }) => id === 'server.overview')
+  if (!overview) throw new Error(`Server ${version} has no localized overview guide`)
+  const text = serverOverviewText(lang, artifact.release.productVersion)
+  const base = resolve('/[lang=lang]/server/[version=html]', { lang, version })
   return {
     layout: await layoutContext({
-      lang: page.lang,
-      title: page.title,
-      description: page.description,
-      pathname: page.url,
+      lang,
+      title: text.title,
+      description: text.description,
+      pathname: base,
       server,
     }),
-    title: page.title,
-    description: page.description,
-    base: page.url,
+    title: text.title,
+    description: text.description,
+    base,
     eyebrow: serverEyebrow(artifact),
-    html: await renderVersionedGuide(overview.body, page.lang, artifact.release.version),
+    html: await renderVersionedGuide(overview.body, lang, version),
     apiCount: artifact.references.api.operations.length,
     pluginCount: artifact.references.plugins.plugins.length,
-    guides: guides.map((guide) => ({
-      slug: guideRouteSlug(guide),
-      title: guide.title,
-      description: guide.description,
-    })),
+    guides: guides
+      .filter(({ id }) => id !== 'server.overview')
+      .map((guide) => ({
+        slug: guideRouteSlug(guide),
+        title: guide.title,
+        description: guide.description,
+      })),
   }
 }

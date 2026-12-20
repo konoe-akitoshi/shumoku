@@ -4,8 +4,9 @@
 
 The Docs build prerenders `sitemap.xml`, a concise `/llms.txt`, scoped
 language/product/Server-version indexes, and a `.md` mirror for each canonical
-documentation page (for example `/ja/library.md`) as SvelteKit endpoints reading
-the same page list (`src/lib/server/pages.ts`) as the HTML routes. Document
+documentation page (for example `/ja/library.md`) as SvelteKit endpoints. Each
+canonical route colocates a `source.ts` gathered by `src/lib/server/pages.ts`,
+so HTML routes and machine-readable outputs share one source per route: document
 mirrors come from the Markdown sources and reference mirrors come from the same
 generated JSON models as the reference components, not from independently
 maintained summaries. HTML advertises its Markdown alternate. Redirects and
