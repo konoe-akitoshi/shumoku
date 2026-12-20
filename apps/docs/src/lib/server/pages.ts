@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import type { RouteParams } from '$app/types'
+import MiniSearch from 'minisearch'
 import type {
   ApiOperation,
   CliCommand,
@@ -42,7 +43,7 @@ import {
   yamlReferenceLabels,
 } from '#lib/reference.js'
 import { localizedPage, prepareRepositoryMarkdown } from '#lib/repository-docs.js'
-import type { SearchDocument } from '#lib/search.js'
+import { indexOptions, type SearchDocument } from '#lib/search.js'
 import {
   guideRouteSlug,
   localizedGuides,
@@ -1302,13 +1303,34 @@ export async function pageSearchDocument(page: DocsPage, id: number): Promise<Se
   return { id, url: page.url, page: page.pageTitle, sections }
 }
 
+/** Builds a serialized MiniSearch index for the given searchable pages. */
+export async function buildSearchIndex(pages: readonly DocsPage[]): Promise<string> {
+  const documents = await Promise.all(pages.map((page, id) => pageSearchDocument(page, id)))
+  const index = new MiniSearch<SearchDocument>(indexOptions)
+  index.addAll(documents)
+  return JSON.stringify(index)
+}
+
+export interface LlmsScopeGroup {
+  lang: Lang
+  scope: string
+  fullScope: string
+  pages: DocsPage[]
+}
+
 /** Groups canonical pages by their `llms.txt` scope (`<lang>/<llmsScope>`), sorted by scope name. */
-export function groupPagesByLlmsScope(pages: readonly DocsPage[]): Array<[string, DocsPage[]]> {
+export function groupPagesByLlmsScope(pages: readonly DocsPage[]): LlmsScopeGroup[] {
   const grouped = pages.reduce((map, page) => {
-    const key = `${page.lang}/${page.llmsScope}`
-    return map.set(key, [...(map.get(key) ?? []), page])
-  }, new Map<string, DocsPage[]>())
-  return [...grouped.entries()].sort(([left], [right]) => left.localeCompare(right))
+    const fullScope = `${page.lang}/${page.llmsScope}`
+    const existing = map.get(fullScope)
+    return map.set(fullScope, {
+      lang: page.lang,
+      scope: page.llmsScope,
+      fullScope,
+      pages: [...(existing?.pages ?? []), page],
+    })
+  }, new Map<string, LlmsScopeGroup>())
+  return [...grouped.values()].sort((left, right) => left.fullScope.localeCompare(right.fullScope))
 }
 
 export function xmlEscape(value: string): string {

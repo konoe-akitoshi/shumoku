@@ -39,12 +39,15 @@ export default defineConfig({
       },
       paths: { origin: 'https://docs.shumoku.dev', relative: false },
       prerender: {
-        // `server/beta` has no pages while there is no beta release.
-        handleUnseenRoutes: 'ignore',
-        // The Markdown copies and `llms.txt` are written after the build
-        // (`generate-machine-docs.ts`). Other broken links are reported, not fatal.
-        handleHttpError: ({ path, referrer, message }) => {
-          if (/\.md$|\/llms\.txt$/.test(path)) return
+        // Fail if any route is missing from `pages.ts`, except `server/beta`, which has no pages
+        // when no beta release exists.
+        handleUnseenRoutes: ({ routes, message }) => {
+          if (routes.some((route) => route !== '/[lang=lang]/server/beta')) {
+            throw new Error(message)
+          }
+        },
+        // Broken links are reported, not fatal.
+        handleHttpError: ({ referrer, message }) => {
           console.warn(`${message} (linked from ${referrer})`)
         },
       },
@@ -72,7 +75,7 @@ export default defineConfig({
       // (`documentationSourceCommit`).
       build: {
         command:
-          'vite build && tsx scripts/generate/write-routes.ts && tsx scripts/generate/generate-machine-docs.ts && tsx scripts/generate/generate-search-index.ts && tsx scripts/check/check-site-identity.ts',
+          'vite build && tsx scripts/generate/write-routes.ts && tsx scripts/check/check-site-identity.ts',
         dependsOn: ['server-docs'],
         cache: { env: ['SHUMOKU_DOCS_COMMIT', 'CF_PAGES_COMMIT_SHA'] },
       },
