@@ -14,9 +14,7 @@
     "check:versions": "tsx scripts/check/check-multiple-versions.ts",
     "dev": "pnpm run generate && astro dev",
     "preview": "astro preview",
-    "test": "vitest run",
-    "lint": "vp check",
-    "format": "vp check --fix"
+    "test": "vitest run"
   },
   "dependencies": {
     "astro": "^7.4.13"

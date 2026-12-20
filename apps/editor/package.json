@@ -14,9 +14,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "svelte-kit sync && rsvelte typecheck",
-    "lint": "vp check && rsvelte lint && rsvelte format --check '**/*.svelte'",
-    "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'"
+    "typecheck": "svelte-kit sync && rsvelte typecheck"
   },
   "dependencies": {
     "@shumoku/catalog": "workspace:*",
