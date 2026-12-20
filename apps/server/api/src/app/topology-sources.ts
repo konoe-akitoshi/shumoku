@@ -156,7 +156,7 @@ export function createTopologySourceApplicationService(dependencies: {
         sourceId,
         capturedAt,
         status,
-        statusMessage,
+        ...(statusMessage !== undefined ? { statusMessage } : {}),
         source: observed,
       })
       observations.updateHysteresis(
@@ -176,9 +176,11 @@ export function createTopologySourceApplicationService(dependencies: {
           observation,
           snapshot: {
             status: observation.status,
-            statusMessage: observation.statusMessage,
+            ...(observation.statusMessage !== undefined
+              ? { statusMessage: observation.statusMessage }
+              : {}),
             capturedAt,
-            warnings,
+            ...(warnings !== undefined ? { warnings } : {}),
             source: observation.status === 'failed' ? null : observed,
           },
         },

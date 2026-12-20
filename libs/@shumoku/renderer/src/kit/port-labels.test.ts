@@ -48,7 +48,16 @@ describe('a dense switch drawn by the kit', () => {
 
   it('has no two chips touching on one row of one edge', () => {
     const chips = ports.flatMap((p) => {
-      const look = portLook({ at: p.at, side: p.side, label: p.label, row: p.row }, kit, colors)
+      const look = portLook(
+        {
+          at: p.at,
+          side: p.side,
+          ...(p.label !== undefined && { label: p.label }),
+          ...(p.row !== undefined && { row: p.row }),
+        },
+        kit,
+        colors,
+      )
       return look.label ? [{ p, box: look.label.box }] : []
     })
     for (const [i, a] of chips.entries()) {
@@ -70,7 +79,11 @@ describe('a dense switch drawn by the kit', () => {
       const caption = portCaptionLook(c, kit, colors)
       if (!caption) throw new Error('no caption chip')
       for (const p of ports.filter((p) => p.nodeId === c.nodeId && p.side === c.side && !p.row)) {
-        const chip = portLook({ at: p.at, side: p.side, label: p.label }, kit, colors).label?.box
+        const chip = portLook(
+          { at: p.at, side: p.side, ...(p.label !== undefined && { label: p.label }) },
+          kit,
+          colors,
+        ).label?.box
         if (!chip) continue
         const apart =
           caption.box.x + caption.box.width <= chip.x + 1e-6 ||

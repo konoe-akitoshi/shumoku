@@ -29,7 +29,13 @@
     kit: Kit
   } = $props()
 
-  const look = $derived(portLook({ at, side, label, row }, kit, colors))
+  const look = $derived(
+    portLook(
+      { at, side, ...(label !== undefined && { label }), ...(row !== undefined && { row }) },
+      kit,
+      colors,
+    ),
+  )
 </script>
 
 <g class="port" data-port={id} data-port-device={nodeId}>

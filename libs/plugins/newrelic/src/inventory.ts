@@ -69,7 +69,8 @@ export function classify(row: Row, infra: boolean): NodeSpec | undefined {
   }
   if (oid?.startsWith('1.3.6.1.4.1.207.') && /Allied Telesis/i.test(description)) {
     // A switch pictogram does not assert the device's L2/L3 capabilities.
-    return { kind: 'hardware', vendor: 'allied', icon: getDeviceIcon(DeviceType.L2Switch) }
+    const icon = getDeviceIcon(DeviceType.L2Switch)
+    return { kind: 'hardware', vendor: 'allied', ...(icon !== undefined ? { icon } : {}) }
   }
   return undefined
 }
@@ -101,7 +102,7 @@ export function interfaces(rows: Row[], _infra: boolean): Interface[] {
     const seen = num(raw['seen'])
     return {
       name,
-      index,
+      ...(index !== undefined && { index }),
       ...(ifIndex !== undefined && { ifIndex }),
       ...(seen && { observedAt: seen }),
       raw,
@@ -173,24 +174,26 @@ export function normalizeDevices(rows: Row[], ports: Map<string, Row[]>, asOf: n
       warnings.push(`Ambiguous identity: ${str(raw['name']) ?? id}; shared keys excluded`)
     const address = ip && ips.get(ip) === 1 ? ip : undefined
     const uniqueSysName = sysName && names.get(sysName) === 1 ? sysName : undefined
+    const identity = buildIdentity({
+      mgmtIp: address,
+      sysName: uniqueSysName,
+      vendorIds: { 'newrelic-guid': id },
+    })
     const host: Host = {
       id,
       name: str(raw['name']) ?? id,
-      ip,
+      ...(ip !== undefined && { ip }),
       status: 'unknown',
-      identity: buildIdentity({
-        mgmtIp: address,
-        sysName: uniqueSysName,
-        vendorIds: { 'newrelic-guid': id },
-      }),
+      ...(identity !== undefined && { identity }),
     }
+    const spec = classify(raw, infra)
     devices.push({
       host,
       attributes: deviceAttributes({ address, sysName: uniqueSysName }),
       guid,
       infra,
       raw,
-      spec: classify(raw, infra),
+      ...(spec !== undefined && { spec }),
       ports: interfaces(ports.get(id) ?? [], infra),
     })
   }
@@ -235,6 +238,7 @@ export function deviceEntry(
   const written = device.ports.map((p) => p.port)
   const icon = spec.kind === 'hardware' ? spec.icon : undefined
   const vendorIds = vendorIdsOf({ 'newrelic-guid': device.host.id })
+  const seen = num(device.raw['seen'])
   return {
     node: {
       id: device.host.id,
@@ -248,7 +252,7 @@ export function deviceEntry(
       ...(vendorIds && { vendorIds }),
       provenance: {
         source: 'newrelic',
-        ...(num(device.raw['seen']) ? { observedAt: num(device.raw['seen']) } : {}),
+        ...(seen ? { observedAt: seen } : {}),
       },
       ...(device.ports.length > 0 && { ports }),
       metadata: {

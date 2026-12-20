@@ -177,7 +177,7 @@ function mergeEntries(parent: CatalogEntry, child: CatalogEntry): CatalogEntry {
     id: child.id,
     label: child.label,
     spec: child.spec.kind === parent.spec.kind ? { ...parent.spec, ...child.spec } : child.spec,
-    extends: child.extends,
+    ...(child.extends !== undefined && { extends: child.extends }),
     tags: [...new Set([...parent.tags, ...child.tags])],
     properties: deepMerge(parent.properties, child.properties),
   }

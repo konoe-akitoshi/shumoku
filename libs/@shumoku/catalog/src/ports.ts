@@ -47,17 +47,19 @@ export function expandCatalogPorts(entry: CatalogEntry | undefined): CatalogPort
       const faceplateLabel =
         expandTemplate(group.faceplate_label_pattern, group, index, name) ??
         group.faceplate_labels?.[index]
+      const interfaceName =
+        expandTemplate(group.interface_name_pattern, group, index, name) ??
+        group.interface_names?.[index]
+      const aliases = group.aliases?.[index]
       result.push({
         label: name,
-        faceplateLabel,
-        interfaceName:
-          expandTemplate(group.interface_name_pattern, group, index, name) ??
-          group.interface_names?.[index],
-        aliases: group.aliases?.[index],
-        role: group.role,
+        ...(faceplateLabel !== undefined && { faceplateLabel }),
+        ...(interfaceName !== undefined && { interfaceName }),
+        ...(aliases !== undefined && { aliases }),
+        ...(group.role !== undefined && { role: group.role }),
         speed: group.speed,
         connectors: groupConnectors(group),
-        poe: group.poe,
+        ...(group.poe !== undefined && { poe: group.poe }),
         source: 'catalog',
       })
     }

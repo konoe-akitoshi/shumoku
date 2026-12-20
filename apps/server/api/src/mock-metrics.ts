@@ -43,8 +43,8 @@ export class MockMetricsProvider {
       const healthy = status === 'up' || status === 'warning' || status === 'degraded'
       nodes[node.id] = {
         status,
-        cpu: healthy ? this.generateSmoothValue(`node:${node.id}:cpu`, 5, 80, 5) : undefined,
-        memory: healthy ? this.generateSmoothValue(`node:${node.id}:mem`, 20, 90, 3) : undefined,
+        ...(healthy ? { cpu: this.generateSmoothValue(`node:${node.id}:cpu`, 5, 80, 5) } : {}),
+        ...(healthy ? { memory: this.generateSmoothValue(`node:${node.id}:mem`, 20, 90, 3) } : {}),
         lastSeen: healthy ? Date.now() : Date.now() - 60000,
       }
     }

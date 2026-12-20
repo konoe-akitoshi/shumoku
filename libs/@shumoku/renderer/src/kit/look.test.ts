@@ -234,9 +234,8 @@ describe('captionLook', () => {
   })
 
   it('has nothing for a link with nothing to say', () => {
-    expect(
-      captionLook({ ...link, label: undefined, vlan: undefined }, { x: 0, y: 0 }, kit, colors),
-    ).toBeUndefined()
+    const { label: _label, vlan: _vlan, ...bare } = link
+    expect(captionLook(bare, { x: 0, y: 0 }, kit, colors)).toBeUndefined()
   })
 })
 

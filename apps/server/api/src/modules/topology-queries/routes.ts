@@ -216,7 +216,39 @@ export function createTopologyQueryApi(services: Pick<AppServices, 'topologyQuer
     .openapi(compositionRoute, (c) =>
       respondImmediate(c, service.getComposition(c.req.valid('param').id)),
     )
-    .openapi(updateCompositionRoute, (c) =>
-      respondImmediate(c, service.updateComposition(c.req.valid('param').id, c.req.valid('json'))),
-    )
+    .openapi(updateCompositionRoute, (c) => {
+      const body = c.req.valid('json')
+      const normalizeCriteria = (
+        items: Array<{
+          attr: 'metadata' | 'name' | 'subnet'
+          value: string
+          key?: string | undefined
+        }>,
+      ) =>
+        items.map((item) => ({
+          attr: item.attr,
+          value: item.value,
+          ...(item.key !== undefined ? { key: item.key } : {}),
+        }))
+      const scope =
+        body.scope !== undefined
+          ? {
+              ...(body.scope.include !== undefined
+                ? { include: normalizeCriteria(body.scope.include) }
+                : {}),
+              ...(body.scope.exclude !== undefined
+                ? { exclude: normalizeCriteria(body.scope.exclude) }
+                : {}),
+            }
+          : undefined
+      return respondImmediate(
+        c,
+        service.updateComposition(c.req.valid('param').id, {
+          scopeMode: body.scopeMode,
+          scopeSourceId: body.scopeSourceId,
+          scope,
+          compositionMode: body.compositionMode,
+        }),
+      )
+    })
 }

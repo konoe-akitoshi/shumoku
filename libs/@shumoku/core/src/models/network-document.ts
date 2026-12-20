@@ -194,6 +194,44 @@ function assertNoPresentation(value: object, fields: string[], kind: string): vo
   }
 }
 
+function parseGraphSettings(value: unknown): GraphSettings {
+  const raw = graphSettingsSchema.parse(value)
+  const out: GraphSettings = {}
+  if (raw.direction !== undefined) out.direction = raw.direction
+  if (raw.theme !== undefined) out.theme = raw.theme
+  if (raw.nodeSpacing !== undefined) out.nodeSpacing = raw.nodeSpacing
+  if (raw.rankSpacing !== undefined) out.rankSpacing = raw.rankSpacing
+  if (raw.subgraphPadding !== undefined) out.subgraphPadding = raw.subgraphPadding
+  if (raw.hideDisconnected !== undefined) out.hideDisconnected = raw.hideDisconnected
+  if (raw.canvas !== undefined) {
+    const canvas: NonNullable<GraphSettings['canvas']> = {}
+    if (raw.canvas.preset !== undefined) canvas.preset = raw.canvas.preset
+    if (raw.canvas.orientation !== undefined) canvas.orientation = raw.canvas.orientation
+    if (raw.canvas.width !== undefined) canvas.width = raw.canvas.width
+    if (raw.canvas.height !== undefined) canvas.height = raw.canvas.height
+    if (raw.canvas.dpi !== undefined) canvas.dpi = raw.canvas.dpi
+    if (raw.canvas.fit !== undefined) canvas.fit = raw.canvas.fit
+    if (raw.canvas.padding !== undefined) canvas.padding = raw.canvas.padding
+    out.canvas = canvas
+  }
+  if (raw.legend !== undefined) {
+    if (typeof raw.legend === 'boolean') {
+      out.legend = raw.legend
+    } else {
+      const legend: Exclude<NonNullable<GraphSettings['legend']>, boolean> = {}
+      if (raw.legend.enabled !== undefined) legend.enabled = raw.legend.enabled
+      if (raw.legend.position !== undefined) legend.position = raw.legend.position
+      if (raw.legend.showDeviceTypes !== undefined)
+        legend.showDeviceTypes = raw.legend.showDeviceTypes
+      if (raw.legend.showBandwidth !== undefined) legend.showBandwidth = raw.legend.showBandwidth
+      if (raw.legend.showCableTypes !== undefined) legend.showCableTypes = raw.legend.showCableTypes
+      if (raw.legend.showVlans !== undefined) legend.showVlans = raw.legend.showVlans
+      out.legend = legend
+    }
+  }
+  return out
+}
+
 /** Validate and copy unknown presentation data.
  * @throws For unknown fields, duplicate IDs, invalid geometry, shape, style or settings.
  * References to topology are checked during composition. Colors and dash patterns
@@ -226,7 +264,11 @@ export function parseNetworkPresentation(value: unknown): NetworkPresentation {
     parsed.subgraphs.map((entry) => entry.subgraphId),
     'subgraph presentation',
   )
-  return parsed
+  const { settings, ...rest } = parsed
+  return {
+    ...rest,
+    ...(settings !== undefined && { settings: parseGraphSettings(settings) }),
+  }
 }
 
 /** A node is all facts: its look is the drawing's, so nothing is split off.
@@ -366,7 +408,7 @@ export function separateNetworkGraph(graph: NetworkGraph): NetworkDocument {
         : { subgraphs: subgraphParts.map((entry) => entry.subgraph) }),
     },
     presentation: {
-      ...(settings === undefined ? {} : { settings: graphSettingsSchema.parse(settings) }),
+      ...(settings === undefined ? {} : { settings: parseGraphSettings(settings) }),
       nodes: nodeParts.flatMap((entry) => (entry.presentation ? [entry.presentation] : [])),
       links: linkParts.flatMap((entry) => (entry.presentation ? [entry.presentation] : [])),
       subgraphs: (subgraphParts ?? []).flatMap((entry) =>

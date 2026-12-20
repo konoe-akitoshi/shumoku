@@ -455,7 +455,7 @@ function memberKeys(view: NodeView) {
   return nodeIdentityKeys({
     ...view.node,
     addresses: view.addresses,
-    vendorIds: view.observed?.vendorIds,
+    ...(view.observed?.vendorIds !== undefined && { vendorIds: view.observed.vendorIds }),
   })
 }
 

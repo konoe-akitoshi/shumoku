@@ -110,10 +110,11 @@ export class ArubaInstantOnPlugin
           mac: d.macAddress,
           vendorIds: { 'aruba-serial': d.serialNumber },
         })
+        const displayName = d.name || d.defaultName
         out.push({
           id,
-          name: d.name || d.defaultName || id,
-          displayName: d.name || d.defaultName,
+          name: displayName || id,
+          ...(displayName ? { displayName } : {}),
           status: classifyDeviceStatus(d.status) === 'up' ? 'up' : 'down',
           ...(d.ipAddress ? { ip: d.ipAddress } : {}),
           ...(identity ? { identity } : {}),
@@ -397,7 +398,7 @@ function buildHostItems(d: AruInventoryDevice): HostItem[] {
         hostId,
         name: `${displayLabel} ${direction === 'in' ? 'received' : 'sent'}`,
         key: `aruba.port.${direction}[${portNum}]`,
-        lastValue: typeof bps === 'number' ? String(bps) : undefined,
+        ...(typeof bps === 'number' ? { lastValue: String(bps) } : {}),
         unit: 'bps',
         interfaceName: ifaceName,
         direction,
@@ -459,14 +460,16 @@ function deviceToMetrics(d: AruInventoryDevice): NodeMetrics {
 function embeddedAlertToAlert(a: AruEmbeddedAlert, device: AruInventoryDevice): Alert {
   const isActive = !a.clearedTime
   const startMs = a.raisedTime ? a.raisedTime * 1000 : Date.now()
+  const host = device.name || device.defaultName
+  const hostId = device.serialNumber || device.id
   return {
     id: a.id,
     severity: mapSeverity(a.severity),
     title: a.type ? humanizeAlertType(a.type) : 'Aruba Instant On alert',
-    host: device.name || device.defaultName,
-    hostId: device.serialNumber || device.id,
+    ...(host ? { host } : {}),
+    ...(hostId ? { hostId } : {}),
     startTime: startMs,
-    endTime: a.clearedTime ? a.clearedTime * 1000 : undefined,
+    ...(a.clearedTime ? { endTime: a.clearedTime * 1000 } : {}),
     status: isActive ? 'active' : 'resolved',
     source: 'aruba-instant-on' as const,
   }

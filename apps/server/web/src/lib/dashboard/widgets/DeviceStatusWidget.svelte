@@ -105,8 +105,8 @@
         dashArray: `${len} ${CIRC - len}`,
         dashOffset: -offset,
         opacity: opacityFn?.(item) ?? 1,
-        type: item.type,
-        status: item.status,
+        ...(item.type !== undefined ? { type: item.type } : {}),
+        ...(item.status !== undefined ? { status: item.status } : {}),
       })
       offset += len + (n > 1 ? item.gap : 0)
     }

@@ -94,7 +94,7 @@ export class HuaweiNceCampusApi {
     const send = (token: string): Promise<T> =>
       this.http.json<T>(path, {
         method,
-        query,
+        ...(query !== undefined ? { query } : {}),
         headers: { 'X-ACCESS-TOKEN': token },
         ...(body !== undefined ? { body } : {}),
       })

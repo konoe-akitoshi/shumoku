@@ -44,10 +44,10 @@ function rowToTopologyDataSource(row: TopologyDataSourceRow): TopologyDataSource
     dataSourceId: row.data_source_id,
     purpose: row.purpose as DataSourcePurpose,
     syncMode: row.sync_mode as SyncMode,
-    webhookSecret: row.webhook_secret || undefined,
-    lastSyncedAt: row.last_synced_at || undefined,
+    ...(row.webhook_secret ? { webhookSecret: row.webhook_secret } : {}),
+    ...(row.last_synced_at ? { lastSyncedAt: row.last_synced_at } : {}),
     priority: row.priority,
-    optionsJson: row.options_json || undefined,
+    ...(row.options_json ? { optionsJson: row.options_json } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }

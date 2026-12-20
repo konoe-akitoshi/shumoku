@@ -101,8 +101,8 @@ export class SignalStreamsService {
         const bps = sumOf(m.inBps, m.outBps)
         this.accumulate(topologyId, 'link', linkId, hourStart, {
           status: m.status,
-          util,
-          bps,
+          ...(util !== undefined ? { util } : {}),
+          ...(bps !== undefined ? { bps } : {}),
         })
       }
     } catch (err) {

@@ -11,7 +11,7 @@
     busy: boolean
     onAssign: (credentialId: string | null) => void
     /** Admin only: omitted for others. */
-    onCreateCredential?: () => void
+    onCreateCredential?: (() => void) | undefined
     onSetEnabled: (enabled: boolean) => void
     onRead: () => void
     onClear: () => void

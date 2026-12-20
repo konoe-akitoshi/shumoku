@@ -103,9 +103,11 @@ export function instanceIdentity(value: string): { ip?: string; identity?: Ident
   // Strip a trailing :<port> so `IP:9116` / `host:9100` resolve to the address.
   const host = value.replace(/:\d+$/, '')
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
-    return { ip: host, identity: buildIdentity({ mgmtIp: host }) }
+    const identity = buildIdentity({ mgmtIp: host })
+    return { ip: host, ...(identity ? { identity } : {}) }
   }
-  return { identity: buildIdentity({ sysName: host }) }
+  const identity = buildIdentity({ sysName: host })
+  return identity ? { identity } : {}
 }
 
 /**
@@ -294,7 +296,7 @@ export class PrometheusPlugin
                     ? 'SNMP scrape failed or returned no PDUs'
                     : 'Prometheus scrape failed (up=0)',
               }),
-          lastSeen: isUp ? Date.now() : undefined,
+          ...(isUp ? { lastSeen: Date.now() } : {}),
         }
       } catch {
         // Transport failure — leave silent (future: emit failing once
@@ -518,11 +520,12 @@ export class PrometheusPlugin
             const promType = metadataMap[metricName]?.type
             if (promType) labels['__type'] = promType
 
+            const help = metadataMap[metricName]?.help
             metrics.push({
               name: metricName,
               labels,
               value: parseFloat(series.value[1]) || 0,
-              help: metadataMap[metricName]?.help,
+              ...(help !== undefined ? { help } : {}),
             })
           }
         } catch {
@@ -562,7 +565,10 @@ export class PrometheusPlugin
       // One shared Alertmanager parser (active/timeRange/minSeverity filters,
       // severity mapping, host-label priority) — see @shumoku/core/plugin-kit.
       const raw = (await response.json()) as AlertmanagerAlert[]
-      return parseAlertmanagerAlerts(raw, { source: 'prometheus', query: options })
+      return parseAlertmanagerAlerts(raw, {
+        source: 'prometheus',
+        ...(options !== undefined ? { query: options } : {}),
+      })
     } catch (err) {
       // Thrown, not an empty list: a monitoring system that cannot be reached must not read as
       // one with no alerts (a wall display would say "All clear" while blind).
@@ -760,8 +766,8 @@ export class PrometheusPlugin
 
     // Convert the counter to bytes/sec
     const rateOptions = {
-      rateWindow: this.config.rateWindow,
-      rateFunction: this.config.rateFunction,
+      ...(this.config.rateWindow !== undefined ? { rateWindow: this.config.rateWindow } : {}),
+      ...(this.config.rateFunction !== undefined ? { rateFunction: this.config.rateFunction } : {}),
     }
     const inQuery = trafficQuery(this.metrics.inOctets, selector, rateOptions)
     const outQuery = trafficQuery(this.metrics.outOctets, selector, rateOptions)

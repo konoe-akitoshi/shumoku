@@ -140,7 +140,10 @@ export async function planDeepRead(
   const credentials = credentialsForTrial(topologyId).length
   const candidates =
     credentials > 0
-      ? resolveTrialCandidates(topologyId, deviceNodes(parsed), { only, force: only !== undefined })
+      ? resolveTrialCandidates(topologyId, deviceNodes(parsed), {
+          ...(only !== undefined ? { only } : {}),
+          force: only !== undefined,
+        })
       : []
   const retryLost = candidates.filter((c) => c.skipCredentialId !== undefined).length
   const toTry = candidates.length - retryLost
@@ -284,7 +287,7 @@ export async function runDeepRead(
   let trial = NO_TRIAL
   if (plan.toTry + plan.retryLost > 0) {
     const candidates = resolveTrialCandidates(topologyId, deviceNodes(parsed), {
-      only,
+      ...(only !== undefined ? { only } : {}),
       force: only !== undefined,
     })
     const found = await trialDevices(candidates, credentialsForTrial(topologyId))

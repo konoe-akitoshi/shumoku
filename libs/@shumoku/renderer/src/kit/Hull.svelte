@@ -15,12 +15,14 @@
     boxes: Box[]
     /** Heights at which the wires between neighbours cross, left to right. */
     seams: number[]
-    kind?: string
+    kind?: string | undefined
     colors: KitColors
     tokens: Tokens
   } = $props()
 
-  const look = $derived(hullLook({ boxes, seams, kind }, tokens, colors))
+  const look = $derived(
+    hullLook({ boxes, seams, ...(kind !== undefined && { kind }) }, tokens, colors),
+  )
 </script>
 
 {#if look}

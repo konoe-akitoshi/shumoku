@@ -127,8 +127,9 @@ export function convertZabbixToGraph(
       // over SNMP, whose real sysName differs.
       sysName: realSysname,
     })
+    const vendorIds = vendorIdsOf({ 'zabbix-hostid': host.hostid })
     obsNodes[id] = {
-      vendorIds: vendorIdsOf({ 'zabbix-hostid': host.hostid }),
+      ...(vendorIds ? { vendorIds } : {}),
       provenance: { source: sourceId, observedAt },
       metadata: {
         // FQDN for the compound layout (ghost detection + domain fallback band).

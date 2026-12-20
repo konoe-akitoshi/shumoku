@@ -30,7 +30,9 @@ function browserClipboardEnvironment(): ClipboardEnvironment {
       ? (text: string) => navigator.clipboard.writeText(text)
       : undefined
 
-  return { writeText, fallback: fallbackCopyText }
+  return writeText !== undefined
+    ? { writeText, fallback: fallbackCopyText }
+    : { fallback: fallbackCopyText }
 }
 
 /**

@@ -112,9 +112,9 @@ function rowToTopology(row: TopologyRow): Topology {
     name: row.name,
     // Topology is just the shell. No content, no source pointers — sources live
     // in the m2m topology_data_sources table; mappingJson is derived from bindings.
-    shareToken: row.share_token ?? undefined,
+    ...(row.share_token !== null ? { shareToken: row.share_token } : {}),
     scopeMode: (row.scope_mode as Topology['scopeMode']) ?? 'auto',
-    scopeSourceId: row.scope_source_id ?? undefined,
+    ...(row.scope_source_id !== null ? { scopeSourceId: row.scope_source_id } : {}),
     compositionMode: (row.composition_mode as Topology['compositionMode']) ?? 'additive',
     // Filled by the service from topology_scope_criteria (rowToTopology has no db).
     scope: { include: [], exclude: [] },
@@ -909,12 +909,15 @@ export class TopologyService {
     if (isEmpty) {
       delete current.links[linkId]
     } else {
-      written = {
-        monitoredNodeId: linkMapping.monitoredNodeId,
-        interface: linkMapping.interface,
-        bandwidth: linkMapping.bandwidth,
+      const next: LinkMetricsMapping = {
+        ...(linkMapping.monitoredNodeId !== undefined
+          ? { monitoredNodeId: linkMapping.monitoredNodeId }
+          : {}),
+        ...(linkMapping.interface !== undefined ? { interface: linkMapping.interface } : {}),
+        ...(linkMapping.bandwidth !== undefined ? { bandwidth: linkMapping.bandwidth } : {}),
       }
-      current.links[linkId] = written
+      written = next
+      current.links[linkId] = next
     }
 
     const skipped = this.writeMappingRows(id, sourceId, current, parsed.graph, parsed.record)
@@ -1031,8 +1034,8 @@ export class TopologyService {
         }
         const stored: StoredLinkMapping = {
           ...(monitoredNodeEntityId ? { monitoredNodeEntityId } : {}),
-          interface: lm.interface,
-          bandwidth: lm.bandwidth,
+          ...(lm.interface !== undefined ? { interface: lm.interface } : {}),
+          ...(lm.bandwidth !== undefined ? { bandwidth: lm.bandwidth } : {}),
         }
         upsert.run(topologyId, entityId, 'link', sourceId, JSON.stringify(stored), now, now)
       }
@@ -1120,16 +1123,23 @@ export class TopologyService {
       // Drop overlay ports left with nothing but what anchors them.
       const ports = Object.fromEntries(
         Object.entries(o.ports ?? {}).flatMap(([name, p]) => {
-          const next = { ...p, attachments: emptyToUndef(withoutBinding(p.attachments)) }
+          const { attachments: _oldAttachments, ...portRest } = p
+          const nextAttachments = emptyToUndef(withoutBinding(p.attachments))
+          const next = {
+            ...portRest,
+            ...(nextAttachments !== undefined ? { attachments: nextAttachments } : {}),
+          }
           // A port the overlay's configuration also describes (a label, connectors) stays.
           const described = written?.some((port) => port.name === name)
           return isPureEmptyOverlayPort(next) && !described ? [] : [[name, next]]
         }),
       )
+      const { attachments: _oldNodeAttachments, ports: _oldPorts, ...nodeRest } = o
+      const nextNodeAttachments = emptyToUndef(withoutBinding(o.attachments))
       observed[id] = {
-        ...o,
-        attachments: emptyToUndef(withoutBinding(o.attachments)),
-        ports: Object.keys(ports).length > 0 ? ports : undefined,
+        ...nodeRest,
+        ...(nextNodeAttachments !== undefined ? { attachments: nextNodeAttachments } : {}),
+        ...(Object.keys(ports).length > 0 ? { ports } : {}),
       }
     }
     // Then drop overlay nodes left with no claim.
@@ -1754,7 +1764,7 @@ export class TopologyService {
         source,
         priority: priorityBySource.get(r.source_id) ?? 0,
         ...(claims && { claims }),
-        entities,
+        ...(entities !== undefined ? { entities } : {}),
       })
     }
     return snapshots
@@ -1931,8 +1941,8 @@ export class TopologyService {
       }
       mapping.links[linkKey] = {
         ...(monitoredNodeId ? { monitoredNodeId } : {}),
-        interface: stored.interface,
-        bandwidth: stored.bandwidth,
+        ...(stored.interface !== undefined ? { interface: stored.interface } : {}),
+        ...(stored.bandwidth !== undefined ? { bandwidth: stored.bandwidth } : {}),
       }
     }
     return mappings
@@ -2408,6 +2418,8 @@ export class TopologyService {
     scene: DrawingScene,
   ): ParsedTopology {
     const graph = toNetworkGraph(shownModel(model))
+    const metricsSourceId = this.metricsSourceIdFor(topology.id)
+    const mapping = this.buildMapping(topology.id, graph, record)
     return {
       id: topology.id,
       name: topology.name,
@@ -2416,10 +2428,10 @@ export class TopologyService {
       graph,
       scene,
       metrics: this.createEmptyMetrics(graph),
-      metricsSourceId: this.metricsSourceIdFor(topology.id),
+      ...(metricsSourceId !== undefined ? { metricsSourceId } : {}),
       // buildMapping projects entity-keyed rows back through the record's ids — which ARE the
       // entity ids — so the mapping keys line up with the element ids the client sees and sends.
-      mapping: this.buildMapping(topology.id, graph, record),
+      ...(mapping !== undefined ? { mapping } : {}),
     }
   }
 

@@ -44,7 +44,11 @@ export function createDeviceApplicationService(dependencies: {
           id: node.id,
           label,
           enabled: row?.enabled ?? true,
-          state: deriveDeviceState({ mgmtIp: attrs?.address }, row, clock),
+          state: deriveDeviceState(
+            attrs?.address !== undefined ? { mgmtIp: attrs.address } : {},
+            row,
+            clock,
+          ),
           ...(attrs?.address ? { mgmtIp: attrs.address } : {}),
           ...(attrs?.sysName ? { sysName: attrs.sysName } : {}),
           ...(attrs?.chassisId ? { chassisId: attrs.chassisId } : {}),

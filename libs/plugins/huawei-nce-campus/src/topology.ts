@@ -186,17 +186,19 @@ export function buildTopology(
     // the ESN and NCE UUID ride along as vendor ids.
     const id = deviceNodeId(d.id)
     const model = d.neType || d.deviceModel
+    const product = productOf('huawei', model?.toLowerCase())
+    const vendorIds = vendorIdsOf({ 'nce-device-id': d.id, 'nce-esn': d.esn })
     nodes.set(id, {
       id,
       label: d.name || d.id,
       type: mapDeviceType(d.deviceType),
-      product: productOf('huawei', model?.toLowerCase()),
-      group,
+      ...(product !== undefined ? { product } : {}),
+      ...(group !== undefined ? { group } : {}),
       attributes: deviceAttributes({
         address: d.manageIp || deviceIp.get(d.id) || d.ip,
         mac: d.mac,
       }),
-      vendorIds: vendorIdsOf({ 'nce-device-id': d.id, 'nce-esn': d.esn }),
+      ...(vendorIds !== undefined ? { vendorIds } : {}),
     })
   }
 
@@ -226,13 +228,14 @@ export function buildTopology(
     const existing = peerIds.get(key)
     if (existing) return existing
     const id = neighborNodeId(key)
+    const group = siteOfDevice.get(reportedBy)
     nodes.set(id, {
       id,
       label,
       type,
-      group: siteOfDevice.get(reportedBy),
+      ...(group !== undefined ? { group } : {}),
       attributes: deviceAttributes(attributes),
-      vendorIds,
+      ...(vendorIds !== undefined ? { vendorIds } : {}),
     })
     peerIds.set(key, id)
     return id
@@ -404,7 +407,10 @@ export function buildTopology(
     const node = nodes.get(id)
     const name = node?.attributes.sysName
     if (!node || !name || (reportedNameCount.get(name) ?? 0) < 2) continue
-    if (!node.product) node.product = productOf(undefined, name.toLowerCase())
+    if (!node.product) {
+      const product = productOf(undefined, name.toLowerCase())
+      if (product !== undefined) node.product = product
+    }
   }
 
   // An attribute value shared by several nodes identifies none of them, and a

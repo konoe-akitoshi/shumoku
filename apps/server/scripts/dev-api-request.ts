@@ -64,7 +64,7 @@ export function parseArgs(args: string[]): CliOptions {
   return {
     method,
     pathname: `${requestUrl.pathname}${requestUrl.search}`,
-    body,
+    ...(body !== undefined ? { body } : {}),
     baseUrl: url.origin,
   }
 }
@@ -116,7 +116,7 @@ async function main(): Promise<void> {
       Authorization: `Bearer ${token}`,
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
     },
-    body: options.body,
+    ...(options.body !== undefined ? { body: options.body } : {}),
   })
 
   const text = await response.text()

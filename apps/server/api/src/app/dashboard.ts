@@ -16,7 +16,11 @@ export function createDashboardApplicationService(
     get: (id) => service.get(id),
     create: (input) =>
       service.create({ name: input.name, layoutJson: input.layoutJson ?? DEFAULT_LAYOUT }),
-    update: (id, input) => service.update(id, input),
+    update: (id, input) =>
+      service.update(id, {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.layoutJson !== undefined ? { layoutJson: input.layoutJson } : {}),
+      }),
     delete: (id) => service.delete(id),
     share: (id) => service.share(id),
     unshare: (id) => service.unshare(id),

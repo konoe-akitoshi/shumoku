@@ -35,7 +35,7 @@
     onSetEnabled: (ids: string[], enabled: boolean) => Promise<boolean>
     onRead: (ids: string[]) => void
     /** Admin only: omitted for others. */
-    onCreateCredential?: (ids: string[]) => void
+    onCreateCredential?: ((ids: string[]) => void) | undefined
   }
 
   let {

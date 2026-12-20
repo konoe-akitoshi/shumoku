@@ -113,7 +113,11 @@ export function createTopologyMappingApplicationService(dependencies: {
     },
     async replace(id, mapping, sourceId) {
       try {
-        const result = await topologies.updateMapping(id, mapping, { sourceId })
+        const result = await topologies.updateMapping(
+          id,
+          mapping,
+          sourceId !== undefined ? { sourceId } : {},
+        )
         const invalid = sourceError(result.error)
         if (invalid) return invalid
         if (!result.topology) return failure(404, 'Topology not found')
@@ -141,11 +145,18 @@ export function createTopologyMappingApplicationService(dependencies: {
           links: { ...(sourceMapping?.links ?? {}) },
         }
         if (input.hostId || input.hostName) {
-          mapping.nodes[nodeId] = { hostId: input.hostId, hostName: input.hostName }
+          mapping.nodes[nodeId] = {
+            ...(input.hostId !== undefined ? { hostId: input.hostId } : {}),
+            ...(input.hostName !== undefined ? { hostName: input.hostName } : {}),
+          }
         } else {
           delete mapping.nodes[nodeId]
         }
-        const result = await topologies.updateMapping(id, mapping, { sourceId: targetSourceId })
+        const result = await topologies.updateMapping(
+          id,
+          mapping,
+          targetSourceId !== undefined ? { sourceId: targetSourceId } : {},
+        )
         const invalid = sourceError(result.error)
         if (invalid) return invalid
         if (!result.topology) return failure(404, 'Topology not found')
@@ -177,10 +188,20 @@ export function createTopologyMappingApplicationService(dependencies: {
         if (!linkKeys.has(linkId)) {
           return failure(404, `Link '${linkId}' not found in current resolved graph`)
         }
+        const linkPatch =
+          input === null
+            ? null
+            : {
+                ...(input.monitoredNodeId !== undefined
+                  ? { monitoredNodeId: input.monitoredNodeId }
+                  : {}),
+                ...(input.interface !== undefined ? { interface: input.interface } : {}),
+                ...(input.bandwidth !== undefined ? { bandwidth: input.bandwidth } : {}),
+              }
         const result = await topologies.patchLinkMapping(
           id,
           linkId,
-          input,
+          linkPatch,
           input?.sourceId ? { sourceId: input.sourceId } : undefined,
         )
         const invalid = sourceError(result.error)
@@ -213,7 +234,10 @@ export function createTopologyMappingApplicationService(dependencies: {
     async autoMapLinks(id, input) {
       try {
         if (!topologies.get(id)) return failure(404, 'Topology not found')
-        const result = await topologies.autoMapLinks(id, dataSources, input)
+        const result = await topologies.autoMapLinks(id, dataSources, {
+          ...(input.overwrite !== undefined ? { overwrite: input.overwrite } : {}),
+          ...(input.sourceId !== undefined ? { sourceId: input.sourceId } : {}),
+        })
         const invalid = sourceError(result.error)
         return invalid ?? { ok: true, value: result }
       } catch (error) {

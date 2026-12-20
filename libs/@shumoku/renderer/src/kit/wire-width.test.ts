@@ -13,8 +13,8 @@ const widthOf = (l: Link, unnamed = 99) => lineWidth(l, kit, unnamed)
 
 const link = (extra: Partial<Link> = {}, standard?: string, other?: string): Link => ({
   id: 'l',
-  from: { node: 'a', port: 'p', plug: standard ? { module: { standard } } : undefined },
-  to: { node: 'b', port: 'q', plug: other ? { module: { standard: other } } : undefined },
+  from: { node: 'a', port: 'p', ...(standard && { plug: { module: { standard } } }) },
+  to: { node: 'b', port: 'q', ...(other && { plug: { module: { standard: other } } }) },
   ...extra,
 })
 

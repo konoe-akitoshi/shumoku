@@ -95,7 +95,7 @@ export class NetBoxPlugin
     this.client = new NetBoxClient({
       url: this.config.url,
       token: this.config.token,
-      insecure: this.config.insecure,
+      ...(this.config.insecure !== undefined ? { insecure: this.config.insecure } : {}),
     })
 
     console.log('[NetBox] Plugin initialized for:', this.config.url)

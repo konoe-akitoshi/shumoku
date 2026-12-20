@@ -565,7 +565,9 @@ export class Server {
     this.pollingPolicy = new PollingPolicy({
       setting: (key) => settings.get(key),
       override: (id) => dataSources.get(id)?.polling,
-      envMetricsMs: this.config.server.pollInterval,
+      ...(this.config.server.pollInterval !== undefined
+        ? { envMetricsMs: this.config.server.pollInterval }
+        : {}),
     })
     return this.pollingPolicy
   }
