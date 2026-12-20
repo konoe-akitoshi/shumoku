@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { coreIndexContent, coreIndexLabels } from '#lib/reference.js'
+import { coreIndexContent, coreIndexLabels } from '#lib/reference/core.js'
 import { langEntries, langs } from '#lib/server/docs.js'
 import { loadCoreReference } from '#lib/server/model.js'
 import type { DocsPage } from '#lib/server/page-source.js'

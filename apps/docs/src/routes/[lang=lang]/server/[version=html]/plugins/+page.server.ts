@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { pluginIndexLabels } from '#lib/reference.js'
+import { pluginIndexLabels } from '#lib/reference/plugins.js'
 import { layoutContext } from '#lib/server/layout.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'

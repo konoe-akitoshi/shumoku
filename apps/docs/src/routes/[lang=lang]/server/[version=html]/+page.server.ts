@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { serverEyebrow, serverOverviewText } from '#lib/reference.js'
+import { serverEyebrow, serverOverviewText } from '#lib/reference/site.js'
 import { guideRouteSlug, localizedGuides, renderVersionedGuide } from '#lib/server-version.js'
 import { layoutContext } from '#lib/server/layout.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
@@ -25,6 +25,8 @@ export const load: PageServerLoad = async ({ params: { lang, version } }) => {
     }),
     title: text.title,
     description: text.description,
+    documentationLabel: text.documentation,
+    guidesLabel: text.guides,
     base,
     eyebrow: serverEyebrow(artifact),
     html: await renderVersionedGuide(overview.body, lang, version),

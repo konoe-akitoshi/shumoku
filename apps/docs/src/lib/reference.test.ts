@@ -1,16 +1,14 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
+import { cliCommandContent } from './reference/cli'
+import { coreIndexContent, coreSymbolContent } from './reference/core'
+import { pluginDetailContent, pluginIndexContent } from './reference/plugins'
 import {
-  cliCommandContent,
-  coreIndexContent,
-  coreSymbolContent,
   groupOperationsByTag,
-  pluginDetailContent,
-  pluginIndexContent,
   serverApiIndexContent,
   serverApiOperationContent,
-  yamlReferenceContent,
-} from './reference'
+} from './reference/server-api'
+import { yamlReferenceContent } from './reference/yaml'
 
 describe('reference content generators', () => {
   test('generates CLI command Markdown and search text from the command model', () => {

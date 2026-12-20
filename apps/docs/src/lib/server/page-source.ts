@@ -6,7 +6,7 @@ import type {
   ServerVersionsModel,
 } from '#lib/docs-model.js'
 import { absolutizeMarkdownLinks, markdownSearchSections } from '#lib/markdown.js'
-import { fallbackNoteText, joinBlocks, joinText, versionNoticeText } from '#lib/reference.js'
+import { fallbackNoteText, joinBlocks, joinText, versionNoticeText } from '#lib/reference/format.js'
 import { localizedPage, prepareRepositoryMarkdown } from '#lib/repository-docs.js'
 import type { SearchSection } from '#lib/search.js'
 import { selectedServerArtifact } from '#lib/server-version.js'

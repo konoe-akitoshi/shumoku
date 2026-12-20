@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { pluginIndexContent, pluginIndexLabels } from '#lib/reference.js'
+import { pluginIndexContent, pluginIndexLabels } from '#lib/reference/plugins.js'
 import { langs } from '#lib/server/docs.js'
 import { loadServerVersions } from '#lib/server/model.js'
 import { type DocsPage, serverMeta, serverSearchScope } from '#lib/server/page-source.js'

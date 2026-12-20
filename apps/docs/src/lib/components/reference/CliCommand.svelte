@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { CliCommand } from '#lib/docs-model.js'
-  import { cliCommandLabels, cliOptionLabel } from '#lib/reference.js'
+  import { cliCommandLabels, cliOptionLabel } from '#lib/reference/cli.js'
   import type { Lang } from '#lib/site.js'
 
   let {

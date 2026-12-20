@@ -1,23 +1,23 @@
 <script lang="ts">
   import DocsLayout from '#lib/components/DocsLayout.svelte'
+  import { fallbackNoteText } from '#lib/reference/format.js'
   import type { PageProps } from './$types'
 
   let { data }: PageProps = $props()
   const lang = $derived(data.layout.lang)
   const labels = $derived(data.labels)
+  const fallbackNote = $derived(data.fallback ? fallbackNoteText(lang, 'english') : undefined)
 </script>
 
 <DocsLayout layout={data.layout}>
   <p class="eyebrow">@shumoku packages</p>
   <h1>{labels.title}</h1>
   <p class="lead">{labels.description}</p>
-  {#if data.fallback}
-    <p class="language-note">
-      {lang === 'ja' ? '日本語版はまだありません。英語の原文を表示しています。' : ''}
-    </p>
+  {#if fallbackNote}
+    <p class="language-note">{fallbackNote}</p>
   {/if}
   <article class="markdown-body repository-document">{@html data.html}</article>
-  <h2>{lang === 'en' ? 'Reference' : 'リファレンス'}</h2>
+  <h2>{labels.reference}</h2>
   <div class="cards">
     <a class="card" href={`/${lang}/library/yaml`}>
       <strong>{labels.yaml}</strong><br />{labels.yamlDescription}

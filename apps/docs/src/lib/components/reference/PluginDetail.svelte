@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PluginReference } from '#lib/docs-model.js'
-  import { pluginDetailLabels, pluginFieldDescription } from '#lib/reference.js'
+  import { pluginDetailLabels, pluginFieldDescription } from '#lib/reference/plugins.js'
   import type { Lang } from '#lib/site.js'
 
   let { lang, plugin }: { lang: Lang; plugin: PluginReference } = $props()

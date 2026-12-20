@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { yamlReferenceContent, yamlReferenceLabels } from '#lib/reference.js'
+import { yamlReferenceContent, yamlReferenceLabels } from '#lib/reference/yaml.js'
 import { langEntries, langs } from '#lib/server/docs.js'
 import { loadYamlReference } from '#lib/server/model.js'
 import type { DocsPage } from '#lib/server/page-source.js'

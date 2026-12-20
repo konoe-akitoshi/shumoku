@@ -28,7 +28,7 @@ SvelteKit then prerenders the HTML pages, the Markdown mirrors (`<page>.md`), `l
 `source.ts` beside `+page.server.ts` declaring its entries, URLs and source-based Markdown/search
 content, and `src/lib/server/pages.ts` imports them statically into one list: document
 pages come from their Markdown sources (split at `h2` and `h3` with the same `rehype-slug` heading
-ids as the HTML) and reference pages come from their JSON models (`src/lib/reference.ts`). Search
+ids as the HTML) and reference pages come from their JSON models (`src/lib/reference/`). Search
 shows an availability notice during `vite dev`; use `pnpm exec vp run -t @shumoku/docs#build`
 followed by `pnpm run preview` to test search. Search loads the page language's index on the first
 query. Global search covers shared documents and the current public Server release; versioned Server

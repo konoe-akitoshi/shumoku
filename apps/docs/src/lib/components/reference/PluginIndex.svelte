@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pluginIndexLabels } from '#lib/reference.js'
+  import { pluginIndexLabels } from '#lib/reference/plugins.js'
   import type { Lang } from '#lib/site.js'
 
   let {

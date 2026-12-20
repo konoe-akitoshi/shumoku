@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PackageReferenceModel } from '#lib/docs-model.js'
-  import { coreIndexLabels } from '#lib/reference.js'
+  import { coreIndexLabels } from '#lib/reference/core.js'
   import type { Lang } from '#lib/site.js'
 
   let {

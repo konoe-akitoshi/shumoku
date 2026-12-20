@@ -1,12 +1,7 @@
 import { resolve } from '$app/paths'
 import { absolutizeMarkdownLinks, markdownSearchSections } from '#lib/markdown.js'
-import {
-  joinBlocks,
-  joinText,
-  serverEyebrow,
-  serverOverviewText,
-  versionNoticeText,
-} from '#lib/reference.js'
+import { joinBlocks, joinText, versionNoticeText } from '#lib/reference/format.js'
+import { serverEyebrow, serverOverviewText } from '#lib/reference/site.js'
 import { guideRouteSlug, localizedGuides, versionedGuideBody } from '#lib/server-version.js'
 import { langs } from '#lib/server/docs.js'
 import { loadServerVersions } from '#lib/server/model.js'

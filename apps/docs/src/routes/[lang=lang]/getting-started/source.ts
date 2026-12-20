@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { gettingStartedContent, gettingStartedText } from '#lib/reference.js'
+import { gettingStartedContent, gettingStartedText } from '#lib/reference/site.js'
 import { langEntries, langs } from '#lib/server/docs.js'
 import { loadServerVersions } from '#lib/server/model.js'
 import { type DocsPage, selectedServerUrl } from '#lib/server/page-source.js'

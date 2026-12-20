@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ApiOperation } from '#lib/docs-model.js'
-  import { serverApiOperationLabels } from '#lib/reference.js'
+  import { serverApiOperationLabels } from '#lib/reference/server-api.js'
   import type { Lang } from '#lib/site.js'
 
   let {
