@@ -3,25 +3,6 @@
   "version": "0.2.32",
   "private": true,
   "description": "Prometheus data source plugin for Shumoku",
-  "license": "AGPL-3.0-only",
-  "author": "konoe-akitoshi",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/konoe-akitoshi/shumoku.git",
-    "directory": "libs/plugins/prometheus"
-  },
-  "homepage": "https://www.shumoku.dev/",
-  "bugs": {
-    "url": "https://github.com/konoe-akitoshi/shumoku/issues"
-  },
-  "keywords": [
-    "prometheus",
-    "network",
-    "topology",
-    "diagram",
-    "shumoku",
-    "plugin"
-  ],
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -32,10 +13,6 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "src"
-  ],
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
