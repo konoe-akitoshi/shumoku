@@ -89,6 +89,17 @@ describe('unprefixed deep links', () => {
   it('never redirects a URL that names its language', async () => {
     expect((await unprefixedPage(get('/en/missing', 'ja'), site(pages))).status).toBe(404)
   })
+  it('redirects when the localized target is itself a 3xx redirect rule', async () => {
+    const withRedirect = {
+      fetch: async (request: Request) =>
+        new URL(request.url).pathname === '/en/server'
+          ? new Response(null, { status: 302, headers: { location: '/en/server/0.0.2' } })
+          : new Response('not found', { status: 404 }),
+    }
+    const response = await unprefixedPage(get('/server'), withRedirect)
+    expect(response.status).toBe(307)
+    expect(response.headers.get('location')).toBe('/en/server')
+  })
   it('answers the same way on Cloudflare, and passes other methods through', async () => {
     const env = { ASSETS: site(pages) }
     const response = await onRequest({ request: get('/library/yaml', 'ja'), env })

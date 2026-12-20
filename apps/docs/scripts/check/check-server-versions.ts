@@ -125,15 +125,19 @@ for (const artifact of artifacts) {
   }
 }
 
-for (const lang of ['en', 'ja']) {
-  const entryPath = path.join(docsDist, lang, 'server.html')
-  if (!(await exists(entryPath))) throw new Error(`Server: missing ${lang} product entry`)
+const redirects = await readFile(path.join(docsDist, '_redirects'), 'utf8')
+const defaultServer = aliasRecord['latest'] ?? aliasRecord['beta'] ?? aliasRecord['next']
+if (typeof defaultServer === 'string') {
+  for (const lang of ['en', 'ja']) {
+    const rule = `/${lang}/server /${lang}/server/${defaultServer} 302`
+    if (!redirects.includes(rule)) throw new Error(`Server: missing redirect rule "${rule}"`)
+  }
 }
 
-if (aliasRecord['beta']) {
+if (typeof aliasRecord['beta'] === 'string') {
   for (const lang of ['en', 'ja']) {
-    const aliasPath = path.join(docsDist, lang, 'server', 'beta.html')
-    if (!(await exists(aliasPath))) throw new Error(`beta: missing ${lang} alias page`)
+    const rule = `/${lang}/server/beta /${lang}/server/${aliasRecord['beta']} 302`
+    if (!redirects.includes(rule)) throw new Error(`beta: missing redirect rule "${rule}"`)
   }
 }
 

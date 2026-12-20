@@ -1,4 +1,4 @@
-import { access, copyFile } from 'node:fs/promises'
+import { access, copyFile, readFile } from 'node:fs/promises'
 import adapter from '@sveltejs/adapter-static'
 import { sveltekit } from '@sveltejs/kit/vite'
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
@@ -13,11 +13,18 @@ const brandAssets = [
   'web-app-manifest-512x512.png',
 ]
 
-// Unprefixed links (e.g. `/server`, `/library/yaml`) are redirected to the visitor's language in
-// production by `functions/[[path]].ts`. Record them during prerendering and verify their `/en`
-// targets exist in `dist/` once the static adapter writes the build.
-const unprefixedLinks = new Map<string, string>()
+// Links that resolve at the edge rather than to a prerendered HTML route: unprefixed links
+// (`/server`, `/library/yaml`, redirected by `functions/[[path]].ts`) and localized redirect rules
+// (`/en/server`, served from `_redirects`). Record 404s during prerendering and verify every one
+// against `dist/` and `dist/_redirects` once the static adapter writes the build.
+const deferredLinks = new Map<string, string>()
 const staticAdapter = adapter({ pages: 'dist', assets: 'dist', strict: true })
+
+function matchesRedirect(pathname: string, rules: readonly string[]): boolean {
+  return rules.some((rule) =>
+    rule.endsWith('/*') ? pathname.startsWith(rule.slice(0, -1)) : pathname === rule,
+  )
+}
 
 export default defineConfig({
   plugins: [
@@ -39,9 +46,19 @@ export default defineConfig({
         ...staticAdapter,
         async adapt(builder) {
           await staticAdapter.adapt(builder)
-          for (const [pathname, referrer] of unprefixedLinks) {
+          const redirectsText = await readFile(
+            new URL('./dist/_redirects', import.meta.url),
+            'utf8',
+          )
+          const redirectSources = redirectsText
+            .split('\n')
+            .map((line) => line.trim().split(/\s+/)[0])
+            .filter((source): source is string => Boolean(source))
+          for (const [pathname, referrer] of deferredLinks) {
             const clean = pathname.replace(/\/+$/, '')
-            const base = new URL(`./dist/en${clean}`, import.meta.url)
+            const localized = /^\/(en|ja)(\/|$)/.test(clean) ? clean : `/en${clean}`
+            if (matchesRedirect(localized, redirectSources)) continue
+            const base = new URL(`./dist${localized}`, import.meta.url)
             const candidates = [
               base,
               new URL(`${base.href}.html`),
@@ -56,10 +73,10 @@ export default defineConfig({
               ),
             )
             if (!exists.some(Boolean)) {
-              throw new Error(`Unresolved unprefixed link ${pathname} (linked from ${referrer})`)
+              throw new Error(`Unresolved internal link ${pathname} (linked from ${referrer})`)
             }
           }
-          unprefixedLinks.clear()
+          deferredLinks.clear()
         },
       },
       // The pages' CSS (about 14 KB) goes into each page, so that the first paint does not wait
@@ -71,22 +88,12 @@ export default defineConfig({
       },
       paths: { origin: 'https://docs.shumoku.dev', relative: false },
       prerender: {
-        // Fail if any route is missing from prerendering, except `server/beta`, which has no pages
-        // when no beta release exists.
-        handleUnseenRoutes: ({ routes, message }) => {
-          if (routes.some((route) => route !== '/[lang=lang]/server/beta')) {
-            throw new Error(message)
-          }
-        },
-        // Fail on any broken internal link or missing `.md`/`llms.txt`. Unprefixed page links are
-        // verified against `/en` once the static output is written.
+        handleUnseenRoutes: 'fail',
+        // Fail immediately on missing assets, `.md` mirrors, or `llms.txt`. Page 404s are verified
+        // in `adapt()` against `dist/_redirects` and `/en` (for unprefixed links).
         handleHttpError: ({ status, path, referrer, message }) => {
-          const isUnprefixedPage =
-            status === 404 &&
-            !/^\/(en|ja)(\/|$)/.test(path) &&
-            !/\.(md|txt|xml|json|png|svg|ico|css|js)$/.test(path)
-          if (isUnprefixedPage) {
-            unprefixedLinks.set(path, referrer ?? 'unknown')
+          if (status === 404 && !/\.(md|txt|xml|json|png|svg|ico|css|js)$/.test(path)) {
+            deferredLinks.set(path, referrer ?? 'unknown')
             return
           }
           throw new Error(`${message} (linked from ${referrer})`)
