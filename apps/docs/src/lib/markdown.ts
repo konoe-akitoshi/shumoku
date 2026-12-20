@@ -220,6 +220,11 @@ function rewriteInlineOutsideCode(line: string, origin: string): string {
     .join('')
 }
 
+function isClosingFence(line: string, fence: { char: string; length: number }): boolean {
+  const trimmed = line.replace(/^ {0,3}/, '').trimEnd()
+  return trimmed.length >= fence.length && [...trimmed].every((ch) => ch === fence.char)
+}
+
 /** Resolves root-relative links and attributes in Markdown outside fenced and inline code. */
 export function absolutizeMarkdownLinks(markdown: string, origin: string): string {
   const { lines } = markdown.split('\n').reduce<{
@@ -234,10 +239,7 @@ export function absolutizeMarkdownLinks(markdown: string, origin: string): strin
           lines: [...state.lines, line],
         }
       }
-      if (
-        state.fence &&
-        new RegExp(`^ {0,3}${state.fence.char}{${state.fence.length},}\\s*$`).test(line)
-      ) {
+      if (state.fence && isClosingFence(line, state.fence)) {
         return { fence: undefined, lines: [...state.lines, line] }
       }
       const nextLine = state.fence ? line : rewriteInlineOutsideCode(line, origin)
