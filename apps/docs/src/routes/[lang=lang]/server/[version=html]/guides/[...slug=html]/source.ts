@@ -8,7 +8,7 @@ import {
   PageContent,
   versionNoticeText,
 } from '#lib/features/reference/format.js'
-import { guideRouteSlug, versionedGuideBody } from '#lib/features/server-versions/server-version.js'
+import { guideRouteSlug, versionedGuideBody } from '#lib/features/versioning/server-version.js'
 import {
   DocsPage,
   DocsPath,

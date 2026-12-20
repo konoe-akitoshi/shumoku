@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { Result } from '@praha/byethrow'
 import { describe, test } from 'vitest'
 import { RepositoryPage } from '#lib/domain/model.js'
-import { localizedPage, prepareRepositoryMarkdown } from './repository-docs'
+import { localizedPage, prepareRepositoryMarkdown } from './article'
 
 const overviewPage = Result.unwrap(
   RepositoryPage.fromRaw(

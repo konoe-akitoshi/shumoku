@@ -6,7 +6,7 @@ import {
   localizedPage,
   type MissingRepositorySourceError,
   renderRepositoryPage,
-} from '#lib/features/repository-docs/repository-docs.js'
+} from '#lib/features/article/article.js'
 import { PageTitle } from '#lib/server/page-source.js'
 import { docsRuntime } from '#lib/server/runtime.js'
 

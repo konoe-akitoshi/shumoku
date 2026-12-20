@@ -2,7 +2,7 @@
   import type { WebPage, WithContext } from 'schema-dts'
   import type { Snippet } from 'svelte'
   import { siteName, siteUrl } from '#lib/domain/site.js'
-  import VersionNotice from '#lib/features/server-versions/VersionNotice.svelte'
+  import VersionNotice from '#lib/features/versioning/VersionNotice.svelte'
   import type { DocsLayoutData } from '#lib/server/layout.js'
   import DocsFooter from './DocsFooter.svelte'
   import DocsHeader from './DocsHeader.svelte'

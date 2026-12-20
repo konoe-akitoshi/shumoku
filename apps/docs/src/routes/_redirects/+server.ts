@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { selectedServerArtifact } from '#lib/features/server-versions/server-version.js'
+import { selectedServerArtifact } from '#lib/features/versioning/server-version.js'
 import { langs } from '#lib/server/docs.js'
 import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 import type { RequestHandler } from './$types'

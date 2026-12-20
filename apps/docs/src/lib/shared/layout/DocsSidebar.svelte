@@ -1,7 +1,7 @@
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity'
   import type { Lang } from '#lib/domain/site.js'
-  import { DocsNavigationItem } from '#lib/features/docs-shell/navigation.js'
+  import { DocsNavigationItem } from '#lib/features/navigation/navigation.js'
   import LinkDropdown from '#lib/shared/ui/LinkDropdown.svelte'
   import DocsNavLink from './DocsNavLink.svelte'
 
