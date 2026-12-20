@@ -127,7 +127,13 @@ export async function probeReachable(
     addresses,
     REACHABILITY_CONCURRENCY,
     async (addr) =>
-      [addr, await probe(addr, { timeoutMs: opts.timeoutMs, ports: opts.ports })] as const,
+      [
+        addr,
+        await probe(addr, {
+          timeoutMs: opts.timeoutMs,
+          ...(opts.ports !== undefined ? { ports: opts.ports } : {}),
+        }),
+      ] as const,
   )
   for (const [addr, res] of settled) {
     if (res.reachable) out.set(addr, res)

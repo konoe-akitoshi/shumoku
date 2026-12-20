@@ -16,7 +16,7 @@ export interface WidgetProps {
   /** Name the widget's header when its config gives no title (e.g. the topology's name). */
   setTitle: (title: string) => void
   /** Open this widget's settings; absent while the dashboard is not being edited. */
-  openSettings?: () => void
+  openSettings?: (() => void) | undefined
 }
 
 export interface WidgetDefinition {

@@ -43,13 +43,22 @@ export function createCredentialApplicationService(dependencies: {
     },
 
     create(input) {
-      const result = createCredential(input)
+      const result = createCredential({
+        method: input.method,
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.params !== undefined ? { params: input.params } : {}),
+        ...(input.topologyIds !== undefined ? { topologyIds: input.topologyIds } : {}),
+      })
       if ('error' in result) return failure(result.status, result.error)
       return { ok: true, value: result }
     },
 
     async update(id, patch) {
-      const result = updateCredential(id, patch)
+      const result = updateCredential(id, {
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.params !== undefined ? { params: patch.params } : {}),
+        ...(patch.topologyIds !== undefined ? { topologyIds: patch.topologyIds } : {}),
+      })
       if ('error' in result) return failure(result.status, result.error)
       await withdraw()
       return { ok: true, value: result }

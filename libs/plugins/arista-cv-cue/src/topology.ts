@@ -160,7 +160,8 @@ export function buildTopology(
       ...(product ? { product } : {}),
       ...deviceAttributes({ chassisId, mac, sysName: name }),
     })
-    observedNodes[id] = { vendorIds: vendorIdsOf({ 'cvcue-switch-chassis': chassisId }) }
+    const vendorIds = vendorIdsOf({ 'cvcue-switch-chassis': chassisId })
+    if (vendorIds) observedNodes[id] = { vendorIds }
   }
 
   // Seed switch nodes from the /switches inventory (so switches with no AP in

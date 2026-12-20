@@ -129,7 +129,7 @@ export class GrafanaPlugin implements DataSourcePlugin, AlertsCapable, Connectio
       return addHttpWarning(this.config.url, {
         success: true,
         message: `Connected to Grafana${data.version ? ` ${data.version}` : ''}`,
-        version: data.version,
+        ...(data.version !== undefined ? { version: data.version } : {}),
       })
     } catch (err) {
       return {
@@ -171,7 +171,10 @@ export class GrafanaPlugin implements DataSourcePlugin, AlertsCapable, Connectio
       // Grafana's bundled Alertmanager speaks the standard /api/v2/alerts
       // shape, so the shared parser handles it (filters + severity + labels).
       const raw = (await response.json()) as AlertmanagerAlert[]
-      return parseAlertmanagerAlerts(raw, { source: 'grafana', query: options })
+      return parseAlertmanagerAlerts(raw, {
+        source: 'grafana',
+        ...(options !== undefined ? { query: options } : {}),
+      })
     } catch (err) {
       // Thrown, not an empty list: a monitoring system that cannot be reached must not read as
       // one with no alerts (a wall display would say "All clear" while blind).

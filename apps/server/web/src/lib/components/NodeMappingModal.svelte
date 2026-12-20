@@ -250,7 +250,12 @@
     saving = true
     try {
       const selectedHost = hosts.find((h) => h.id === selectedHostId)
-      const mapping = selectedHostId ? { hostId: selectedHostId, hostName: selectedHost?.name } : {}
+      const mapping = selectedHostId
+        ? {
+            hostId: selectedHostId,
+            ...(selectedHost?.name !== undefined ? { hostName: selectedHost.name } : {}),
+          }
+        : {}
 
       // Update via shared store (which handles API call)
       await mappingStore.updateNode(nodeData.node.id, mapping)

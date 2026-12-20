@@ -217,7 +217,28 @@ export function createTopologyMappingApi(services: Pick<AppServices, 'topologyMa
     .openapi(resetRoute, (c) => respond(c, service.resetRegistry(c.req.valid('param').id)))
     .openapi(replaceRoute, async (c) => {
       const { mapping, sourceId } = c.req.valid('json')
-      return respond(c, await service.replace(c.req.valid('param').id, mapping, sourceId))
+      const normalized = {
+        nodes: Object.fromEntries(
+          Object.entries(mapping.nodes).map(([k, v]) => [
+            k,
+            {
+              ...(v.hostId !== undefined ? { hostId: v.hostId } : {}),
+              ...(v.hostName !== undefined ? { hostName: v.hostName } : {}),
+            },
+          ]),
+        ),
+        links: Object.fromEntries(
+          Object.entries(mapping.links).map(([k, v]) => [
+            k,
+            {
+              ...(v.monitoredNodeId !== undefined ? { monitoredNodeId: v.monitoredNodeId } : {}),
+              ...(v.interface !== undefined ? { interface: v.interface } : {}),
+              ...(v.bandwidth !== undefined ? { bandwidth: v.bandwidth } : {}),
+            },
+          ]),
+        ),
+      }
+      return respond(c, await service.replace(c.req.valid('param').id, normalized, sourceId))
     })
     .openapi(patchNodeRoute, async (c) => {
       const { id, nodeId } = c.req.valid('param')

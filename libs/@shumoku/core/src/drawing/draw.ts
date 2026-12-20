@@ -93,7 +93,7 @@ export function layoutNetwork(model: NetworkModel, options: DrawOptions): Drawin
   const stages = deriveStages(config, { boundary: boundaryOf(model) })
   const parts = layoutParts(config, structureOf(stages), options.metrics(model), {
     layers,
-    hints: { siblings: model.drawing?.order },
+    hints: model.drawing?.order ? { siblings: model.drawing.order } : {},
   })
   const unknown = boundaryNamed(model).unknown.map((id): DrawingIssue => ({
     code: 'unknown-boundary',

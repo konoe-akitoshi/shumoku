@@ -68,8 +68,8 @@ export interface DataSource {
  * stops collecting its alerts.
  */
 export interface PollingOverride {
-  alertsMs?: number
-  metricsMs?: number
+  alertsMs?: number | undefined
+  metricsMs?: number | undefined
 }
 
 export interface DataSourceInput {
@@ -77,7 +77,7 @@ export interface DataSourceInput {
   type: DataSourceType
   configJson: string
   /** `{}` clears the override. */
-  polling?: PollingOverride
+  polling?: PollingOverride | undefined
 }
 
 /**
@@ -182,9 +182,9 @@ export interface TopologyDataSource {
 export interface TopologyDataSourceInput {
   dataSourceId: string
   purpose: DataSourcePurpose
-  syncMode?: SyncMode
-  priority?: number
-  optionsJson?: string
+  syncMode?: SyncMode | undefined
+  priority?: number | undefined
+  optionsJson?: string | undefined
 }
 
 export interface Dashboard {

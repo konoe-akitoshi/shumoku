@@ -155,7 +155,11 @@ function validateProperty(
     case 'object': {
       if (prop.properties) {
         validateObject(
-          { type: 'object', required: prop.required, properties: prop.properties },
+          {
+            type: 'object',
+            ...(prop.required !== undefined && { required: prop.required }),
+            properties: prop.properties,
+          },
           val,
           path,
           errors,

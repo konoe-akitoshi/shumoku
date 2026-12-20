@@ -165,18 +165,20 @@
             id: n.id,
             label: n.label,
             spec: { type: n.type },
-            identity: n.identity,
+            ...(n.identity !== undefined ? { identity: n.identity } : {}),
           })),
           links: contextData.edges.map((e) => ({
             id: e.id,
             from: e.from.nodeId,
             to: e.to.nodeId,
-            standard: e.standard,
+            ...(e.standard !== undefined ? { standard: e.standard } : {}),
           })),
         },
         metrics: contextData.metrics,
-        dataSourceId: contextData.metricsSourceId,
-        mapping: contextData.mapping,
+        ...(contextData.metricsSourceId !== undefined
+          ? { dataSourceId: contextData.metricsSourceId }
+          : {}),
+        ...(contextData.mapping !== undefined ? { mapping: contextData.mapping } : {}),
       }
     } catch (e) {
       localError = e instanceof Error ? e.message : 'Failed to load mapping data'
@@ -198,9 +200,10 @@
   async function handleNodeMappingChange(nodeId: string, hostId: string) {
     const host = $mappingHosts.find((h) => h.id === hostId)
     if (hostId) void mappingStore.loadHostInterfaces(hostId)
+    const hostName = host?.name || host?.displayName
     await mappingStore.updateNode(
       nodeId,
-      hostId ? { hostId, hostName: host?.name || host?.displayName } : {},
+      hostId ? { hostId, ...(hostName !== undefined ? { hostName } : {}) } : {},
     )
     scheduleBump()
   }
@@ -244,27 +247,27 @@
 
   async function handleMonitoredNodeChange(linkId: string, nodeId: string) {
     const existing = $linkMapping[linkId] || {}
+    const { monitoredNodeId: _m, interface: _i, ...rest } = existing
     if (nodeId) {
       const hostId = $nodeMapping[nodeId]?.hostId
       if (hostId) void mappingStore.loadHostInterfaces(hostId)
       await mappingStore.updateLink(linkId, {
-        ...existing,
+        ...rest,
         monitoredNodeId: nodeId,
-        interface: undefined,
       })
     } else {
-      await mappingStore.updateLink(linkId, {
-        ...existing,
-        monitoredNodeId: undefined,
-        interface: undefined,
-      })
+      await mappingStore.updateLink(linkId, rest)
     }
     scheduleBump()
   }
 
   async function handleLinkInterfaceChange(linkId: string, interfaceName: string) {
     const existing = $linkMapping[linkId] || {}
-    await mappingStore.updateLink(linkId, { ...existing, interface: interfaceName || undefined })
+    const { interface: _i, ...rest } = existing
+    await mappingStore.updateLink(
+      linkId,
+      interfaceName ? { ...rest, interface: interfaceName } : rest,
+    )
     scheduleBump()
   }
 

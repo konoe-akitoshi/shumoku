@@ -56,7 +56,8 @@ export function applyGraphEdits(
       before.config.terminations ?? [],
       after.config.terminations ?? [],
     )
-    config.terminations = terminations.length > 0 ? terminations : undefined
+    if (terminations.length > 0) config.terminations = terminations
+    else delete config.terminations
   }
 
   // Groups: their nesting, as a flat list of parents.
@@ -68,24 +69,30 @@ export function applyGraphEdits(
         flatGroups(after.config.groups ?? []),
       ),
     )
-    config.groups = groups.length > 0 ? groups : undefined
+    if (groups.length > 0) config.groups = groups
+    else delete config.groups
   }
   editDrawing(drawingEntries, 'groups', before, after)
 
   for (const key of ['name', 'description'] as const) {
-    if (!same(before.config[key], after.config[key])) config[key] = after.config[key]
+    if (!same(before.config[key], after.config[key])) {
+      const next = after.config[key]
+      if (next !== undefined) config[key] = next
+      else delete config[key]
+    }
   }
-  if (config.segments?.length === 0) config.segments = undefined
-  if (config.redundancy?.length === 0) config.redundancy = undefined
+  if (config.segments?.length === 0) delete config.segments
+  if (config.redundancy?.length === 0) delete config.redundancy
 
   const drawing = withLayer(model.drawing, drawingEntries, {
     settings: edited.settings,
     changed: !same(drawn.settings, edited.settings),
   })
+  const { drawing: _prevDrawing, ...restModel } = model
   return {
-    ...model,
+    ...restModel,
     config: compact(config),
-    drawing,
+    ...(drawing !== undefined && { drawing }),
   }
 }
 
@@ -166,22 +173,26 @@ function mergeFields<T extends object>(current: T, before: T | undefined, after:
 /** A node that is gone leaves no redundancy membership, segment address or host behind. */
 function removeNodeReferences(config: Mutable<input.Network>, removed: Set<string>) {
   const priorSets = config.redundancy ?? []
-  config.redundancy = config.redundancy
-    ?.map((r) => ({ ...r, nodes: r.nodes.filter((n) => !removed.has(n)) }))
-    .filter((r) => r.nodes.length >= 2)
+  if (config.redundancy) {
+    config.redundancy = config.redundancy
+      .map((r) => ({ ...r, nodes: r.nodes.filter((n) => !removed.has(n)) }))
+      .filter((r) => r.nodes.length >= 2)
+  }
   const keptSets = new Set(config.redundancy?.map((r) => r.id))
   const removedReferences = new Set([
     ...removed,
     ...priorSets.filter((r) => !keptSets.has(r.id)).map((r) => r.id),
   ])
-  config.segments = config.segments?.map((s) => {
-    if (!s.addresses || !Object.keys(s.addresses).some((n) => removedReferences.has(n))) return s
-    const addresses = Object.fromEntries(
-      Object.entries(s.addresses).filter(([n]) => !removedReferences.has(n)),
-    )
-    const { addresses: _, ...rest } = s
-    return Object.keys(addresses).length > 0 ? { ...rest, addresses } : rest
-  })
+  if (config.segments) {
+    config.segments = config.segments.map((s) => {
+      if (!s.addresses || !Object.keys(s.addresses).some((n) => removedReferences.has(n))) return s
+      const addresses = Object.fromEntries(
+        Object.entries(s.addresses).filter(([n]) => !removedReferences.has(n)),
+      )
+      const { addresses: _, ...rest } = s
+      return Object.keys(addresses).length > 0 ? { ...rest, addresses } : rest
+    })
+  }
   config.nodes = config.nodes.map((n) => {
     if (!n.host || !removedReferences.has(n.host)) return n
     const { host: _, ...rest } = n

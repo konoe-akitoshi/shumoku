@@ -167,7 +167,7 @@ export class HttpClient {
       }
     }
 
-    const init: FetchInit = { method, headers, body }
+    const init: FetchInit = body !== undefined ? { method, headers, body } : { method, headers }
     let fetchImpl = this.fetchImpl
     if (this.options.insecure) {
       const insecure = await this.resolveInsecureTransport()

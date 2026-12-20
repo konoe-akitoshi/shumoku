@@ -37,6 +37,7 @@ export function issueAlerts(rows: Row[], options: AlertQueryOptions, now: number
       // Caller supplies an exact GUID → host ID table, including Infrastructure's namespace.
       const hostId = guid
       if (options.hostIds && (!hostId || !options.hostIds.includes(hostId))) return []
+      const closedAt = status === 'resolved' ? num(row['closedAt']) : undefined
       return [
         {
           id: hostId ? `${id}:${hostId}` : id,
@@ -47,9 +48,9 @@ export function issueAlerts(rows: Row[], options: AlertQueryOptions, now: number
             ? row['title'].filter((t) => typeof t === 'string').join('; ')
             : 'New Relic issue',
           startTime,
-          ...(status === 'resolved' ? { endTime: num(row['closedAt']) } : {}),
-          hostId,
-          url,
+          ...(closedAt !== undefined ? { endTime: closedAt } : {}),
+          ...(hostId !== undefined ? { hostId } : {}),
+          ...(url !== undefined ? { url } : {}),
           labels: { issueId: id, issueState: state },
         },
       ]

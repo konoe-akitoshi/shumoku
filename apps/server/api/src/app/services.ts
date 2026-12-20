@@ -45,11 +45,13 @@ import type {
   TopologyInput,
 } from '../types.js'
 
+type LoosePartial<T> = { [K in keyof T]?: T[K] | undefined }
+
 export interface DataSourceCrudService {
   list(): DataSource[]
   get(id: string): DataSource | null
   create(input: DataSourceInput): Promise<DataSource>
-  update(id: string, input: Partial<DataSourceInput>): Promise<DataSource | null>
+  update(id: string, input: LoosePartial<DataSourceInput>): Promise<DataSource | null>
   delete(id: string): boolean
 }
 
@@ -112,7 +114,7 @@ export interface DataSourceServices {
 export interface DataSourceScanService {
   scan(
     id: string,
-    input: { topologyId?: string; seeds?: string[] },
+    input: { topologyId?: string | undefined; seeds?: string[] | undefined },
   ): Promise<
     | { ok: true; snapshot: Snapshot; observation?: TopologyObservationView }
     | { ok: false; status: 400 | 404; error: string }
@@ -139,15 +141,15 @@ export interface TopologyCrudService {
   list(): Topology[]
   get(id: string): Topology | null
   create(input: TopologyInput): Promise<Topology>
-  update(id: string, input: Partial<TopologyInput>): Promise<Topology | null>
+  update(id: string, input: LoosePartial<TopologyInput>): Promise<Topology | null>
   delete(id: string): boolean
 }
 
 export interface DashboardApplicationService {
   list(): Dashboard[]
   get(id: string): Dashboard | null
-  create(input: { name: string; layoutJson?: string }): Promise<Dashboard>
-  update(id: string, input: Partial<DashboardInput>): Dashboard | null
+  create(input: { name: string; layoutJson?: string | undefined }): Promise<Dashboard>
+  update(id: string, input: LoosePartial<DashboardInput>): Dashboard | null
   delete(id: string): boolean
   share(id: string): Promise<string | null>
   unshare(id: string): boolean
@@ -185,7 +187,7 @@ export interface ApiTokenApplicationService {
     name: string
     role: ApiTokenRole
     createdBy: string
-    expiresAt?: number | null
+    expiresAt?: number | null | undefined
   }): {
     token: string
     apiToken: ApiTokenView
@@ -200,8 +202,8 @@ export interface PluginInfoView {
   version: string
   path: string
   capabilities: string[]
-  configSchema?: PluginConfigSchema
-  optionsSchema?: PluginConfigSchema
+  configSchema?: PluginConfigSchema | undefined
+  optionsSchema?: PluginConfigSchema | undefined
   enabled: boolean
   bundled: boolean
   error?: string
@@ -258,7 +260,7 @@ export interface TopologyObservationApplicationService {
   getDisplaySettings(topologyId: string): DisplaySettingsView
   updateDisplaySettings(
     topologyId: string,
-    patch: Partial<DisplaySettingsView>,
+    patch: LoosePartial<DisplaySettingsView>,
   ): Promise<{ ok: true }>
 }
 
@@ -270,12 +272,14 @@ export interface TopologySourceApplicationService {
   list(topologyId: string): TopologySourceMutationResult<TopologyDataSource[]>
   add(
     topologyId: string,
-    input: TopologyDataSourceInput | { type: 'manual'; purpose?: 'topology' | 'metrics' },
+    input:
+      | TopologyDataSourceInput
+      | { type: 'manual'; purpose?: 'topology' | 'metrics' | undefined },
   ): Promise<TopologySourceMutationResult<TopologyDataSource | { dataSourceId: string }>>
   update(
     topologyId: string,
     attachmentId: string,
-    input: Partial<TopologyDataSourceInput>,
+    input: LoosePartial<TopologyDataSourceInput>,
   ): TopologySourceMutationResult<TopologyDataSource>
   remove(topologyId: string, attachmentId: string): TopologySourceMutationResult<{ success: true }>
   clear(
@@ -364,7 +368,7 @@ export type TopologyExportFormat = 'svg' | 'png' | 'html'
 export interface TopologyExportOptions {
   format: TopologyExportFormat
   /** PNG output scale. */
-  scale?: number
+  scale?: number | undefined
 }
 
 export interface TopologyExportArtifact {
@@ -424,7 +428,7 @@ export interface TopologyQueryApplicationService {
   getComposition(id: string): TopologyImmediateResult<TopologyCompositionView>
   updateComposition(
     id: string,
-    input: Partial<{
+    input: LoosePartial<{
       scopeMode: ScopeMode
       scopeSourceId: string | null
       scope: ScopeFilter
@@ -470,7 +474,11 @@ export interface TopologyMappingApplicationService {
   patchNode(
     id: string,
     nodeId: string,
-    input: { hostId?: string; hostName?: string; sourceId?: string },
+    input: {
+      hostId?: string | undefined
+      hostName?: string | undefined
+      sourceId?: string | undefined
+    },
   ): Promise<
     TopologyMappingResult<{
       success: true
@@ -482,10 +490,10 @@ export interface TopologyMappingApplicationService {
     id: string,
     linkId: string,
     input: {
-      monitoredNodeId?: string
-      interface?: string
-      bandwidth?: number
-      sourceId?: string
+      monitoredNodeId?: string | undefined
+      interface?: string | undefined
+      bandwidth?: number | undefined
+      sourceId?: string | undefined
     } | null,
   ): Promise<
     TopologyMappingResult<{
@@ -501,7 +509,7 @@ export interface TopologyMappingApplicationService {
   ): TopologyMappingResult<{ deleted: number }>
   autoMapLinks(
     id: string,
-    input: { overwrite?: boolean; sourceId?: string },
+    input: { overwrite?: boolean | undefined; sourceId?: string | undefined },
   ): Promise<
     TopologyMappingResult<{ matched: number; total: number; skipped: number; unstored: number }>
   >
@@ -624,23 +632,27 @@ export interface DeviceApplicationService {
 export interface CredentialApplicationService {
   list(): CredentialResult<{ methods: AccessMethod[]; credentials: CredentialAdminView[] }>
   create(input: {
-    name?: string
+    name?: string | undefined
     method: string
-    params?: Record<string, unknown>
-    topologyIds?: string[]
+    params?: Record<string, unknown> | undefined
+    topologyIds?: string[] | undefined
   }): CredentialResult<{ linkedExisting: boolean; credential: CredentialAdminView }>
   update(
     id: string,
-    patch: { name?: string; params?: Record<string, unknown>; topologyIds?: string[] },
+    patch: {
+      name?: string | undefined
+      params?: Record<string, unknown> | undefined
+      topologyIds?: string[] | undefined
+    },
   ): Promise<CredentialResult<{ credential: CredentialAdminView; effect: CredentialEffect[] }>>
   delete(id: string): Promise<CredentialResult<{ unassigned: number; topologies: number }>>
   /** Probe a sample of one topology's devices with the given credential; stores nothing. */
   test(input: {
     topologyId: string
     method: string
-    params?: Record<string, unknown>
-    credentialId?: string
-    entityIds?: string[]
+    params?: Record<string, unknown> | undefined
+    credentialId?: string | undefined
+    entityIds?: string[] | undefined
   }): Promise<CredentialResult<{ sent: number; answered: number; silent: number }>>
 }
 

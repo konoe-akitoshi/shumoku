@@ -404,7 +404,7 @@ export function standardsForConnectors(
       spec,
       label: `${name} — reach ${formatReachMeters(spec.maxReach_m)}`,
       cage: spec.cage,
-      cableConnector: spec.cableConnector,
+      ...(spec.cableConnector !== undefined && { cableConnector: spec.cableConnector }),
       group: classifyStandardGroup(spec),
     })
   }

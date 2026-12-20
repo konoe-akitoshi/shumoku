@@ -51,7 +51,12 @@ export function validateTopologyIdentityContract(
 
   for (const node of source.network.nodes) {
     const observed = source.observation?.nodes?.[node.id]
-    if (nodeIdentityKeys({ ...node, vendorIds: observed?.vendorIds }).length === 0) {
+    if (
+      nodeIdentityKeys({
+        ...node,
+        ...(observed?.vendorIds !== undefined && { vendorIds: observed.vendorIds }),
+      }).length === 0
+    ) {
       nodesMissingIdentity.push(node.id)
     }
     const names = [...(node.ports ?? []).map((p) => p.name), ...Object.keys(observed?.ports ?? {})]

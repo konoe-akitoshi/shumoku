@@ -12,7 +12,7 @@
   interface Props {
     methods: AccessMethod[]
     /** Keys of secret fields that already have a stored value (edit only). */
-    secretsSet?: string[]
+    secretsSet?: string[] | undefined
     /** Editing an existing credential: the method cannot change. */
     editing?: boolean
     /** Hide the name field (the first-run form leaves naming to the server). */

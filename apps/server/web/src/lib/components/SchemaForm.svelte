@@ -25,9 +25,9 @@
     value: Record<string, unknown>
     disabled?: boolean
     /** Fetch dynamic candidates for an `optionsSource` key (connection-backed). */
-    getOptions?: (key: string) => Promise<{ value: string; label: string }[]>
+    getOptions?: ((key: string) => Promise<{ value: string; label: string }[]>) | undefined
     /** Called after any field mutation — for save-on-change consumers. */
-    onChange?: () => void
+    onChange?: (() => void) | undefined
   } = $props()
 
   // Per-field reveal toggle for secret inputs. Default masked (type=password);
@@ -102,7 +102,11 @@
   }
 
   function subSchema(prop: PluginConfigProperty): PluginConfigSchema {
-    return { type: 'object', required: prop.required, properties: prop.properties ?? {} }
+    return {
+      type: 'object',
+      ...(prop.required !== undefined ? { required: prop.required } : {}),
+      properties: prop.properties ?? {},
+    }
   }
 
   function subValue(key: string): Record<string, unknown> {

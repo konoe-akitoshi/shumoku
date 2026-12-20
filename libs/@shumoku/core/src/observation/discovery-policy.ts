@@ -102,7 +102,11 @@ function readLayer(attachments: readonly Attachment[] | undefined): {
       if (community === undefined && a.community !== undefined) community = a.community
     }
   }
-  return { mode, intervalMs, community }
+  return {
+    ...(mode !== undefined && { mode }),
+    ...(intervalMs !== undefined && { intervalMs }),
+    ...(community !== undefined && { community }),
+  }
 }
 
 export function computeEffectivePolicy(ctx: PolicyContext): EffectiveDiscoveryPolicy {
@@ -150,7 +154,7 @@ export function computeEffectivePolicy(ctx: PolicyContext): EffectiveDiscoveryPo
   return {
     mode: mode ?? RUNTIME_DEFAULT.mode,
     intervalMs: intervalMs ?? RUNTIME_DEFAULT.intervalMs,
-    community,
+    ...(community !== undefined && { community }),
     source: {
       mode: modeOrigin ?? 'default',
       intervalMs: intervalOrigin ?? 'default',
@@ -197,14 +201,15 @@ export function effectivePolicyForNode(
 ): EffectiveDiscoveryPolicy {
   const subgraphs = new Map<string, PolicyLayer>()
   for (const sg of graph.subgraphs ?? []) {
+    const attachments = observation?.groups?.[sg.id]?.attachments
     subgraphs.set(sg.id, {
-      parent: sg.parent,
-      attachments: observation?.groups?.[sg.id]?.attachments,
+      ...(sg.parent !== undefined && { parent: sg.parent }),
+      ...(attachments !== undefined && { attachments }),
     })
   }
   return computeEffectivePolicy({
     node,
     subgraphs,
-    topologyDefault: observation?.attachments,
+    ...(observation?.attachments !== undefined && { topologyDefault: observation.attachments }),
   })
 }

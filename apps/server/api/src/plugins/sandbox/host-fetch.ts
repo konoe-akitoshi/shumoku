@@ -96,9 +96,9 @@ async function followRedirects(
     throw new Error(`Sandbox net policy denied fetch to ${url}`)
   }
   const response = await config.fetchImpl(url, {
-    method: request.method,
-    headers: request.headers,
-    body: request.body,
+    ...(request.method !== undefined ? { method: request.method } : {}),
+    ...(request.headers !== undefined ? { headers: request.headers } : {}),
+    ...(request.body !== undefined ? { body: request.body } : {}),
     // Each hop must come back here to be re-checked against the policy;
     // left to itself, fetch would follow a 3xx to any destination before we
     // ever saw the Location.

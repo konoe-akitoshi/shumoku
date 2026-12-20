@@ -51,13 +51,17 @@ export function createDataSourceOperationsService(
       const configSchemas = new Map(plugins.map((plugin) => [plugin.id, plugin.configSchema]))
       const optionsSchemas = new Map(plugins.map((plugin) => [plugin.id, plugin.optionsSchema]))
 
-      return service.getRegisteredTypes().map(({ type, displayName, capabilities }) => ({
-        type,
-        displayName,
-        capabilities,
-        configSchema: configSchemas.get(type),
-        optionsSchema: optionsSchemas.get(type),
-      }))
+      return service.getRegisteredTypes().map(({ type, displayName, capabilities }) => {
+        const configSchema = configSchemas.get(type)
+        const optionsSchema = optionsSchemas.get(type)
+        return {
+          type,
+          displayName,
+          capabilities,
+          ...(configSchema !== undefined ? { configSchema } : {}),
+          ...(optionsSchema !== undefined ? { optionsSchema } : {}),
+        }
+      })
     },
     getConfigOptions: async (id, key) => {
       const plugin = await service.getPlugin(id)

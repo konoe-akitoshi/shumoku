@@ -49,7 +49,7 @@ export function publicTopology(
   return {
     id: t.id,
     name: t.name,
-    mappingJson: resolvedMapping ? JSON.stringify(resolvedMapping) : undefined,
+    ...(resolvedMapping ? { mappingJson: JSON.stringify(resolvedMapping) } : {}),
   }
 }
 
@@ -97,11 +97,12 @@ export function publicTopologyContext(parsed: ShareParsedTopology) {
  * to an allow-list render DTO (see #412) so a future field can't leak by default.
  */
 export function publicGraph(graph: NetworkGraph): NetworkGraph {
+  const { subgraphs, ...rest } = without(graph, ['attachments', 'exclusions'])
   return {
-    ...without(graph, ['attachments', 'exclusions']),
+    ...rest,
     nodes: graph.nodes.map(publicNode),
     links: graph.links.map(publicLink),
-    subgraphs: graph.subgraphs?.map(publicSubgraph),
+    ...(subgraphs !== undefined ? { subgraphs: subgraphs.map(publicSubgraph) } : {}),
   }
 }
 

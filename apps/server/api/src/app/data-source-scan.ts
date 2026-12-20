@@ -29,7 +29,7 @@ export function createDataSourceScanService(
         sourceId: id,
         capturedAt: snapshot.capturedAt,
         status: snapshot.status,
-        statusMessage: snapshot.statusMessage,
+        ...(snapshot.statusMessage !== undefined ? { statusMessage: snapshot.statusMessage } : {}),
         source: snapshot.source,
       })
       observations.updateHysteresis(

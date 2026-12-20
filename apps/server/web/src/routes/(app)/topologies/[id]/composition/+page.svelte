@@ -182,7 +182,7 @@
         const name = credentials.find((c) => c.id === change.credentialId)?.name ?? ''
         notice = {
           text: changeNotice(change, res.updated, res.skipped.length, name),
-          undo: calls.length > 0 ? () => void undo(calls) : undefined,
+          ...(calls.length > 0 ? { undo: () => void undo(calls) } : {}),
         }
       },
       { redraw: true, target },

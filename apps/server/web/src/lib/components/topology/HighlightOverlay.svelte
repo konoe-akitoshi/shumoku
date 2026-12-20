@@ -9,13 +9,13 @@
   interface Props {
     svgElement: SVGSVGElement | null
     /** Node id → its colour (`undefined`: the default highlight colour). */
-    marks?: ReadonlyMap<string, string | undefined>
+    marks?: ReadonlyMap<string, string | undefined> | undefined
     /** Dim the nodes and links that are not marked, while any node is. */
     dimOthers?: boolean
     /** Pulse the marked nodes. Default: true. */
     pulseAnimation?: boolean
     /** Marked nodes that are new: they beat with a glow until they leave this set. */
-    fresh?: ReadonlySet<string>
+    fresh?: ReadonlySet<string> | undefined
   }
 
   let { svgElement, marks, dimOthers = false, pulseAnimation = true, fresh }: Props = $props()

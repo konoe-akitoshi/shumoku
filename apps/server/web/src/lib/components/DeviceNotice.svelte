@@ -5,7 +5,7 @@
   interface Props {
     text: string
     busy?: boolean
-    onUndo?: () => void
+    onUndo?: (() => void) | undefined
     onDismiss: () => void
   }
 
