@@ -2,6 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { siteUrl } from '#lib/domain/site.js'
+import { localizedPage, prepareRepositoryMarkdown } from '#lib/features/article/article.js'
 import {
   fallbackNoteText,
   joinBlocks,
@@ -9,10 +10,6 @@ import {
   PageContent,
 } from '#lib/features/reference/format.js'
 import { libraryOverviewText } from '#lib/features/reference/site.js'
-import {
-  localizedPage,
-  prepareRepositoryMarkdown,
-} from '#lib/features/repository-docs/repository-docs.js'
 import { langEntries, langs } from '#lib/server/docs.js'
 import {
   DocsPage,

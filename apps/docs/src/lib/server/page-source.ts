@@ -12,7 +12,12 @@ import type {
   ServerVersionsModel,
 } from '#lib/domain/model.js'
 import { type Lang, siteUrl } from '#lib/domain/site.js'
-import type { UnplacedRepositoryPageError } from '#lib/features/docs-shell/navigation.js'
+import {
+  localizedPage,
+  type MissingRepositorySourceError,
+  prepareRepositoryMarkdown,
+} from '#lib/features/article/article.js'
+import type { UnplacedRepositoryPageError } from '#lib/features/navigation/navigation.js'
 import {
   fallbackNoteText,
   joinBlocks,
@@ -20,17 +25,12 @@ import {
   PageContent,
   versionNoticeText,
 } from '#lib/features/reference/format.js'
-import {
-  localizedPage,
-  type MissingRepositorySourceError,
-  prepareRepositoryMarkdown,
-} from '#lib/features/repository-docs/repository-docs.js'
 import { SearchDocument } from '#lib/features/search/search.js'
 import {
   ProductVersion,
   selectedServerArtifact,
   ServerVersion,
-} from '#lib/features/server-versions/server-version.js'
+} from '#lib/features/versioning/server-version.js'
 import { absolutizeMarkdownLinks, type MarkdownRenderer } from '#lib/shared/markdown/markdown.js'
 
 export class InvalidDocsPathError extends ErrorFactory({

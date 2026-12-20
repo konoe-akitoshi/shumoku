@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SiteIdentity from '#lib/features/docs-shell/SiteIdentity.svelte'
+  import SiteIdentity from '#lib/shared/layout/SiteIdentity.svelte'
 </script>
 
 <svelte:head>

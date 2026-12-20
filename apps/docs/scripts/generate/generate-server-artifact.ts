@@ -12,7 +12,7 @@ import {
   RepositoryDocsModel,
   type ServerDocsArtifact,
 } from '../../src/lib/domain/model'
-import { DocsNavigationItem, docsNavigation } from '../../src/lib/features/docs-shell/navigation'
+import { DocsNavigationItem, docsNavigation } from '../../src/lib/features/navigation/navigation'
 
 type Channel = 'development' | 'beta' | 'stable'
 type JsonRecord = Record<string, unknown>

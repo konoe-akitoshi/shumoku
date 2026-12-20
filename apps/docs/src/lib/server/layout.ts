@@ -3,6 +3,7 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { type DocumentTitle, Lang, pageTitle } from '#lib/domain/site.js'
+import { localizedPage, repositoryPagePath } from '#lib/features/article/article.js'
 import {
   type DocsNavigationItem,
   DocsNavigationLink,
@@ -11,12 +12,11 @@ import {
   docsSections,
   NavHref,
   NavLabel,
-} from '#lib/features/docs-shell/navigation.js'
-import { localizedPage, repositoryPagePath } from '#lib/features/repository-docs/repository-docs.js'
+} from '#lib/features/navigation/navigation.js'
 import {
   correspondingServerPage,
   type ServerVersionContext,
-} from '#lib/features/server-versions/server-version.js'
+} from '#lib/features/versioning/server-version.js'
 import { DocumentDescription } from '#lib/server/docs.js'
 import { DocsPath, selectedServerUrl } from '#lib/server/page-source.js'
 import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'

@@ -6,7 +6,7 @@ import {
   type ServerDocsArtifact,
   type ServerVersionsModel,
 } from '#lib/domain/model.js'
-import { DocsNavigationItem, docsNavigation } from '#lib/features/docs-shell/navigation.js'
+import { DocsNavigationItem, docsNavigation } from '#lib/features/navigation/navigation.js'
 import { correspondingServerPage, selectedServerArtifact } from './server-version'
 
 function fixture(version: string, slug: string): ServerDocsArtifact {

@@ -1,9 +1,6 @@
 import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
-import {
-  guideRouteSlug,
-  renderVersionedGuide,
-} from '#lib/features/server-versions/server-version.js'
+import { guideRouteSlug, renderVersionedGuide } from '#lib/features/versioning/server-version.js'
 import { layoutContext } from '#lib/server/layout.js'
 import { docsRuntime } from '#lib/server/runtime.js'
 import { serverArtifact } from '#lib/server/server-docs.js'

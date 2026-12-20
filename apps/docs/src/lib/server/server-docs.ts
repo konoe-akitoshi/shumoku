@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit'
-import { versionContext } from '#lib/features/server-versions/server-version.js'
+import { versionContext } from '#lib/features/versioning/server-version.js'
 import { langs } from '#lib/server/docs.js'
 import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 

@@ -4,7 +4,7 @@ import {
   guideRouteSlug,
   localizedGuides,
   renderVersionedGuide,
-} from '#lib/features/server-versions/server-version.js'
+} from '#lib/features/versioning/server-version.js'
 import { layoutContext } from '#lib/server/layout.js'
 import { DocsResourceNotFoundError } from '#lib/server/page-source.js'
 import { docsRuntime } from '#lib/server/runtime.js'

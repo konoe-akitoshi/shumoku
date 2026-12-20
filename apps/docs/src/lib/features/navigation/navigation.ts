@@ -12,8 +12,8 @@ import {
   localizedPage,
   type MissingRepositorySourceError,
   repositoryPagePath,
-} from '#lib/features/repository-docs/repository-docs.js'
-import { guideRouteSlug, localizedGuides } from '#lib/features/server-versions/server-version.js'
+} from '#lib/features/article/article.js'
+import { guideRouteSlug, localizedGuides } from '#lib/features/versioning/server-version.js'
 
 export class UnplacedRepositoryPageError extends ErrorFactory({
   name: 'UnplacedRepositoryPageError',
