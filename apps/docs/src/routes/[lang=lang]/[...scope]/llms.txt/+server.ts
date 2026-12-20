@@ -1,20 +1,20 @@
 import { error } from '@sveltejs/kit'
-import { groupPagesByLlmsScope, loadDocsPages } from '#lib/server/pages.js'
-import { siteUrl } from '#lib/site.js'
+import { DocsPath, LlmsScope, LlmsScopeGroup, PageTitle } from '#lib/server/page-source.js'
+import { loadDocsPages } from '#lib/server/pages.js'
 import type { EntryGenerator, RequestHandler } from './$types'
 
 export const prerender = true
 
 export const entries: EntryGenerator = async () =>
-  groupPagesByLlmsScope(await loadDocsPages()).map(({ lang, scope }) => ({ lang, scope }))
+  LlmsScopeGroup.groupPages(await loadDocsPages()).map(({ lang, slug }) => ({ lang, scope: slug }))
 
 export const GET: RequestHandler = async ({ params: { lang, scope } }) => {
   const fullScope = `${lang}/${scope}`
-  const group = groupPagesByLlmsScope(await loadDocsPages()).find(
+  const group = LlmsScopeGroup.groupPages(await loadDocsPages()).find(
     (entry) => entry.fullScope === fullScope,
   )
   if (!group) error(404)
-  const channel = group.pages[0]?.server?.channel
+  const channel = LlmsScope.channel(group.scope)
   const description = channel ? ` (${channel})` : ''
   const lines = [
     `# Shumoku ${fullScope}${description}`,
@@ -22,8 +22,7 @@ export const GET: RequestHandler = async ({ params: { lang, scope } }) => {
     '> Canonical Markdown documentation index.',
     '',
     ...group.pages.map(
-      (page) =>
-        `- [${page.title.replace(/[[\]\n]/g, '')}](${new URL(`${page.url}.md`, siteUrl).href})`,
+      (page) => `- [${PageTitle.llmsLabel(page.title)}](${DocsPath.markdownUrl(page.url)})`,
     ),
   ]
   return new Response(`${lines.join('\n')}\n`, {

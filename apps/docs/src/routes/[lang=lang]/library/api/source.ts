@@ -1,27 +1,50 @@
 import { resolve } from '$app/paths'
+import { Val } from 'valof'
 import { coreIndexContent, coreIndexLabels } from '#lib/reference/core.js'
 import { langEntries, langs } from '#lib/server/docs.js'
 import { loadCoreReference } from '#lib/server/model.js'
-import type { DocsPage } from '#lib/server/page-source.js'
+import {
+  DocsPage,
+  DocsPath,
+  LlmsScope,
+  PageSource,
+  PageTitle,
+  SearchIndexing,
+} from '#lib/server/page-source.js'
 
 export const entries = langEntries
 
-export async function pages(): Promise<DocsPage[]> {
-  const core = await loadCoreReference()
-  return langs.map((lang) => {
-    const url = resolve('/[lang=lang]/library/api', { lang })
-    const labels = coreIndexLabels(lang, core.symbols.length)
-    return {
-      url,
-      lang,
-      title: labels.title,
-      llmsScope: 'library',
-      searchable: true,
-      searchScope: 'default',
-      content: () =>
-        coreIndexContent(lang, url, core, (symbol) =>
-          resolve('/[lang=lang]/library/api/[symbol=html]', { lang, symbol }),
-        ),
-    }
-  })
-}
+type CoreIndexPage = Val<'CoreIndexPage', Record<never, never>, DocsPage>
+const CoreIndexPage = Val.companion<CoreIndexPage>()
+  .implTrait(DocsPage, () => ({
+    content: async (page) => {
+      const core = await loadCoreReference()
+      return coreIndexContent(page.lang, page.url, core, (symbol) =>
+        resolve('/[lang=lang]/library/api/[symbol=html]', { lang: page.lang, symbol }),
+      )
+    },
+  }))
+  .build()
+
+type CoreIndexPageSource = Val<'CoreIndexPageSource', Record<never, never>, PageSource>
+export const CoreIndexPageSource = Val.companion<CoreIndexPageSource>()
+  .implTrait(PageSource, () => ({
+    pages: async (_self) => {
+      const core = await loadCoreReference()
+      return langs.map((lang) => {
+        const labels = coreIndexLabels(lang, core.symbols.length)
+        const title = PageTitle.seal(labels.title)
+        return CoreIndexPage.dyn<DocsPage>(
+          CoreIndexPage.seal({
+            url: DocsPath.seal(resolve('/[lang=lang]/library/api', { lang })),
+            lang,
+            title,
+            llmsScope: LlmsScope.Library.create({}),
+            search: SearchIndexing.defaultIndexed(title),
+            server: undefined,
+          }),
+        )
+      })
+    },
+  }))
+  .build()

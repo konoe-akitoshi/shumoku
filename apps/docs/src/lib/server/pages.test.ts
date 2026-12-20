@@ -31,13 +31,18 @@ describe('pages.ts source registration', () => {
     assert.deepEqual(missing, [], `Routes missing colocated source.ts: ${missing.join(', ')}`)
   })
 
-  test('every route source.ts is statically imported and listed in pages.ts', async () => {
+  test('every route source.ts is statically imported by name and listed in pages.ts', async () => {
     const diskSources = (await collectFiles(routesDir, 'source.ts')).map((file) =>
       path.relative(routesDir, file).split(path.sep).join('/'),
     )
     const contents = await readFile(pagesFile, 'utf8')
+    assert.equal(
+      /^import \* as /m.test(contents),
+      false,
+      'pages.ts must use named imports for PageSource values rather than namespace imports',
+    )
     const imports = Array.from(
-      contents.matchAll(/^import \* as (\w+) from '\.\.\/\.\.\/routes\/(.+)\/source'$/gm),
+      contents.matchAll(/^import \{ (\w+) \} from '\.\.\/\.\.\/routes\/(.+)\/source'$/gm),
     ).map((match) => ({
       name: match[1] ?? '',
       relative: `${match[2] ?? ''}/source.ts`,
@@ -48,10 +53,9 @@ describe('pages.ts source registration', () => {
     const arrayMatch = contents.match(/const sources:[^=]+=\s*\[([\s\S]*?)\]/)
     assert.ok(arrayMatch?.[1], 'pages.ts must define a static `sources` array')
     const listedNames = new Set(
-      arrayMatch[1]
-        .split(/[\s,]+/)
-        .map((token) => token.trim())
-        .filter(Boolean),
+      Array.from(arrayMatch[1].matchAll(/(\w+)\.dyn<PageSource>\(/g)).map(
+        (match) => match[1] ?? '',
+      ),
     )
     const unlisted = imports.map(({ name }) => name).filter((name) => !listedNames.has(name))
     assert.deepEqual(

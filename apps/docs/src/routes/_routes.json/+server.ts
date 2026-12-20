@@ -1,3 +1,4 @@
+import { DocsPath } from '#lib/server/page-source.js'
 import { loadDocsPages } from '#lib/server/pages.js'
 import type { RequestHandler } from './$types'
 
@@ -12,8 +13,8 @@ const legacySections = ['guides', 'reference'] as const
 export const GET: RequestHandler = async () => {
   const pages = await loadDocsPages()
   const canonicalSections = pages
-    .filter((page) => page.lang === 'en')
-    .map((page) => page.url.split('/')[2])
+    .filter((page) => page.value.lang === 'en')
+    .map((page) => DocsPath.topSection(page.value.url))
     .filter((section): section is string => typeof section === 'string' && section.length > 0)
   const sections = [...new Set([...canonicalSections, ...legacySections])].sort()
   const include = ['/', ...sections.flatMap((section) => [`/${section}`, `/${section}/*`])]

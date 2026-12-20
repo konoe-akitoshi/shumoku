@@ -40,7 +40,7 @@
   import Icon from './ui/Icon.svelte'
   import './ui/control.css'
 
-  let { lang, serverVersion }: { lang: Lang; serverVersion?: string } = $props()
+  let { lang, serverVersion }: { lang: Lang; serverVersion?: string | undefined } = $props()
 
   const ja = $derived(lang === 'ja')
   const label = $derived(ja ? '検索' : 'Search')

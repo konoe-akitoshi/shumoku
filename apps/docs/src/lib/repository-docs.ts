@@ -1,5 +1,5 @@
 import path from 'node:path'
-import type { RepositoryDocumentSource, RepositoryPage } from './docs-model'
+import { LocalizedSources, type RepositoryDocumentSource, type RepositoryPage } from './docs-model'
 import { renderMarkdown } from './markdown'
 
 const repositoryUrl = 'https://github.com/konoe-akitoshi/shumoku'
@@ -20,7 +20,9 @@ export function repositoryPagePath(
 
 function localizedSource(page: RepositoryPage, lang: 'en' | 'ja'): RepositoryDocumentSource {
   const source =
-    page.sources[lang] ?? page.sources[page.canonicalLocale] ?? Object.values(page.sources)[0]
+    page.sources[lang] ??
+    page.sources[page.canonicalLocale] ??
+    LocalizedSources.all(page.sources)[0]
   if (!source) throw new Error(`Repository page ${page.id} has no source`)
   return source
 }
@@ -35,11 +37,11 @@ export function localizedPage(page: RepositoryPage, lang: 'en' | 'ja') {
   }
 }
 
-function registeredSources(pages: RepositoryPage[]): Map<string, RepositoryPage> {
+function registeredSources(pages: readonly RepositoryPage[]): Map<string, RepositoryPage> {
   const sources = new Map<string, RepositoryPage>()
   for (const page of pages) {
     if (page.publication === 'private') continue
-    for (const source of Object.values(page.sources)) {
+    for (const source of LocalizedSources.all(page.sources)) {
       sources.set(source.file, page)
       if (path.posix.basename(source.file) === 'README.md') {
         sources.set(path.posix.dirname(source.file), page)
@@ -59,7 +61,7 @@ function splitTarget(target: string): { pathname: string; suffix: string } {
 function rewriteTarget(
   target: string,
   source: RepositoryDocumentSource,
-  pages: RepositoryPage[],
+  pages: readonly RepositoryPage[],
   lang: 'en' | 'ja',
   sourceRef: string,
   serverVersion?: string,
@@ -90,7 +92,7 @@ function rewriteTarget(
 
 export function prepareRepositoryMarkdown(
   page: RepositoryPage,
-  pages: RepositoryPage[],
+  pages: readonly RepositoryPage[],
   lang: 'en' | 'ja',
   sourceRef: string,
   options: { serverVersion?: string; stripTitle?: boolean } = {},
@@ -161,7 +163,7 @@ export function prepareRepositoryMarkdown(
 
 export async function renderRepositoryPage(
   page: RepositoryPage,
-  pages: RepositoryPage[],
+  pages: readonly RepositoryPage[],
   lang: 'en' | 'ja',
   sourceRef: string,
   options: { serverVersion?: string; stripTitle?: boolean } = {},

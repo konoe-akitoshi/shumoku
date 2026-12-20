@@ -1,12 +1,17 @@
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
-import type {
+import { Val } from 'valof'
+import {
+  LocalizedSources,
+  LocalizedText,
   RepositoryDocumentAudience,
   RepositoryDocumentKind,
   RepositoryDocumentOwner,
   RepositoryDocumentPublication,
+  RepositoryDocumentSource,
   RepositoryPage,
 } from './docs-model'
+import { Lang } from './site'
 
 // Reads the documents the site renders from the repository: the Markdown under `apps/docs/content/`
 // (metadata in frontmatter, owner from the first directory) and the files `apps/docs/docs.manifest.json`
@@ -14,33 +19,41 @@ import type {
 // by `normalize-server-guides.ts` instead. Plain TypeScript: the site's loaders and the generation
 // scripts both use it.
 
-type Locale = 'en' | 'ja'
+type DocumentId = Val<'DocumentId', string>
+const DocumentId = Val.companion<DocumentId>().build()
 
-interface DocumentDeclaration {
-  id: string
-  owner: RepositoryDocumentOwner
-  route: string
-  locale: Locale
-  canonicalLocale?: Locale
-  title: string
-  description: string
-  kind?: RepositoryDocumentKind
-  audience?: RepositoryDocumentAudience
-  publication?: RepositoryDocumentPublication
-  searchable?: boolean
-}
+type DocumentRoute = Val<'DocumentRoute', string>
+const DocumentRoute = Val.companion<DocumentRoute>().build()
 
-const owners: readonly RepositoryDocumentOwner[] = ['project', 'library', 'cli', 'server', 'editor']
-const kinds: readonly RepositoryDocumentKind[] = ['overview', 'guide', 'reference', 'policy']
-const audiences: readonly RepositoryDocumentAudience[] = ['user', 'developer', 'maintainer']
-const publications: readonly RepositoryDocumentPublication[] = ['public', 'unlisted', 'private']
+type RepositoryDocumentTitle = Val<'RepositoryDocumentTitle', string>
+const RepositoryDocumentTitle = Val.companion<RepositoryDocumentTitle>().build()
+
+type DocumentSummary = Val<'DocumentSummary', string>
+const DocumentSummary = Val.companion<DocumentSummary>().build()
+
+type DocumentSearchable = Val<'DocumentSearchable', boolean>
+const DocumentSearchable = Val.companion<DocumentSearchable>().build()
+
+type DocumentDeclaration = Val<
+  'DocumentDeclaration',
+  {
+    id: DocumentId
+    owner: RepositoryDocumentOwner
+    route: DocumentRoute
+    locale: Lang
+    canonicalLocale: Lang | undefined
+    title: RepositoryDocumentTitle
+    description: DocumentSummary
+    kind: RepositoryDocumentKind | undefined
+    audience: RepositoryDocumentAudience | undefined
+    publication: RepositoryDocumentPublication | undefined
+    searchable: DocumentSearchable | undefined
+  }
+>
+const DocumentDeclaration = Val.companion<DocumentDeclaration>().build()
 
 const contentDirectory = 'apps/docs/content'
 const manifestFile = 'apps/docs/docs.manifest.json'
-
-function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
-  return values.includes(value as T)
-}
 
 function requiredString(record: Record<string, unknown>, key: string, context: string): string {
   const value = record[key]
@@ -52,34 +65,32 @@ function requiredString(record: Record<string, unknown>, key: string, context: s
 
 function parseDeclaration(record: Record<string, unknown>, context: string): DocumentDeclaration {
   const { locale, canonicalLocale, owner, kind, audience, publication, searchable } = record
-  if (!isOneOf(owners, owner)) throw new Error(`${context}: owner is invalid`)
   if (locale !== 'en' && locale !== 'ja') throw new Error(`${context}: locale must be en or ja`)
   if (canonicalLocale !== undefined && canonicalLocale !== 'en' && canonicalLocale !== 'ja') {
     throw new Error(`${context}: canonicalLocale must be en or ja`)
   }
-  if (kind !== undefined && !isOneOf(kinds, kind)) throw new Error(`${context}: kind is invalid`)
-  if (audience !== undefined && !isOneOf(audiences, audience)) {
-    throw new Error(`${context}: audience is invalid`)
-  }
-  if (publication !== undefined && !isOneOf(publications, publication)) {
-    throw new Error(`${context}: publication is invalid`)
-  }
   if (searchable !== undefined && typeof searchable !== 'boolean') {
     throw new Error(`${context}: searchable must be boolean`)
   }
-  return {
-    id: requiredString(record, 'id', context),
-    owner,
-    route: requiredString(record, 'route', context).replace(/^\/+|\/+$/g, ''),
-    locale,
-    ...(canonicalLocale === undefined ? {} : { canonicalLocale }),
-    title: requiredString(record, 'title', context),
-    description: requiredString(record, 'description', context),
-    ...(kind === undefined ? {} : { kind }),
-    ...(audience === undefined ? {} : { audience }),
-    ...(publication === undefined ? {} : { publication }),
-    ...(searchable === undefined ? {} : { searchable }),
-  }
+  return DocumentDeclaration.seal({
+    id: DocumentId.seal(requiredString(record, 'id', context)),
+    owner: RepositoryDocumentOwner.fromRaw(owner, `${context}: owner`),
+    route: DocumentRoute.seal(requiredString(record, 'route', context).replace(/^\/+|\/+$/g, '')),
+    locale: Lang.seal(locale),
+    canonicalLocale: canonicalLocale === undefined ? undefined : Lang.seal(canonicalLocale),
+    title: RepositoryDocumentTitle.seal(requiredString(record, 'title', context)),
+    description: DocumentSummary.seal(requiredString(record, 'description', context)),
+    kind: kind === undefined ? undefined : RepositoryDocumentKind.fromRaw(kind, `${context}: kind`),
+    audience:
+      audience === undefined
+        ? undefined
+        : RepositoryDocumentAudience.fromRaw(audience, `${context}: audience`),
+    publication:
+      publication === undefined
+        ? undefined
+        : RepositoryDocumentPublication.fromRaw(publication, `${context}: publication`),
+    searchable: searchable === undefined ? undefined : DocumentSearchable.seal(searchable),
+  })
 }
 
 /** Splits `key: value` frontmatter from the body. `true` and `false` become booleans. */
@@ -179,9 +190,11 @@ export async function loadRepositoryPages(repositoryRoot: string): Promise<Repos
       throw new Error(`${file}: localized page ${document.id} must keep owner and route`)
     }
     const metadata = {
-      kind: document.kind ?? (document.route === 'overview' ? 'overview' : 'guide'),
-      audience: document.audience ?? 'user',
-      publication: document.publication ?? 'public',
+      kind:
+        document.kind ??
+        RepositoryDocumentKind.seal(document.route === 'overview' ? 'overview' : 'guide'),
+      audience: document.audience ?? RepositoryDocumentAudience.seal('user'),
+      publication: document.publication ?? RepositoryDocumentPublication.seal('public'),
       searchable: document.searchable ?? document.publication !== 'private',
       canonicalLocale: document.canonicalLocale ?? document.locale,
     } as const
@@ -195,24 +208,35 @@ export async function loadRepositoryPages(repositoryRoot: string): Promise<Repos
     ) {
       throw new Error(`${file}: localized page ${document.id} has inconsistent metadata`)
     }
-    if (existing?.sources[document.locale]) {
-      throw new Error(`${file}: duplicate ${document.locale} source for ${document.id}`)
+    const locale: 'en' | 'ja' = document.locale
+    if (existing?.sources[locale]) {
+      throw new Error(`${file}: duplicate ${locale} source for ${document.id}`)
     }
-    const page: RepositoryPage = existing ?? {
-      id: document.id,
-      owner: document.owner,
-      route: document.route,
-      ...metadata,
-      title: {},
-      description: {},
-      sources: {},
-    }
-    pages.set(document.id, {
-      ...page,
-      title: { ...page.title, [document.locale]: document.title },
-      description: { ...page.description, [document.locale]: document.description },
-      sources: { ...page.sources, [document.locale]: { locale: document.locale, file, body } },
-    })
+    const page: RepositoryPage =
+      existing ??
+      RepositoryPage.seal({
+        id: document.id,
+        owner: document.owner,
+        route: document.route,
+        ...metadata,
+        title: LocalizedText.seal({ en: undefined, ja: undefined }),
+        description: LocalizedText.seal({ en: undefined, ja: undefined }),
+        sources: LocalizedSources.seal({ en: undefined, ja: undefined }),
+      })
+    pages.set(
+      document.id,
+      RepositoryPage.patch(page, (draft) => {
+        draft.title = LocalizedText.patch(draft.title, (t) => {
+          t[locale] = document.title
+        })
+        draft.description = LocalizedText.patch(draft.description, (d) => {
+          d[locale] = document.description
+        })
+        draft.sources = LocalizedSources.patch(draft.sources, (s) => {
+          s[locale] = RepositoryDocumentSource.seal({ locale, file, body })
+        })
+      }),
+    )
     routes.add(routeKey)
   }
   return [...pages.values()].sort((left, right) => left.id.localeCompare(right.id))

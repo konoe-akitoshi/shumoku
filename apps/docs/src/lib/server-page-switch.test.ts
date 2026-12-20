@@ -1,6 +1,11 @@
 import { expect, test } from 'vitest'
-import type { ServerDocsArtifact, ServerVersionsModel } from './docs-model'
-import { docsNavigation } from './navigation'
+import {
+  ArtifactNavigation,
+  RepositoryDocsModel,
+  type ServerDocsArtifact,
+  type ServerVersionsModel,
+} from './docs-model'
+import { DocsNavigationItem, docsNavigation } from './navigation'
 import { correspondingServerPage, selectedServerArtifact } from './server-version'
 
 function fixture(version: string, slug: string): ServerDocsArtifact {
@@ -13,13 +18,20 @@ function fixture(version: string, slug: string): ServerDocsArtifact {
 }
 
 test('released navigation remains authoritative even for IDs unknown to the current site', () => {
-  const artifact = fixture('1.0.0', 'server/setup')
   const groups = [
     { label: 'Historical guides', links: [{ label: 'Old guide', href: '/ja/server/1.0.0/old' }] },
   ]
-  artifact.navigation = { en: groups, ja: groups }
+  const artifact = {
+    ...fixture('1.0.0', 'server/setup'),
+    navigation: ArtifactNavigation.fromRaw({ en: groups, ja: groups }, 'navigation'),
+  } as unknown as ServerDocsArtifact
   expect(
-    docsNavigation('/ja/server/1.0.0', 'ja', { sourceCommit: 'test', pages: [] }, artifact),
+    docsNavigation(
+      '/ja/server/1.0.0',
+      'ja',
+      RepositoryDocsModel.seal({ sourceCommit: 'test', pages: [] }),
+      artifact,
+    ).map(DocsNavigationItem.toArtifactItem),
   ).toEqual(groups)
 })
 
@@ -42,6 +54,6 @@ test('beta is the public entry when stable is absent even if next is included', 
   const model = {
     aliases: { beta: beta.release.version, next: 'next' },
     versions: [fixture('next', 'server/setup'), beta],
-  } as ServerVersionsModel
+  } as unknown as ServerVersionsModel
   expect(selectedServerArtifact(model)).toBe(beta)
 })

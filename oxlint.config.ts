@@ -1,3 +1,5 @@
+import path from 'node:path'
+import valof from 'valof/eslint-plugin'
 import type { OxlintConfig } from 'vite-plus/lint'
 
 // The rules carry over Biome's recommended set (severity included) wherever Oxlint has the rule,
@@ -150,8 +152,7 @@ const rules: OxlintConfig['rules'] = {
   'unicorn/prefer-node-protocol': warn,
 }
 
-/** The configuration `vp lint` reads through vite.config.ts. */
-export const lint = {
+const baseLint = {
   plugins: ['eslint', 'typescript', 'unicorn', 'oxc'],
   categories: { correctness: 'off' },
   // As Biome did, report a suppression comment that suppresses nothing.
@@ -166,9 +167,42 @@ export const lint = {
   ],
 } satisfies OxlintConfig
 
+const docsSrcDir = path.resolve(import.meta.dirname, 'apps/docs/src')
+
+/** The configuration `vp lint` reads through vite.config.ts. */
+export const lint = {
+  ...baseLint,
+  jsPlugins: ['valof/eslint-plugin'],
+  settings: {
+    valof: {
+      project: docsSrcDir,
+    },
+  },
+  overrides: [
+    {
+      files: ['apps/docs/src/**/*.ts'],
+      rules: {
+        // Valof pairs each type with a same-named companion object (`type X = ...; const X = ...`).
+        // TypeScript itself checks illegal redeclarations within the type or value namespace.
+        'eslint/no-redeclare': 'off',
+        ...valof.configs.recommended.rules,
+        'valof/no-data-type-outside-valof': error,
+      },
+    },
+    {
+      // `site-i18n.ts` is imported by Cloudflare Pages Functions (`functions/[[path]].ts`), where
+      // `process.env.NODE_ENV` is not replaced by Vite, so it stays free of `valof` imports.
+      files: ['apps/docs/src/lib/site-i18n.ts', 'apps/docs/src/**/*.test.ts'],
+      rules: {
+        'valof/no-data-type-outside-valof': 'off',
+      },
+    },
+  ],
+} satisfies OxlintConfig
+
 // `rsvelte lint` reads this file and lints the Svelte components; `vp lint` lints the rest.
 export default {
-  ...lint,
+  ...baseLint,
   rules: {
     ...rules,
     // rsvelte 0.7.6 reports the parameter names of function types, such as `id` in
@@ -178,5 +212,5 @@ export default {
     // them. A warning is silenced where it occurs, with `<!-- svelte-ignore <code> -->`.
     'svelte/valid-compile': error,
   },
-  ignorePatterns: [...lint.ignorePatterns, '**/*.{js,mjs,cjs,ts,mts,cts}'],
+  ignorePatterns: [...baseLint.ignorePatterns, '**/*.{js,mjs,cjs,ts,mts,cts}'],
 } satisfies OxlintConfig

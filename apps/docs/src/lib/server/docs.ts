@@ -1,31 +1,57 @@
+import { Val } from 'valof'
 import type { RepositoryPage } from '#lib/docs-model.js'
 import { localizedPage, renderRepositoryPage } from '#lib/repository-docs.js'
-import type { Lang } from '#lib/site.js'
+import { PageTitle } from '#lib/server/page-source.js'
+import { Lang } from '#lib/site.js'
 
-export const langs = ['en', 'ja'] as const
+export const langs = Lang.all()
 
 /** One entry per language for routes whose only parameter is the language. */
 export const langEntries = () => langs.map((lang) => ({ lang }))
 
+export type RepositoryFilePath = Val<'RepositoryFilePath', string>
+export const RepositoryFilePath = Val.companion<RepositoryFilePath>().build()
+
+export type DocumentDescription = Val<'DocumentDescription', string>
+export const DocumentDescription = Val.companion<DocumentDescription>().build()
+
+export type FallbackFlag = Val<'FallbackFlag', boolean>
+export const FallbackFlag = Val.companion<FallbackFlag>().build()
+
+export type RenderedHtml = Val<'RenderedHtml', string>
+export const RenderedHtml = Val.companion<RenderedHtml>().build()
+
+export type RepositoryDocument = Val<
+  'RepositoryDocument',
+  {
+    file: RepositoryFilePath
+    title: PageTitle
+    description: DocumentDescription
+    fallback: FallbackFlag
+    html: RenderedHtml
+  }
+>
+export const RepositoryDocument = Val.companion<RepositoryDocument>().build()
+
 /** A repository Markdown page as the page component shows it. */
 export async function repositoryDocument(
   page: RepositoryPage,
-  pages: RepositoryPage[],
+  pages: readonly RepositoryPage[],
   lang: Lang,
   sourceRef: string,
   serverVersion?: string,
-) {
+): Promise<RepositoryDocument> {
   const localized = localizedPage(page, lang)
-  return {
-    file: localized.source.file,
-    title: localized.title,
-    description: localized.description,
-    fallback: localized.fallback,
-    html: await renderRepositoryPage(page, pages, lang, sourceRef, {
-      stripTitle: true,
-      ...(serverVersion ? { serverVersion } : {}),
-    }),
-  }
+  return RepositoryDocument.seal({
+    file: RepositoryFilePath.seal(localized.source.file),
+    title: PageTitle.seal(localized.title),
+    description: DocumentDescription.seal(localized.description),
+    fallback: FallbackFlag.seal(localized.fallback),
+    html: RenderedHtml.seal(
+      await renderRepositoryPage(page, pages, lang, sourceRef, {
+        stripTitle: true,
+        ...(serverVersion ? { serverVersion } : {}),
+      }),
+    ),
+  })
 }
-
-export type RepositoryDocument = Awaited<ReturnType<typeof repositoryDocument>>

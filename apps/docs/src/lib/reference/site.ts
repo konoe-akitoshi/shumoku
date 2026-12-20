@@ -1,6 +1,6 @@
 import type { ServerDocsArtifact } from '#lib/docs-model.js'
 import type { Lang } from '#lib/site.js'
-import { absoluteUrl, type GeneratedPageContent, joinBlocks, singleSection } from './format'
+import { absoluteUrl, joinBlocks, PageContent, singleSection } from './format'
 
 /** Home page copy (`/[lang=lang]`). */
 export function homeText(lang: Lang) {
@@ -48,7 +48,7 @@ export function homeContent(
     server: string
     overview: string
   },
-): GeneratedPageContent {
+): PageContent {
   const text = homeText(lang)
   const cards = [
     { label: text.start, description: text.startDescription, href: paths.gettingStarted },
@@ -57,8 +57,8 @@ export function homeContent(
     { label: text.server, description: text.serverDescription, href: paths.server },
     { label: text.project, description: text.projectDescription, href: paths.overview },
   ]
-  return {
-    markdown: joinBlocks([
+  return PageContent.create(
+    joinBlocks([
       'Shumoku documentation',
       text.title,
       text.description,
@@ -66,12 +66,12 @@ export function homeContent(
         .map((card) => `- [**${card.label}**](${absoluteUrl(card.href)}) — ${card.description}`)
         .join('\n'),
     ]),
-    sections: singleSection(url, text.title, [
+    singleSection(url, text.title, [
       'Shumoku documentation',
       text.description,
       ...cards.flatMap((card) => [card.label, card.description]),
     ]),
-  }
+  )
 }
 
 /** Getting-started page copy (`/[lang=lang]/getting-started`). */
@@ -113,7 +113,7 @@ export function gettingStartedContent(
   lang: Lang,
   url: string,
   paths: { library: string; cli: string; server: string },
-): GeneratedPageContent {
+): PageContent {
   const labels = gettingStartedText(lang)
   const cards = [
     { label: labels.library, description: labels.libraryDescription, href: paths.library },
@@ -130,18 +130,18 @@ export function gettingStartedContent(
       href: 'https://www.shumoku.dev/',
     },
   ]
-  return {
-    markdown: joinBlocks([
+  return PageContent.create(
+    joinBlocks([
       labels.intro,
       cards
         .map((card) => `- [**${card.label}**](${absoluteUrl(card.href)}) — ${card.description}`)
         .join('\n'),
     ]),
-    sections: singleSection(url, labels.title, [
+    singleSection(url, labels.title, [
       labels.intro,
       ...cards.flatMap((card) => [card.label, card.description]),
     ]),
-  }
+  )
 }
 
 /** CLI landing page copy (`/[lang=lang]/cli`). */

@@ -1,8 +1,9 @@
 <script lang="ts">
+  import type { ServerDocsChannel } from '#lib/docs-model.js'
   import { versionNoticeText } from '#lib/reference/format.js'
   import type { Lang } from '#lib/site.js'
 
-  let { lang, channel }: { lang: Lang; channel: 'stable' | 'beta' | 'development' } = $props()
+  let { lang, channel }: { lang: Lang; channel: ServerDocsChannel } = $props()
   const message = $derived(versionNoticeText(lang, channel))
 </script>
 

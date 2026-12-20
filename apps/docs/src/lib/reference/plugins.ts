@@ -7,9 +7,9 @@ import type {
 import type { Lang } from '#lib/site.js'
 import {
   absoluteUrl,
-  type GeneratedPageContent,
   joinBlocks,
   mdTable,
+  PageContent,
   singleSection,
   versionNoticeText,
 } from './format'
@@ -33,11 +33,11 @@ export function pluginIndexContent(
   model: PluginsReferenceModel,
   pluginHref: (type: string) => string,
   channel: ServerDocsChannel,
-): GeneratedPageContent {
+): PageContent {
   const labels = pluginIndexLabels(lang, model.plugins.length)
   const notice = versionNoticeText(lang, channel)
-  return {
-    markdown: joinBlocks([
+  return PageContent.create(
+    joinBlocks([
       notice,
       'Data source plugins',
       labels.description,
@@ -49,7 +49,7 @@ export function pluginIndexContent(
         })
         .join('\n'),
     ]),
-    sections: singleSection(url, labels.title, [
+    singleSection(url, labels.title, [
       notice,
       'Data source plugins',
       labels.description,
@@ -58,7 +58,7 @@ export function pluginIndexContent(
         plugin.capabilities.length > 0 ? plugin.capabilities.join(' · ') : 'manual',
       ]),
     ]),
-  }
+  )
 }
 
 /** Plugin detail labels; shared with `PluginDetail.svelte`. */
@@ -103,7 +103,7 @@ export function pluginDetailContent(
   url: string,
   plugin: PluginReference,
   channel: ServerDocsChannel,
-): GeneratedPageContent {
+): PageContent {
   const labels = pluginDetailLabels(lang)
   const notice = versionNoticeText(lang, channel)
   const eyebrow = `${plugin.type}${plugin.version ? ` · ${plugin.version}` : ''}`
@@ -137,8 +137,8 @@ export function pluginDetailContent(
           ),
     ]),
   )
-  return {
-    markdown: joinBlocks([
+  return PageContent.create(
+    joinBlocks([
       notice,
       eyebrow,
       `[${labels.source}](${plugin.source.url})`,
@@ -148,7 +148,7 @@ export function pluginDetailContent(
       capabilities,
       ...groupBlocks,
     ]),
-    sections: singleSection(url, plugin.displayName, [
+    singleSection(url, plugin.displayName, [
       notice,
       eyebrow,
       labels.source,
@@ -176,5 +176,5 @@ export function pluginDetailContent(
             ]),
       ]),
     ]),
-  }
+  )
 }

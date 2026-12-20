@@ -1,7 +1,11 @@
 <script lang="ts">
   import type { Lang } from '#lib/site.js'
 
-  let { lang, links }: { lang: Lang; links: Array<{ label: string; href: string }> } = $props()
+  let {
+    lang,
+    links,
+  }: { lang: Lang; links: ReadonlyArray<{ readonly label: string; readonly href: string }> } =
+    $props()
 </script>
 
 <footer class="docs-footer">

@@ -1,11 +1,24 @@
+import { Val } from 'valof'
 import type { ServerDocsChannel } from '#lib/docs-model.js'
-import type { SearchSection } from '#lib/search.js'
+import { SearchSection } from '#lib/search.js'
 import { type Lang, siteUrl } from '#lib/site.js'
 
-export interface GeneratedPageContent {
-  markdown: string
-  sections: SearchSection[]
-}
+export type MarkdownBody = Val<'MarkdownBody', string>
+export const MarkdownBody = Val.companion<MarkdownBody>().build()
+
+export type PageContent = Val<
+  'PageContent',
+  {
+    markdown: MarkdownBody
+    sections: SearchSection[]
+  }
+>
+export const PageContent = Val.companion<PageContent>()
+  .implCreate((markdown: string, sections: readonly SearchSection[]) => ({
+    markdown: MarkdownBody.seal(markdown),
+    sections: [...sections],
+  }))
+  .build()
 
 export function absoluteUrl(pathOrUrl: string): string {
   return new URL(pathOrUrl, siteUrl).href
@@ -44,7 +57,7 @@ export function singleSection(
   title: string,
   parts: ReadonlyArray<string | undefined | false>,
 ): SearchSection[] {
-  return [{ url, title, text: joinText(parts) }]
+  return [SearchSection.create(url, title, joinText(parts))]
 }
 
 /** Notice shown on non-stable Server version pages; shared with `VersionNotice.svelte`. */

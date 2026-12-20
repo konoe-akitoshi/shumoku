@@ -8,7 +8,11 @@
   }: {
     label: string
     value: string
-    links: Array<{ label: string; href: string; current?: boolean }>
+    links: ReadonlyArray<{
+      readonly label: string
+      readonly href: string
+      readonly current?: boolean
+    }>
   } = $props()
 </script>
 

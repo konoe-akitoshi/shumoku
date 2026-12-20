@@ -3,11 +3,11 @@
   import type { Lang } from '#lib/site.js'
 
   interface Operation {
-    id: string
-    method: string
-    path: string
-    summary: string
-    tags: string[]
+    readonly id: string
+    readonly method: string
+    readonly path: string
+    readonly summary: string
+    readonly tags: readonly string[]
   }
   let {
     lang,
@@ -16,8 +16,8 @@
     basePath,
   }: {
     lang: Lang
-    api: { title: string; version: string }
-    operations: Operation[]
+    api: { readonly title: string; readonly version: string }
+    operations: readonly Operation[]
     basePath: string
   } = $props()
   const labels = $derived(serverApiIndexLabels(lang, operations.length))

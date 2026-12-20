@@ -1,17 +1,39 @@
 // Shared version and content resolution for generated documentation.
-import type { ServerDocsArtifact, ServerGuideArtifact, ServerVersionsModel } from './docs-model'
+import { Val } from 'valof'
+import type {
+  ServerDocsArtifact,
+  ServerDocsChannel,
+  ServerGuideArtifact,
+  ServerVersionsModel,
+} from './docs-model'
 import { renderMarkdown } from './markdown'
 
-export interface ServerVersionContext {
-  routeVersion: string
-  productVersion: string
-  channel: ServerDocsArtifact['release']['channel']
-  versions: Array<{
-    routeVersion: string
-    productVersion: string
-    channel: ServerDocsArtifact['release']['channel']
-  }>
-}
+export type ServerVersion = Val<'ServerVersion', string>
+export const ServerVersion = Val.companion<ServerVersion>().build()
+
+export type ProductVersion = Val<'ProductVersion', string>
+export const ProductVersion = Val.companion<ProductVersion>().build()
+
+export type ServerVersionEntry = Val<
+  'ServerVersionEntry',
+  {
+    routeVersion: ServerVersion
+    productVersion: ProductVersion
+    channel: ServerDocsChannel
+  }
+>
+export const ServerVersionEntry = Val.companion<ServerVersionEntry>().build()
+
+export type ServerVersionContext = Val<
+  'ServerVersionContext',
+  {
+    routeVersion: ServerVersion
+    productVersion: ProductVersion
+    channel: ServerDocsChannel
+    versions: ServerVersionEntry[]
+  }
+>
+export const ServerVersionContext = Val.companion<ServerVersionContext>().build()
 
 export function selectedServerArtifact(model: ServerVersionsModel): ServerDocsArtifact | undefined {
   const version = model.aliases.latest ?? model.aliases.beta ?? model.aliases.next
@@ -22,16 +44,18 @@ export function versionContext(
   artifact: ServerDocsArtifact,
   model: ServerVersionsModel,
 ): ServerVersionContext {
-  return {
-    routeVersion: artifact.release.version,
-    productVersion: artifact.release.productVersion,
+  return ServerVersionContext.seal({
+    routeVersion: ServerVersion.seal(artifact.release.version),
+    productVersion: ProductVersion.seal(artifact.release.productVersion),
     channel: artifact.release.channel,
-    versions: model.versions.map(({ release }) => ({
-      routeVersion: release.version,
-      productVersion: release.productVersion,
-      channel: release.channel,
-    })),
-  }
+    versions: model.versions.map(({ release }) =>
+      ServerVersionEntry.seal({
+        routeVersion: ServerVersion.seal(release.version),
+        productVersion: ProductVersion.seal(release.productVersion),
+        channel: release.channel,
+      }),
+    ),
+  })
 }
 
 export function localizedGuides(

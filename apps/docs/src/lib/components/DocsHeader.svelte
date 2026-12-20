@@ -1,6 +1,6 @@
 <script lang="ts">
   import { rememberLanguage } from '#lib/site-i18n.js'
-  import type { Lang } from '#lib/site.js'
+  import { Lang } from '#lib/site.js'
   import DocsBrand from './DocsBrand.svelte'
   import Search from './Search.svelte'
   import ThemeToggle from './ThemeToggle.svelte'
@@ -12,9 +12,9 @@
     lang,
     alternatePath,
     serverVersion,
-  }: { lang: Lang; alternatePath: string; serverVersion?: string } = $props()
+  }: { lang: Lang; alternatePath: string; serverVersion?: string | undefined } = $props()
 
-  const alternate = $derived(lang === 'ja' ? 'en' : 'ja')
+  const alternate = $derived(Lang.alternate(lang))
   const languageLabel = $derived(lang === 'ja' ? 'Switch to English' : '日本語に切り替え')
   const navigationLabel = $derived(lang === 'ja' ? 'プロジェクトリンク' : 'Project links')
   const menuLabel = $derived(lang === 'ja' ? 'サイトメニュー' : 'Site menu')

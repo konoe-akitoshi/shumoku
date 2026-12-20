@@ -1,28 +1,67 @@
 import type { Options, SearchOptions, SearchResult } from 'minisearch'
+import { Val } from 'valof'
+
+export type SearchDocumentId = Val<'SearchDocumentId', number>
+export const SearchDocumentId = Val.companion<SearchDocumentId>().build()
+
+export type SearchUrl = Val<'SearchUrl', string>
+export const SearchUrl = Val.companion<SearchUrl>().build()
+
+export type SearchTitle = Val<'SearchTitle', string>
+export const SearchTitle = Val.companion<SearchTitle>().build()
+
+export type SearchText = Val<'SearchText', string>
+export const SearchText = Val.companion<SearchText>().build()
 
 /** A page's top, before its first heading, or one of its `h2` / `h3` sections. */
-export interface SearchSection {
-  /** The page's path, with `#heading` for a section. */
-  url: string
-  title: string
-  text: string
-}
+export type SearchSection = Val<
+  'SearchSection',
+  {
+    /** The page's path, with `#heading` for a section. */
+    url: SearchUrl
+    title: SearchTitle
+    text: SearchText
+  }
+>
+export const SearchSection = Val.companion<SearchSection>()
+  .implCreate((url: string, title: string, text: string) => ({
+    url: SearchUrl.seal(url),
+    title: SearchTitle.seal(title),
+    text: SearchText.seal(text),
+  }))
+  .build()
 
 /**
  * One searchable page. Prerendered into `/search/<lang>/<scope>.json` from `src/lib/server/pages.ts`;
  * a page is ranked as a whole, as Pagefind ranked it, and its sections give the excerpts and the
  * section links.
  */
-export interface SearchDocument {
-  id: number
-  url: string
-  page: string
-  sections: SearchSection[]
-}
+export type SearchDocument = Val<
+  'SearchDocument',
+  {
+    id: SearchDocumentId
+    url: SearchUrl
+    page: SearchTitle
+    sections: SearchSection[]
+  }
+>
+export const SearchDocument = Val.companion<SearchDocument>()
+  .implCreate((id: number, url: string, page: string, sections: readonly SearchSection[]) => ({
+    id: SearchDocumentId.seal(id),
+    url: SearchUrl.seal(url),
+    page: SearchTitle.seal(page),
+    sections: [...sections],
+  }))
+  .build()
+
+export type SearchIndexPath = Val<'SearchIndexPath', string>
+export const SearchIndexPath = Val.companion<SearchIndexPath>().build()
 
 /** The index a page searches: shared documents with the current Server release, or one version. */
-export function searchIndexPath(lang: string, serverVersion?: string): string {
-  return `/search/${lang}/${serverVersion ? `server/${serverVersion}` : 'default'}.json`
+export function searchIndexPath(lang: string, serverVersion?: string): SearchIndexPath {
+  return SearchIndexPath.seal(
+    `/search/${lang}/${serverVersion ? `server/${serverVersion}` : 'default'}.json`,
+  )
 }
 
 // Words as `Intl.Segmenter` finds them, so Japanese, which has no spaces, splits into words too.
@@ -62,7 +101,22 @@ export const indexOptions: Options<SearchDocument> = {
   searchOptions,
 }
 
-export type Excerpt = Array<{ text: string; match: boolean }>
+export type ExcerptText = Val<'ExcerptText', string>
+export const ExcerptText = Val.companion<ExcerptText>().build()
+
+export type ExcerptMatch = Val<'ExcerptMatch', boolean>
+export const ExcerptMatch = Val.companion<ExcerptMatch>().build()
+
+export type ExcerptPart = Val<'ExcerptPart', { text: ExcerptText; match: ExcerptMatch }>
+export const ExcerptPart = Val.companion<ExcerptPart>()
+  .implCreate((text: string, match: boolean) => ({
+    text: ExcerptText.seal(text),
+    match: ExcerptMatch.seal(match),
+  }))
+  .build()
+
+export type Excerpt = Val<'Excerpt', ExcerptPart[]>
+export const Excerpt = Val.companion<Excerpt>().build()
 
 const excerptLength = 180
 
@@ -83,29 +137,43 @@ export function excerpt(text: string, terms: readonly string[]): Excerpt {
   const window = text.slice(start, start + excerptLength)
   const prefix = start > 0 ? '… ' : ''
   const suffix = start + excerptLength < text.length ? ' …' : ''
-  if (!pattern) return [{ text: `${prefix}${window}${suffix}`, match: false }]
-  const parts: Excerpt = []
+  if (!pattern) return Excerpt.seal([ExcerptPart.create(`${prefix}${window}${suffix}`, false)])
+  const parts: ExcerptPart[] = []
   let at = 0
   for (const found of window.matchAll(pattern)) {
     const index = found.index
-    if (index > at) parts.push({ text: window.slice(at, index), match: false })
-    parts.push({ text: found[0], match: true })
+    if (index > at) parts.push(ExcerptPart.create(window.slice(at, index), false))
+    parts.push(ExcerptPart.create(found[0], true))
     at = index + found[0].length
   }
-  if (at < window.length) parts.push({ text: window.slice(at), match: false })
-  return [
-    ...(prefix ? [{ text: prefix, match: false }] : []),
+  if (at < window.length) parts.push(ExcerptPart.create(window.slice(at), false))
+  return Excerpt.seal([
+    ...(prefix ? [ExcerptPart.create(prefix, false)] : []),
     ...parts,
-    ...(suffix ? [{ text: suffix, match: false }] : []),
-  ]
+    ...(suffix ? [ExcerptPart.create(suffix, false)] : []),
+  ])
 }
 
-export interface SearchHit {
-  url: string
-  title: string
-  excerpt: Excerpt
-  sections: Array<{ url: string; title: string; excerpt: Excerpt }>
-}
+export type SearchHitSection = Val<
+  'SearchHitSection',
+  {
+    url: SearchUrl
+    title: SearchTitle
+    excerpt: Excerpt
+  }
+>
+export const SearchHitSection = Val.companion<SearchHitSection>().build()
+
+export type SearchHit = Val<
+  'SearchHit',
+  {
+    url: SearchUrl
+    title: SearchTitle
+    excerpt: Excerpt
+    sections: SearchHitSection[]
+  }
+>
+export const SearchHit = Val.companion<SearchHit>().build()
 
 function occurrences(section: SearchSection, pattern: RegExp): number {
   return (`${section.title} ${section.text}`.match(pattern) ?? []).length
@@ -116,7 +184,10 @@ function occurrences(section: SearchSection, pattern: RegExp): number {
  * up to three of its other sections with the most matches, in page order.
  */
 export function toHit(result: SearchResult): SearchHit {
-  const sections: SearchSection[] = result['sections']
+  const rawSections: Array<{ url: string; title: string; text: string }> = result['sections']
+  const sections = rawSections.map((section) =>
+    SearchSection.create(section.url, section.title, section.text),
+  )
   const pattern = new RegExp(
     result.terms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '$^',
     'giu',
@@ -134,16 +205,18 @@ export function toHit(result: SearchResult): SearchHit {
       .sort((a, b) => b.count - a.count)
       .slice(0, 3),
   )
-  return {
-    url: String(result['url']),
-    title: String(result['page']),
+  return SearchHit.seal({
+    url: SearchUrl.seal(String(result['url'])),
+    title: SearchTitle.seal(String(result['page'])),
     excerpt: excerpt(best.section.text, result.terms),
     sections: counted
       .filter((entry) => top.has(entry))
-      .map(({ section }) => ({
-        url: section.url,
-        title: section.title,
-        excerpt: excerpt(section.text, result.terms),
-      })),
-  }
+      .map(({ section }) =>
+        SearchHitSection.seal({
+          url: section.url,
+          title: section.title,
+          excerpt: excerpt(section.text, result.terms),
+        }),
+      ),
+  })
 }

@@ -8,7 +8,11 @@
     basePath,
   }: {
     lang: Lang
-    plugins: Array<{ type: string; displayName: string; capabilities: string[] }>
+    plugins: ReadonlyArray<{
+      readonly type: string
+      readonly displayName: string
+      readonly capabilities: readonly string[]
+    }>
     basePath: string
   } = $props()
   const labels = $derived(pluginIndexLabels(lang, plugins.length))
