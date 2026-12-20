@@ -2,12 +2,14 @@
 
 ## Machine-readable discovery
 
-The Docs build automatically emits `sitemap.xml`, a concise `/llms.txt`, scoped
+The Docs build prerenders `sitemap.xml`, a concise `/llms.txt`, scoped
 language/product/Server-version indexes, and a `.md` mirror for each canonical
-documentation page (for example `/ja/library.md`). Markdown is converted from
-the rendered main content, including code, tables, source links and release
-warnings, not from an independently maintained summary. HTML advertises its
-Markdown alternate. Redirects and noindex recovery pages are excluded.
+documentation page (for example `/ja/library.md`) as SvelteKit endpoints reading
+the same page list (`src/lib/server/pages.ts`) as the HTML routes. Document
+mirrors come from the Markdown sources and reference mirrors come from the same
+generated JSON models as the reference components, not from independently
+maintained summaries. HTML advertises its Markdown alternate. Redirects and
+noindex recovery pages are excluded.
 
 Server versions remain separate; `next` is never labelled as stable. No combined
 all-version context dump is generated. Library/CLI track current source. These

@@ -23,13 +23,14 @@ pnpm exec vp run -t @shumoku/docs#build
 ```
 
 `build` first runs the build-time generators (`pnpm run generate`, the `server-docs` task).
-`build` then creates `dist/` and writes the search indexes from the built pages
-(`scripts/generate/generate-search-index.ts`): MiniSearch indexes of each page's `<main>`, cut at
-its `h2` and `h3` headings, under `dist/search/`. They do not exist during `vite dev`, so search
-shows an availability notice. Use `pnpm exec vp run -t @shumoku/docs#build` followed by
-`pnpm run preview` to test search. Search loads the page language's index on the first query.
-Global search covers shared documents and the current public Server release; versioned Server
-pages search only their selected version.
+SvelteKit then prerenders the HTML pages, the Markdown mirrors (`<page>.md`), `llms.txt`,
+`sitemap.xml`, and the MiniSearch indexes under `dist/search/` from the single page list in
+`src/lib/server/pages.ts`: document pages come from their Markdown sources (split at `h2` and `h3`
+with the same `rehype-slug` heading ids as the HTML) and reference pages come from their JSON
+models (`src/lib/reference.ts`). Search shows an availability notice during `vite dev`; use
+`pnpm exec vp run -t @shumoku/docs#build` followed by `pnpm run preview` to test search. Search
+loads the page language's index on the first query. Global search covers shared documents and the
+current public Server release; versioned Server pages search only their selected version.
 
 Prose lives in `content/`, one directory per owner (`project`, `editor`, `server`), with each
 page's id, title, description and route in its frontmatter. Files that GitHub or npm show, such
@@ -55,11 +56,11 @@ sources. The reference pages under those routes are generated from `libs/`, `app
 `apps/server`; only prose is authored in `content/`. Old `reference/*` and `guides/server/*` URLs are
 non-indexed compatibility redirects.
 
-Each page's `+page.server.ts` reads the models and returns what the page shows; the layout data
-comes from `src/lib/server/layout.ts`. Markdown becomes HTML in `src/lib/markdown.ts`: GitHub
-Flavored Markdown with remark, typographic quotes, GitHub's heading ids, and Shiki for the code
-blocks in the languages it loads. The pages at the old URLs are `csr = false` routes that
-render `Redirect.svelte`, a `noindex` page with a meta refresh.
+Every route's `+page.server.ts` reads its prerender entries and page source from
+`src/lib/server/pages.ts`; the layout data comes from `src/lib/server/layout.ts`. Markdown becomes
+HTML in `src/lib/markdown.ts`: GitHub Flavored Markdown with remark, typographic quotes, GitHub's
+heading ids, and Shiki for the code blocks in the languages it loads. The pages at the old URLs are
+`csr = false` routes that render `Redirect.svelte`, a `noindex` page with a meta refresh.
 
 Navigation is an ordered list of standalone links (`{ label, href }`) and topic
 groups (`{ label, links }`) defined in `src/lib/navigation.ts`.

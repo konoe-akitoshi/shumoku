@@ -15,13 +15,12 @@ export interface LayoutInput {
   pathname: string
   server?: ServerVersionContext
   canonicalPath?: string
-  searchable?: boolean
   sourceUrl?: string
 }
 
 /** What `DocsLayout` shows around a page, as plain data from the page's `load`. */
 export async function layoutContext(input: LayoutInput) {
-  const { title, description, lang, server, canonicalPath, searchable = true } = input
+  const { title, description, lang, server, canonicalPath } = input
   const pathname = input.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/'
   const documentTitle = pageTitle(title, pathname === `/${lang}`)
   const canonicalUrl = new URL(canonicalPath ?? pathname, siteUrl)
@@ -50,14 +49,6 @@ export async function layoutContext(input: LayoutInput) {
     sections.find(({ pathPrefixes }) =>
       pathPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)),
     ) ?? sections[0]
-  const latest = versions.aliases.latest
-  const searchScope = server
-    ? server.routeVersion === latest || (!latest && server.routeVersion === versions.aliases.beta)
-      ? 'default'
-      : server.channel === 'stable'
-        ? 'archive'
-        : 'prerelease'
-    : 'default'
   return {
     lang,
     title: documentTitle,
@@ -68,8 +59,6 @@ export async function layoutContext(input: LayoutInput) {
     alternatePath,
     alternateUrl: new URL(alternatePath, siteUrl).href,
     sourceUrl,
-    searchable,
-    searchScope,
     server,
     navigation: docsNavigation(pathname, lang, repositoryDocs, serverArtifact),
     activeSection: activeSection
