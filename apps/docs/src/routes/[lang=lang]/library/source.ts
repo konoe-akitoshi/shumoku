@@ -1,10 +1,18 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
-import { absolutizeMarkdownLinks } from '#lib/markdown.js'
-import { fallbackNoteText, joinBlocks, joinText, PageContent } from '#lib/reference/format.js'
-import { libraryOverviewText } from '#lib/reference/site.js'
-import { localizedPage, prepareRepositoryMarkdown } from '#lib/repository-docs.js'
+import { siteUrl } from '#lib/domain/site.js'
+import {
+  fallbackNoteText,
+  joinBlocks,
+  joinText,
+  PageContent,
+} from '#lib/features/reference/format.js'
+import { libraryOverviewText } from '#lib/features/reference/site.js'
+import {
+  localizedPage,
+  prepareRepositoryMarkdown,
+} from '#lib/features/repository-docs/repository-docs.js'
 import { langEntries, langs } from '#lib/server/docs.js'
 import {
   DocsPage,
@@ -16,7 +24,7 @@ import {
   SearchIndexing,
 } from '#lib/server/page-source.js'
 import { docsRuntime } from '#lib/server/runtime.js'
-import { siteUrl } from '#lib/site.js'
+import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
 export const entries = langEntries
 

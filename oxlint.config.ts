@@ -190,9 +190,9 @@ export const lint = {
       },
     },
     {
-      // `site-i18n.ts` is imported by Cloudflare Pages Functions (`functions/[[path]].ts`), where
+      // `i18n.ts` is imported by Cloudflare Pages Functions (`functions/[[path]].ts`), where
       // `process.env.NODE_ENV` is not replaced by Vite, so it stays free of `valof` imports.
-      files: ['apps/docs/src/lib/site-i18n.ts', 'apps/docs/src/**/*.test.ts'],
+      files: ['apps/docs/src/lib/features/i18n/i18n.ts', 'apps/docs/src/**/*.test.ts'],
       rules: {
         'valof/no-data-type-outside-valof': 'off',
       },

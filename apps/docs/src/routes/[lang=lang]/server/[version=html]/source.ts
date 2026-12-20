@@ -1,10 +1,19 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
-import { absolutizeMarkdownLinks } from '#lib/markdown.js'
-import { joinBlocks, joinText, PageContent, versionNoticeText } from '#lib/reference/format.js'
-import { serverEyebrow, serverOverviewText } from '#lib/reference/site.js'
-import { guideRouteSlug, localizedGuides, versionedGuideBody } from '#lib/server-version.js'
+import { siteUrl } from '#lib/domain/site.js'
+import {
+  joinBlocks,
+  joinText,
+  PageContent,
+  versionNoticeText,
+} from '#lib/features/reference/format.js'
+import { serverEyebrow, serverOverviewText } from '#lib/features/reference/site.js'
+import {
+  guideRouteSlug,
+  localizedGuides,
+  versionedGuideBody,
+} from '#lib/features/server-versions/server-version.js'
 import { langs } from '#lib/server/docs.js'
 import {
   DocsPage,
@@ -18,7 +27,7 @@ import {
 } from '#lib/server/page-source.js'
 import { docsRuntime } from '#lib/server/runtime.js'
 import { versionEntries } from '#lib/server/server-docs.js'
-import { siteUrl } from '#lib/site.js'
+import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
 export const entries = versionEntries
 

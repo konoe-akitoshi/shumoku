@@ -1,6 +1,6 @@
 import { defineParams } from '@sveltejs/kit/params'
 // SvelteKit loads `src/params.ts` with Node's native ESM before Vite runs, so `.ts` is required.
-import { Lang } from './lib/site.ts'
+import { Lang } from './lib/domain/site.ts'
 
 export const params = defineParams({
   lang: (param) => Lang.parse(param),

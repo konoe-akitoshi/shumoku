@@ -1,6 +1,6 @@
+import { siteUrl } from '#lib/domain/site.js'
 import { LlmsScope, LlmsScopeGroup } from '#lib/server/page-source.js'
 import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
-import { siteUrl } from '#lib/site.js'
 import type { RequestHandler } from './$types'
 
 export const prerender = true

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import DocsLayout from '#lib/components/DocsLayout.svelte'
-  import ServerApiOperation from '#lib/components/reference/ServerApiOperation.svelte'
+  import DocsLayout from '#lib/features/docs-shell/DocsLayout.svelte'
+  import ServerApiOperation from '#lib/features/reference/server-api/ServerApiOperation.svelte'
   import type { PageProps } from './$types'
 
   let { data }: PageProps = $props()

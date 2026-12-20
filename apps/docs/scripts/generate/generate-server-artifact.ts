@@ -4,12 +4,15 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Result } from '@praha/byethrow'
 import {
+  documentationSourceCommit,
+  loadRepositoryPages,
+} from '../../src/lib/data/repository-sources'
+import {
   LocalizedSources,
   RepositoryDocsModel,
   type ServerDocsArtifact,
-} from '../../src/lib/docs-model'
-import { DocsNavigationItem, docsNavigation } from '../../src/lib/navigation'
-import { documentationSourceCommit, loadRepositoryPages } from '../../src/lib/repository-sources'
+} from '../../src/lib/domain/model'
+import { DocsNavigationItem, docsNavigation } from '../../src/lib/features/docs-shell/navigation'
 
 type Channel = 'development' | 'beta' | 'stable'
 type JsonRecord = Record<string, unknown>

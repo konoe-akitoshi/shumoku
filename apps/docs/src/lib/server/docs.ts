@@ -1,14 +1,14 @@
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
-import type { RepositoryPage } from '#lib/docs-model.js'
+import type { RepositoryPage } from '#lib/domain/model.js'
+import { Lang } from '#lib/domain/site.js'
 import {
   localizedPage,
   type MissingRepositorySourceError,
   renderRepositoryPage,
-} from '#lib/repository-docs.js'
+} from '#lib/features/repository-docs/repository-docs.js'
 import { PageTitle } from '#lib/server/page-source.js'
 import { docsRuntime } from '#lib/server/runtime.js'
-import { Lang } from '#lib/site.js'
 
 export const langs = Lang.all()
 

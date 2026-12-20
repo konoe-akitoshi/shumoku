@@ -2,6 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
+import { type DocumentTitle, Lang, pageTitle } from '#lib/domain/site.js'
 import {
   type DocsNavigationItem,
   DocsNavigationLink,
@@ -10,13 +11,15 @@ import {
   docsSections,
   NavHref,
   NavLabel,
-} from '#lib/navigation.js'
-import { localizedPage, repositoryPagePath } from '#lib/repository-docs.js'
-import { correspondingServerPage, type ServerVersionContext } from '#lib/server-version.js'
+} from '#lib/features/docs-shell/navigation.js'
+import { localizedPage, repositoryPagePath } from '#lib/features/repository-docs/repository-docs.js'
+import {
+  correspondingServerPage,
+  type ServerVersionContext,
+} from '#lib/features/server-versions/server-version.js'
 import { DocumentDescription } from '#lib/server/docs.js'
 import { DocsPath, selectedServerUrl } from '#lib/server/page-source.js'
 import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
-import { type DocumentTitle, Lang, pageTitle } from '#lib/site.js'
 
 export type AbsoluteUrl = Val<'AbsoluteUrl', string>
 export const AbsoluteUrl = Val.companion<AbsoluteUrl>().build()

@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
-import { cliCommandContent } from '#lib/reference/cli.js'
+import { cliCommandContent } from '#lib/features/reference/cli/cli.js'
 import { langs } from '#lib/server/docs.js'
 import {
   DocsPage,

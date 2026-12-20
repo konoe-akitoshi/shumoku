@@ -1,6 +1,6 @@
 <script lang="ts">
-  import DocsLayout from '#lib/components/DocsLayout.svelte'
-  import RepositoryArticle from '#lib/components/RepositoryArticle.svelte'
+  import DocsLayout from '#lib/features/docs-shell/DocsLayout.svelte'
+  import RepositoryArticle from '#lib/features/repository-docs/RepositoryArticle.svelte'
   import type { PageProps } from './$types'
 
   let { data }: PageProps = $props()

@@ -1,9 +1,14 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
-import { absolutizeMarkdownLinks } from '#lib/markdown.js'
-import { joinBlocks, joinText, PageContent, versionNoticeText } from '#lib/reference/format.js'
-import { guideRouteSlug, versionedGuideBody } from '#lib/server-version.js'
+import { Lang, siteUrl } from '#lib/domain/site.js'
+import {
+  joinBlocks,
+  joinText,
+  PageContent,
+  versionNoticeText,
+} from '#lib/features/reference/format.js'
+import { guideRouteSlug, versionedGuideBody } from '#lib/features/server-versions/server-version.js'
 import {
   DocsPage,
   DocsPath,
@@ -15,7 +20,7 @@ import {
   ServerVersionScope,
 } from '#lib/server/page-source.js'
 import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
-import { Lang, siteUrl } from '#lib/site.js'
+import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
 export const entries = async () =>
   unwrapResult(await docsRuntime.models.loadServerVersions()).versions.flatMap((artifact) =>
