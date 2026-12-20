@@ -63,17 +63,17 @@
     "build:publish": "tsx scripts/pack.ts"
   },
   "dependencies": {
-    "dompurify": "^3.5.0",
-    "js-yaml": "^5.6.0",
-    "nanoid": "^6.0.2",
-    "zod": "^4.6.7"
+    "dompurify": "catalog:",
+    "js-yaml": "catalog:",
+    "nanoid": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@shumoku/core": "workspace:*",
     "@sveltejs/package": "^3.0.3",
-    "@sveltejs/vite-plugin-svelte": "^7.3.0",
-    "svelte": "^5.57.1",
-    "vite": "^8.3.0"
+    "@sveltejs/vite-plugin-svelte": "catalog:",
+    "svelte": "catalog:",
+    "vite": "catalog:"
   },
   "peerDependencies": {
     "svelte": "^5.0.0"

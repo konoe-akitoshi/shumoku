@@ -37,13 +37,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "dompurify": "^3.5.0",
-    "js-yaml": "^5.6.0",
-    "nanoid": "^6.0.2",
-    "zod": "^4.6.7"
+    "dompurify": "catalog:",
+    "js-yaml": "catalog:",
+    "nanoid": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "jsdom": "^31.3.0",
-    "@types/jsdom": "^30.0.0"
+    "jsdom": "catalog:",
+    "@types/jsdom": "catalog:"
   }
 }
