@@ -1,4 +1,5 @@
 import { resolve } from '$app/paths'
+import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { absolutizeMarkdownLinks } from '#lib/markdown.js'
 import { fallbackNoteText, joinBlocks, joinText, PageContent } from '#lib/reference/format.js'
@@ -8,6 +9,7 @@ import { langEntries, langs } from '#lib/server/docs.js'
 import {
   DocsPage,
   DocsPath,
+  DocsResourceNotFoundError,
   LlmsScope,
   PageSource,
   PageTitle,
@@ -24,25 +26,48 @@ export async function libraryOverviewModel() {
     docsRuntime.models.loadYamlReference(),
     docsRuntime.models.loadRepositoryDocs(),
   ])
-  const overview = repositoryDocs.pages.find(({ id }) => id === 'library-overview')
-  if (!overview) throw new Error('The Library overview is missing from repository documents')
-  return { core, yaml, repositoryDocs, overview }
+  if (Result.isFailure(core)) return core
+  if (Result.isFailure(yaml)) return yaml
+  if (Result.isFailure(repositoryDocs)) return repositoryDocs
+
+  const overview = repositoryDocs.value.pages.find(({ id }) => id === 'library-overview')
+  if (!overview) {
+    return Result.fail(
+      new DocsResourceNotFoundError({ kind: 'Repository document', id: 'library-overview' }),
+    )
+  }
+
+  return Result.succeed({
+    core: core.value,
+    yaml: yaml.value,
+    repositoryDocs: repositoryDocs.value,
+    overview,
+  })
 }
 
 type LibraryOverviewPage = Val<'LibraryOverviewPage', Record<never, never>, DocsPage>
 const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const { core, yaml, repositoryDocs, overview } = await libraryOverviewModel()
+      const modelResult = await libraryOverviewModel()
+      if (Result.isFailure(modelResult)) return modelResult
+      const { core, yaml, repositoryDocs, overview } = modelResult.value
+
       const labels = libraryOverviewText(page.lang, yaml.sections.length, core.symbols.length)
-      const localized = localizedPage(overview, page.lang)
-      const prepared = prepareRepositoryMarkdown(
+      const localizedResult = localizedPage(overview, page.lang)
+      if (Result.isFailure(localizedResult)) return localizedResult
+      const localized = localizedResult.value
+
+      const preparedResult = prepareRepositoryMarkdown(
         overview,
         repositoryDocs.pages,
         page.lang,
         repositoryDocs.sourceCommit,
         { stripTitle: true },
       )
+      if (Result.isFailure(preparedResult)) return preparedResult
+      const prepared = preparedResult.value
+
       const fallback = localized.fallback ? fallbackNoteText(page.lang, 'english') : undefined
       const yamlHref = DocsPath.seal(resolve('/[lang=lang]/library/yaml', { lang: page.lang }))
       const apiHref = DocsPath.seal(resolve('/[lang=lang]/library/api', { lang: page.lang }))
@@ -50,25 +75,28 @@ const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
         `- [**${labels.yaml}**](${DocsPath.absoluteUrl(yamlHref)}) — ${labels.yamlDescription}`,
         `- [**${labels.api}**](${DocsPath.absoluteUrl(apiHref)}) — ${labels.apiDescription}`,
       ].join('\n')
-      return PageContent.create(
-        joinBlocks([
-          '@shumoku packages',
-          labels.description,
-          fallback,
-          absolutizeMarkdownLinks(prepared, siteUrl),
-          `## ${labels.reference}`,
-          referenceList,
-        ]),
-        await docsRuntime.markdown.searchSections(prepared, page.url, labels.title, {
-          intro: joinText(['@shumoku packages', labels.description, fallback]),
-          outro: joinText([
-            labels.reference,
-            labels.yaml,
-            labels.yamlDescription,
-            labels.api,
-            labels.apiDescription,
+
+      return Result.succeed(
+        PageContent.create(
+          joinBlocks([
+            '@shumoku packages',
+            labels.description,
+            fallback,
+            absolutizeMarkdownLinks(prepared, siteUrl),
+            `## ${labels.reference}`,
+            referenceList,
           ]),
-        }),
+          await docsRuntime.markdown.searchSections(prepared, page.url, labels.title, {
+            intro: joinText(['@shumoku packages', labels.description, fallback]),
+            outro: joinText([
+              labels.reference,
+              labels.yaml,
+              labels.yamlDescription,
+              labels.api,
+              labels.apiDescription,
+            ]),
+          }),
+        ),
       )
     },
   }))
@@ -78,21 +106,27 @@ type LibraryOverviewPageSource = Val<'LibraryOverviewPageSource', Record<never, 
 export const LibraryOverviewPageSource = Val.companion<LibraryOverviewPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const { core, yaml } = await libraryOverviewModel()
-      return langs.map((lang) => {
-        const labels = libraryOverviewText(lang, yaml.sections.length, core.symbols.length)
-        const title = PageTitle.seal(labels.title)
-        return LibraryOverviewPage.dyn<DocsPage>(
-          LibraryOverviewPage.seal({
-            url: DocsPath.seal(resolve('/[lang=lang]/library', { lang })),
-            lang,
-            title,
-            llmsScope: LlmsScope.Library.create({}),
-            search: SearchIndexing.defaultIndexed(title),
-            server: undefined,
-          }),
-        )
-      })
+      const modelResult = await libraryOverviewModel()
+      if (Result.isFailure(modelResult)) return modelResult
+      const { core, yaml } = modelResult.value
+
+      return Result.succeed(
+        langs.map((lang) => {
+          const labels = libraryOverviewText(lang, yaml.sections.length, core.symbols.length)
+          const title = PageTitle.seal(labels.title)
+
+          return LibraryOverviewPage.dyn<DocsPage>(
+            LibraryOverviewPage.seal({
+              url: DocsPath.seal(resolve('/[lang=lang]/library', { lang })),
+              lang,
+              title,
+              llmsScope: LlmsScope.Library.create({}),
+              search: SearchIndexing.defaultIndexed(title),
+              server: undefined,
+            }),
+          )
+        }),
+      )
     },
   }))
   .build()

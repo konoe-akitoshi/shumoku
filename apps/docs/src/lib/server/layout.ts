@@ -1,4 +1,6 @@
 import { resolve } from '$app/paths'
+import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import {
   type DocsNavigationItem,
@@ -13,7 +15,7 @@ import { localizedPage, repositoryPagePath } from '#lib/repository-docs.js'
 import { correspondingServerPage, type ServerVersionContext } from '#lib/server-version.js'
 import { DocumentDescription } from '#lib/server/docs.js'
 import { DocsPath, selectedServerUrl } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
+import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 import { type DocumentTitle, Lang, pageTitle } from '#lib/site.js'
 
 export type AbsoluteUrl = Val<'AbsoluteUrl', string>
@@ -80,8 +82,8 @@ export async function layoutContext(input: {
   const alternatePath = DocsPath.seal(
     pathname.replace(/^\/(en|ja)(?=\/|$)/, `/${Lang.alternate(lang)}`),
   )
-  const versions = await docsRuntime.models.loadServerVersions()
-  const repositoryDocs = await docsRuntime.models.loadRepositoryDocs()
+  const versions = unwrapResult(await docsRuntime.models.loadServerVersions())
+  const repositoryDocs = unwrapResult(await docsRuntime.models.loadRepositoryDocs())
   const serverEntry = server
     ? resolve('/[lang=lang]/server/[version=html]', { lang, version: server.routeVersion })
     : selectedServerUrl(versions, lang)
@@ -91,7 +93,9 @@ export async function layoutContext(input: {
   const sourcePage = (serverArtifact?.pages ?? repositoryDocs.pages).find(
     (page) => repositoryPagePath(page, lang, server?.routeVersion) === pathname,
   )
-  const sourceFile = sourcePage ? localizedPage(sourcePage, lang).source.file : undefined
+  const sourceFile = sourcePage
+    ? unwrapResult(localizedPage(sourcePage, lang)).source.file
+    : undefined
   const sourceRef = serverArtifact?.release.sourceCommit ?? repositoryDocs.sourceCommit
   const sourceUrl =
     input.sourceUrl ??
@@ -101,6 +105,22 @@ export async function layoutContext(input: {
   const sections = docsSections(lang, serverEntry)
   const activeSection =
     sections.find((section) => DocsSection.matchesPath(section, pathname)) ?? sections[0]
+  const navigation = unwrapResult(docsNavigation(pathname, lang, repositoryDocs, serverArtifact))
+  const policies = unwrapResult(
+    Result.sequence(
+      repositoryDocs.pages
+        .filter(({ kind, publication }) => kind === 'policy' && publication !== 'private')
+        .map((page) =>
+          pipe(
+            localizedPage(page, lang),
+            Result.map((localized) =>
+              DocsNavigationLink.create(localized.title, repositoryPagePath(page, lang)),
+            ),
+          ),
+        ),
+    ),
+  )
+
   return DocsLayoutData.seal({
     lang,
     title: documentTitle,
@@ -112,7 +132,7 @@ export async function layoutContext(input: {
     alternateUrl: AbsoluteUrl.seal(DocsPath.absoluteUrl(alternatePath)),
     sourceUrl: sourceUrl ? AbsoluteUrl.seal(sourceUrl) : undefined,
     server,
-    navigation: docsNavigation(pathname, lang, repositoryDocs, serverArtifact),
+    navigation,
     activeSection: activeSection
       ? DocsNavigationLink.create(activeSection.label, activeSection.href)
       : undefined,
@@ -143,10 +163,6 @@ export async function layoutContext(input: {
           ),
         })
       : undefined,
-    policies: repositoryDocs.pages
-      .filter(({ kind, publication }) => kind === 'policy' && publication !== 'private')
-      .map((page) =>
-        DocsNavigationLink.create(localizedPage(page, lang).title, repositoryPagePath(page, lang)),
-      ),
+    policies,
   })
 }

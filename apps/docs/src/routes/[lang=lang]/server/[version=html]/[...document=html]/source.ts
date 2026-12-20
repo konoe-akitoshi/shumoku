@@ -1,10 +1,13 @@
 import { resolve } from '$app/paths'
+import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { localizedPage } from '#lib/repository-docs.js'
 import { langs } from '#lib/server/docs.js'
 import {
   DocsPage,
   DocsPath,
+  DocsResourceNotFoundError,
   DocsServerMeta,
   PageSource,
   PageTitle,
@@ -13,13 +16,13 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
+import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 
 export const publishedServerPage = (route: string, publication: string | undefined) =>
   route !== 'overview' && publication !== 'private'
 
 export const entries = async () =>
-  (await docsRuntime.models.loadServerVersions()).versions.flatMap((artifact) =>
+  unwrapResult(await docsRuntime.models.loadServerVersions()).versions.flatMap((artifact) =>
     artifact.pages
       .filter(({ route, publication }) => publishedServerPage(route, publication))
       .flatMap((page) =>
@@ -35,16 +38,27 @@ const ServerDocumentPage = Val.companion<ServerDocumentPage>()
         docsRuntime.models.loadRepositoryDocs(),
         docsRuntime.models.loadServerVersions(),
       ])
-      const artifact = DocsServerMeta.requireArtifact(self.server, versions)
+      if (Result.isFailure(repositoryDocs)) return repositoryDocs
+      if (Result.isFailure(versions)) return versions
+
+      const artifactResult = DocsServerMeta.requireArtifact(self.server, versions.value)
+      if (Result.isFailure(artifactResult)) return artifactResult
+      const artifact = artifactResult.value
+
       const page = artifact.pages.find(({ id }) => id === self.pageId)
       if (!page) {
-        throw new Error(
-          `Server ${artifact.release.version} repository document not found: ${self.pageId}`,
+        return Result.fail(
+          new DocsResourceNotFoundError({
+            kind: `Server ${artifact.release.version} repository document`,
+            id: self.pageId,
+          }),
         )
       }
-      const nonServerPages = repositoryDocs.pages.filter(({ owner }) => owner !== 'server')
+
+      const nonServerPages = repositoryDocs.value.pages.filter(({ owner }) => owner !== 'server')
       const combinedPages = [...nonServerPages, ...artifact.pages]
       const sourceRef = artifact.release.tag ?? artifact.release.sourceCommit
+
       return repositoryPageContent({
         page,
         pages: combinedPages,
@@ -66,38 +80,47 @@ export const ServerDocumentPageSource = Val.companion<ServerDocumentPageSource>(
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
       const versions = await docsRuntime.models.loadServerVersions()
-      return versions.versions.flatMap((artifact) => {
-        const version = artifact.release.version
-        const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
-          artifact,
-          versions,
-        )
-        return artifact.pages
-          .filter(({ route, publication }) => publishedServerPage(route, publication))
-          .flatMap((page) =>
-            langs.map((lang) => {
-              const localized = localizedPage(page, lang)
-              const title = PageTitle.seal(localized.title)
-              return ServerDocumentPage.dyn<DocsPage>(
-                ServerDocumentPage.seal({
-                  url: DocsPath.seal(
-                    resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
-                      lang,
-                      version,
-                      document: page.route,
-                    }),
-                  ),
-                  lang,
-                  title,
-                  llmsScope,
-                  search: SearchIndexing.forPage(page.searchable, searchScope, title),
-                  server,
-                  pageId: RepositoryPageId.seal(page.id),
-                }),
-              )
-            }),
+      if (Result.isFailure(versions)) return versions
+
+      return Result.sequence(
+        versions.value.versions.flatMap((artifact) => {
+          const version = artifact.release.version
+          const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
+            artifact,
+            versions.value,
           )
-      })
+          return artifact.pages
+            .filter(({ route, publication }) => publishedServerPage(route, publication))
+            .flatMap((page) =>
+              langs.map((lang) =>
+                pipe(
+                  localizedPage(page, lang),
+                  Result.map((localized) => {
+                    const title = PageTitle.seal(localized.title)
+
+                    return ServerDocumentPage.dyn<DocsPage>(
+                      ServerDocumentPage.seal({
+                        url: DocsPath.seal(
+                          resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
+                            lang,
+                            version,
+                            document: page.route,
+                          }),
+                        ),
+                        lang,
+                        title,
+                        llmsScope,
+                        search: SearchIndexing.forPage(page.searchable, searchScope, title),
+                        server,
+                        pageId: RepositoryPageId.seal(page.id),
+                      }),
+                    )
+                  }),
+                ),
+              ),
+            )
+        }),
+      )
     },
   }))
   .build()

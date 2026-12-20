@@ -1,3 +1,4 @@
+import { Result } from '@praha/byethrow'
 import { MarkdownRenderer } from '#lib/markdown.js'
 import { DocsModelStore } from '#lib/server/model.js'
 import { createPageSources, DocsCatalog } from '#lib/server/pages.js'
@@ -16,3 +17,10 @@ export class DocsRuntime {
 }
 
 export const docsRuntime = new DocsRuntime()
+
+/** Unwraps a Result at SvelteKit or script boundaries, throwing the typed domain error on failure. */
+export function unwrapResult<T>(result: Result.Result<T, unknown>): T {
+  if (Result.isFailure(result)) throw result.error
+
+  return result.value
+}

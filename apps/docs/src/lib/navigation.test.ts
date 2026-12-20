@@ -1,3 +1,4 @@
+import { Result } from '@praha/byethrow'
 import { expect, test } from 'vitest'
 import {
   ArtifactNavigation,
@@ -14,7 +15,7 @@ test('intro and product pages are standalone entries, not artificial groups', ()
     expect(docsSections(lang, `/${lang}/server/next`)[0]?.label).toBe(
       lang === 'ja' ? 'はじめに' : 'Start here',
     )
-    const intro = docsNavigation(`/${lang}/overview`, lang, repository)
+    const intro = Result.unwrap(docsNavigation(`/${lang}/overview`, lang, repository))
     expect(intro[0]).toEqual(
       DocsNavigationItem.link(lang === 'ja' ? 'Docsホーム' : 'Docs home', `/${lang}`),
     )
@@ -25,7 +26,7 @@ test('intro and product pages are standalone entries, not artificial groups', ()
       ),
     )
     for (const section of ['library', 'cli']) {
-      const items = docsNavigation(`/${lang}/${section}`, lang, repository)
+      const items = Result.unwrap(docsNavigation(`/${lang}/${section}`, lang, repository))
       expect(items[0]).toHaveProperty('href', `/${lang}/${section}`)
       expect(items[0]).not.toHaveProperty('links')
     }
@@ -38,15 +39,17 @@ test('released mixed navigation preserves standalone links and historical groups
     { label: 'Historical guides', links: [{ label: 'Setup', href: '/en/server/1.0.0/setup' }] },
   ]
   const artifact = {
-    navigation: ArtifactNavigation.fromRaw({ en: navigation, ja: navigation }, 'navigation'),
+    navigation: Result.unwrap(
+      ArtifactNavigation.fromRaw({ en: navigation, ja: navigation }, 'navigation'),
+    ),
   } as ServerDocsArtifact
   expect(
-    docsNavigation('/en/server/1.0.0', 'en', repository, artifact).flatMap(
+    Result.unwrap(docsNavigation('/en/server/1.0.0', 'en', repository, artifact)).flatMap(
       DocsNavigationItem.links,
     ),
   ).toHaveLength(2)
   expect(
-    docsNavigation('/en/server/1.0.0', 'en', repository, artifact).map(
+    Result.unwrap(docsNavigation('/en/server/1.0.0', 'en', repository, artifact)).map(
       DocsNavigationItem.toArtifactItem,
     ),
   ).toEqual(navigation)
@@ -56,27 +59,29 @@ test('editor guides have a dedicated section and localized routes', () => {
   const model = RepositoryDocsModel.seal({
     sourceCommit: 'test',
     pages: [
-      RepositoryPage.fromRaw(
-        {
-          id: 'editor-overview',
-          owner: 'editor',
-          route: 'overview',
-          kind: 'overview',
-          audience: 'user',
-          publication: 'public',
-          searchable: true,
-          canonicalLocale: 'ja',
-          title: { ja: 'Editor' },
-          description: { ja: '操作ガイド' },
-          sources: {
-            ja: {
-              locale: 'ja',
-              file: 'apps/docs/content/editor/overview.md',
-              body: '# Editor',
+      Result.unwrap(
+        RepositoryPage.fromRaw(
+          {
+            id: 'editor-overview',
+            owner: 'editor',
+            route: 'overview',
+            kind: 'overview',
+            audience: 'user',
+            publication: 'public',
+            searchable: true,
+            canonicalLocale: 'ja',
+            title: { ja: 'Editor' },
+            description: { ja: '操作ガイド' },
+            sources: {
+              ja: {
+                locale: 'ja',
+                file: 'apps/docs/content/editor/overview.md',
+                body: '# Editor',
+              },
             },
           },
-        },
-        'editor-overview',
+          'editor-overview',
+        ),
       ),
     ],
   })
@@ -84,8 +89,48 @@ test('editor guides have a dedicated section and localized routes', () => {
     expect(
       docsSections(lang, `/${lang}/server/next`).find((section) => section.id === 'editor'),
     ).toMatchObject({ href: `/${lang}/editor` })
-    expect(docsNavigation(`/${lang}/editor/scene`, lang, model)).toEqual([
+    expect(Result.unwrap(docsNavigation(`/${lang}/editor/scene`, lang, model))).toEqual([
       DocsNavigationItem.link('Editor', `/${lang}/editor`),
     ])
+  }
+})
+
+test('fails with UnplacedRepositoryPageError when a public page is missing from navigation', () => {
+  const model = RepositoryDocsModel.seal({
+    sourceCommit: 'test',
+    pages: [
+      Result.unwrap(
+        RepositoryPage.fromRaw(
+          {
+            id: 'orphan-page',
+            owner: 'project',
+            route: 'orphan',
+            kind: 'guide',
+            audience: 'user',
+            publication: 'public',
+            searchable: true,
+            canonicalLocale: 'en',
+            title: { en: 'Orphan' },
+            description: { en: 'Unplaced' },
+            sources: {
+              en: {
+                locale: 'en',
+                file: 'apps/docs/content/project/orphan.md',
+                body: '# Orphan',
+              },
+            },
+          },
+          'orphan-page',
+        ),
+      ),
+    ],
+  })
+  const result = docsNavigation('/en/overview', 'en', model)
+  expect(Result.isFailure(result)).toBe(true)
+  if (Result.isFailure(result)) {
+    expect(result.error.name).toBe('UnplacedRepositoryPageError')
+    if (result.error.name === 'UnplacedRepositoryPageError') {
+      expect(result.error.pageId).toBe('orphan-page')
+    }
   }
 })

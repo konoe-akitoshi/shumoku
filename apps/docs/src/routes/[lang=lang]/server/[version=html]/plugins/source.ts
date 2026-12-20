@@ -1,4 +1,5 @@
 import { resolve } from '$app/paths'
+import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { pluginIndexContent, pluginIndexLabels } from '#lib/reference/plugins.js'
 import { langs } from '#lib/server/docs.js'
@@ -21,19 +22,27 @@ const ServerPluginIndexPage = Val.companion<ServerPluginIndexPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
       const versions = await docsRuntime.models.loadServerVersions()
-      const artifact = DocsServerMeta.requireArtifact(page.server, versions)
+      if (Result.isFailure(versions)) return versions
+
+      const artifactResult = DocsServerMeta.requireArtifact(page.server, versions.value)
+      if (Result.isFailure(artifactResult)) return artifactResult
+      const artifact = artifactResult.value
+
       const version = artifact.release.version
-      return pluginIndexContent(
-        page.lang,
-        page.url,
-        artifact.references.plugins,
-        (plugin) =>
-          resolve('/[lang=lang]/server/[version=html]/plugins/[plugin=html]', {
-            lang: page.lang,
-            version,
-            plugin,
-          }),
-        artifact.release.channel,
+
+      return Result.succeed(
+        pluginIndexContent(
+          page.lang,
+          page.url,
+          artifact.references.plugins,
+          (plugin) =>
+            resolve('/[lang=lang]/server/[version=html]/plugins/[plugin=html]', {
+              lang: page.lang,
+              version,
+              plugin,
+            }),
+          artifact.release.channel,
+        ),
       )
     },
   }))
@@ -48,29 +57,34 @@ export const ServerPluginIndexPageSource = Val.companion<ServerPluginIndexPageSo
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
       const versions = await docsRuntime.models.loadServerVersions()
-      return versions.versions.flatMap((artifact) => {
-        const version = artifact.release.version
-        const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
-          artifact,
-          versions,
-        )
-        return langs.map((lang) => {
-          const labels = pluginIndexLabels(lang, artifact.references.plugins.plugins.length)
-          const title = PageTitle.seal(labels.title)
-          return ServerPluginIndexPage.dyn<DocsPage>(
-            ServerPluginIndexPage.seal({
-              url: DocsPath.seal(
-                resolve('/[lang=lang]/server/[version=html]/plugins', { lang, version }),
-              ),
-              lang,
-              title,
-              llmsScope,
-              search: SearchIndexing.Indexed.create({ scope: searchScope, heading: title }),
-              server,
-            }),
+      if (Result.isFailure(versions)) return versions
+
+      return Result.succeed(
+        versions.value.versions.flatMap((artifact) => {
+          const version = artifact.release.version
+          const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
+            artifact,
+            versions.value,
           )
-        })
-      })
+          return langs.map((lang) => {
+            const labels = pluginIndexLabels(lang, artifact.references.plugins.plugins.length)
+            const title = PageTitle.seal(labels.title)
+
+            return ServerPluginIndexPage.dyn<DocsPage>(
+              ServerPluginIndexPage.seal({
+                url: DocsPath.seal(
+                  resolve('/[lang=lang]/server/[version=html]/plugins', { lang, version }),
+                ),
+                lang,
+                title,
+                llmsScope,
+                search: SearchIndexing.Indexed.create({ scope: searchScope, heading: title }),
+                server,
+              }),
+            )
+          })
+        }),
+      )
     },
   }))
   .build()

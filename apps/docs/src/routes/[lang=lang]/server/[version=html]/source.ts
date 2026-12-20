@@ -1,4 +1,5 @@
 import { resolve } from '$app/paths'
+import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { absolutizeMarkdownLinks } from '#lib/markdown.js'
 import { joinBlocks, joinText, PageContent, versionNoticeText } from '#lib/reference/format.js'
@@ -8,6 +9,7 @@ import { langs } from '#lib/server/docs.js'
 import {
   DocsPage,
   DocsPath,
+  DocsResourceNotFoundError,
   DocsServerMeta,
   PageSource,
   PageTitle,
@@ -25,11 +27,24 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
       const versions = await docsRuntime.models.loadServerVersions()
-      const artifact = DocsServerMeta.requireArtifact(page.server, versions)
+      if (Result.isFailure(versions)) return versions
+
+      const artifactResult = DocsServerMeta.requireArtifact(page.server, versions.value)
+      if (Result.isFailure(artifactResult)) return artifactResult
+      const artifact = artifactResult.value
+
       const version = artifact.release.version
       const guides = localizedGuides(artifact, page.lang)
       const overview = guides.find(({ id }) => id === 'server.overview')
-      if (!overview) throw new Error(`Server ${version} has no localized overview guide`)
+      if (!overview) {
+        return Result.fail(
+          new DocsResourceNotFoundError({
+            kind: 'Server overview guide',
+            id: `${version} (${page.lang})`,
+          }),
+        )
+      }
+
       const otherGuides = guides.filter(({ id }) => id !== 'server.overview')
       const text = serverOverviewText(page.lang, artifact.release.productVersion)
       const prepared = versionedGuideBody(overview.body, page.lang, version)
@@ -59,27 +74,30 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
           return `- [**${guide.title}**](${DocsPath.absoluteUrl(href)}) — ${guide.description}`
         })
         .join('\n')
-      return PageContent.create(
-        joinBlocks([
-          notice,
-          eyebrow,
-          text.description,
-          absolutizeMarkdownLinks(prepared, siteUrl),
-          `## ${text.documentation}`,
-          docList,
-          `## ${text.guides}`,
-          guideList,
-        ]),
-        await docsRuntime.markdown.searchSections(prepared, page.url, text.title, {
-          intro: joinText([notice, eyebrow, text.description]),
-          outro: joinText([
-            text.documentation,
-            `Server API OpenAPI · ${apiCount}`,
-            `Plugins Descriptors · ${pluginCount}`,
-            text.guides,
-            ...otherGuides.flatMap((guide) => [guide.title, guide.description]),
+
+      return Result.succeed(
+        PageContent.create(
+          joinBlocks([
+            notice,
+            eyebrow,
+            text.description,
+            absolutizeMarkdownLinks(prepared, siteUrl),
+            `## ${text.documentation}`,
+            docList,
+            `## ${text.guides}`,
+            guideList,
           ]),
-        }),
+          await docsRuntime.markdown.searchSections(prepared, page.url, text.title, {
+            intro: joinText([notice, eyebrow, text.description]),
+            outro: joinText([
+              text.documentation,
+              `Server API OpenAPI · ${apiCount}`,
+              `Plugins Descriptors · ${pluginCount}`,
+              text.guides,
+              ...otherGuides.flatMap((guide) => [guide.title, guide.description]),
+            ]),
+          }),
+        ),
       )
     },
   }))
@@ -90,30 +108,47 @@ export const ServerOverviewPageSource = Val.companion<ServerOverviewPageSource>(
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
       const versions = await docsRuntime.models.loadServerVersions()
-      return versions.versions.flatMap((artifact) => {
-        const version = artifact.release.version
-        const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
-          artifact,
-          versions,
-        )
-        return langs.map((lang) => {
-          const guides = localizedGuides(artifact, lang)
-          const overview = guides.find(({ id }) => id === 'server.overview')
-          if (!overview) throw new Error(`Server ${version} has no localized overview guide`)
-          const text = serverOverviewText(lang, artifact.release.productVersion)
-          const title = PageTitle.seal(text.title)
-          return ServerOverviewPage.dyn<DocsPage>(
-            ServerOverviewPage.seal({
-              url: DocsPath.seal(resolve('/[lang=lang]/server/[version=html]', { lang, version })),
-              lang,
-              title,
-              llmsScope,
-              search: SearchIndexing.Indexed.create({ scope: searchScope, heading: title }),
-              server,
-            }),
+      if (Result.isFailure(versions)) return versions
+
+      return Result.sequence(
+        versions.value.versions.flatMap((artifact) => {
+          const version = artifact.release.version
+          const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
+            artifact,
+            versions.value,
           )
-        })
-      })
+          return langs.map((lang) => {
+            const guides = localizedGuides(artifact, lang)
+            const overview = guides.find(({ id }) => id === 'server.overview')
+            if (!overview) {
+              return Result.fail(
+                new DocsResourceNotFoundError({
+                  kind: 'Server overview guide',
+                  id: `${version} (${lang})`,
+                }),
+              )
+            }
+
+            const text = serverOverviewText(lang, artifact.release.productVersion)
+            const title = PageTitle.seal(text.title)
+
+            return Result.succeed(
+              ServerOverviewPage.dyn<DocsPage>(
+                ServerOverviewPage.seal({
+                  url: DocsPath.seal(
+                    resolve('/[lang=lang]/server/[version=html]', { lang, version }),
+                  ),
+                  lang,
+                  title,
+                  llmsScope,
+                  search: SearchIndexing.Indexed.create({ scope: searchScope, heading: title }),
+                  server,
+                }),
+              ),
+            )
+          })
+        }),
+      )
     },
   }))
   .build()

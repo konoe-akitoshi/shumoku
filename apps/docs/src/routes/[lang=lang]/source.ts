@@ -1,4 +1,5 @@
 import { resolve } from '$app/paths'
+import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { homeContent, homeText } from '#lib/reference/site.js'
 import { langEntries } from '#lib/server/docs.js'
@@ -11,14 +12,15 @@ import {
   SearchIndexing,
   selectedServerUrl,
 } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
+import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 import { Lang, siteName } from '#lib/site.js'
 
 export const entries = langEntries
 
 export async function pageData(lang: Lang) {
-  const versions = await docsRuntime.models.loadServerVersions()
+  const versions = unwrapResult(await docsRuntime.models.loadServerVersions())
   const text = homeText(lang)
+
   return {
     url: resolve('/[lang=lang]', { lang }),
     text,
@@ -31,17 +33,22 @@ const HomePage = Val.companion<HomePage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
       const versions = await docsRuntime.models.loadServerVersions()
-      const server = selectedServerUrl(versions, page.lang)
-      return homeContent(page.lang, page.url, {
-        gettingStarted: resolve('/[lang=lang]/getting-started', { lang: page.lang }),
-        library: resolve('/[lang=lang]/library', { lang: page.lang }),
-        cli: resolve('/[lang=lang]/cli', { lang: page.lang }),
-        server,
-        overview: resolve('/[lang=lang]/[...document=html]', {
-          lang: page.lang,
-          document: 'overview',
+      if (Result.isFailure(versions)) return versions
+
+      const server = selectedServerUrl(versions.value, page.lang)
+
+      return Result.succeed(
+        homeContent(page.lang, page.url, {
+          gettingStarted: resolve('/[lang=lang]/getting-started', { lang: page.lang }),
+          library: resolve('/[lang=lang]/library', { lang: page.lang }),
+          cli: resolve('/[lang=lang]/cli', { lang: page.lang }),
+          server,
+          overview: resolve('/[lang=lang]/[...document=html]', {
+            lang: page.lang,
+            document: 'overview',
+          }),
         }),
-      })
+      )
     },
   }))
   .build()
@@ -50,18 +57,21 @@ type HomePageSource = Val<'HomePageSource', Record<never, never>, PageSource>
 export const HomePageSource = Val.companion<HomePageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) =>
-      Lang.all().map((lang) => {
-        const text = homeText(lang)
-        return HomePage.dyn<DocsPage>(
-          HomePage.seal({
-            url: DocsPath.seal(resolve('/[lang=lang]', { lang })),
-            lang,
-            title: PageTitle.seal(siteName),
-            llmsScope: LlmsScope.Overview.create({}),
-            search: SearchIndexing.defaultIndexed(PageTitle.seal(text.title)),
-            server: undefined,
-          }),
-        )
-      }),
+      Result.succeed(
+        Lang.all().map((lang) => {
+          const text = homeText(lang)
+
+          return HomePage.dyn<DocsPage>(
+            HomePage.seal({
+              url: DocsPath.seal(resolve('/[lang=lang]', { lang })),
+              lang,
+              title: PageTitle.seal(siteName),
+              llmsScope: LlmsScope.Overview.create({}),
+              search: SearchIndexing.defaultIndexed(PageTitle.seal(text.title)),
+              server: undefined,
+            }),
+          )
+        }),
+      ),
   }))
   .build()

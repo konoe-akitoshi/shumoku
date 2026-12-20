@@ -1,8 +1,22 @@
 // Shared by release artifact generation and site rendering.
+import { Result } from '@praha/byethrow'
+import { ErrorFactory } from '@praha/error-factory'
+import { pipe } from '@shumoku/utils'
 import { Enum, Val } from 'valof'
 import { ArtifactNavigationItem, RepositoryDocsModel, type ServerDocsArtifact } from './docs-model'
-import { localizedPage, repositoryPagePath } from './repository-docs'
+import {
+  localizedPage,
+  type MissingRepositorySourceError,
+  repositoryPagePath,
+} from './repository-docs'
 import { guideRouteSlug, localizedGuides } from './server-version'
+
+export class UnplacedRepositoryPageError extends ErrorFactory({
+  name: 'UnplacedRepositoryPageError',
+  message: ({ pageId }) =>
+    `Public repository page ${pageId} has no navigation placement; add it to navigation.ts or mark it unlisted`,
+  fields: ErrorFactory.fields<{ pageId: string }>(),
+}) {}
 
 export type NavLabel = Val<'NavLabel', string>
 export const NavLabel = Val.companion<NavLabel>().build()
@@ -160,17 +174,24 @@ function repositoryLinks(
   ids: string[],
   lang: 'en' | 'ja',
   serverVersion?: string,
-): DocsNavigationLink[] {
-  return ids.flatMap((id) => {
+): Result.Result<DocsNavigationLink[], MissingRepositorySourceError> {
+  const links: DocsNavigationLink[] = []
+  for (const id of ids) {
     const page = model.pages.find((candidate) => candidate.id === id)
-    if (!page || page.publication !== 'public') return []
-    return [
+    if (!page || page.publication !== 'public') continue
+
+    const localized = localizedPage(page, lang)
+    if (Result.isFailure(localized)) return localized
+
+    links.push(
       DocsNavigationLink.create(
-        localizedPage(page, lang).title,
+        localized.value.title,
         repositoryPagePath(page, lang, serverVersion),
       ),
-    ]
-  })
+    )
+  }
+
+  return Result.succeed(links)
 }
 
 function labels(lang: 'en' | 'ja') {
@@ -220,48 +241,52 @@ export function docsNavigation(
   lang: 'en' | 'ja',
   repository: RepositoryDocsModel,
   serverArtifact?: ServerDocsArtifact,
-): DocsNavigationItem[] {
+): Result.Result<DocsNavigationItem[], UnplacedRepositoryPageError | MissingRepositorySourceError> {
   for (const page of repository.pages) {
     if (page.publication === 'public' && !navigatedRepositoryPages.has(page.id)) {
-      throw new Error(
-        `Public repository page ${page.id} has no navigation placement; add it to navigation.ts or mark it unlisted`,
-      )
+      return Result.fail(new UnplacedRepositoryPageError({ pageId: page.id }))
     }
   }
+
   const text = labels(lang)
   if (pathname.startsWith(`/${lang}/editor`)) {
-    return repositoryLinks(repository, editorPages, lang).map((link) =>
-      DocsNavigationItem.link(link.label, link.href),
+    return pipe(
+      repositoryLinks(repository, editorPages, lang),
+      Result.map((links) => links.map((link) => DocsNavigationItem.link(link.label, link.href))),
     )
   }
 
   if (pathname.startsWith(`/${lang}/library`)) {
-    return [
-      DocsNavigationItem.link(text.library, `/${lang}/library`),
-      DocsNavigationItem.link('Topology YAML', `/${lang}/library/yaml`),
-      ...repositoryLinks(repository, ['library-examples'], lang).map((link) =>
-        DocsNavigationItem.link(link.label, link.href),
-      ),
-      DocsNavigationItem.group(text.reference, [
-        DocsNavigationLink.create('TypeScript API', `/${lang}/library/api`),
+    return pipe(
+      repositoryLinks(repository, ['library-examples'], lang),
+      Result.map((exampleLinks) => [
+        DocsNavigationItem.link(text.library, `/${lang}/library`),
+        DocsNavigationItem.link('Topology YAML', `/${lang}/library/yaml`),
+        ...exampleLinks.map((link) => DocsNavigationItem.link(link.label, link.href)),
+        DocsNavigationItem.group(text.reference, [
+          DocsNavigationLink.create('TypeScript API', `/${lang}/library/api`),
+        ]),
       ]),
-    ]
+    )
   }
 
   if (pathname.startsWith(`/${lang}/cli`)) {
-    return [
+    return Result.succeed([
       DocsNavigationItem.link('Shumoku CLI', `/${lang}/cli`),
       DocsNavigationItem.link(
         lang === 'en' ? 'Command reference' : 'コマンドリファレンス',
         `/${lang}/cli/commands/render`,
       ),
-    ]
+    ])
   }
 
   if (pathname.startsWith(`/${lang}/server`) && serverArtifact) {
     if (serverArtifact.navigation) {
-      return serverArtifact.navigation[lang].map(DocsNavigationItem.fromArtifactItem)
+      return Result.succeed(
+        serverArtifact.navigation[lang].map(DocsNavigationItem.fromArtifactItem),
+      )
     }
+
     const base = `/${lang}/server/${serverArtifact.release.version}`
     const versionedRepository = RepositoryDocsModel.seal({
       sourceCommit: repository.sourceCommit,
@@ -278,16 +303,36 @@ export function docsNavigation(
           ? [DocsNavigationLink.create(guide.title, `${base}/guides/${guideRouteSlug(guide)}`)]
           : []
       })
-    return [
+
+    const installRepoLinks = repositoryLinks(
+      versionedRepository,
+      ['server-helm'],
+      lang,
+      serverArtifact.release.version,
+    )
+    if (Result.isFailure(installRepoLinks)) return installRepoLinks
+
+    const integrationRepoLinks = repositoryLinks(
+      versionedRepository,
+      ['server-grafana', 'server-zabbix'],
+      lang,
+      serverArtifact.release.version,
+    )
+    if (Result.isFailure(integrationRepoLinks)) return integrationRepoLinks
+
+    const referenceRepoLinks = repositoryLinks(
+      versionedRepository,
+      ['server-authentication', 'server-database', 'server-topology-rendering'],
+      lang,
+      serverArtifact.release.version,
+    )
+    if (Result.isFailure(referenceRepoLinks)) return referenceRepoLinks
+
+    return Result.succeed([
       DocsNavigationItem.link(lang === 'ja' ? 'Serverの概要' : 'Server overview', base),
       DocsNavigationItem.group(text.install, [
         ...guideLinks(['server.installation']),
-        ...repositoryLinks(
-          versionedRepository,
-          ['server-helm'],
-          lang,
-          serverArtifact.release.version,
-        ),
+        ...installRepoLinks.value,
       ]),
       DocsNavigationItem.group(
         text.use,
@@ -298,38 +343,39 @@ export function docsNavigation(
         ]),
       ),
       DocsNavigationItem.group(text.integrations, [
-        ...repositoryLinks(
-          versionedRepository,
-          ['server-grafana', 'server-zabbix'],
-          lang,
-          serverArtifact.release.version,
-        ),
+        ...integrationRepoLinks.value,
         ...guideLinks(['server.api-access']),
       ]),
       DocsNavigationItem.group(text.reference, [
         DocsNavigationLink.create('Server API', `${base}/api`),
         DocsNavigationLink.create('Data sources', `${base}/plugins`),
-        ...repositoryLinks(
-          versionedRepository,
-          ['server-authentication', 'server-database', 'server-topology-rendering'],
-          lang,
-          serverArtifact.release.version,
-        ),
+        ...referenceRepoLinks.value,
       ]),
-    ]
+    ])
   }
 
-  return [
+  const overviewLinks = repositoryLinks(repository, ['project-overview'], lang)
+  if (Result.isFailure(overviewLinks)) return overviewLinks
+
+  const groupedLinks = Result.sequence(
+    projectGroups.map((group) =>
+      pipe(
+        repositoryLinks(repository, group.ids, lang),
+        Result.map((links) => DocsNavigationItem.group(group.label[lang], links)),
+      ),
+    ),
+  )
+  if (Result.isFailure(groupedLinks)) return groupedLinks
+
+  return Result.succeed([
     DocsNavigationItem.link(lang === 'ja' ? 'Docsホーム' : 'Docs home', `/${lang}`),
-    ...repositoryLinks(repository, ['project-overview'], lang).map((link) =>
+    ...overviewLinks.value.map((link) =>
       DocsNavigationItem.link(lang === 'ja' ? 'Shumokuとは' : 'What is Shumoku?', link.href),
     ),
     DocsNavigationItem.link(
       lang === 'ja' ? 'クイックスタート' : 'Quick start',
       `/${lang}/getting-started`,
     ),
-    ...projectGroups.map((group) =>
-      DocsNavigationItem.group(group.label[lang], repositoryLinks(repository, group.ids, lang)),
-    ),
-  ]
+    ...groupedLinks.value,
+  ])
 }

@@ -1,6 +1,11 @@
+import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import type { RepositoryPage } from '#lib/docs-model.js'
-import { localizedPage, renderRepositoryPage } from '#lib/repository-docs.js'
+import {
+  localizedPage,
+  type MissingRepositorySourceError,
+  renderRepositoryPage,
+} from '#lib/repository-docs.js'
 import { PageTitle } from '#lib/server/page-source.js'
 import { docsRuntime } from '#lib/server/runtime.js'
 import { Lang } from '#lib/site.js'
@@ -41,18 +46,24 @@ export async function repositoryDocument(
   lang: Lang,
   sourceRef: string,
   serverVersion?: string,
-): Promise<RepositoryDocument> {
-  const localized = localizedPage(page, lang)
-  return RepositoryDocument.seal({
-    file: RepositoryFilePath.seal(localized.source.file),
-    title: PageTitle.seal(localized.title),
-    description: DocumentDescription.seal(localized.description),
-    fallback: FallbackFlag.seal(localized.fallback),
-    html: RenderedHtml.seal(
-      await renderRepositoryPage(page, pages, lang, sourceRef, docsRuntime.markdown, {
-        stripTitle: true,
-        ...(serverVersion ? { serverVersion } : {}),
-      }),
-    ),
+): Result.ResultAsync<RepositoryDocument, MissingRepositorySourceError> {
+  const localizedResult = localizedPage(page, lang)
+  if (Result.isFailure(localizedResult)) return localizedResult
+  const localized = localizedResult.value
+
+  const html = await renderRepositoryPage(page, pages, lang, sourceRef, docsRuntime.markdown, {
+    stripTitle: true,
+    ...(serverVersion ? { serverVersion } : {}),
   })
+  if (Result.isFailure(html)) return html
+
+  return Result.succeed(
+    RepositoryDocument.seal({
+      file: RepositoryFilePath.seal(localized.source.file),
+      title: PageTitle.seal(localized.title),
+      description: DocumentDescription.seal(localized.description),
+      fallback: FallbackFlag.seal(localized.fallback),
+      html: RenderedHtml.seal(html.value),
+    }),
+  )
 }

@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { Result } from '@praha/byethrow'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { loadRepositoryPages } from './repository-sources'
 
@@ -31,7 +32,7 @@ test('reads content frontmatter, takes the owner from the directory and skips gu
   )
   await write('apps/docs/content/server/guides/setup.guide.en.md', '---\nid: setup\n---\n')
 
-  expect(await loadRepositoryPages(root)).toEqual([
+  expect(Result.unwrap(await loadRepositoryPages(root))).toEqual([
     {
       id: 'editor-scene',
       owner: 'editor',
@@ -68,16 +69,31 @@ test('merges a manifest document and a content document of the same id by locale
     '---\nid: project-overview\nroute: overview\nlocale: ja\ncanonicalLocale: en\ntitle: Shumoku\ndescription: 概要\n---\n# Shumoku\n',
   )
 
-  const [page] = await loadRepositoryPages(root)
+  const [page] = Result.unwrap(await loadRepositoryPages(root))
   expect(Object.keys(page?.sources ?? {})).toEqual(['en', 'ja'])
   expect(page?.sources.en?.file).toBe('README.md')
 })
 
-test('rejects two documents on one route', async () => {
+test('rejects two documents on one route with RepositoryPageConflictError', async () => {
   const document = (id: string) =>
     `---\nid: ${id}\nroute: scene\nlocale: ja\ntitle: Scene\ndescription: 平面図\n---\n`
   await write('apps/docs/content/editor/a.md', document('editor-a'))
   await write('apps/docs/content/editor/b.md', document('editor-b'))
 
-  await expect(loadRepositoryPages(root)).rejects.toThrow('duplicate route editor/scene')
+  const result = await loadRepositoryPages(root)
+  expect(Result.isFailure(result)).toBe(true)
+  if (Result.isFailure(result)) {
+    expect(result.error.name).toBe('RepositoryPageConflictError')
+    expect(result.error.message).toContain('duplicate route editor/scene')
+  }
+})
+
+test('rejects documents without frontmatter with RepositoryFrontmatterError', async () => {
+  await write('apps/docs/content/editor/no-frontmatter.md', '# Missing frontmatter\n')
+
+  const result = await loadRepositoryPages(root)
+  expect(Result.isFailure(result)).toBe(true)
+  if (Result.isFailure(result)) {
+    expect(result.error.name).toBe('RepositoryFrontmatterError')
+  }
 })

@@ -1,4 +1,5 @@
 import { resolve } from '$app/paths'
+import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { gettingStartedContent, gettingStartedText } from '#lib/reference/site.js'
 import { langEntries } from '#lib/server/docs.js'
@@ -11,14 +12,15 @@ import {
   SearchIndexing,
   selectedServerUrl,
 } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
+import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 import { Lang } from '#lib/site.js'
 
 export const entries = langEntries
 
 export async function pageData(lang: Lang) {
-  const versions = await docsRuntime.models.loadServerVersions()
+  const versions = unwrapResult(await docsRuntime.models.loadServerVersions())
   const labels = gettingStartedText(lang)
+
   return {
     url: resolve('/[lang=lang]/getting-started', { lang }),
     labels,
@@ -31,12 +33,17 @@ const GettingStartedPage = Val.companion<GettingStartedPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
       const versions = await docsRuntime.models.loadServerVersions()
-      const server = selectedServerUrl(versions, page.lang)
-      return gettingStartedContent(page.lang, page.url, {
-        library: resolve('/[lang=lang]/library', { lang: page.lang }),
-        cli: resolve('/[lang=lang]/cli', { lang: page.lang }),
-        server,
-      })
+      if (Result.isFailure(versions)) return versions
+
+      const server = selectedServerUrl(versions.value, page.lang)
+
+      return Result.succeed(
+        gettingStartedContent(page.lang, page.url, {
+          library: resolve('/[lang=lang]/library', { lang: page.lang }),
+          cli: resolve('/[lang=lang]/cli', { lang: page.lang }),
+          server,
+        }),
+      )
     },
   }))
   .build()
@@ -45,19 +52,22 @@ type GettingStartedPageSource = Val<'GettingStartedPageSource', Record<never, ne
 export const GettingStartedPageSource = Val.companion<GettingStartedPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) =>
-      Lang.all().map((lang) => {
-        const labels = gettingStartedText(lang)
-        const title = PageTitle.seal(labels.title)
-        return GettingStartedPage.dyn<DocsPage>(
-          GettingStartedPage.seal({
-            url: DocsPath.seal(resolve('/[lang=lang]/getting-started', { lang })),
-            lang,
-            title,
-            llmsScope: LlmsScope.Overview.create({}),
-            search: SearchIndexing.defaultIndexed(title),
-            server: undefined,
-          }),
-        )
-      }),
+      Result.succeed(
+        Lang.all().map((lang) => {
+          const labels = gettingStartedText(lang)
+          const title = PageTitle.seal(labels.title)
+
+          return GettingStartedPage.dyn<DocsPage>(
+            GettingStartedPage.seal({
+              url: DocsPath.seal(resolve('/[lang=lang]/getting-started', { lang })),
+              lang,
+              title,
+              llmsScope: LlmsScope.Overview.create({}),
+              search: SearchIndexing.defaultIndexed(title),
+              server: undefined,
+            }),
+          )
+        }),
+      ),
   }))
   .build()

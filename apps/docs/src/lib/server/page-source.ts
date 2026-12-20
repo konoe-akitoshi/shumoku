@@ -1,12 +1,17 @@
 import { resolve } from '$app/paths'
+import { Result } from '@praha/byethrow'
+import { ErrorFactory } from '@praha/error-factory'
+import { flow } from '@shumoku/utils'
 import { type Dyn, Enum, type Self, Trait, Val } from 'valof'
 import type {
+  ModelLoadError,
   RepositoryPage,
   ServerDocsArtifact,
   ServerDocsChannel,
   ServerVersionsModel,
 } from '#lib/docs-model.js'
 import { absolutizeMarkdownLinks, type MarkdownRenderer } from '#lib/markdown.js'
+import type { UnplacedRepositoryPageError } from '#lib/navigation.js'
 import {
   fallbackNoteText,
   joinBlocks,
@@ -14,17 +19,61 @@ import {
   PageContent,
   versionNoticeText,
 } from '#lib/reference/format.js'
-import { localizedPage, prepareRepositoryMarkdown } from '#lib/repository-docs.js'
+import {
+  localizedPage,
+  type MissingRepositorySourceError,
+  prepareRepositoryMarkdown,
+} from '#lib/repository-docs.js'
+import type { RepositorySourceError } from '#lib/repository-sources.js'
 import { SearchDocument } from '#lib/search.js'
 import { ProductVersion, selectedServerArtifact, ServerVersion } from '#lib/server-version.js'
 import { type Lang, siteUrl } from '#lib/site.js'
+
+export class InvalidDocsPathError extends ErrorFactory({
+  name: 'InvalidDocsPathError',
+  message: ({ value }) => `DocsPath must start with '/': ${value}`,
+  fields: ErrorFactory.fields<{ value: string }>(),
+}) {}
+
+export class EmptyPageTitleError extends ErrorFactory({
+  name: 'EmptyPageTitleError',
+  message: 'PageTitle must not be empty',
+}) {}
+
+export class MissingServerMetaError extends ErrorFactory({
+  name: 'MissingServerMetaError',
+  message: 'Server page is missing server metadata',
+}) {}
+
+export class ServerArtifactNotFoundError extends ErrorFactory({
+  name: 'ServerArtifactNotFoundError',
+  message: ({ version }) => `Server artifact not found: ${version}`,
+  fields: ErrorFactory.fields<{ version: string }>(),
+}) {}
+
+export class DocsResourceNotFoundError extends ErrorFactory({
+  name: 'DocsResourceNotFoundError',
+  message: ({ kind, id }) => `${kind} not found: ${id}`,
+  fields: ErrorFactory.fields<{ kind: string; id: string }>(),
+}) {}
+
+export type DocsError =
+  | ModelLoadError
+  | RepositorySourceError
+  | MissingRepositorySourceError
+  | UnplacedRepositoryPageError
+  | InvalidDocsPathError
+  | EmptyPageTitleError
+  | MissingServerMetaError
+  | ServerArtifactNotFoundError
+  | DocsResourceNotFoundError
 
 export type DocsPath = Val<'DocsPath', string>
 export const DocsPath = Val.companion<DocsPath>()
   .implSeal((value, seal) => {
     const normalized = value.replace(/\.html$/, '').replace(/\/$/, '') || '/'
     if (!normalized.startsWith('/')) {
-      throw new Error(`DocsPath must start with '/': ${value}`)
+      throw new InvalidDocsPathError({ value })
     }
     return seal(normalized)
   })
@@ -45,7 +94,7 @@ export const PageTitle = Val.companion<PageTitle>()
   .implSeal((value, seal) => {
     const trimmed = value.trim()
     if (trimmed.length === 0) {
-      throw new Error('PageTitle must not be empty')
+      throw new EmptyPageTitleError()
     }
     return seal(trimmed)
   })
@@ -76,11 +125,13 @@ export const DocsServerMeta = Val.companion<DocsServerMeta>()
     requireArtifact: (
       server: DocsServerMeta | undefined,
       versions: ServerVersionsModel,
-    ): ServerDocsArtifact => {
-      if (!server) throw new Error('Server page is missing server metadata')
+    ): Result.Result<ServerDocsArtifact, MissingServerMetaError | ServerArtifactNotFoundError> => {
+      if (!server) return Result.fail(new MissingServerMetaError())
       const artifact = versions.versions.find(({ release }) => release.version === server.version)
-      if (!artifact) throw new Error(`Server artifact not found: ${server.version}`)
-      return artifact
+      if (!artifact)
+        return Result.fail(new ServerArtifactNotFoundError({ version: server.version }))
+
+      return Result.succeed(artifact)
     },
   }))
   .build()
@@ -201,33 +252,44 @@ export type DocsPage = Trait<
     server: DocsServerMeta | undefined
   },
   {
-    content: (self: Self) => Promise<PageContent>
+    content: (self: Self) => Result.ResultAsync<PageContent, DocsError>
   }
 >
 export const DocsPage = Trait.companion<DocsPage>()
   .implAssoc(() => ({
-    markdown: async (page: Dyn<DocsPage>): Promise<string> => {
-      const { markdown } = await page.content()
-      const { url, lang, title, server } = page.value
-      const canonicalUrl = DocsPath.absoluteUrl(url)
-      const meta = [
-        `Canonical: ${canonicalUrl}`,
-        `Language: ${lang}`,
-        ...(server
-          ? [
-              `Server documentation version: ${server.version}`,
-              `Product version: ${server.productVersion}`,
-              `Channel: ${server.channel}`,
-            ]
-          : []),
-      ].join('\n')
-      return `# ${title}\n\n${meta}\n\n${markdown}\n`
-    },
-    searchDocument: async (page: Dyn<DocsPage>, id: number): Promise<SearchDocument> => {
-      const { sections } = await page.content()
-      const { url, title, search } = page.value
-      return SearchDocument.create(id, url, SearchIndexing.heading(search, title), sections)
-    },
+    markdown: (page: Dyn<DocsPage>): Result.ResultAsync<string, DocsError> =>
+      flow(
+        page.content(),
+        Result.map(({ markdown }) => {
+          const { url, lang, title, server } = page.value
+          const canonicalUrl = DocsPath.absoluteUrl(url)
+          const meta = [
+            `Canonical: ${canonicalUrl}`,
+            `Language: ${lang}`,
+            ...(server
+              ? [
+                  `Server documentation version: ${server.version}`,
+                  `Product version: ${server.productVersion}`,
+                  `Channel: ${server.channel}`,
+                ]
+              : []),
+          ].join('\n')
+
+          return `# ${title}\n\n${meta}\n\n${markdown}\n`
+        }),
+      ),
+    searchDocument: (
+      page: Dyn<DocsPage>,
+      id: number,
+    ): Result.ResultAsync<SearchDocument, DocsError> =>
+      flow(
+        page.content(),
+        Result.map(({ sections }) => {
+          const { url, title, search } = page.value
+
+          return SearchDocument.create(id, url, SearchIndexing.heading(search, title), sections)
+        }),
+      ),
     compareByUrl: (left: Dyn<DocsPage>, right: Dyn<DocsPage>): number =>
       DocsPath.compare(left.value.url, right.value.url),
   }))
@@ -238,7 +300,7 @@ export type PageSource = Trait<
   'PageSource',
   Record<never, never>,
   {
-    pages: (self: Self) => Promise<readonly Dyn<DocsPage>[]>
+    pages: (self: Self) => Result.ResultAsync<readonly Dyn<DocsPage>[], DocsError>
   }
 >
 export const PageSource = Trait.companion<PageSource>().build()
@@ -308,7 +370,7 @@ export async function repositoryPageContent(options: {
   fallbackNote?: 'document' | 'english'
   serverVersion?: ServerVersion
   channel?: ServerDocsChannel
-}): Promise<PageContent> {
+}): Result.ResultAsync<PageContent, MissingRepositorySourceError> {
   const {
     page,
     pages,
@@ -320,24 +382,32 @@ export async function repositoryPageContent(options: {
     serverVersion,
     channel,
   } = options
-  const localized = localizedPage(page, lang)
-  const prepared = prepareRepositoryMarkdown(page, pages, lang, sourceRef, {
+  const localizedResult = localizedPage(page, lang)
+  if (Result.isFailure(localizedResult)) return localizedResult
+  const localized = localizedResult.value
+
+  const preparedResult = prepareRepositoryMarkdown(page, pages, lang, sourceRef, {
     stripTitle: true,
     ...(serverVersion ? { serverVersion } : {}),
   })
+  if (Result.isFailure(preparedResult)) return preparedResult
+  const prepared = preparedResult.value
+
   const notice = channel ? versionNoticeText(lang, channel) : undefined
   const fallback = localized.fallback ? fallbackNoteText(lang, fallbackNote) : undefined
 
-  return PageContent.create(
-    joinBlocks([
-      notice,
-      localized.source.file,
-      localized.description,
-      fallback,
-      absolutizeMarkdownLinks(prepared, siteUrl),
-    ]),
-    await renderer.searchSections(prepared, url, localized.title, {
-      intro: joinText([notice, localized.source.file, localized.description, fallback]),
-    }),
+  return Result.succeed(
+    PageContent.create(
+      joinBlocks([
+        notice,
+        localized.source.file,
+        localized.description,
+        fallback,
+        absolutizeMarkdownLinks(prepared, siteUrl),
+      ]),
+      await renderer.searchSections(prepared, url, localized.title, {
+        intro: joinText([notice, localized.source.file, localized.description, fallback]),
+      }),
+    ),
   )
 }

@@ -1,20 +1,22 @@
 import { resolve } from '$app/paths'
+import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { pluginDetailContent } from '#lib/reference/plugins.js'
 import { langs } from '#lib/server/docs.js'
 import {
   DocsPage,
   DocsPath,
+  DocsResourceNotFoundError,
   DocsServerMeta,
   PageSource,
   PageTitle,
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
+import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 
 export const entries = async () =>
-  (await docsRuntime.models.loadServerVersions()).versions.flatMap((artifact) =>
+  unwrapResult(await docsRuntime.models.loadServerVersions()).versions.flatMap((artifact) =>
     artifact.references.plugins.plugins.flatMap((plugin) =>
       langs.map((lang) => ({ lang, version: artifact.release.version, plugin: plugin.type })),
     ),
@@ -28,14 +30,27 @@ const ServerPluginDetailPage = Val.companion<ServerPluginDetailPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
       const versions = await docsRuntime.models.loadServerVersions()
-      const artifact = DocsServerMeta.requireArtifact(page.server, versions)
+      if (Result.isFailure(versions)) return versions
+
+      const artifactResult = DocsServerMeta.requireArtifact(page.server, versions.value)
+      if (Result.isFailure(artifactResult)) return artifactResult
+      const artifact = artifactResult.value
+
       const plugin = artifact.references.plugins.plugins.find(
         ({ type }) => type === page.pluginType,
       )
       if (!plugin) {
-        throw new Error(`Server ${artifact.release.version} plugin not found: ${page.pluginType}`)
+        return Result.fail(
+          new DocsResourceNotFoundError({
+            kind: `Server ${artifact.release.version} plugin`,
+            id: page.pluginType,
+          }),
+        )
       }
-      return pluginDetailContent(page.lang, page.url, plugin, artifact.release.channel)
+
+      return Result.succeed(
+        pluginDetailContent(page.lang, page.url, plugin, artifact.release.channel),
+      )
     },
   }))
   .build()
@@ -49,35 +64,40 @@ export const ServerPluginDetailPageSource = Val.companion<ServerPluginDetailPage
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
       const versions = await docsRuntime.models.loadServerVersions()
-      return versions.versions.flatMap((artifact) => {
-        const version = artifact.release.version
-        const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
-          artifact,
-          versions,
-        )
-        return artifact.references.plugins.plugins.flatMap((plugin) =>
-          langs.map((lang) => {
-            const title = PageTitle.seal(plugin.displayName)
-            return ServerPluginDetailPage.dyn<DocsPage>(
-              ServerPluginDetailPage.seal({
-                url: DocsPath.seal(
-                  resolve('/[lang=lang]/server/[version=html]/plugins/[plugin=html]', {
-                    lang,
-                    version,
-                    plugin: plugin.type,
-                  }),
-                ),
-                lang,
-                title,
-                llmsScope,
-                search: SearchIndexing.Indexed.create({ scope: searchScope, heading: title }),
-                server,
-                pluginType: PluginType.seal(plugin.type),
-              }),
-            )
-          }),
-        )
-      })
+      if (Result.isFailure(versions)) return versions
+
+      return Result.succeed(
+        versions.value.versions.flatMap((artifact) => {
+          const version = artifact.release.version
+          const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
+            artifact,
+            versions.value,
+          )
+          return artifact.references.plugins.plugins.flatMap((plugin) =>
+            langs.map((lang) => {
+              const title = PageTitle.seal(plugin.displayName)
+
+              return ServerPluginDetailPage.dyn<DocsPage>(
+                ServerPluginDetailPage.seal({
+                  url: DocsPath.seal(
+                    resolve('/[lang=lang]/server/[version=html]/plugins/[plugin=html]', {
+                      lang,
+                      version,
+                      plugin: plugin.type,
+                    }),
+                  ),
+                  lang,
+                  title,
+                  llmsScope,
+                  search: SearchIndexing.Indexed.create({ scope: searchScope, heading: title }),
+                  server,
+                  pluginType: PluginType.seal(plugin.type),
+                }),
+              )
+            }),
+          )
+        }),
+      )
     },
   }))
   .build()

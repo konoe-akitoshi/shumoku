@@ -1,8 +1,14 @@
+import { Result } from '@praha/byethrow'
 import { flow } from '@shumoku/utils'
 import MiniSearch from 'minisearch'
 import type { Dyn } from 'valof'
 import { indexOptions, type SearchDocument } from '#lib/search.js'
-import { DocsPage, type DocsPath, type PageSource } from '#lib/server/page-source.js'
+import {
+  type DocsError,
+  DocsPage,
+  type DocsPath,
+  type PageSource,
+} from '#lib/server/page-source.js'
 import { ProjectDocumentPageSource } from '../../routes/[lang=lang]/[...document=html]/source'
 import { CliCommandsPageSource } from '../../routes/[lang=lang]/cli/commands/[command=html]/source'
 import { CliOverviewPageSource } from '../../routes/[lang=lang]/cli/source'
@@ -25,30 +31,35 @@ import { HomePageSource } from '../../routes/[lang=lang]/source'
 /** Build-scoped catalog of every canonical documentation page and its URL index. */
 export class DocsCatalog {
   #sources: readonly Dyn<PageSource>[]
-  #pages: Promise<readonly Dyn<DocsPage>[]> | undefined
-  #pagesByUrl: Promise<ReadonlyMap<DocsPath, Dyn<DocsPage>>> | undefined
+  #pages: Result.ResultAsync<readonly Dyn<DocsPage>[], DocsError> | undefined
+  #pagesByUrl: Result.ResultAsync<ReadonlyMap<DocsPath, Dyn<DocsPage>>, DocsError> | undefined
 
   constructor(sources: readonly Dyn<PageSource>[]) {
     this.#sources = sources
   }
 
   /** Every canonical documentation page on the site, cached for the build and sorted by URL. */
-  loadPages(): Promise<readonly Dyn<DocsPage>[]> {
-    this.#pages ??= flow(Promise.all(this.#sources.map((source) => source.pages())), (lists) =>
-      lists.flat().sort(DocsPage.compareByUrl),
+  loadPages(): Result.ResultAsync<readonly Dyn<DocsPage>[], DocsError> {
+    this.#pages ??= flow(
+      Promise.all(this.#sources.map((source) => source.pages())),
+      (results) => Result.sequence(results),
+      Result.map((lists) => lists.flat().sort(DocsPage.compareByUrl)),
     )
 
     return this.#pages
   }
 
   /** Looks up a canonical documentation page by its root-relative pathname (e.g. `/en/library`). */
-  findByPathname(pathname: DocsPath): Promise<Dyn<DocsPage> | undefined> {
+  findByPathname(pathname: DocsPath): Result.ResultAsync<Dyn<DocsPage> | undefined, DocsError> {
     this.#pagesByUrl ??= flow(
       this.loadPages(),
-      (pages) => new Map(pages.map((page) => [page.value.url, page])),
+      Result.map((pages) => new Map(pages.map((page) => [page.value.url, page]))),
     )
 
-    return flow(this.#pagesByUrl, (byUrl) => byUrl.get(pathname))
+    return flow(
+      this.#pagesByUrl,
+      Result.map((byUrl) => byUrl.get(pathname)),
+    )
   }
 }
 
@@ -80,12 +91,18 @@ export function createPageSources(): readonly Dyn<PageSource>[] {
 }
 
 /** Builds a serialized MiniSearch index for the given searchable pages. */
-export async function buildSearchIndex(pages: readonly Dyn<DocsPage>[]): Promise<string> {
-  const documents = await Promise.all(pages.map((page, id) => DocsPage.searchDocument(page, id)))
-  const index = new MiniSearch<SearchDocument>(indexOptions)
-  index.addAll(documents)
+export async function buildSearchIndex(
+  pages: readonly Dyn<DocsPage>[],
+): Result.ResultAsync<string, DocsError> {
+  const documents = Result.sequence(
+    await Promise.all(pages.map((page, id) => DocsPage.searchDocument(page, id))),
+  )
+  if (Result.isFailure(documents)) return documents
 
-  return JSON.stringify(index)
+  const index = new MiniSearch<SearchDocument>(indexOptions)
+  index.addAll(documents.value)
+
+  return Result.succeed(JSON.stringify(index))
 }
 
 export function xmlEscape(value: string): string {

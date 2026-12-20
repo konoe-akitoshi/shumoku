@@ -1,4 +1,5 @@
 import { resolve } from '$app/paths'
+import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { coreIndexContent, coreIndexLabels } from '#lib/reference/core.js'
 import { langEntries, langs } from '#lib/server/docs.js'
@@ -19,8 +20,12 @@ const CoreIndexPage = Val.companion<CoreIndexPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
       const core = await docsRuntime.models.loadCoreReference()
-      return coreIndexContent(page.lang, page.url, core, (symbol) =>
-        resolve('/[lang=lang]/library/api/[symbol=html]', { lang: page.lang, symbol }),
+      if (Result.isFailure(core)) return core
+
+      return Result.succeed(
+        coreIndexContent(page.lang, page.url, core.value, (symbol) =>
+          resolve('/[lang=lang]/library/api/[symbol=html]', { lang: page.lang, symbol }),
+        ),
       )
     },
   }))
@@ -31,20 +36,25 @@ export const CoreIndexPageSource = Val.companion<CoreIndexPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
       const core = await docsRuntime.models.loadCoreReference()
-      return langs.map((lang) => {
-        const labels = coreIndexLabels(lang, core.symbols.length)
-        const title = PageTitle.seal(labels.title)
-        return CoreIndexPage.dyn<DocsPage>(
-          CoreIndexPage.seal({
-            url: DocsPath.seal(resolve('/[lang=lang]/library/api', { lang })),
-            lang,
-            title,
-            llmsScope: LlmsScope.Library.create({}),
-            search: SearchIndexing.defaultIndexed(title),
-            server: undefined,
-          }),
-        )
-      })
+      if (Result.isFailure(core)) return core
+
+      return Result.succeed(
+        langs.map((lang) => {
+          const labels = coreIndexLabels(lang, core.value.symbols.length)
+          const title = PageTitle.seal(labels.title)
+
+          return CoreIndexPage.dyn<DocsPage>(
+            CoreIndexPage.seal({
+              url: DocsPath.seal(resolve('/[lang=lang]/library/api', { lang })),
+              lang,
+              title,
+              llmsScope: LlmsScope.Library.create({}),
+              search: SearchIndexing.defaultIndexed(title),
+              server: undefined,
+            }),
+          )
+        }),
+      )
     },
   }))
   .build()
