@@ -3,24 +3,6 @@
   "version": "0.6.1",
   "private": true,
   "description": "Core library for shumoku network topology visualization",
-  "license": "AGPL-3.0-only",
-  "author": "konoe-akitoshi",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/konoe-akitoshi/shumoku.git",
-    "directory": "libs/@shumoku/core"
-  },
-  "homepage": "https://www.shumoku.dev/",
-  "bugs": {
-    "url": "https://github.com/konoe-akitoshi/shumoku/issues"
-  },
-  "keywords": [
-    "network",
-    "topology",
-    "diagram",
-    "visualization",
-    "svg"
-  ],
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -48,10 +30,6 @@
       "import": "./dist/plugin-kit/index.js"
     }
   },
-  "files": [
-    "dist",
-    "src"
-  ],
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
