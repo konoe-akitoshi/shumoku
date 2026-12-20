@@ -1,46 +1,32 @@
-import { langEntries, repositoryDocument } from '#lib/server/docs.js'
+import { error } from '@sveltejs/kit'
+import { libraryOverviewText } from '#lib/reference.js'
+import { repositoryDocument } from '#lib/server/docs.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { loadCoreReference, loadRepositoryDocs, loadYamlReference } from '#lib/server/model.js'
+import { findDocsPage, routeEntries } from '#lib/server/pages.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 
-export const entries: EntryGenerator = langEntries
+export const entries: EntryGenerator = () => routeEntries('/[lang=lang]/library')
 
-export const load: PageServerLoad = async ({ params: { lang }, url }) => {
-  const core = await loadCoreReference()
-  const yaml = await loadYamlReference()
-  const repositoryDocs = await loadRepositoryDocs()
-  const overview = repositoryDocs.pages.find(({ id }) => id === 'library-overview')
-  if (!overview) throw new Error('The Library overview is missing from repository documents')
+export const load: PageServerLoad = async ({ params }) => {
+  const page = await findDocsPage('/[lang=lang]/library', params)
+  if (!page) error(404)
   const doc = await repositoryDocument(
-    overview,
-    repositoryDocs.pages,
-    lang,
-    repositoryDocs.sourceCommit,
+    page.source.page,
+    page.source.pages,
+    page.lang,
+    page.source.sourceRef,
   )
-  const labels =
-    lang === 'en'
-      ? {
-          title: 'Library',
-          description: 'Define topologies and render them from TypeScript or YAML.',
-          yaml: 'Topology YAML',
-          yamlDescription: `${yaml.sections.length} sections generated from the input model's types.`,
-          api: 'TypeScript API',
-          apiDescription: `${core.symbols.length} functions of @shumoku/renderer/static, generated from TSDoc.`,
-        }
-      : {
-          title: 'ライブラリ',
-          description: 'TypeScriptまたはYAMLからトポロジーを定義・描画します。',
-          yaml: 'Topology YAML',
-          yamlDescription: `入力モデルの型から生成した ${yaml.sections.length} セクションです。`,
-          api: 'TypeScript API',
-          apiDescription: `TSDocから生成した@shumoku/renderer/staticの関数 ${core.symbols.length}件です。`,
-        }
+  const labels = libraryOverviewText(
+    page.lang,
+    page.source.yamlSectionCount,
+    page.source.apiSymbolCount,
+  )
   return {
     layout: await layoutContext({
-      lang,
+      lang: page.lang,
       title: labels.title,
       description: labels.description,
-      pathname: url.pathname,
+      pathname: page.url,
     }),
     labels,
     fallback: doc.fallback,

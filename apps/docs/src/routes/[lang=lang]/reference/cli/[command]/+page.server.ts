@@ -1,15 +1,15 @@
-import { langs } from '#lib/server/docs.js'
-import { loadCliReference } from '#lib/server/model.js'
+import { error } from '@sveltejs/kit'
+import { findRedirectEntry, routeEntries } from '#lib/server/pages.js'
 import { movedPage } from '#lib/server/redirect.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 
 // A page from before the site's current URLs. It sends the reader to the page that replaced it.
 export const csr = false
 
-export const entries: EntryGenerator = async () =>
-  (await loadCliReference()).commands.flatMap(({ name }) =>
-    langs.map((lang) => ({ lang, command: name })),
-  )
+export const entries: EntryGenerator = () => routeEntries('/[lang=lang]/reference/cli/[command]')
 
-export const load: PageServerLoad = ({ params: { lang, command } }) =>
-  movedPage(`/${lang}/cli/commands/${command}`, `Shumoku CLI · ${command}`)
+export const load: PageServerLoad = async ({ params }) => {
+  const entry = await findRedirectEntry('/[lang=lang]/reference/cli/[command]', params)
+  if (!entry) error(404)
+  return movedPage(entry.destination, entry.label)
+}
