@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import { renderMarkdown } from './markdown'
+import { absolutizeMarkdownLinks, markdownSearchSections, renderMarkdown } from './markdown'
 
 describe('renderMarkdown', () => {
   test('renders GitHub Flavored Markdown tables', async () => {
@@ -39,5 +39,84 @@ describe('renderMarkdown', () => {
       assert.match(html, /<pre class="shiki github-dark"[^>]*><code class="language-text">/)
       assert.match(html, /graph TD/)
     }
+  })
+})
+
+describe('markdownSearchSections', () => {
+  test('cuts at h2 and h3 with the exact heading ids renderMarkdown emits', async () => {
+    const md = [
+      'Intro paragraph.',
+      '',
+      '## Data sources',
+      '',
+      'First body.',
+      '',
+      '### Options',
+      '',
+      'Nested body.',
+      '',
+      '## Data sources',
+      '',
+      'Second body.',
+    ].join('\n')
+    const html = await renderMarkdown(md)
+    const sections = await markdownSearchSections(md, '/en/guide', 'Guide', {
+      intro: 'Lead line.',
+      outro: 'Footer cards.',
+    })
+    assert.deepEqual(sections, [
+      { url: '/en/guide', title: 'Guide', text: 'Lead line. Intro paragraph.' },
+      { url: '/en/guide#data-sources', title: 'Data sources', text: 'First body.' },
+      { url: '/en/guide#options', title: 'Options', text: 'Nested body.' },
+      {
+        url: '/en/guide#data-sources-1',
+        title: 'Data sources',
+        text: 'Second body. Footer cards.',
+      },
+    ])
+    for (const section of sections.slice(1)) {
+      const id = section.url.split('#')[1]
+      assert.ok(html.includes(`id="${id}"`), `HTML must include heading id ${id}`)
+    }
+  })
+
+  test('skips h1, script, style, button and aria-hidden elements and separates table cells', async () => {
+    const md = [
+      '# Ignored title',
+      '',
+      '<span aria-hidden="true">HIDDEN</span><button>CLICK</button>',
+      '',
+      '| A | B |',
+      '| - | - |',
+      '| one | two |',
+    ].join('\n')
+    const sections = await markdownSearchSections(md, '/en/doc', 'Doc')
+    assert.deepEqual(sections, [{ url: '/en/doc', title: 'Doc', text: 'A B one two' }])
+  })
+})
+
+describe('absolutizeMarkdownLinks', () => {
+  test('resolves root-relative links outside fenced and inline code', () => {
+    const md = [
+      'See [YAML](/en/library/yaml#nodes) and `inline [x](/y)` and <a href="/en/cli">CLI</a>.',
+      '',
+      '```md',
+      '[kept](/relative/in/code)',
+      '```',
+      '',
+      'Also [external](https://example.com) and [proto](//cdn.example.com).',
+    ].join('\n')
+    assert.equal(
+      absolutizeMarkdownLinks(md, 'https://docs.shumoku.dev'),
+      [
+        'See [YAML](https://docs.shumoku.dev/en/library/yaml#nodes) and `inline [x](/y)` and <a href="https://docs.shumoku.dev/en/cli">CLI</a>.',
+        '',
+        '```md',
+        '[kept](/relative/in/code)',
+        '```',
+        '',
+        'Also [external](https://example.com) and [proto](//cdn.example.com).',
+      ].join('\n'),
+    )
   })
 })

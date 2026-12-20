@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { CliCommand } from '#lib/docs-model.js'
+  import { cliCommandLabels, cliOptionLabel } from '#lib/reference.js'
   import type { Lang } from '#lib/site.js'
 
   let {
@@ -16,36 +17,7 @@
     source: { file: string; url: string }
   } = $props()
 
-  const labels = $derived(
-    lang === 'en'
-      ? {
-          fallback: '',
-          input: 'Input',
-          options: 'Options',
-          option: 'Option',
-          description: 'Description',
-          values: 'Values',
-          defaultValue: 'Default',
-          examples: 'Examples',
-          source: 'Command source',
-        }
-      : {
-          fallback: 'CLIの説明は英語のtyped command modelをcanonical sourceとして表示しています。',
-          input: '入力',
-          options: 'オプション',
-          option: 'オプション',
-          description: '説明',
-          values: '値',
-          defaultValue: '既定値',
-          examples: '例',
-          source: 'コマンドソース',
-        },
-  )
-
-  function optionLabel(option: CliCommand['options'][number]): string {
-    const long = `--${option.name}${option.valueName ? ` <${option.valueName}>` : ''}`
-    return option.short ? `-${option.short}, ${long}` : long
-  }
+  const labels = $derived(cliCommandLabels(lang))
 </script>
 
 <article class="api-reference">
@@ -76,7 +48,7 @@
       <tbody>
         {#each command.options as option (option.name)}
           <tr>
-            <td><code>{optionLabel(option)}</code></td>
+            <td><code>{cliOptionLabel(option)}</code></td>
             <td>{option.description}</td>
             <td><code>{option.choices?.join(' | ') ?? option.type}</code></td>
             <td>

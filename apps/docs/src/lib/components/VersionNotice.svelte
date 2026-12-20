@@ -1,19 +1,12 @@
 <script lang="ts">
+  import { versionNoticeText } from '#lib/reference.js'
   import type { Lang } from '#lib/site.js'
 
   let { lang, channel }: { lang: Lang; channel: 'stable' | 'beta' | 'development' } = $props()
-  const message = $derived(
-    channel === 'beta'
-      ? lang === 'ja'
-        ? 'このドキュメントはServerのプレリリース版を対象としています。'
-        : 'This documentation describes a prerelease Server build.'
-      : lang === 'ja'
-        ? 'このドキュメントは開発中のServerを対象としています。'
-        : 'This documentation describes the Server currently in development.',
-  )
+  const message = $derived(versionNoticeText(lang, channel))
 </script>
 
-{#if channel !== 'stable'}<p class="version-notice" role="note">{message}</p>{/if}
+{#if message}<p class="version-notice" role="note">{message}</p>{/if}
 
 <style>
   .version-notice {

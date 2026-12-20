@@ -88,27 +88,31 @@ function rewriteTarget(
   return `${repositoryUrl}/blob/${sourceRef}/${sourcePath}${suffix}`
 }
 
-export async function renderRepositoryPage(
+export function prepareRepositoryMarkdown(
   page: RepositoryPage,
   pages: RepositoryPage[],
   lang: 'en' | 'ja',
   sourceRef: string,
   options: { serverVersion?: string; stripTitle?: boolean } = {},
-): Promise<string> {
+): string {
   const source = localizedSource(page, lang)
-  let body = source.body
-  if (options.stripTitle) body = body.replace(/^#\s+[^\n]+\n+/, '')
-
-  body = body.replace(
-    /(\[!\[[^\]]*\]\([^)]+\)\])\(([^\s)]+)([^)]*)\)/g,
-    (_match, imageLink, target, rest) => {
-      const rewritten = rewriteTarget(target, source, pages, lang, sourceRef, options.serverVersion)
-      return `${imageLink}(${rewritten}${rest})`
-    },
-  )
-  body = body.replace(
-    /(!?)\[([^\]]*)\]\(([^\s)]+)([^)]*)\)/g,
-    (_match, marker, label, target, rest) => {
+  const stripped = options.stripTitle ? source.body.replace(/^#\s+[^\n]+\n+/, '') : source.body
+  return stripped
+    .replace(
+      /(\[!\[[^\]]*\]\([^)]+\)\])\(([^\s)]+)([^)]*)\)/g,
+      (_match, imageLink, target, rest) => {
+        const rewritten = rewriteTarget(
+          target,
+          source,
+          pages,
+          lang,
+          sourceRef,
+          options.serverVersion,
+        )
+        return `${imageLink}(${rewritten}${rest})`
+      },
+    )
+    .replace(/(!?)\[([^\]]*)\]\(([^\s)]+)([^)]*)\)/g, (_match, marker, label, target, rest) => {
       const rewritten = rewriteTarget(
         target,
         source,
@@ -119,20 +123,27 @@ export async function renderRepositoryPage(
         marker === '!',
       )
       return `${marker}[${label}](${rewritten}${rest})`
-    },
-  )
-  body = body.replace(/\b(href|src)="([^"]+)"/g, (_match, attribute, target) => {
-    const rewritten = rewriteTarget(
-      target,
-      source,
-      pages,
-      lang,
-      sourceRef,
-      options.serverVersion,
-      attribute === 'src',
-    )
-    return `${attribute}="${rewritten}"`
-  })
+    })
+    .replace(/\b(href|src)="([^"]+)"/g, (_match, attribute, target) => {
+      const rewritten = rewriteTarget(
+        target,
+        source,
+        pages,
+        lang,
+        sourceRef,
+        options.serverVersion,
+        attribute === 'src',
+      )
+      return `${attribute}="${rewritten}"`
+    })
+}
 
-  return renderMarkdown(body)
+export async function renderRepositoryPage(
+  page: RepositoryPage,
+  pages: RepositoryPage[],
+  lang: 'en' | 'ja',
+  sourceRef: string,
+  options: { serverVersion?: string; stripTitle?: boolean } = {},
+): Promise<string> {
+  return renderMarkdown(prepareRepositoryMarkdown(page, pages, lang, sourceRef, options))
 }

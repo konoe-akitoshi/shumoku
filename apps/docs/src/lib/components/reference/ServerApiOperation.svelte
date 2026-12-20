@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ApiOperation } from '#lib/docs-model.js'
+  import { serverApiOperationLabels } from '#lib/reference.js'
   import type { Lang } from '#lib/site.js'
 
   let {
@@ -8,33 +9,7 @@
     apiTitle,
     apiVersion,
   }: { lang: Lang; operation: ApiOperation; apiTitle: string; apiVersion: string } = $props()
-  const labels = $derived(
-    lang === 'en'
-      ? {
-          fallback: '',
-          authentication: 'Authentication',
-          request: 'Request body',
-          required: 'required',
-          responses: 'Responses',
-          status: 'Status',
-          description: 'Description',
-          schema: 'Schema',
-          source: 'OpenAPI source',
-          none: 'None',
-        }
-      : {
-          fallback: 'APIの説明は英語のOpenAPI canonical sourceを表示しています。',
-          authentication: '認証',
-          request: 'リクエストボディ',
-          required: '必須',
-          responses: 'レスポンス',
-          status: 'ステータス',
-          description: '説明',
-          schema: 'スキーマ',
-          source: 'OpenAPIソース',
-          none: 'なし',
-        },
-  )
+  const labels = $derived(serverApiOperationLabels(lang))
 </script>
 
 <article class="api-reference">
