@@ -1,7 +1,7 @@
 import { Result } from '@praha/byethrow'
-import { MarkdownRenderer } from '#lib/markdown.js'
 import { DocsModelStore } from '#lib/server/model.js'
 import { createPageSources, DocsCatalog } from '#lib/server/pages.js'
+import { MarkdownRenderer } from '#lib/shared/markdown/markdown.js'
 
 /** Single composition root for stateful server services during SvelteKit builds and requests. */
 export class DocsRuntime {

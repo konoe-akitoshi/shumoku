@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
-import { yamlReferenceContent, yamlReferenceLabels } from '#lib/reference/yaml.js'
+import { yamlReferenceContent, yamlReferenceLabels } from '#lib/features/reference/yaml/yaml.js'
 import { langEntries, langs } from '#lib/server/docs.js'
 import {
   DocsPage,

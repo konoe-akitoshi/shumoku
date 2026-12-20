@@ -1,4 +1,4 @@
-import { siteName } from '#lib/site.js'
+import { siteName } from '#lib/domain/site.js'
 import type { RequestHandler } from './$types'
 
 export const prerender = true

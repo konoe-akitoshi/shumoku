@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { cliOverviewText } from '#lib/reference/site.js'
+import { cliOverviewText } from '#lib/features/reference/site.js'
 import { repositoryDocument } from '#lib/server/docs.js'
 import { layoutContext } from '#lib/server/layout.js'
 import { unwrapResult } from '#lib/server/runtime.js'

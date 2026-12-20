@@ -1,7 +1,10 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
-import { serverApiIndexContent, serverApiIndexLabels } from '#lib/reference/server-api.js'
+import {
+  serverApiIndexContent,
+  serverApiIndexLabels,
+} from '#lib/features/reference/server-api/server-api.js'
 import { langs } from '#lib/server/docs.js'
 import {
   DocsPage,

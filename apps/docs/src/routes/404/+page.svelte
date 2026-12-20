@@ -1,6 +1,6 @@
 <script lang="ts">
-  import SiteIdentity from '#lib/components/SiteIdentity.svelte'
-  import { siteName } from '#lib/site.js'
+  import { siteName } from '#lib/domain/site.js'
+  import SiteIdentity from '#lib/features/docs-shell/SiteIdentity.svelte'
 </script>
 
 <svelte:head>

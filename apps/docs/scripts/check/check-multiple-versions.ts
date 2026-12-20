@@ -1,7 +1,7 @@
 import { access, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { searchIndexPath } from '../../src/lib/search'
+import { searchIndexPath } from '../../src/lib/features/search/search'
 import { fixtureVersions } from '../generate/sync-server-versions'
 
 // Checks a site built with `SHUMOKU_DOCS_SERVER_RELEASES=fixtures`, which `docs:check` builds and

@@ -1,21 +1,24 @@
 import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { flow } from '@shumoku/utils'
-import * as model from '#lib/docs-model.js'
+import * as loaders from '#lib/data/loaders.js'
 import {
   documentationSourceCommit,
   loadRepositoryPages,
   type RepositorySourceError,
-} from '#lib/repository-sources.js'
+} from '#lib/data/repository-sources.js'
+import * as model from '#lib/domain/model.js'
 
 /** Build-scoped cache for generated documentation models and repository documents. */
 export class DocsModelStore {
   #repoRoot: string
   #repositoryDocs: Result.ResultAsync<model.RepositoryDocsModel, RepositorySourceError> | undefined
-  #serverVersions: Result.ResultAsync<model.ServerVersionsModel, model.ModelLoadError> | undefined
-  #coreReference: Result.ResultAsync<model.PackageReferenceModel, model.ModelLoadError> | undefined
-  #cliReference: Result.ResultAsync<model.CliReferenceModel, model.ModelLoadError> | undefined
-  #yamlReference: Result.ResultAsync<model.YamlReferenceModel, model.ModelLoadError> | undefined
+  #serverVersions: Result.ResultAsync<model.ServerVersionsModel, loaders.ModelLoadError> | undefined
+  #coreReference:
+    | Result.ResultAsync<model.PackageReferenceModel, loaders.ModelLoadError>
+    | undefined
+  #cliReference: Result.ResultAsync<model.CliReferenceModel, loaders.ModelLoadError> | undefined
+  #yamlReference: Result.ResultAsync<model.YamlReferenceModel, loaders.ModelLoadError> | undefined
 
   constructor(repoRoot: string = path.resolve('../..')) {
     this.#repoRoot = repoRoot
@@ -36,26 +39,26 @@ export class DocsModelStore {
     return this.#repositoryDocs
   }
 
-  loadServerVersions(): Result.ResultAsync<model.ServerVersionsModel, model.ModelLoadError> {
-    this.#serverVersions ??= model.loadServerVersions()
+  loadServerVersions(): Result.ResultAsync<model.ServerVersionsModel, loaders.ModelLoadError> {
+    this.#serverVersions ??= loaders.loadServerVersions()
 
     return this.#serverVersions
   }
 
-  loadCoreReference(): Result.ResultAsync<model.PackageReferenceModel, model.ModelLoadError> {
-    this.#coreReference ??= model.loadCoreReference()
+  loadCoreReference(): Result.ResultAsync<model.PackageReferenceModel, loaders.ModelLoadError> {
+    this.#coreReference ??= loaders.loadCoreReference()
 
     return this.#coreReference
   }
 
-  loadCliReference(): Result.ResultAsync<model.CliReferenceModel, model.ModelLoadError> {
-    this.#cliReference ??= model.loadCliReference()
+  loadCliReference(): Result.ResultAsync<model.CliReferenceModel, loaders.ModelLoadError> {
+    this.#cliReference ??= loaders.loadCliReference()
 
     return this.#cliReference
   }
 
-  loadYamlReference(): Result.ResultAsync<model.YamlReferenceModel, model.ModelLoadError> {
-    this.#yamlReference ??= model.loadYamlReference()
+  loadYamlReference(): Result.ResultAsync<model.YamlReferenceModel, loaders.ModelLoadError> {
+    this.#yamlReference ??= loaders.loadYamlReference()
 
     return this.#yamlReference
   }

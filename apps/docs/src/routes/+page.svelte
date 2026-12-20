@@ -2,9 +2,9 @@
   import { goto } from '$app/navigation'
   import { page } from '$app/state'
   import { onMount } from 'svelte'
-  import SiteIdentity from '#lib/components/SiteIdentity.svelte'
-  import { preferredLanguage } from '#lib/site-i18n.js'
-  import { siteName } from '#lib/site.js'
+  import { siteName } from '#lib/domain/site.js'
+  import SiteIdentity from '#lib/features/docs-shell/SiteIdentity.svelte'
+  import { preferredLanguage } from '#lib/features/i18n/i18n.js'
 
   // Static-only previews/fail-open fallback. Production negotiates before HTML is served.
   onMount(() => {

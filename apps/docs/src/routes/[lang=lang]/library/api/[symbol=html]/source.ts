@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
-import { coreSymbolContent } from '#lib/reference/core.js'
+import { coreSymbolContent } from '#lib/features/reference/core/core.js'
 import { langs } from '#lib/server/docs.js'
 import {
   DocsPage,

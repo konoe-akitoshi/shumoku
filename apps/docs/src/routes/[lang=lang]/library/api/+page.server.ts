@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { coreIndexLabels } from '#lib/reference/core.js'
+import { coreIndexLabels } from '#lib/features/reference/core/core.js'
 import { layoutContext } from '#lib/server/layout.js'
 import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 import type { EntryGenerator, PageServerLoad } from './$types'

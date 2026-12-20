@@ -1,6 +1,6 @@
 <script lang="ts">
-  import DocsLayout from '#lib/components/DocsLayout.svelte'
-  import { fallbackNoteText } from '#lib/reference/format.js'
+  import DocsLayout from '#lib/features/docs-shell/DocsLayout.svelte'
+  import { fallbackNoteText } from '#lib/features/reference/format.js'
   import type { PageProps } from './$types'
 
   let { data }: PageProps = $props()

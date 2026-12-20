@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
-import { pluginIndexContent, pluginIndexLabels } from '#lib/reference/plugins.js'
+import { pluginIndexContent, pluginIndexLabels } from '#lib/features/reference/plugins/plugins.js'
 import { langs } from '#lib/server/docs.js'
 import {
   DocsPage,

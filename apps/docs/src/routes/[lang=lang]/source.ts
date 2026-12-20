@@ -1,7 +1,8 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
-import { homeContent, homeText } from '#lib/reference/site.js'
+import { Lang, siteName } from '#lib/domain/site.js'
+import { homeContent, homeText } from '#lib/features/reference/site.js'
 import { langEntries } from '#lib/server/docs.js'
 import {
   DocsPage,
@@ -13,7 +14,6 @@ import {
   selectedServerUrl,
 } from '#lib/server/page-source.js'
 import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
-import { Lang, siteName } from '#lib/site.js'
 
 export const entries = langEntries
 

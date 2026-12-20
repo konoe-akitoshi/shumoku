@@ -1,6 +1,6 @@
 <script lang="ts">
-  import DocsLayout from '#lib/components/DocsLayout.svelte'
-  import CoreIndex from '#lib/components/reference/CoreIndex.svelte'
+  import DocsLayout from '#lib/features/docs-shell/DocsLayout.svelte'
+  import CoreIndex from '#lib/features/reference/core/CoreIndex.svelte'
   import type { PageProps } from './$types'
 
   let { data }: PageProps = $props()

@@ -2,7 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { flow, pipe } from '@shumoku/utils'
 import { Val } from 'valof'
-import { localizedPage } from '#lib/repository-docs.js'
+import { localizedPage } from '#lib/features/repository-docs/repository-docs.js'
 import { langs } from '#lib/server/docs.js'
 import {
   DocsPage,

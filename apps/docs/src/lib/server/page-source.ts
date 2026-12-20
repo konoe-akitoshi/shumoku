@@ -3,31 +3,35 @@ import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { flow } from '@shumoku/utils'
 import { type Dyn, Enum, type Self, Trait, Val } from 'valof'
+import type { ModelLoadError } from '#lib/data/loaders.js'
+import type { RepositorySourceError } from '#lib/data/repository-sources.js'
 import type {
-  ModelLoadError,
   RepositoryPage,
   ServerDocsArtifact,
   ServerDocsChannel,
   ServerVersionsModel,
-} from '#lib/docs-model.js'
-import { absolutizeMarkdownLinks, type MarkdownRenderer } from '#lib/markdown.js'
-import type { UnplacedRepositoryPageError } from '#lib/navigation.js'
+} from '#lib/domain/model.js'
+import { type Lang, siteUrl } from '#lib/domain/site.js'
+import type { UnplacedRepositoryPageError } from '#lib/features/docs-shell/navigation.js'
 import {
   fallbackNoteText,
   joinBlocks,
   joinText,
   PageContent,
   versionNoticeText,
-} from '#lib/reference/format.js'
+} from '#lib/features/reference/format.js'
 import {
   localizedPage,
   type MissingRepositorySourceError,
   prepareRepositoryMarkdown,
-} from '#lib/repository-docs.js'
-import type { RepositorySourceError } from '#lib/repository-sources.js'
-import { SearchDocument } from '#lib/search.js'
-import { ProductVersion, selectedServerArtifact, ServerVersion } from '#lib/server-version.js'
-import { type Lang, siteUrl } from '#lib/site.js'
+} from '#lib/features/repository-docs/repository-docs.js'
+import { SearchDocument } from '#lib/features/search/search.js'
+import {
+  ProductVersion,
+  selectedServerArtifact,
+  ServerVersion,
+} from '#lib/features/server-versions/server-version.js'
+import { absolutizeMarkdownLinks, type MarkdownRenderer } from '#lib/shared/markdown/markdown.js'
 
 export class InvalidDocsPathError extends ErrorFactory({
   name: 'InvalidDocsPathError',

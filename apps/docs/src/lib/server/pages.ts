@@ -2,7 +2,7 @@ import { Result } from '@praha/byethrow'
 import { flow } from '@shumoku/utils'
 import MiniSearch from 'minisearch'
 import type { Dyn } from 'valof'
-import { indexOptions, type SearchDocument } from '#lib/search.js'
+import { indexOptions, type SearchDocument } from '#lib/features/search/search.js'
 import {
   type DocsError,
   DocsPage,
