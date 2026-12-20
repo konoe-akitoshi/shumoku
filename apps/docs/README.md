@@ -26,7 +26,7 @@ pnpm exec vp run -t @shumoku/docs#build
 SvelteKit then prerenders the HTML pages, the Markdown mirrors (`<page>.md`), `llms.txt`,
 `sitemap.xml`, and the MiniSearch indexes under `dist/search/`. Each canonical route colocates a
 `source.ts` beside `+page.server.ts` declaring its entries, URLs and source-based Markdown/search
-content, and `src/lib/server/pages.ts` collects them automatically via `import.meta.glob`: document
+content, and `src/lib/server/pages.ts` imports them statically into one list: document
 pages come from their Markdown sources (split at `h2` and `h3` with the same `rehype-slug` heading
 ids as the HTML) and reference pages come from their JSON models (`src/lib/reference.ts`). Search
 shows an availability notice during `vite dev`; use `pnpm exec vp run -t @shumoku/docs#build`

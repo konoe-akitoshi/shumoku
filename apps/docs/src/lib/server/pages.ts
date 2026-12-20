@@ -2,21 +2,60 @@ import MiniSearch from 'minisearch'
 import { indexOptions, type SearchDocument } from '#lib/search.js'
 import { absoluteSiteUrl, type DocsPage } from '#lib/server/page-source.js'
 import type { Lang } from '#lib/site.js'
+import * as projectDocument from '../../routes/[lang=lang]/[...document=html]/source'
+import * as cliCommands from '../../routes/[lang=lang]/cli/commands/[command=html]/source'
+import * as cliOverview from '../../routes/[lang=lang]/cli/source'
+import * as editorDocument from '../../routes/[lang=lang]/editor/[...document=html]/source'
+import * as gettingStarted from '../../routes/[lang=lang]/getting-started/source'
+import * as libraryDocument from '../../routes/[lang=lang]/library/[...document=html]/source'
+import * as coreSymbol from '../../routes/[lang=lang]/library/api/[symbol=html]/source'
+import * as coreIndex from '../../routes/[lang=lang]/library/api/source'
+import * as libraryOverview from '../../routes/[lang=lang]/library/source'
+import * as yamlReference from '../../routes/[lang=lang]/library/yaml/source'
+import * as serverDocument from '../../routes/[lang=lang]/server/[version=html]/[...document=html]/source'
+import * as serverApiOperation from '../../routes/[lang=lang]/server/[version=html]/api/[operation=html]/source'
+import * as serverApiIndex from '../../routes/[lang=lang]/server/[version=html]/api/source'
+import * as serverGuides from '../../routes/[lang=lang]/server/[version=html]/guides/[...slug=html]/source'
+import * as serverPluginDetail from '../../routes/[lang=lang]/server/[version=html]/plugins/[plugin=html]/source'
+import * as serverPluginIndex from '../../routes/[lang=lang]/server/[version=html]/plugins/source'
+import * as serverOverview from '../../routes/[lang=lang]/server/[version=html]/source'
+import * as home from '../../routes/[lang=lang]/source'
+
+interface PageSourceModule {
+  pages: () => Promise<readonly DocsPage[]>
+}
+
+// Every canonical route's colocated `source.ts`, imported statically for full type checking.
+// Omitting a canonical route here fails prerendering because its `.md` alternate link 404s.
+const sources: readonly PageSourceModule[] = [
+  home,
+  gettingStarted,
+  projectDocument,
+  editorDocument,
+  cliOverview,
+  cliCommands,
+  libraryOverview,
+  libraryDocument,
+  yamlReference,
+  coreIndex,
+  coreSymbol,
+  serverOverview,
+  serverDocument,
+  serverGuides,
+  serverApiIndex,
+  serverApiOperation,
+  serverPluginIndex,
+  serverPluginDetail,
+]
 
 const once = <T>(load: () => Promise<T>) => {
   let value: Promise<T> | undefined
   return () => (value ??= load())
 }
 
-// Each canonical route colocates a `source.ts` exporting `pages()`; Vite collects them all here.
-const sources = import.meta.glob<{ pages: () => Promise<readonly DocsPage[]> }>(
-  '../../routes/**/source.ts',
-  { eager: true },
-)
-
 /** Every canonical documentation page on the site, cached for the build and sorted by URL. */
 export const loadDocsPages = once(async (): Promise<readonly DocsPage[]> => {
-  const lists = await Promise.all(Object.values(sources).map((source) => source.pages()))
+  const lists = await Promise.all(sources.map((source) => source.pages()))
   return lists
     .flat()
     .sort((left, right) => (left.url < right.url ? -1 : left.url > right.url ? 1 : 0))
