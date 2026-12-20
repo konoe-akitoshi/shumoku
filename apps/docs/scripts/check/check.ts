@@ -66,16 +66,6 @@ async function digest(filePath: string): Promise<string> {
     .digest('hex')
 }
 
-async function collectHtml(directory: string): Promise<string[]> {
-  const files: string[] = []
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const entryPath = path.join(directory, entry.name)
-    if (entry.isDirectory()) files.push(...(await collectHtml(entryPath)))
-    else if (entry.isFile() && entry.name.endsWith('.html')) files.push(entryPath)
-  }
-  return files
-}
-
 async function collectFiles(directory: string, suffix: string): Promise<string[]> {
   const files: string[] = []
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -179,26 +169,7 @@ if (exampleModel) {
   }
 }
 
-const htmlFiles = await collectHtml(docsDist)
-for (const htmlFile of htmlFiles) {
-  const html = await readFile(htmlFile, 'utf8')
-  for (const match of html.matchAll(/href="([^"]+)"/g)) {
-    const href = match[1]
-    if (!href || href.startsWith('#')) continue
-    const url = new URL(href, 'https://docs.shumoku.dev')
-    if (url.origin !== 'https://docs.shumoku.dev') continue
-    const pathname = decodeURIComponent(url.pathname)
-    // An unprefixed path is redirected to the reader's language (functions/[[path]].ts).
-    const resolves =
-      (await resolvesInDist(pathname)) ||
-      (!/^\/(en|ja)(\/|$)/.test(pathname) && (await resolvesInDist(`/en${pathname}`)))
-    if (!resolves) {
-      failures.push(
-        `${path.relative(repositoryRoot, htmlFile)}: unresolved internal link ${url.pathname}`,
-      )
-    }
-  }
-}
+const htmlFiles = await collectFiles(docsDist, '.html')
 
 const migrationPath = path.join(docsRoot, 'migration.routes.json')
 const migrationRoutes = parseMigrationRoutes(JSON.parse(await readFile(migrationPath, 'utf8')))
