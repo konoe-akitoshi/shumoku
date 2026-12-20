@@ -441,12 +441,12 @@ async function scanOne(
     nodeId: `${sourceId}:node:${address}`,
     attributes,
     community,
-    sysName,
-    sysDescr,
-    vendor,
-    catalogEntry,
-    sysObjectID,
-    chassisModel,
+    ...(sysName !== undefined ? { sysName } : {}),
+    ...(sysDescr !== undefined ? { sysDescr } : {}),
+    ...(vendor !== undefined ? { vendor } : {}),
+    ...(catalogEntry !== undefined ? { catalogEntry } : {}),
+    ...(sysObjectID !== undefined ? { sysObjectID } : {}),
+    ...(chassisModel !== undefined ? { chassisModel } : {}),
     ports,
   }
 }

@@ -257,7 +257,7 @@ export class NetBoxClient {
       timeoutMs: options.timeout ?? 30000,
       insecure: options.insecure ?? false,
       defaultHeaders: { Accept: 'application/json' },
-      debug: this.debug ? (m) => this.log(m) : undefined,
+      ...(this.debug ? { debug: (m: string) => this.log(m) } : {}),
     })
   }
 

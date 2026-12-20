@@ -284,10 +284,12 @@ describe('renderScene', () => {
     const hull = (dy: number) =>
       renderScene({
         ...scene,
-        hulls: scene.hulls?.map((h) => ({
-          ...h,
-          boxes: h.boxes.map((b) => ({ ...b, y: b.y + dy })),
-        })),
+        ...(scene.hulls && {
+          hulls: scene.hulls.map((h) => ({
+            ...h,
+            boxes: h.boxes.map((b) => ({ ...b, y: b.y + dy })),
+          })),
+        }),
       }).match(/class="ha-hull"[^>]*>s*<path d="([^"]+)"/)?.[1]
     expect(hull(0)).toBeDefined()
     expect(hull(0)).not.toBe(hull(20))

@@ -59,7 +59,7 @@
   collision="push"
   readOnly={!dashboard.editing}
   skipOffscreen={false}
-  bind:controller
+  bind:controller={() => controller as GridController, (value) => (controller = value)}
 >
   {#each layout.widgets as widget (widget.id)}
     {@const definition = widgetDefinition(widget.type)}

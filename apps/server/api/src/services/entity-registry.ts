@@ -948,12 +948,14 @@ export function adoptOrMintForGraph(
   const nodeEntityIds = new Map<string, EntityId>()
   const nodeKeysByEntity = new Map<EntityId, IdentityKey[]>()
   for (const node of network.nodes) {
+    const nodeAddresses = addresses.get(node.id)
+    const nodeObs = observation?.nodes?.[node.id]
     const keys = gatherNodeKeys(
       {
         ...node,
-        addresses: addresses.get(node.id),
-        vendorIds: observation?.nodes?.[node.id]?.vendorIds,
-        answeredAt: observation?.nodes?.[node.id]?.answeredAt,
+        ...(nodeAddresses !== undefined ? { addresses: nodeAddresses } : {}),
+        ...(nodeObs?.vendorIds !== undefined ? { vendorIds: nodeObs.vendorIds } : {}),
+        ...(nodeObs?.answeredAt !== undefined ? { answeredAt: nodeObs.answeredAt } : {}),
       },
       sourceId,
       node.id,

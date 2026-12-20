@@ -43,12 +43,12 @@
     /** The drawn `<svg>`, for hosts that attach a camera or overlays to it. */
     svgElement?: SVGSVGElement | null
     /** Drawn over a group's frame, a wire, a card or a port, in the layer of the element. */
-    groupOverlay?: Snippet<[Scene['groups'][number]]>
-    wireOverlay?: Snippet<[Scene['wires'][number]]>
-    nodeOverlay?: Snippet<[Scene['nodes'][number]]>
-    portOverlay?: Snippet<[NonNullable<Scene['ports']>[number]]>
+    groupOverlay?: Snippet<[Scene['groups'][number]]> | undefined
+    wireOverlay?: Snippet<[Scene['wires'][number]]> | undefined
+    nodeOverlay?: Snippet<[Scene['nodes'][number]]> | undefined
+    portOverlay?: Snippet<[NonNullable<Scene['ports']>[number]]> | undefined
     /** Drawn above everything else, in the drawing's own coordinates (a selection marquee). */
-    top?: Snippet
+    top?: Snippet | undefined
   } = $props()
 
   const kit = $derived(createKit(base, text))

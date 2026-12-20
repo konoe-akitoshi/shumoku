@@ -3,7 +3,7 @@
   import { copyTextToClipboard } from '#lib/clipboard.js'
 
   interface Props {
-    shareToken?: string
+    shareToken?: string | undefined
     shareType?: 'topologies' | 'dashboards'
     onShare?: () => Promise<void>
     onUnshare?: () => Promise<void>

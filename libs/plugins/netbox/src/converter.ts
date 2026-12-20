@@ -764,7 +764,7 @@ class Mapper {
   private providerAsns(provider: NetBoxRef | undefined): { asn?: number; description?: string } {
     const full = provider ? this.providerById.get(provider.id) : undefined
     const asns = [...new Set((full?.asns ?? []).map((a) => a.asn))]
-    if (asns.length === 1) return { asn: asns[0] }
+    if (asns.length === 1 && asns[0] !== undefined) return { asn: asns[0] }
     if (asns.length > 1) return { description: `AS${asns.join(', AS')}` }
     return {}
   }
@@ -1022,7 +1022,8 @@ class Mapper {
     ])
     this.usePort(nodeA, portA, this.macOf(iface))
     this.usePort(nodeB, portB, this.macOf(far))
-    link.speedKbps = leastKnown(this.speedOf(iface), this.speedOf(far))
+    const speedKbps = leastKnown(this.speedOf(iface), this.speedOf(far))
+    if (speedKbps !== undefined) link.speedKbps = speedKbps
 
     const cableId = directCableId(iface)
     const cable = cableId !== undefined ? this.cableById.get(cableId) : undefined
@@ -1035,7 +1036,8 @@ class Mapper {
 
     this.addSegments(link, [...this.carriedVlans(iface), ...this.carriedVlans(far)])
     this.addSegments(link, this.sharedPrefixSegments(a, b))
-    link.connection = this.lagConnection(iface, nodeA, far, nodeB)
+    const lagConn = this.lagConnection(iface, nodeA, far, nodeB)
+    if (lagConn !== undefined) link.connection = lagConn
     this.linkOfIface.set(iface.id, link)
     if (far) this.linkOfIface.set(far.id, link)
   }
@@ -1080,11 +1082,14 @@ class Mapper {
     const circuit = peer?.circuit ? this.circuitById.get(peer.circuit.id) : undefined
     if (circuit && !this.isCircuitLive(circuit.status)) return
     const external = this.pnNode(pn)
+    const cid = circuit?.cid ?? peer?.circuit?.cid
+    const termination = peer ? this.termById.get(peer.id) : undefined
+    const providerName = circuit?.provider?.name ?? pn.provider?.name
     this.circuitLink(iface, node, external, {
-      circuit,
-      cid: circuit?.cid ?? peer?.circuit?.cid,
-      termination: peer ? this.termById.get(peer.id) : undefined,
-      providerName: circuit?.provider?.name ?? pn.provider?.name,
+      ...(circuit !== undefined ? { circuit } : {}),
+      ...(cid !== undefined ? { cid } : {}),
+      ...(termination !== undefined ? { termination } : {}),
+      ...(providerName !== undefined ? { providerName } : {}),
     })
   }
 
@@ -1096,11 +1101,12 @@ class Mapper {
     const other = (this.termsByCircuit.get(circuit.id) ?? []).find((t) => t.id !== peer.id)
     if (other?.cable || other?.termination_type === 'circuits.providernetwork') return
     const external = this.providerNode(circuit.provider)
+    const termination = this.termById.get(peer.id)
     this.circuitLink(iface, node, external, {
       circuit,
       cid: circuit.cid,
-      termination: this.termById.get(peer.id),
-      providerName: circuit.provider.name,
+      ...(termination !== undefined ? { termination } : {}),
+      ...(circuit.provider.name !== undefined ? { providerName: circuit.provider.name } : {}),
     })
   }
 
@@ -1123,7 +1129,8 @@ class Mapper {
     ])
     this.usePort(node, iface.name, this.macOf(iface))
     if (cid) this.usePort(external, cid)
-    link.speedKbps = leastKnown(iface.speed, circuit.termination?.port_speed)
+    const speedKbps = leastKnown(iface.speed, circuit.termination?.port_speed)
+    if (speedKbps !== undefined) link.speedKbps = speedKbps
     if (circuit.circuit?.commit_rate) link.bandwidthKbps = circuit.circuit.commit_rate
     if (cid) link.descriptions.push([circuit.providerName, cid].filter(Boolean).join(' '))
     if (circuit.circuit && circuit.circuit.status?.value !== 'active') link.dashed = true
@@ -1152,7 +1159,8 @@ class Mapper {
       for (const link of links) {
         const text = [circuit.provider?.name, circuit.cid].filter(Boolean).join(' ')
         if (text) link.descriptions.push(text)
-        link.speedKbps = leastKnown(link.speedKbps, ...terms.map((t) => t.port_speed))
+        const speedKbps = leastKnown(link.speedKbps, ...terms.map((t) => t.port_speed))
+        if (speedKbps !== undefined) link.speedKbps = speedKbps
         if (circuit.commit_rate) link.bandwidthKbps = circuit.commit_rate
         if (circuit.status?.value !== 'active') link.dashed = true
         if (circuit.type?.slug) link.circuitType = circuit.type.slug

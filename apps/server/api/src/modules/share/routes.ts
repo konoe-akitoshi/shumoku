@@ -262,6 +262,14 @@ export function createShareApi(services: Pick<AppServices, 'share'>) {
     })
     .openapi(dashboardAlertsRoute, async (c) => {
       const { token, id } = c.req.valid('param')
-      return respond(c, await service.dashboardAlerts(token, id, c.req.valid('query')))
+      const query = c.req.valid('query')
+      return respond(
+        c,
+        await service.dashboardAlerts(token, id, {
+          ...(query.timeRange !== undefined ? { timeRange: query.timeRange } : {}),
+          ...(query.activeOnly !== undefined ? { activeOnly: query.activeOnly } : {}),
+          ...(query.minSeverity !== undefined ? { minSeverity: query.minSeverity } : {}),
+        }),
+      )
     })
 }

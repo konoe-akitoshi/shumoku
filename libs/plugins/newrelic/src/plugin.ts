@@ -37,10 +37,10 @@ export class NewRelicPlugin
   readonly type = 'newrelic'
   readonly displayName = 'New Relic'
   readonly capabilities = ['topology', 'hosts', 'metrics', 'alerts'] as const
-  private client?: NewRelicClient
-  private config?: NewRelicConfig
-  private cached?: Inventory
-  private pending?: Promise<Inventory>
+  private client: NewRelicClient | undefined
+  private config: NewRelicConfig | undefined
+  private cached: Inventory | undefined
+  private pending: Promise<Inventory> | undefined
   private generation = 0
 
   initialize(value: unknown): void {
@@ -190,18 +190,19 @@ export class NewRelicPlugin
   async getHostItems(hostId: string): Promise<HostItem[]> {
     const device = (await this.inventory()).devices.find((d) => d.host.id === hostId)
     return (
-      device?.ports.flatMap((p) =>
-        (['in', 'out'] as const).map((direction) => ({
+      device?.ports.flatMap((p) => {
+        const localIdentity = interfaceIdentity(p)
+        return (['in', 'out'] as const).map((direction) => ({
           id: `${p.name}:${direction}`,
           key: `${p.name}:${direction}`,
           hostId,
           name: `${p.name} ${direction}`,
           interfaceName: p.name,
-          interfaceIdentity: interfaceIdentity(p),
+          ...(localIdentity !== undefined && { interfaceIdentity: localIdentity }),
           direction,
           unit: 'bps',
-        })),
-      ) ?? []
+        }))
+      }) ?? []
     )
   }
   async discoverMetrics(hostId: string): Promise<DiscoveredMetric[]> {
@@ -373,16 +374,25 @@ export class NewRelicPlugin
             if (!m.hostId || !batch.includes(m.hostId)) continue
             const guid = infra ? m.hostId.slice(6) : m.hostId
             const row = rows.find((r) => r['facet'] === guid) ?? {}
-            result.nodes[id] = infra
-              ? {
-                  status: 'unknown',
-                  monitoring: fresh(row['seen'], now, seconds) ? 'healthy' : 'pending',
-                  lastSeen: num(row['seen']),
-                  ...(fresh(row['seen'], now, seconds)
-                    ? { cpu: num(row['cpu']), memory: num(row['memory']) }
-                    : { monitoringError: 'No recent Infrastructure sample' }),
-                }
-              : nodeMetrics(row, now, seconds)
+            if (infra) {
+              const seen = num(row['seen'])
+              const isFresh = fresh(row['seen'], now, seconds)
+              const cpu = num(row['cpu'])
+              const memory = num(row['memory'])
+              result.nodes[id] = {
+                status: 'unknown',
+                monitoring: isFresh ? 'healthy' : 'pending',
+                ...(seen !== undefined && { lastSeen: seen }),
+                ...(isFresh
+                  ? {
+                      ...(cpu !== undefined && { cpu }),
+                      ...(memory !== undefined && { memory }),
+                    }
+                  : { monitoringError: 'No recent Infrastructure sample' }),
+              }
+            } else {
+              result.nodes[id] = nodeMetrics(row, now, seconds)
+            }
           }
           for (const [id, l] of links) {
             const hostId = l.monitoredNodeId ? mapping.nodes[l.monitoredNodeId]?.hostId : undefined

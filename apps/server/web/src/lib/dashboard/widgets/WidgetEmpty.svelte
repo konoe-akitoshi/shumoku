@@ -5,7 +5,7 @@
   interface Props {
     icon: typeof SquaresFourIcon
     message: string
-    openSettings?: () => void
+    openSettings?: (() => void) | undefined
   }
 
   let { icon: Icon, message, openSettings }: Props = $props()

@@ -20,7 +20,7 @@
     try {
       const result = await api.topologies.exportFile(topologyId, {
         format,
-        scale: format === 'png' ? 2 : undefined,
+        ...(format === 'png' ? { scale: 2 } : {}),
       })
       const url = URL.createObjectURL(result.blob)
       const anchor = document.createElement('a')

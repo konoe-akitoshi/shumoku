@@ -303,12 +303,12 @@
 >
   <ShumokuRenderer
     {scene}
-    {theme}
     {mode}
-    {subgraphOverlay}
-    {linkOverlay}
-    {nodeOverlay}
-    {portOverlay}
+    {...theme !== undefined ? { theme } : {}}
+    {...subgraphOverlay !== undefined ? { subgraphOverlay } : {}}
+    {...linkOverlay !== undefined ? { linkOverlay } : {}}
+    {...nodeOverlay !== undefined ? { nodeOverlay } : {}}
+    {...portOverlay !== undefined ? { portOverlay } : {}}
     bind:svgElement
     onselect={handleSelect}
     oncontextmenu={handleContextMenu}

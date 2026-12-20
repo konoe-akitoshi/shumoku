@@ -21,7 +21,7 @@ function rowToDashboard(row: DashboardRow): Dashboard {
     id: row.id,
     name: row.name,
     layoutJson: row.layout_json,
-    shareToken: row.share_token ?? undefined,
+    ...(row.share_token !== null ? { shareToken: row.share_token } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }

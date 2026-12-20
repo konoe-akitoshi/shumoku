@@ -18,7 +18,7 @@ import {
 const before = [
   { id: 'a', credentialId: 'p1', enabled: true },
   { id: 'b', credentialId: 'p1', enabled: true },
-  { id: 'c', credentialId: undefined, enabled: false },
+  { id: 'c', enabled: false },
   { id: 'd', credentialId: 'p2', enabled: true },
 ]
 

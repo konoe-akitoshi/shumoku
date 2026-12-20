@@ -23,7 +23,8 @@
     "incremental": true,
     "noUncheckedIndexedAccess": true,
     "noPropertyAccessFromIndexSignature": true,
-    "noImplicitOverride": true
+    "noImplicitOverride": true,
+    "exactOptionalPropertyTypes": true
   },
   "exclude": ["node_modules", "dist", "build", ".turbo"]
 }

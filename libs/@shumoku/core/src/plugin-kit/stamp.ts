@@ -52,10 +52,10 @@ export type DeviceAttributes = Pick<input.Node, 'address' | 'chassisId' | 'sysNa
  * canonical MAC spelling where they are MACs. Spread the result onto the node the plugin returns.
  */
 export function deviceAttributes(parts: {
-  address?: string | null
-  chassisId?: string | null
-  sysName?: string | null
-  mac?: string | null
+  address?: string | null | undefined
+  chassisId?: string | null | undefined
+  sysName?: string | null | undefined
+  mac?: string | null | undefined
 }): DeviceAttributes {
   return {
     ...(parts.address && { address: parts.address }),
@@ -77,14 +77,14 @@ export function vendorIdsOf(
 }
 
 export interface IdentityParts {
-  mgmtIp?: string
-  chassisId?: string
-  sysName?: string
-  ifName?: string
-  ifIndex?: number
-  mac?: string
+  mgmtIp?: string | undefined
+  chassisId?: string | undefined
+  sysName?: string | undefined
+  ifName?: string | undefined
+  ifIndex?: number | undefined
+  mac?: string | undefined
   /** Source-specific ids, e.g. `{ 'netbox-device-id': '42' }`. Empty values dropped. */
-  vendorIds?: Record<string, string | undefined>
+  vendorIds?: Record<string, string | undefined> | undefined
 }
 
 /**

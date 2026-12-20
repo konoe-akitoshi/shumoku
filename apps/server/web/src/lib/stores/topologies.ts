@@ -20,13 +20,19 @@ function createTopologiesStore() {
     error: null,
   })
 
+  function withShareToken(t: Topology, shareToken: string | undefined): Topology {
+    if (shareToken !== undefined) return { ...t, shareToken }
+    const { shareToken: _removed, ...rest } = t
+    return rest
+  }
+
   async function applyShareToken(id: string, shareToken: string | undefined): Promise<Topology> {
     let updated: Topology | undefined
     update((s) => ({
       ...s,
       items: s.items.map((t) => {
         if (t.id !== id) return t
-        updated = { ...t, shareToken }
+        updated = withShareToken(t, shareToken)
         return updated
       }),
     }))
@@ -34,7 +40,7 @@ function createTopologiesStore() {
     // Item wasn't cached — fetch fresh, then ensure the just-applied shareToken
     // wins over whatever GET happened to return.
     const fetched = await api.topologies.get(id)
-    const merged = { ...fetched, shareToken }
+    const merged = withShareToken(fetched, shareToken)
     update((s) => ({ ...s, items: [merged, ...s.items.filter((t) => t.id !== id)] }))
     return merged
   }

@@ -84,17 +84,19 @@ export function parseAlertmanagerAlerts(
     .map((a): Alert => {
       const start = Date.parse(a.startsAt)
       const end = a.endsAt ? Date.parse(a.endsAt) : Number.NaN
+      const description = a.annotations?.['description'] || a.annotations?.['summary']
+      const host = extractHost(a.labels)
       return {
         id: a.fingerprint,
         severity: mapAlertmanagerSeverity(a.labels['severity']),
         title: buildAlertTitle(a.labels),
-        description: a.annotations?.['description'] || a.annotations?.['summary'],
-        host: extractHost(a.labels),
+        ...(description !== undefined && { description }),
+        ...(host !== undefined && { host }),
         startTime: Number.isFinite(start) ? start : now,
-        endTime: Number.isFinite(end) ? end : undefined,
+        ...(Number.isFinite(end) && { endTime: end }),
         status: a.status.state === 'active' ? 'active' : 'resolved',
         source: options.source,
-        url: a.generatorURL,
+        ...(a.generatorURL !== undefined && { url: a.generatorURL }),
         labels: filterAlertLabels(a.labels),
       }
     })

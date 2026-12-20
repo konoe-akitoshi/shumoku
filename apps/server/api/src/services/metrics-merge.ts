@@ -120,8 +120,8 @@ function summarizeRedundancy(observations: readonly NodeMetricObservation[]): {
     )
 
   return {
-    monitoring,
-    monitoringError: errors.length > 0 ? errors.join('; ') : undefined,
+    ...(monitoring !== undefined ? { monitoring } : {}),
+    ...(errors.length > 0 ? { monitoringError: errors.join('; ') } : {}),
     redundancy: {
       totalSources: observations.length,
       reportingSources,
@@ -140,13 +140,18 @@ function aggregateNode(observations: NodeMetricObservation[]): NodeMetrics {
   )
   const samples = sorted.map((observation) => observation.sample)
   const monitoring = summarizeRedundancy(sorted)
+  const cpu = median(samples.map((sample) => sample.cpu))
+  const memory = median(samples.map((sample) => sample.memory))
+  const lastSeen = latest(samples.map((sample) => sample.lastSeen))
   return {
     status: aggregateNodeStatus(samples),
-    monitoring: monitoring.monitoring,
-    monitoringError: monitoring.monitoringError,
-    cpu: median(samples.map((sample) => sample.cpu)),
-    memory: median(samples.map((sample) => sample.memory)),
-    lastSeen: latest(samples.map((sample) => sample.lastSeen)),
+    ...(monitoring.monitoring !== undefined ? { monitoring: monitoring.monitoring } : {}),
+    ...(monitoring.monitoringError !== undefined
+      ? { monitoringError: monitoring.monitoringError }
+      : {}),
+    ...(cpu !== undefined ? { cpu } : {}),
+    ...(memory !== undefined ? { memory } : {}),
+    ...(lastSeen !== undefined ? { lastSeen } : {}),
     observations: sorted,
     redundancy: monitoring.redundancy,
   }
@@ -157,13 +162,18 @@ function aggregateLink(observations: LinkMetricObservation[]): LinkMetrics {
     (a, b) => a.source.id.localeCompare(b.source.id) || a.source.name.localeCompare(b.source.name),
   )
   const samples = sorted.map((observation) => observation.sample)
+  const utilization = median(samples.map((sample) => sample.utilization))
+  const inUtilization = median(samples.map((sample) => sample.inUtilization))
+  const outUtilization = median(samples.map((sample) => sample.outUtilization))
+  const inBps = median(samples.map((sample) => sample.inBps))
+  const outBps = median(samples.map((sample) => sample.outBps))
   return {
     status: aggregateLinkStatus(samples),
-    utilization: median(samples.map((sample) => sample.utilization)),
-    inUtilization: median(samples.map((sample) => sample.inUtilization)),
-    outUtilization: median(samples.map((sample) => sample.outUtilization)),
-    inBps: median(samples.map((sample) => sample.inBps)),
-    outBps: median(samples.map((sample) => sample.outBps)),
+    ...(utilization !== undefined ? { utilization } : {}),
+    ...(inUtilization !== undefined ? { inUtilization } : {}),
+    ...(outUtilization !== undefined ? { outUtilization } : {}),
+    ...(inBps !== undefined ? { inBps } : {}),
+    ...(outBps !== undefined ? { outBps } : {}),
     observations: sorted,
   }
 }
@@ -212,6 +222,6 @@ export function aggregateMetricsData(polls: readonly MetricsSourcePoll[]): Metri
       [...links].map(([linkId, values]) => [linkId, aggregateLink(values)]),
     ),
     timestamp: Math.max(0, ...polls.map((poll) => poll.data.timestamp)),
-    warnings: warnings.length > 0 ? [...new Set(warnings)].sort() : undefined,
+    ...(warnings.length > 0 ? { warnings: [...new Set(warnings)].sort() } : {}),
   }
 }

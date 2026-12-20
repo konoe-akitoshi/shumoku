@@ -48,7 +48,10 @@ export async function buildTopologyExport(
     theme: themeType === 'dark' ? darkTheme : lightTheme,
   })
   if (options.format === 'png') {
-    const body = await renderSvgToPng(svg, { scale: options.scale })
+    const body = await renderSvgToPng(
+      svg,
+      options.scale !== undefined ? { scale: options.scale } : {},
+    )
     return { body: new Uint8Array(body), contentType: 'image/png', filename }
   }
   return { body: svg, contentType: 'image/svg+xml', filename }
@@ -116,7 +119,7 @@ function recordedPortsOf(value: unknown): [string | null, string | null] | undef
 function compositionOf(topology: Topology, autoScopeSourceIds: string[]): TopologyCompositionView {
   return {
     scopeMode: topology.scopeMode,
-    scopeSourceId: topology.scopeSourceId,
+    ...(topology.scopeSourceId !== undefined ? { scopeSourceId: topology.scopeSourceId } : {}),
     scope: topology.scope,
     compositionMode: topology.compositionMode,
     autoScopeSourceIds,
@@ -131,9 +134,9 @@ function contextOf(parsed: ParsedTopology): TopologyContextView {
     if (!port) return undefined
     return {
       id: port.id,
-      label: port.label || undefined,
-      interfaceName: port.interfaceName,
-      aliases: port.aliases,
+      ...(port.label ? { label: port.label } : {}),
+      ...(port.interfaceName !== undefined ? { interfaceName: port.interfaceName } : {}),
+      ...(port.aliases !== undefined ? { aliases: port.aliases } : {}),
     }
   }
   const attributesById = deviceAttributesOf(parsed.model)
@@ -158,24 +161,29 @@ function contextOf(parsed: ParsedTopology): TopologyContextView {
         ...(Object.keys(identity).length > 0 && { identity }),
       }
     }),
-    edges: parsed.graph.links.map((link, index) => ({
-      id: link.id || `link-${index}`,
-      from: {
-        nodeId: link.from.node,
-        port: link.from.port,
-        portInfo: resolvePort(link.from.node, link.from.port),
-      },
-      to: {
-        nodeId: link.to.node,
-        port: link.to.port,
-        portInfo: resolvePort(link.to.node, link.to.port),
-      },
-      standard: link.from.plug?.module?.standard ?? link.to.plug?.module?.standard,
-    })),
+    edges: parsed.graph.links.map((link, index) => {
+      const fromPortInfo = resolvePort(link.from.node, link.from.port)
+      const toPortInfo = resolvePort(link.to.node, link.to.port)
+      const standard = link.from.plug?.module?.standard ?? link.to.plug?.module?.standard
+      return {
+        id: link.id || `link-${index}`,
+        from: {
+          nodeId: link.from.node,
+          port: link.from.port,
+          ...(fromPortInfo !== undefined ? { portInfo: fromPortInfo } : {}),
+        },
+        to: {
+          nodeId: link.to.node,
+          port: link.to.port,
+          ...(toPortInfo !== undefined ? { portInfo: toPortInfo } : {}),
+        },
+        ...(standard !== undefined ? { standard } : {}),
+      }
+    }),
     subgraphs: parsed.graph.subgraphs,
     metrics: parsed.metrics,
-    metricsSourceId: parsed.metricsSourceId,
-    mapping: parsed.mapping,
+    ...(parsed.metricsSourceId !== undefined ? { metricsSourceId: parsed.metricsSourceId } : {}),
+    ...(parsed.mapping !== undefined ? { mapping: parsed.mapping } : {}),
   }
 }
 
@@ -222,8 +230,10 @@ export function createTopologyQueryApplicationService(
             record: recordView(parsed),
             layout: { nodes, bounds: parsed.scene.bounds },
             metrics: parsed.metrics,
-            metricsSourceId: parsed.metricsSourceId,
-            mapping: parsed.mapping,
+            ...(parsed.metricsSourceId !== undefined
+              ? { metricsSourceId: parsed.metricsSourceId }
+              : {}),
+            ...(parsed.mapping !== undefined ? { mapping: parsed.mapping } : {}),
             stale: parsed.stale ?? false,
           },
         }

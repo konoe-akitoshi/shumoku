@@ -338,7 +338,7 @@ function createMappingStore() {
           current.topologyId,
           nodeId,
           hostMapping,
-          { sourceId },
+          sourceId !== undefined ? { sourceId } : {},
         )
         topologies.upsert(result.topology)
       } catch (e) {
@@ -389,7 +389,7 @@ function createMappingStore() {
           current.topologyId,
           linkId,
           linkMapping,
-          { sourceId },
+          sourceId !== undefined ? { sourceId } : {},
         )
         topologies.upsert(result.topology)
       } catch (e) {

@@ -45,7 +45,8 @@ export const InstallPluginJsonSchema = z
     subdirectory: z.string().min(1).optional(),
   })
   .refine(
-    (input: { path?: string; url?: string }) => (input.path ? 1 : 0) + (input.url ? 1 : 0) === 1,
+    (input: { path?: string | undefined; url?: string | undefined }) =>
+      (input.path ? 1 : 0) + (input.url ? 1 : 0) === 1,
     {
       message: 'Exactly one of path or url is required',
     },

@@ -173,7 +173,7 @@ async function runSyncJob(
           sourceId: source.dataSourceId,
           capturedAt,
           status,
-          statusMessage,
+          ...(statusMessage !== undefined ? { statusMessage } : {}),
           source: observed,
           force: rebuild,
         })
@@ -187,7 +187,8 @@ async function runSyncJob(
         deps.topologySourcesService.updateLastSynced(source.id)
 
         step.status = recorded.status === 'failed' ? 'failed' : 'done'
-        step.message = recorded.statusMessage
+        if (recorded.statusMessage !== undefined) step.message = recorded.statusMessage
+        else delete step.message
         step.nodeCount = observed?.network.nodes.length ?? 0
         step.linkCount = observed?.network.links.length ?? 0
       } catch (err) {
@@ -204,7 +205,8 @@ async function runSyncJob(
     if (mergeStep) mergeStep.status = 'skipped'
     if (deriveStep) {
       deriveStep.status = 'skipped'
-      deriveStep.message = message
+      if (message !== undefined) deriveStep.message = message
+      else delete deriveStep.message
     }
   }
   // Fetch success is judged on fetch steps only — `stored:` steps settle
