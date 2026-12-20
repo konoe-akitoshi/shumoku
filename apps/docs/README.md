@@ -5,7 +5,7 @@ Shumoku's fully static, bilingual documentation site. SvelteKit prerenders every
 
 ## Site identity and metadata
 
-`SiteIdentity.svelte` is shared by content, redirect, language-entry and recovery pages.
+`SiteIdentity.svelte` is shared by content, language-entry and recovery pages.
 `vite.config.ts` copies the six canonical icons from `/assets` into `static/`
 at startup/build; those generated copies are ignored by Git. Update `/assets`, not the copies.
 `routes/site.webmanifest/+server.ts` emits Docs-specific metadata in browser mode (no service
@@ -62,8 +62,8 @@ Each canonical route's `+page.server.ts` reads its prerender entries from its co
 while `src/lib/server/pages.ts` gathers all `source.ts` modules for search, `.md` mirrors,
 `llms.txt` and `sitemap.xml`; the layout data comes from `src/lib/server/layout.ts`. Markdown becomes
 HTML in `src/lib/markdown.ts`: GitHub Flavored Markdown with remark, typographic quotes, GitHub's
-heading ids, and Shiki for the code blocks in the languages it loads. The pages at the old URLs are
-`csr = false` routes that render `Redirect.svelte`, a `noindex` page with a meta refresh.
+heading ids, and Shiki for the code blocks in the languages it loads. Old URLs and Server version
+aliases are emitted as HTTP redirect rules by `src/routes/_redirects/+server.ts`.
 
 Navigation is an ordered list of standalone links (`{ label, href }`) and topic
 groups (`{ label, links }`) defined in `src/lib/navigation.ts`.

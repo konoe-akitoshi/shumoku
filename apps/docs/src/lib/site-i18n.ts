@@ -88,5 +88,5 @@ export async function unprefixedPage(request: Request, assets: Assets): Promise<
   const redirect = languageRedirect(request, path)
   const target = new URL(redirect.headers.get('location') ?? '/', url)
   const found = await assets.fetch(new Request(target, { method: 'HEAD' }))
-  return found.ok ? redirect : direct
+  return found.ok || (found.status >= 300 && found.status < 400) ? redirect : direct
 }
