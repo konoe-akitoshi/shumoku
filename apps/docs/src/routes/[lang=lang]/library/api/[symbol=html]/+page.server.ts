@@ -1,29 +1,29 @@
+import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
 import { layoutContext } from '#lib/server/layout.js'
-import { findDocsPage, findRedirectEntry, routeEntries } from '#lib/server/pages.js'
 import { movedPage } from '#lib/server/redirect.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
+import { entries as sourceEntries, findSymbol, retiredSymbols } from './source'
 
-export const entries: EntryGenerator = () => routeEntries('/[lang=lang]/library/api/[symbol=html]')
+export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params }) => {
-  const page = await findDocsPage('/[lang=lang]/library/api/[symbol=html]', params)
-  if (!page) {
-    const retired = await findRedirectEntry('/[lang=lang]/library/api/[symbol=html]', params)
-    if (!retired) error(404)
-    return { retired: movedPage(retired.destination, retired.label) }
+export const load: PageServerLoad = async ({ params: { lang, symbol: name } }) => {
+  const found = await findSymbol(name)
+  if (!found) {
+    if (!(await retiredSymbols()).includes(name)) error(404)
+    return { retired: movedPage(resolve('/[lang=lang]/library/api', { lang }), name) }
   }
   return {
     retired: undefined,
     layout: await layoutContext({
-      lang: page.lang,
-      title: page.title,
-      description: page.description,
-      pathname: page.url,
-      sourceUrl: page.sourceUrl,
+      lang,
+      title: found.symbol.name,
+      description: found.symbol.summary,
+      pathname: resolve('/[lang=lang]/library/api/[symbol=html]', { lang, symbol: name }),
+      sourceUrl: found.symbol.source.url,
     }),
-    symbol: page.source.symbol,
-    packageName: page.source.core.package.name,
-    packageVersion: page.source.core.package.version,
+    symbol: found.symbol,
+    packageName: found.core.package.name,
+    packageVersion: found.core.package.version,
   }
 }

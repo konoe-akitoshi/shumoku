@@ -1,25 +1,25 @@
+import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
 import { layoutContext } from '#lib/server/layout.js'
-import { findDocsPage, routeEntries } from '#lib/server/pages.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
+import { entries as sourceEntries, findCommand } from './source'
 
-export const entries: EntryGenerator = () =>
-  routeEntries('/[lang=lang]/cli/commands/[command=html]')
+export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params }) => {
-  const page = await findDocsPage('/[lang=lang]/cli/commands/[command=html]', params)
-  if (!page) error(404)
+export const load: PageServerLoad = async ({ params: { lang, command: name } }) => {
+  const found = await findCommand(name)
+  if (!found) error(404)
   return {
     layout: await layoutContext({
-      lang: page.lang,
-      title: page.title,
-      description: page.description,
-      pathname: page.url,
-      sourceUrl: page.sourceUrl,
+      lang,
+      title: found.command.usage,
+      description: found.command.summary,
+      pathname: resolve('/[lang=lang]/cli/commands/[command=html]', { lang, command: name }),
+      sourceUrl: found.cli.source.url,
     }),
-    command: page.source.command,
-    packageName: page.source.cli.package.name,
-    packageVersion: page.source.cli.package.version,
-    source: page.source.cli.source,
+    command: found.command,
+    packageName: found.cli.package.name,
+    packageVersion: found.cli.package.version,
+    source: found.cli.source,
   }
 }

@@ -1,26 +1,27 @@
+import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
 import { repositoryDocument } from '#lib/server/docs.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { findDocsPage, routeEntries } from '#lib/server/pages.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
+import { entries as sourceEntries, findDocument } from './source'
 
-export const entries: EntryGenerator = () => routeEntries('/[lang=lang]/library/[...document=html]')
+export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params }) => {
-  const page = await findDocsPage('/[lang=lang]/library/[...document=html]', params)
-  if (!page) error(404)
+export const load: PageServerLoad = async ({ params: { lang, document } }) => {
+  const found = await findDocument(document)
+  if (!found) error(404)
   const doc = await repositoryDocument(
-    page.source.page,
-    page.source.pages,
-    page.lang,
-    page.source.sourceRef,
+    found.page,
+    found.model.pages,
+    lang,
+    found.model.sourceCommit,
   )
   return {
     layout: await layoutContext({
-      lang: page.lang,
+      lang,
       title: doc.title,
       description: doc.description,
-      pathname: page.url,
+      pathname: resolve('/[lang=lang]/library/[...document=html]', { lang, document }),
     }),
     document: doc,
   }

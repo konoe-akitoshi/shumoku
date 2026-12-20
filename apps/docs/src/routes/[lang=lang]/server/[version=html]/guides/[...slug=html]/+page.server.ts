@@ -1,32 +1,34 @@
+import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
-import { renderVersionedGuide } from '#lib/server-version.js'
+import { guideRouteSlug, renderVersionedGuide } from '#lib/server-version.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { findDocsPage, routeEntries } from '#lib/server/pages.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
+import { entries as sourceEntries } from './source'
 
-export const entries: EntryGenerator = () =>
-  routeEntries('/[lang=lang]/server/[version=html]/guides/[...slug=html]')
+export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params }) => {
-  const page = await findDocsPage(
-    '/[lang=lang]/server/[version=html]/guides/[...slug=html]',
-    params,
+export const load: PageServerLoad = async ({ params: { lang, version, slug } }) => {
+  const { artifact, server } = await serverArtifact(version)
+  const guide = artifact.guides.find(
+    (candidate) => candidate.locale === lang && guideRouteSlug(candidate) === slug,
   )
-  if (!page) error(404)
-  const { artifact, guide } = page.source
-  const { server } = await serverArtifact(artifact.release.version)
+  if (!guide) error(404)
   return {
     layout: await layoutContext({
-      lang: page.lang,
+      lang,
       title: guide.title,
       description: guide.description,
-      pathname: page.url,
+      pathname: resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
+        lang,
+        version,
+        slug,
+      }),
       server,
     }),
     eyebrow: `${guide.owner} · ${guide.status}`,
     title: guide.title,
     description: guide.description,
-    html: await renderVersionedGuide(guide.body, page.lang, artifact.release.version),
+    html: await renderVersionedGuide(guide.body, lang, version),
   }
 }

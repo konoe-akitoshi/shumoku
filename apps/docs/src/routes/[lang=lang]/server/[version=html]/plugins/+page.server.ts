@@ -1,24 +1,23 @@
-import { error } from '@sveltejs/kit'
+import { resolve } from '$app/paths'
+import { pluginIndexLabels } from '#lib/reference.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { findDocsPage, routeEntries } from '#lib/server/pages.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
+import { entries as sourceEntries } from './source'
 
-export const entries: EntryGenerator = () =>
-  routeEntries('/[lang=lang]/server/[version=html]/plugins')
+export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params }) => {
-  const page = await findDocsPage('/[lang=lang]/server/[version=html]/plugins', params)
-  if (!page) error(404)
-  const { artifact } = page.source
-  const { server } = await serverArtifact(artifact.release.version)
+export const load: PageServerLoad = async ({ params: { lang, version } }) => {
+  const { artifact, server } = await serverArtifact(version)
   const { plugins } = artifact.references.plugins
+  const labels = pluginIndexLabels(lang, plugins.length)
+  const basePath = resolve('/[lang=lang]/server/[version=html]/plugins', { lang, version })
   return {
     layout: await layoutContext({
-      lang: page.lang,
-      title: page.title,
-      description: page.description,
-      pathname: page.url,
+      lang,
+      title: labels.title,
+      description: `${plugins.length} data source plugins`,
+      pathname: basePath,
       server,
     }),
     plugins: plugins.map(({ type, displayName, capabilities }) => ({
@@ -26,6 +25,6 @@ export const load: PageServerLoad = async ({ params }) => {
       displayName,
       capabilities,
     })),
-    basePath: page.url,
+    basePath,
   }
 }

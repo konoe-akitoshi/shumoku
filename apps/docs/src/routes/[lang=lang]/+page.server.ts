@@ -1,22 +1,19 @@
-import { error } from '@sveltejs/kit'
-import { homeText } from '#lib/reference.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { findDocsPage, routeEntries } from '#lib/server/pages.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
+import { entries as sourceEntries, pageData } from './source'
 
-export const entries: EntryGenerator = () => routeEntries('/[lang=lang]')
+export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params }) => {
-  const page = await findDocsPage('/[lang=lang]', params)
-  if (!page) error(404)
+export const load: PageServerLoad = async ({ params: { lang } }) => {
+  const { url, text, serverPath } = await pageData(lang)
   return {
     layout: await layoutContext({
-      lang: page.lang,
+      lang,
       title: 'Shumoku',
-      description: page.description,
-      pathname: page.url,
+      description: text.description,
+      pathname: url,
     }),
-    text: homeText(page.lang),
-    serverPath: page.source.serverPath,
+    text,
+    serverPath,
   }
 }

@@ -1,23 +1,24 @@
-import { error } from '@sveltejs/kit'
+import { resolve } from '$app/paths'
 import { yamlReferenceLabels } from '#lib/reference.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { findDocsPage, routeEntries } from '#lib/server/pages.js'
+import { loadYamlReference } from '#lib/server/model.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
+import { entries as sourceEntries } from './source'
 
-export const entries: EntryGenerator = () => routeEntries('/[lang=lang]/library/yaml')
+export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params }) => {
-  const page = await findDocsPage('/[lang=lang]/library/yaml', params)
-  if (!page) error(404)
+export const load: PageServerLoad = async ({ params: { lang } }) => {
+  const model = await loadYamlReference()
+  const labels = yamlReferenceLabels(lang)
   return {
     layout: await layoutContext({
-      lang: page.lang,
-      title: page.title,
-      description: page.description,
-      pathname: page.url,
-      sourceUrl: page.sourceUrl,
+      lang,
+      title: labels.title,
+      description: labels.description,
+      pathname: resolve('/[lang=lang]/library/yaml', { lang }),
+      sourceUrl: model.source.url,
     }),
-    labels: yamlReferenceLabels(page.lang),
-    model: page.source.yaml,
+    labels,
+    model,
   }
 }

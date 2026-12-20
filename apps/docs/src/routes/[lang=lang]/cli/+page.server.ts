@@ -1,36 +1,33 @@
-import { error } from '@sveltejs/kit'
+import { resolve } from '$app/paths'
+import { cliOverviewText } from '#lib/reference.js'
 import { repositoryDocument } from '#lib/server/docs.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { findDocsPage, routeEntries } from '#lib/server/pages.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
+import { cliOverviewModel, entries as sourceEntries } from './source'
 
-export const entries: EntryGenerator = () => routeEntries('/[lang=lang]/cli')
+export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params }) => {
-  const page = await findDocsPage('/[lang=lang]/cli', params)
-  if (!page) error(404)
+export const load: PageServerLoad = async ({ params: { lang } }) => {
+  const { cli, repositoryDocs, overview } = await cliOverviewModel()
+  const text = cliOverviewText(lang)
   const doc = await repositoryDocument(
-    page.source.page,
-    page.source.pages,
-    page.lang,
-    page.source.sourceRef,
+    overview,
+    repositoryDocs.pages,
+    lang,
+    repositoryDocs.sourceCommit,
   )
   return {
     layout: await layoutContext({
-      lang: page.lang,
-      title: page.title,
-      description: page.description,
-      pathname: page.url,
+      lang,
+      title: text.title,
+      description: text.description,
+      pathname: resolve('/[lang=lang]/cli', { lang }),
     }),
-    title: page.title,
-    description: page.description,
-    packageInfo: page.source.cli.package,
+    title: text.title,
+    description: text.description,
+    packageInfo: cli.package,
     fallback: doc.fallback,
     html: doc.html,
-    commands: page.source.cli.commands.map(({ name, usage, summary }) => ({
-      name,
-      usage,
-      summary,
-    })),
+    commands: cli.commands.map(({ name, usage, summary }) => ({ name, usage, summary })),
   }
 }
