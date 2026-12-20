@@ -2,6 +2,7 @@ import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
 import { guideRouteSlug, renderVersionedGuide } from '#lib/server-version.js'
 import { layoutContext } from '#lib/server/layout.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries } from './source'
@@ -29,6 +30,6 @@ export const load: PageServerLoad = async ({ params: { lang, version, slug } }) 
     eyebrow: `${guide.owner} · ${guide.status}`,
     title: guide.title,
     description: guide.description,
-    html: await renderVersionedGuide(guide.body, lang, version),
+    html: await renderVersionedGuide(guide.body, lang, version, docsRuntime.markdown),
   }
 }

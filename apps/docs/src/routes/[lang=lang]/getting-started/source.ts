@@ -2,7 +2,6 @@ import { resolve } from '$app/paths'
 import { Val } from 'valof'
 import { gettingStartedContent, gettingStartedText } from '#lib/reference/site.js'
 import { langEntries } from '#lib/server/docs.js'
-import { loadServerVersions } from '#lib/server/model.js'
 import {
   DocsPage,
   DocsPath,
@@ -12,12 +11,13 @@ import {
   SearchIndexing,
   selectedServerUrl,
 } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import { Lang } from '#lib/site.js'
 
 export const entries = langEntries
 
 export async function pageData(lang: Lang) {
-  const versions = await loadServerVersions()
+  const versions = await docsRuntime.models.loadServerVersions()
   const labels = gettingStartedText(lang)
   return {
     url: resolve('/[lang=lang]/getting-started', { lang }),
@@ -30,7 +30,7 @@ type GettingStartedPage = Val<'GettingStartedPage', Record<never, never>, DocsPa
 const GettingStartedPage = Val.companion<GettingStartedPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await loadServerVersions()
+      const versions = await docsRuntime.models.loadServerVersions()
       const server = selectedServerUrl(versions, page.lang)
       return gettingStartedContent(page.lang, page.url, {
         library: resolve('/[lang=lang]/library', { lang: page.lang }),

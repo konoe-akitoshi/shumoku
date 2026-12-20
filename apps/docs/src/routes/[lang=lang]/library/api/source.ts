@@ -2,7 +2,6 @@ import { resolve } from '$app/paths'
 import { Val } from 'valof'
 import { coreIndexContent, coreIndexLabels } from '#lib/reference/core.js'
 import { langEntries, langs } from '#lib/server/docs.js'
-import { loadCoreReference } from '#lib/server/model.js'
 import {
   DocsPage,
   DocsPath,
@@ -11,6 +10,7 @@ import {
   PageTitle,
   SearchIndexing,
 } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 
 export const entries = langEntries
 
@@ -18,7 +18,7 @@ type CoreIndexPage = Val<'CoreIndexPage', Record<never, never>, DocsPage>
 const CoreIndexPage = Val.companion<CoreIndexPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const core = await loadCoreReference()
+      const core = await docsRuntime.models.loadCoreReference()
       return coreIndexContent(page.lang, page.url, core, (symbol) =>
         resolve('/[lang=lang]/library/api/[symbol=html]', { lang: page.lang, symbol }),
       )
@@ -30,7 +30,7 @@ type CoreIndexPageSource = Val<'CoreIndexPageSource', Record<never, never>, Page
 export const CoreIndexPageSource = Val.companion<CoreIndexPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const core = await loadCoreReference()
+      const core = await docsRuntime.models.loadCoreReference()
       return langs.map((lang) => {
         const labels = coreIndexLabels(lang, core.symbols.length)
         const title = PageTitle.seal(labels.title)

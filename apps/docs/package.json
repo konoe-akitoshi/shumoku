@@ -22,6 +22,7 @@
     "@shikijs/rehype": "^4.6.1",
     "@shumoku/core": "workspace:*",
     "@shumoku/renderer": "workspace:*",
+    "@shumoku/utils": "workspace:*",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",

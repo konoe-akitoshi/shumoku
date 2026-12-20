@@ -2,7 +2,6 @@ import { resolve } from '$app/paths'
 import { Val } from 'valof'
 import { localizedPage } from '#lib/repository-docs.js'
 import { langs } from '#lib/server/docs.js'
-import { loadRepositoryDocs, loadServerVersions } from '#lib/server/model.js'
 import {
   DocsPage,
   DocsPath,
@@ -14,12 +13,13 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 
 export const publishedServerPage = (route: string, publication: string | undefined) =>
   route !== 'overview' && publication !== 'private'
 
 export const entries = async () =>
-  (await loadServerVersions()).versions.flatMap((artifact) =>
+  (await docsRuntime.models.loadServerVersions()).versions.flatMap((artifact) =>
     artifact.pages
       .filter(({ route, publication }) => publishedServerPage(route, publication))
       .flatMap((page) =>
@@ -32,8 +32,8 @@ const ServerDocumentPage = Val.companion<ServerDocumentPage>()
   .implTrait(DocsPage, () => ({
     content: async (self) => {
       const [repositoryDocs, versions] = await Promise.all([
-        loadRepositoryDocs(),
-        loadServerVersions(),
+        docsRuntime.models.loadRepositoryDocs(),
+        docsRuntime.models.loadServerVersions(),
       ])
       const artifact = DocsServerMeta.requireArtifact(self.server, versions)
       const page = artifact.pages.find(({ id }) => id === self.pageId)
@@ -51,6 +51,7 @@ const ServerDocumentPage = Val.companion<ServerDocumentPage>()
         lang: self.lang,
         url: self.url,
         sourceRef,
+        renderer: docsRuntime.markdown,
         ...(self.server
           ? { serverVersion: self.server.version, channel: self.server.channel }
           : {}),
@@ -64,7 +65,7 @@ type ServerDocumentPageSource = Val<'ServerDocumentPageSource', Record<never, ne
 export const ServerDocumentPageSource = Val.companion<ServerDocumentPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const versions = await loadServerVersions()
+      const versions = await docsRuntime.models.loadServerVersions()
       return versions.versions.flatMap((artifact) => {
         const version = artifact.release.version
         const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(

@@ -2,6 +2,7 @@ import { Val } from 'valof'
 import type { RepositoryPage } from '#lib/docs-model.js'
 import { localizedPage, renderRepositoryPage } from '#lib/repository-docs.js'
 import { PageTitle } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import { Lang } from '#lib/site.js'
 
 export const langs = Lang.all()
@@ -48,7 +49,7 @@ export async function repositoryDocument(
     description: DocumentDescription.seal(localized.description),
     fallback: FallbackFlag.seal(localized.fallback),
     html: RenderedHtml.seal(
-      await renderRepositoryPage(page, pages, lang, sourceRef, {
+      await renderRepositoryPage(page, pages, lang, sourceRef, docsRuntime.markdown, {
         stripTitle: true,
         ...(serverVersion ? { serverVersion } : {}),
       }),

@@ -1,11 +1,10 @@
 import { resolve } from '$app/paths'
 import { Val } from 'valof'
-import { absolutizeMarkdownLinks, markdownSearchSections } from '#lib/markdown.js'
+import { absolutizeMarkdownLinks } from '#lib/markdown.js'
 import { fallbackNoteText, joinBlocks, joinText, PageContent } from '#lib/reference/format.js'
 import { cliOverviewText } from '#lib/reference/site.js'
 import { localizedPage, prepareRepositoryMarkdown } from '#lib/repository-docs.js'
 import { langEntries, langs } from '#lib/server/docs.js'
-import { loadCliReference, loadRepositoryDocs } from '#lib/server/model.js'
 import {
   DocsPage,
   DocsPath,
@@ -14,12 +13,16 @@ import {
   PageTitle,
   SearchIndexing,
 } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import { siteUrl } from '#lib/site.js'
 
 export const entries = langEntries
 
 export async function cliOverviewModel() {
-  const [cli, repositoryDocs] = await Promise.all([loadCliReference(), loadRepositoryDocs()])
+  const [cli, repositoryDocs] = await Promise.all([
+    docsRuntime.models.loadCliReference(),
+    docsRuntime.models.loadRepositoryDocs(),
+  ])
   const overview = repositoryDocs.pages.find(({ id }) => id === 'cli-overview')
   if (!overview) throw new Error('The CLI overview is missing from repository documents')
   return { cli, repositoryDocs, overview }
@@ -61,7 +64,7 @@ const CliOverviewPage = Val.companion<CliOverviewPage>()
           `## ${text.commandReference}`,
           commandList,
         ]),
-        await markdownSearchSections(prepared, page.url, text.title, {
+        await docsRuntime.markdown.searchSections(prepared, page.url, text.title, {
           intro: joinText([eyebrow, text.description, fallback]),
           outro: joinText([
             text.commandReference,

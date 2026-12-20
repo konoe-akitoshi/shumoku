@@ -1,11 +1,12 @@
 import { DocsPath } from '#lib/server/page-source.js'
-import { loadDocsPages, xmlEscape } from '#lib/server/pages.js'
+import { xmlEscape } from '#lib/server/pages.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import type { RequestHandler } from './$types'
 
 export const prerender = true
 
 export const GET: RequestHandler = async () => {
-  const pages = await loadDocsPages()
+  const pages = await docsRuntime.catalog.loadPages()
   const urls = pages
     .map((page) => `  <url><loc>${xmlEscape(DocsPath.absoluteUrl(page.value.url))}</loc></url>`)
     .join('\n')

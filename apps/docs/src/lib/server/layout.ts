@@ -12,8 +12,8 @@ import {
 import { localizedPage, repositoryPagePath } from '#lib/repository-docs.js'
 import { correspondingServerPage, type ServerVersionContext } from '#lib/server-version.js'
 import { DocumentDescription } from '#lib/server/docs.js'
-import { loadRepositoryDocs, loadServerVersions } from '#lib/server/model.js'
 import { DocsPath, selectedServerUrl } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import { type DocumentTitle, Lang, pageTitle } from '#lib/site.js'
 
 export type AbsoluteUrl = Val<'AbsoluteUrl', string>
@@ -80,8 +80,8 @@ export async function layoutContext(input: {
   const alternatePath = DocsPath.seal(
     pathname.replace(/^\/(en|ja)(?=\/|$)/, `/${Lang.alternate(lang)}`),
   )
-  const versions = await loadServerVersions()
-  const repositoryDocs = await loadRepositoryDocs()
+  const versions = await docsRuntime.models.loadServerVersions()
+  const repositoryDocs = await docsRuntime.models.loadRepositoryDocs()
   const serverEntry = server
     ? resolve('/[lang=lang]/server/[version=html]', { lang, version: server.routeVersion })
     : selectedServerUrl(versions, lang)

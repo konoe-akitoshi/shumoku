@@ -6,7 +6,7 @@ import type {
   ServerDocsChannel,
   ServerVersionsModel,
 } from '#lib/docs-model.js'
-import { absolutizeMarkdownLinks, markdownSearchSections } from '#lib/markdown.js'
+import { absolutizeMarkdownLinks, type MarkdownRenderer } from '#lib/markdown.js'
 import {
   fallbackNoteText,
   joinBlocks,
@@ -304,6 +304,7 @@ export async function repositoryPageContent(options: {
   lang: Lang
   url: DocsPath
   sourceRef: string
+  renderer: MarkdownRenderer
   fallbackNote?: 'document' | 'english'
   serverVersion?: ServerVersion
   channel?: ServerDocsChannel
@@ -314,6 +315,7 @@ export async function repositoryPageContent(options: {
     lang,
     url,
     sourceRef,
+    renderer,
     fallbackNote = 'document',
     serverVersion,
     channel,
@@ -325,6 +327,7 @@ export async function repositoryPageContent(options: {
   })
   const notice = channel ? versionNoticeText(lang, channel) : undefined
   const fallback = localized.fallback ? fallbackNoteText(lang, fallbackNote) : undefined
+
   return PageContent.create(
     joinBlocks([
       notice,
@@ -333,7 +336,7 @@ export async function repositoryPageContent(options: {
       fallback,
       absolutizeMarkdownLinks(prepared, siteUrl),
     ]),
-    await markdownSearchSections(prepared, url, localized.title, {
+    await renderer.searchSections(prepared, url, localized.title, {
       intro: joinText([notice, localized.source.file, localized.description, fallback]),
     }),
   )

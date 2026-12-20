@@ -2,7 +2,6 @@ import { resolve } from '$app/paths'
 import { Val } from 'valof'
 import { coreSymbolContent } from '#lib/reference/core.js'
 import { langs } from '#lib/server/docs.js'
-import { loadCoreReference } from '#lib/server/model.js'
 import {
   DocsPage,
   DocsPath,
@@ -11,14 +10,15 @@ import {
   PageTitle,
   SearchIndexing,
 } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 
 export const entries = async () =>
-  (await loadCoreReference()).symbols.flatMap(({ name }) =>
+  (await docsRuntime.models.loadCoreReference()).symbols.flatMap(({ name }) =>
     langs.map((lang) => ({ lang, symbol: name })),
   )
 
 export async function findSymbol(name: string) {
-  const core = await loadCoreReference()
+  const core = await docsRuntime.models.loadCoreReference()
   const symbol = core.symbols.find((candidate) => candidate.name === name)
   return symbol ? { core, symbol } : undefined
 }
@@ -30,7 +30,7 @@ type CoreSymbolPage = Val<'CoreSymbolPage', { symbolName: CoreSymbolName }, Docs
 const CoreSymbolPage = Val.companion<CoreSymbolPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const core = await loadCoreReference()
+      const core = await docsRuntime.models.loadCoreReference()
       const symbol = core.symbols.find(({ name }) => name === page.symbolName)
       if (!symbol) throw new Error(`Core API symbol not found: ${page.symbolName}`)
       return coreSymbolContent(page.lang, page.url, core, symbol)
@@ -42,7 +42,7 @@ type CoreSymbolPageSource = Val<'CoreSymbolPageSource', Record<never, never>, Pa
 export const CoreSymbolPageSource = Val.companion<CoreSymbolPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const core = await loadCoreReference()
+      const core = await docsRuntime.models.loadCoreReference()
       return core.symbols.flatMap((symbol) =>
         langs.map((lang) => {
           const title = PageTitle.seal(symbol.name)

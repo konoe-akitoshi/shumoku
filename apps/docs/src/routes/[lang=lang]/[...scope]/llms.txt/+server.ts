@@ -1,16 +1,19 @@
 import { error } from '@sveltejs/kit'
 import { DocsPath, LlmsScope, LlmsScopeGroup, PageTitle } from '#lib/server/page-source.js'
-import { loadDocsPages } from '#lib/server/pages.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import type { EntryGenerator, RequestHandler } from './$types'
 
 export const prerender = true
 
 export const entries: EntryGenerator = async () =>
-  LlmsScopeGroup.groupPages(await loadDocsPages()).map(({ lang, slug }) => ({ lang, scope: slug }))
+  LlmsScopeGroup.groupPages(await docsRuntime.catalog.loadPages()).map(({ lang, slug }) => ({
+    lang,
+    scope: slug,
+  }))
 
 export const GET: RequestHandler = async ({ params: { lang, scope } }) => {
   const fullScope = `${lang}/${scope}`
-  const group = LlmsScopeGroup.groupPages(await loadDocsPages()).find(
+  const group = LlmsScopeGroup.groupPages(await docsRuntime.catalog.loadPages()).find(
     (entry) => entry.fullScope === fullScope,
   )
   if (!group) error(404)

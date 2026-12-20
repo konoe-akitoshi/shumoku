@@ -1,33 +1,35 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import { absolutizeMarkdownLinks, markdownSearchSections, renderMarkdown } from './markdown'
+import { absolutizeMarkdownLinks, MarkdownRenderer } from './markdown'
 
-describe('renderMarkdown', () => {
+const renderer = new MarkdownRenderer()
+
+describe('MarkdownRenderer.render', () => {
   test('renders GitHub Flavored Markdown tables', async () => {
-    const html = await renderMarkdown('| a | b |\n| - | - |\n| 1 | 2 |\n')
+    const html = await renderer.render('| a | b |\n| - | - |\n| 1 | 2 |\n')
     assert.match(html, /<table>/)
     assert.match(html, /<td>2<\/td>/)
   })
 
   test('gives headings the ids GitHub gives them', async () => {
-    const html = await renderMarkdown('## Data sources\n\n## Data sources\n')
+    const html = await renderer.render('## Data sources\n\n## Data sources\n')
     assert.match(html, /<h2 id="data-sources">/)
     assert.match(html, /<h2 id="data-sources-1">/)
   })
 
   test('sets quotes and apostrophes typographically outside code', async () => {
-    const html = await renderMarkdown(`The source's "name" and \`"value"\`\n`)
+    const html = await renderer.render(`The source's "name" and \`"value"\`\n`)
     assert.match(html, /source’s “name”/)
     assert.match(html, /<code>"value"<\/code>/)
   })
 
   test('keeps raw HTML', async () => {
-    const html = await renderMarkdown('<picture><img src="a.png" alt="A"></picture>\n')
+    const html = await renderer.render('<picture><img src="a.png" alt="A"></picture>\n')
     assert.match(html, /<picture><img src="a.png" alt="A"><\/picture>/)
   })
 
   test('highlights a loaded language and keeps its name on the code element', async () => {
-    const html = await renderMarkdown('```ts\nconst a = 1\n```\n')
+    const html = await renderer.render('```ts\nconst a = 1\n```\n')
     assert.match(html, /<pre class="shiki github-dark" style="background-color:#24292e;/)
     assert.match(html, /<code class="language-ts">/)
     assert.match(html, /<span style="color:#F97583">const<\/span>/)
@@ -35,15 +37,15 @@ describe('renderMarkdown', () => {
 
   test('sets a block in a language it has not loaded, or in none, as plain text', async () => {
     for (const fence of ['```caddyfile', '```']) {
-      const html = await renderMarkdown(`${fence}\ngraph TD\n\`\`\`\n`)
+      const html = await renderer.render(`${fence}\ngraph TD\n\`\`\`\n`)
       assert.match(html, /<pre class="shiki github-dark"[^>]*><code class="language-text">/)
       assert.match(html, /graph TD/)
     }
   })
 })
 
-describe('markdownSearchSections', () => {
-  test('cuts at h2 and h3 with the exact heading ids renderMarkdown emits', async () => {
+describe('MarkdownRenderer.searchSections', () => {
+  test('cuts at h2 and h3 with the exact heading ids render emits', async () => {
     const md = [
       'Intro paragraph.',
       '',
@@ -59,8 +61,8 @@ describe('markdownSearchSections', () => {
       '',
       'Second body.',
     ].join('\n')
-    const html = await renderMarkdown(md)
-    const sections = await markdownSearchSections(md, '/en/guide', 'Guide', {
+    const html = await renderer.render(md)
+    const sections = await renderer.searchSections(md, '/en/guide', 'Guide', {
       intro: 'Lead line.',
       outro: 'Footer cards.',
     })
@@ -90,7 +92,7 @@ describe('markdownSearchSections', () => {
       '| - | - |',
       '| one | two |',
     ].join('\n')
-    const sections = await markdownSearchSections(md, '/en/doc', 'Doc')
+    const sections = await renderer.searchSections(md, '/en/doc', 'Doc')
     assert.deepEqual(sections, [{ url: '/en/doc', title: 'Doc', text: 'A B one two' }])
   })
 })

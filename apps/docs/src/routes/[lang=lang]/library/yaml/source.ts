@@ -2,7 +2,6 @@ import { resolve } from '$app/paths'
 import { Val } from 'valof'
 import { yamlReferenceContent, yamlReferenceLabels } from '#lib/reference/yaml.js'
 import { langEntries, langs } from '#lib/server/docs.js'
-import { loadYamlReference } from '#lib/server/model.js'
 import {
   DocsPage,
   DocsPath,
@@ -11,6 +10,7 @@ import {
   PageTitle,
   SearchIndexing,
 } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 
 export const entries = langEntries
 
@@ -18,7 +18,7 @@ type YamlReferencePage = Val<'YamlReferencePage', Record<never, never>, DocsPage
 const YamlReferencePage = Val.companion<YamlReferencePage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const yaml = await loadYamlReference()
+      const yaml = await docsRuntime.models.loadYamlReference()
       return yamlReferenceContent(page.lang, page.url, yaml)
     },
   }))

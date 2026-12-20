@@ -1,11 +1,10 @@
 import { resolve } from '$app/paths'
 import { Val } from 'valof'
-import { absolutizeMarkdownLinks, markdownSearchSections } from '#lib/markdown.js'
+import { absolutizeMarkdownLinks } from '#lib/markdown.js'
 import { fallbackNoteText, joinBlocks, joinText, PageContent } from '#lib/reference/format.js'
 import { libraryOverviewText } from '#lib/reference/site.js'
 import { localizedPage, prepareRepositoryMarkdown } from '#lib/repository-docs.js'
 import { langEntries, langs } from '#lib/server/docs.js'
-import { loadCoreReference, loadRepositoryDocs, loadYamlReference } from '#lib/server/model.js'
 import {
   DocsPage,
   DocsPath,
@@ -14,15 +13,16 @@ import {
   PageTitle,
   SearchIndexing,
 } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import { siteUrl } from '#lib/site.js'
 
 export const entries = langEntries
 
 export async function libraryOverviewModel() {
   const [core, yaml, repositoryDocs] = await Promise.all([
-    loadCoreReference(),
-    loadYamlReference(),
-    loadRepositoryDocs(),
+    docsRuntime.models.loadCoreReference(),
+    docsRuntime.models.loadYamlReference(),
+    docsRuntime.models.loadRepositoryDocs(),
   ])
   const overview = repositoryDocs.pages.find(({ id }) => id === 'library-overview')
   if (!overview) throw new Error('The Library overview is missing from repository documents')
@@ -59,7 +59,7 @@ const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
           `## ${labels.reference}`,
           referenceList,
         ]),
-        await markdownSearchSections(prepared, page.url, labels.title, {
+        await docsRuntime.markdown.searchSections(prepared, page.url, labels.title, {
           intro: joinText(['@shumoku packages', labels.description, fallback]),
           outro: joinText([
             labels.reference,

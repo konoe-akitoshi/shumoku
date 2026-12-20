@@ -1,4 +1,5 @@
 import rehypeShikiFromHighlighter from '@shikijs/rehype/core'
+import { flow, pipe } from '@shumoku/utils'
 import rehypeRaw from 'rehype-raw'
 import rehypeSlug from 'rehype-slug'
 import rehypeStringify from 'rehype-stringify'
@@ -14,54 +15,21 @@ import { SearchSection } from './search'
 
 // The languages the documents' code blocks name. A block in any other language (`caddyfile`) or
 // in none is set as plain text in the same theme.
-const highlighter = createHighlighter({
-  themes: ['github-dark'],
-  langs: [
-    'bash',
-    'css',
-    'html',
-    'http',
-    'javascript',
-    'json',
-    'mermaid',
-    'nginx',
-    'typescript',
-    'yaml',
-  ],
-  engine: createJavaScriptRegexEngine(),
-})
+const SHIKI_LANGUAGES = [
+  'bash',
+  'css',
+  'html',
+  'http',
+  'javascript',
+  'json',
+  'mermaid',
+  'nginx',
+  'typescript',
+  'yaml',
+] as const
 
-function hastPipeline() {
-  return unified()
-    .use(remarkParse)
-    .use(remarkGfm)
-    .use(remarkSmartypants)
-    .use(remarkRehype, { allowDangerousHtml: true })
-    .use(rehypeRaw)
-    .use(rehypeSlug)
-}
-
-const hastProcessor = hastPipeline().freeze()
-
-const processor = highlighter.then((shiki) =>
-  hastPipeline()
-    .use(rehypeShikiFromHighlighter, shiki, {
-      theme: 'github-dark',
-      defaultLanguage: 'text',
-      fallbackLanguage: 'text',
-      addLanguageClass: true,
-    })
-    .use(rehypeStringify)
-    .freeze(),
-)
-
-/** A Markdown document as HTML: GitHub Flavored Markdown with typographic quotes. */
-export async function renderMarkdown(markdown: string): Promise<string> {
-  return String(await (await processor).process(markdown))
-}
-
-const skippedTags = new Set(['script', 'style', 'button', 'h1'])
-const blockTags = new Set([
+const SKIPPED_TAGS = new Set(['script', 'style', 'button', 'h1'])
+const BLOCK_TAGS = new Set([
   'address',
   'article',
   'aside',
@@ -94,20 +62,6 @@ const blockTags = new Set([
   'ul',
 ])
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined
-}
-
-function nodeText(node: unknown): string {
-  const record = asRecord(node)
-  if (!record) return ''
-  if (record['type'] === 'text') return typeof record['value'] === 'string' ? record['value'] : ''
-  const children = record['children']
-  return Array.isArray(children) ? children.map(nodeText).join('') : ''
-}
-
 type HeadingUrl = Val<'HeadingUrl', string>
 const HeadingUrl = Val.companion<HeadingUrl>().build()
 
@@ -126,6 +80,120 @@ type SearchPiece = Enum<
 >
 const SearchPiece = Enum.companion<SearchPiece>().build()
 
+/** Stateful Markdown renderer owning the Shiki highlighter and unified processors. */
+export class MarkdownRenderer {
+  #hastProcessor = createHastPipeline().freeze()
+  #processor: ReturnType<typeof createHtmlProcessor> | undefined
+
+  /** A Markdown document as HTML: GitHub Flavored Markdown with typographic quotes. */
+  render(markdown: string): Promise<string> {
+    this.#processor ??= createHtmlProcessor()
+
+    return flow(this.#processor, (processor) => processor.process(markdown), String)
+  }
+
+  /**
+   * Plain-text search sections of a Markdown document, cut at its `h2` and `h3` headings using the
+   * same `rehype-slug` pipeline as {@link render} so every `#id` matches the HTML.
+   */
+  searchSections(
+    markdown: string,
+    url: string,
+    page: string,
+    options: { intro?: string; outro?: string } = {},
+  ): Promise<SearchSection[]> {
+    return flow(
+      this.#hastProcessor.parse(markdown),
+      (parsed) => this.#hastProcessor.run(parsed),
+      (tree) => asRecord(tree),
+      (tree) => (Array.isArray(tree?.['children']) ? tree['children'] : []),
+      (children) => collectPieces(children, url),
+      (pieces) => groupPieces(pieces, url, page, options.intro),
+      (grouped) => appendOutro(grouped, options.outro),
+      (sections) =>
+        sections
+          .map((section) => ({ ...section, text: section.text.replace(/\s+/g, ' ').trim() }))
+          .filter((section) => section.text || section.url === url)
+          .map((section) => SearchSection.create(section.url, section.title, section.text)),
+    )
+  }
+}
+
+/** Resolves root-relative links and attributes in Markdown outside fenced and inline code. */
+export function absolutizeMarkdownLinks(markdown: string, origin: string): string {
+  return pipe(
+    markdown.split('\n'),
+    (lines) =>
+      lines.reduce<{
+        fence: { char: string; length: number } | undefined
+        lines: string[]
+      }>(
+        (state, line) => {
+          const marker = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1]
+          if (!state.fence && marker) {
+            return {
+              fence: { char: marker[0] ?? '`', length: marker.length },
+              lines: [...state.lines, line],
+            }
+          }
+          if (state.fence && isClosingFence(line, state.fence)) {
+            return { fence: undefined, lines: [...state.lines, line] }
+          }
+          const nextLine = state.fence ? line : rewriteInlineOutsideCode(line, origin)
+          return { fence: state.fence, lines: [...state.lines, nextLine] }
+        },
+        { fence: undefined, lines: [] },
+      ),
+    ({ lines }) => lines.join('\n'),
+  )
+}
+
+function createHastPipeline() {
+  return unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkSmartypants)
+    .use(remarkRehype, { allowDangerousHtml: true })
+    .use(rehypeRaw)
+    .use(rehypeSlug)
+}
+
+function createHtmlProcessor() {
+  return flow(
+    createHighlighter({
+      themes: ['github-dark'],
+      langs: [...SHIKI_LANGUAGES],
+      engine: createJavaScriptRegexEngine(),
+    }),
+    (shiki) =>
+      createHastPipeline()
+        .use(rehypeShikiFromHighlighter, shiki, {
+          theme: 'github-dark',
+          defaultLanguage: 'text',
+          fallbackLanguage: 'text',
+          addLanguageClass: true,
+        })
+        .use(rehypeStringify)
+        .freeze(),
+  )
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined
+}
+
+function nodeText(node: unknown): string {
+  const record = asRecord(node)
+  if (!record) return ''
+  if (record['type'] === 'text') return typeof record['value'] === 'string' ? record['value'] : ''
+
+  const children = record['children']
+
+  return Array.isArray(children) ? children.map(nodeText).join('') : ''
+}
+
 function collectPieces(nodes: readonly unknown[], url: string): SearchPiece[] {
   return nodes.flatMap((node): SearchPiece[] => {
     const record = asRecord(node)
@@ -136,15 +204,17 @@ function collectPieces(nodes: readonly unknown[], url: string): SearchPiece[] {
     }
     const tagName = record['tagName']
     if (record['type'] !== 'element' || typeof tagName !== 'string') return []
+
     const tag = tagName.toLowerCase()
     const properties = asRecord(record['properties'])
     if (
-      skippedTags.has(tag) ||
+      SKIPPED_TAGS.has(tag) ||
       properties?.['ariaHidden'] === 'true' ||
       properties?.['aria-hidden'] === 'true'
     ) {
       return []
     }
+
     const rawId = properties?.['id']
     const id = typeof rawId === 'string' && rawId ? rawId : undefined
     if ((tag === 'h2' || tag === 'h3') && id) {
@@ -155,10 +225,12 @@ function collectPieces(nodes: readonly unknown[], url: string): SearchPiece[] {
         }),
       ]
     }
+
     const children = Array.isArray(record['children']) ? record['children'] : []
     const inner = collectPieces(children, url)
+
     // A block boundary separates words that the markup does not space.
-    return blockTags.has(tag)
+    return BLOCK_TAGS.has(tag)
       ? [
           SearchPiece.Text.create({ text: PieceText.seal(' ') }),
           ...inner,
@@ -168,20 +240,13 @@ function collectPieces(nodes: readonly unknown[], url: string): SearchPiece[] {
   })
 }
 
-/**
- * Plain-text search sections of a Markdown document, cut at its `h2` and `h3` headings using the
- * same `rehype-slug` pipeline as `renderMarkdown` so every `#id` matches the HTML.
- */
-export async function markdownSearchSections(
-  markdown: string,
+function groupPieces(
+  pieces: readonly SearchPiece[],
   url: string,
   page: string,
-  options: { intro?: string; outro?: string } = {},
-): Promise<SearchSection[]> {
-  const tree = asRecord(await hastProcessor.run(hastProcessor.parse(markdown)))
-  const children = Array.isArray(tree?.['children']) ? tree['children'] : []
-  const pieces = collectPieces(children, url)
-  const grouped = pieces.reduce<Array<{ url: string; title: string; text: string }>>(
+  intro: string | undefined,
+): Array<{ url: string; title: string; text: string }> {
+  return pieces.reduce<Array<{ url: string; title: string; text: string }>>(
     (all, piece) =>
       SearchPiece.match(piece, {
         Heading: ({ url: headingUrl, title }) => [...all, { url: headingUrl, title, text: '' }],
@@ -190,20 +255,19 @@ export async function markdownSearchSections(
           return current ? [...all.slice(0, -1), { ...current, text: current.text + text }] : all
         },
       }),
-    [{ url, title: page, text: options.intro ? `${options.intro} ` : '' }],
+    [{ url, title: page, text: intro ? `${intro} ` : '' }],
   )
-  const withOutro =
-    options.outro && grouped.length > 0
-      ? grouped.map((section, index) =>
-          index === grouped.length - 1
-            ? { ...section, text: `${section.text} ${options.outro}` }
-            : section,
-        )
-      : grouped
-  return withOutro
-    .map((section) => ({ ...section, text: section.text.replace(/\s+/g, ' ').trim() }))
-    .filter((section) => section.text || section.url === url)
-    .map((section) => SearchSection.create(section.url, section.title, section.text))
+}
+
+function appendOutro(
+  sections: Array<{ url: string; title: string; text: string }>,
+  outro: string | undefined,
+): Array<{ url: string; title: string; text: string }> {
+  if (!outro || sections.length === 0) return sections
+
+  return sections.map((section, index) =>
+    index === sections.length - 1 ? { ...section, text: `${section.text} ${outro}` } : section,
+  )
 }
 
 function rewriteInlineOutsideCode(line: string, origin: string): string {
@@ -222,30 +286,6 @@ function rewriteInlineOutsideCode(line: string, origin: string): string {
 
 function isClosingFence(line: string, fence: { char: string; length: number }): boolean {
   const trimmed = line.replace(/^ {0,3}/, '').trimEnd()
-  return trimmed.length >= fence.length && [...trimmed].every((ch) => ch === fence.char)
-}
 
-/** Resolves root-relative links and attributes in Markdown outside fenced and inline code. */
-export function absolutizeMarkdownLinks(markdown: string, origin: string): string {
-  const { lines } = markdown.split('\n').reduce<{
-    fence: { char: string; length: number } | undefined
-    lines: string[]
-  }>(
-    (state, line) => {
-      const marker = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1]
-      if (!state.fence && marker) {
-        return {
-          fence: { char: marker[0] ?? '`', length: marker.length },
-          lines: [...state.lines, line],
-        }
-      }
-      if (state.fence && isClosingFence(line, state.fence)) {
-        return { fence: undefined, lines: [...state.lines, line] }
-      }
-      const nextLine = state.fence ? line : rewriteInlineOutsideCode(line, origin)
-      return { fence: state.fence, lines: [...state.lines, nextLine] }
-    },
-    { fence: undefined, lines: [] },
-  )
-  return lines.join('\n')
+  return trimmed.length >= fence.length && [...trimmed].every((ch) => ch === fence.char)
 }

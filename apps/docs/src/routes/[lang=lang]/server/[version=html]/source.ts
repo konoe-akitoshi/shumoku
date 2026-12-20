@@ -1,11 +1,10 @@
 import { resolve } from '$app/paths'
 import { Val } from 'valof'
-import { absolutizeMarkdownLinks, markdownSearchSections } from '#lib/markdown.js'
+import { absolutizeMarkdownLinks } from '#lib/markdown.js'
 import { joinBlocks, joinText, PageContent, versionNoticeText } from '#lib/reference/format.js'
 import { serverEyebrow, serverOverviewText } from '#lib/reference/site.js'
 import { guideRouteSlug, localizedGuides, versionedGuideBody } from '#lib/server-version.js'
 import { langs } from '#lib/server/docs.js'
-import { loadServerVersions } from '#lib/server/model.js'
 import {
   DocsPage,
   DocsPath,
@@ -15,6 +14,7 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import { versionEntries } from '#lib/server/server-docs.js'
 import { siteUrl } from '#lib/site.js'
 
@@ -24,7 +24,7 @@ type ServerOverviewPage = Val<'ServerOverviewPage', Record<never, never>, DocsPa
 const ServerOverviewPage = Val.companion<ServerOverviewPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await loadServerVersions()
+      const versions = await docsRuntime.models.loadServerVersions()
       const artifact = DocsServerMeta.requireArtifact(page.server, versions)
       const version = artifact.release.version
       const guides = localizedGuides(artifact, page.lang)
@@ -70,7 +70,7 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
           `## ${text.guides}`,
           guideList,
         ]),
-        await markdownSearchSections(prepared, page.url, text.title, {
+        await docsRuntime.markdown.searchSections(prepared, page.url, text.title, {
           intro: joinText([notice, eyebrow, text.description]),
           outro: joinText([
             text.documentation,
@@ -89,7 +89,7 @@ type ServerOverviewPageSource = Val<'ServerOverviewPageSource', Record<never, ne
 export const ServerOverviewPageSource = Val.companion<ServerOverviewPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const versions = await loadServerVersions()
+      const versions = await docsRuntime.models.loadServerVersions()
       return versions.versions.flatMap((artifact) => {
         const version = artifact.release.version
         const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(

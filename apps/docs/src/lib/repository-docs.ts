@@ -1,9 +1,10 @@
 import path from 'node:path'
+import { pipe } from '@shumoku/utils'
 import { LocalizedSources, type RepositoryDocumentSource, type RepositoryPage } from './docs-model'
-import { renderMarkdown } from './markdown'
+import type { MarkdownRenderer } from './markdown'
 
-const repositoryUrl = 'https://github.com/konoe-akitoshi/shumoku'
-const rawRepositoryUrl = 'https://raw.githubusercontent.com/konoe-akitoshi/shumoku'
+const REPOSITORY_URL = 'https://github.com/konoe-akitoshi/shumoku'
+const RAW_REPOSITORY_URL = 'https://raw.githubusercontent.com/konoe-akitoshi/shumoku'
 
 export function repositoryPagePath(
   page: RepositoryPage,
@@ -11,83 +12,24 @@ export function repositoryPagePath(
   serverVersion?: string,
 ): string {
   if (page.owner === 'project') return `/${lang}/${page.route}`
+
   const base =
     page.owner === 'server' && serverVersion
       ? `/${lang}/server/${serverVersion}`
       : `/${lang}/${page.owner}`
-  return page.route === 'overview' ? base : `${base}/${page.route}`
-}
 
-function localizedSource(page: RepositoryPage, lang: 'en' | 'ja'): RepositoryDocumentSource {
-  const source =
-    page.sources[lang] ??
-    page.sources[page.canonicalLocale] ??
-    LocalizedSources.all(page.sources)[0]
-  if (!source) throw new Error(`Repository page ${page.id} has no source`)
-  return source
+  return page.route === 'overview' ? base : `${base}/${page.route}`
 }
 
 export function localizedPage(page: RepositoryPage, lang: 'en' | 'ja') {
   const source = localizedSource(page, lang)
+
   return {
     source,
     title: page.title[lang] ?? page.title[page.canonicalLocale] ?? page.id,
     description: page.description[lang] ?? page.description[page.canonicalLocale] ?? '',
     fallback: source.locale !== lang,
   }
-}
-
-function registeredSources(pages: readonly RepositoryPage[]): Map<string, RepositoryPage> {
-  const sources = new Map<string, RepositoryPage>()
-  for (const page of pages) {
-    if (page.publication === 'private') continue
-    for (const source of LocalizedSources.all(page.sources)) {
-      sources.set(source.file, page)
-      if (path.posix.basename(source.file) === 'README.md') {
-        sources.set(path.posix.dirname(source.file), page)
-      }
-    }
-  }
-  return sources
-}
-
-function splitTarget(target: string): { pathname: string; suffix: string } {
-  const boundary = target.search(/[?#]/)
-  return boundary === -1
-    ? { pathname: target, suffix: '' }
-    : { pathname: target.slice(0, boundary), suffix: target.slice(boundary) }
-}
-
-function rewriteTarget(
-  target: string,
-  source: RepositoryDocumentSource,
-  pages: readonly RepositoryPage[],
-  lang: 'en' | 'ja',
-  sourceRef: string,
-  serverVersion?: string,
-  image = false,
-): string {
-  if (
-    target === '' ||
-    target.startsWith('#') ||
-    target.startsWith('/') ||
-    /^[a-z][a-z0-9+.-]*:/i.test(target)
-  ) {
-    return target
-  }
-
-  const { pathname, suffix } = splitTarget(target)
-  const sourcePath = path.posix.normalize(
-    path.posix.join(path.posix.dirname(source.file), pathname),
-  )
-  if (image) return `${rawRepositoryUrl}/${sourceRef}/${sourcePath}${suffix}`
-
-  const registered = registeredSources(pages).get(sourcePath.replace(/\/$/, ''))
-  if (registered) {
-    const version = registered.owner === 'server' ? serverVersion : undefined
-    return `${repositoryPagePath(registered, lang, version)}${suffix}`
-  }
-  return `${repositoryUrl}/blob/${sourceRef}/${sourcePath}${suffix}`
 }
 
 export function prepareRepositoryMarkdown(
@@ -99,6 +41,7 @@ export function prepareRepositoryMarkdown(
 ): string {
   const source = localizedSource(page, lang)
   const stripped = options.stripTitle ? source.body.replace(/^#\s+[^\n]+\n+/, '') : source.body
+
   return stripped
     .replace(
       /(\[!\[[^\]]*\]\([^)]+\)\])\(([^\s)]+)([^)]*)\)/g,
@@ -161,12 +104,83 @@ export function prepareRepositoryMarkdown(
     })
 }
 
-export async function renderRepositoryPage(
+export function renderRepositoryPage(
   page: RepositoryPage,
   pages: readonly RepositoryPage[],
   lang: 'en' | 'ja',
   sourceRef: string,
+  renderer: MarkdownRenderer,
   options: { serverVersion?: string; stripTitle?: boolean } = {},
 ): Promise<string> {
-  return renderMarkdown(prepareRepositoryMarkdown(page, pages, lang, sourceRef, options))
+  return pipe(prepareRepositoryMarkdown(page, pages, lang, sourceRef, options), (markdown) =>
+    renderer.render(markdown),
+  )
+}
+
+function localizedSource(page: RepositoryPage, lang: 'en' | 'ja'): RepositoryDocumentSource {
+  const source =
+    page.sources[lang] ??
+    page.sources[page.canonicalLocale] ??
+    LocalizedSources.all(page.sources)[0]
+  if (!source) throw new Error(`Repository page ${page.id} has no source`)
+
+  return source
+}
+
+function registeredSources(pages: readonly RepositoryPage[]): Map<string, RepositoryPage> {
+  const sources = new Map<string, RepositoryPage>()
+  for (const page of pages) {
+    if (page.publication === 'private') continue
+    for (const source of LocalizedSources.all(page.sources)) {
+      sources.set(source.file, page)
+      if (path.posix.basename(source.file) === 'README.md') {
+        sources.set(path.posix.dirname(source.file), page)
+      }
+    }
+  }
+
+  return sources
+}
+
+function splitTarget(target: string): { pathname: string; suffix: string } {
+  const boundary = target.search(/[?#]/)
+
+  return boundary === -1
+    ? { pathname: target, suffix: '' }
+    : { pathname: target.slice(0, boundary), suffix: target.slice(boundary) }
+}
+
+function rewriteTarget(
+  target: string,
+  source: RepositoryDocumentSource,
+  pages: readonly RepositoryPage[],
+  lang: 'en' | 'ja',
+  sourceRef: string,
+  serverVersion?: string,
+  image = false,
+): string {
+  if (
+    target === '' ||
+    target.startsWith('#') ||
+    target.startsWith('/') ||
+    /^[a-z][a-z0-9+.-]*:/i.test(target)
+  ) {
+    return target
+  }
+
+  const { pathname, suffix } = splitTarget(target)
+  const sourcePath = pipe(
+    path.posix.dirname(source.file),
+    (dir) => path.posix.join(dir, pathname),
+    path.posix.normalize,
+  )
+  if (image) return `${RAW_REPOSITORY_URL}/${sourceRef}/${sourcePath}${suffix}`
+
+  const registered = registeredSources(pages).get(sourcePath.replace(/\/$/, ''))
+  if (registered) {
+    const version = registered.owner === 'server' ? serverVersion : undefined
+    return `${repositoryPagePath(registered, lang, version)}${suffix}`
+  }
+
+  return `${REPOSITORY_URL}/blob/${sourceRef}/${sourcePath}${suffix}`
 }
