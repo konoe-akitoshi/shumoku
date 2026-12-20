@@ -181,6 +181,78 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@internationalized/date':
+      specifier: ^3.12.4
+      version: 3.12.4
+    '@resvg/resvg-js':
+      specifier: ^2.6.2
+      version: 2.6.2
+    '@sveltejs/kit':
+      specifier: ^3.5.2
+      version: 3.5.2
+    '@sveltejs/vite-plugin-svelte':
+      specifier: ^7.3.0
+      version: 7.3.0
+    '@tailwindcss/vite':
+      specifier: ^4.3.3
+      version: 4.3.3
+    '@types/jsdom':
+      specifier: ^30.0.0
+      version: 30.0.0
+    bits-ui:
+      specifier: ^2.22.0
+      version: 2.22.0
+    clsx:
+      specifier: ^2.1.1
+      version: 2.1.1
+    dompurify:
+      specifier: ^3.5.0
+      version: 3.5.0
+    hono:
+      specifier: ^5.0.2
+      version: 5.0.2
+    js-yaml:
+      specifier: ^5.6.0
+      version: 5.6.0
+    jsdom:
+      specifier: ^31.3.0
+      version: 31.3.0
+    nanoid:
+      specifier: ^6.0.2
+      version: 6.0.2
+    phosphor-svelte:
+      specifier: ^3.1.1
+      version: 3.1.1
+    svelte:
+      specifier: ^5.57.1
+      version: 5.57.1
+    tailwind-merge:
+      specifier: ^3.7.1
+      version: 3.7.1
+    tailwind-variants:
+      specifier: ^4.1.0
+      version: 4.1.0
+    tailwindcss:
+      specifier: ^4.3.3
+      version: 4.3.3
+    tw-animate-css:
+      specifier: ^1.4.0
+      version: 1.4.0
+    typescript:
+      specifier: ^6.0.3
+      version: 6.0.3
+    typescript7:
+      specifier: npm:typescript@7.1.1-rc
+      version: 7.1.1-rc
+    vite:
+      specifier: ^8.3.0
+      version: 8.4.2
+    zod:
+      specifier: ^4.6.7
+      version: 4.6.7
+
 importers:
 
   .:
@@ -201,10 +273,10 @@ importers:
         specifier: ^4.23.15
         version: 4.23.15
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
       typescript7:
-        specifier: npm:typescript@7.1.1-rc
+        specifier: 'catalog:'
         version: typescript@7.1.1-rc
       vite-plus:
         specifier: ^1.9.0
@@ -219,7 +291,7 @@ importers:
   apps/cli:
     dependencies:
       '@resvg/resvg-js':
-        specifier: ^2.6.2
+        specifier: 'catalog:'
         version: 2.6.2
     devDependencies:
       '@shumoku/core':
@@ -269,10 +341,10 @@ importers:
         specifier: ^1.0.2
         version: 1.0.2
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
       typescript7:
-        specifier: npm:typescript@7.1.1-rc
+        specifier: 'catalog:'
         version: typescript@7.1.1-rc
 
   apps/editor:
@@ -290,56 +362,56 @@ importers:
         specifier: ^2.1.0
         version: 2.1.0(svelte@5.57.1)
       bits-ui:
-        specifier: ^2.22.0
+        specifier: 'catalog:'
         version: 2.22.0(@internationalized/date@3.12.4)(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.57.1)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.57.1)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.57.1)
       clsx:
-        specifier: ^2.1.1
+        specifier: 'catalog:'
         version: 2.1.1
       fflate:
         specifier: ^0.8.3
         version: 0.8.3
       phosphor-svelte:
-        specifier: ^3.1.1
+        specifier: 'catalog:'
         version: 3.1.1(svelte@5.57.1)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       tailwind-merge:
-        specifier: ^3.7.1
+        specifier: 'catalog:'
         version: 3.7.1
       tailwind-variants:
-        specifier: ^4.1.0
+        specifier: 'catalog:'
         version: 4.1.0
     devDependencies:
       '@fontsource-variable/jetbrains-mono':
         specifier: ^5.3.0
         version: 5.3.0
       '@internationalized/date':
-        specifier: ^3.12.4
+        specifier: 'catalog:'
         version: 3.12.4
       '@sveltejs/adapter-vercel':
         specifier: ^7.0.5
         version: 7.0.5(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.57.1)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.57.1)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(supports-color@10.2.2)
       '@sveltejs/kit':
-        specifier: ^3.5.2
+        specifier: 'catalog:'
         version: 3.5.2(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.57.1)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.57.1)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@sveltejs/vite-plugin-svelte':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.0(svelte@5.57.1)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@tailwindcss/vite':
-        specifier: ^4.3.3
+        specifier: 'catalog:'
         version: 4.3.3(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       shadcn-svelte:
         specifier: ^1.7.0
         version: 1.7.0(svelte@5.57.1)
       svelte:
-        specifier: ^5.57.1
+        specifier: 'catalog:'
         version: 5.57.1
       tailwindcss:
-        specifier: ^4.3.3
+        specifier: 'catalog:'
         version: 4.3.3
       tw-animate-css:
-        specifier: ^1.4.0
+        specifier: 'catalog:'
         version: 1.4.0
       vite:
-        specifier: ^8.3.0
+        specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       vite-plugin-wasm:
         specifier: ^3.6.0
@@ -388,19 +460,19 @@ importers:
         specifier: ^0.6.1
         version: 0.6.1
       dompurify:
-        specifier: ^3.5.0
+        specifier: 'catalog:'
         version: 3.5.0
       hono:
-        specifier: ^5.0.2
+        specifier: 'catalog:'
         version: 5.0.2
       js-yaml:
-        specifier: ^5.6.0
+        specifier: 'catalog:'
         version: 5.6.0
       jsdom:
-        specifier: ^31.3.0
+        specifier: 'catalog:'
         version: 31.3.0
       nanoid:
-        specifier: ^6.0.2
+        specifier: 'catalog:'
         version: 6.0.2
       net-snmp:
         specifier: ^3.29.3
@@ -442,11 +514,11 @@ importers:
         specifier: ^8.23.0
         version: 8.23.2
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@types/jsdom':
-        specifier: ^30.0.0
+        specifier: 'catalog:'
         version: 30.0.0
       '@types/net-snmp':
         specifier: ^3.23.0
@@ -476,29 +548,29 @@ importers:
         specifier: ^3.13.57
         version: 3.13.57(svelte@5.57.1)
       bits-ui:
-        specifier: ^2.22.0
+        specifier: 'catalog:'
         version: 2.22.0(@internationalized/date@3.12.4)(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.57.1)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.57.1)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.57.1)
       clsx:
-        specifier: ^2.1.1
+        specifier: 'catalog:'
         version: 2.1.1
       hono:
-        specifier: ^5.0.2
+        specifier: 'catalog:'
         version: 5.0.2
       phosphor-svelte:
-        specifier: ^3.1.1
+        specifier: 'catalog:'
         version: 3.1.1(svelte@5.57.1)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       tailwind-merge:
-        specifier: ^3.7.1
+        specifier: 'catalog:'
         version: 3.7.1
       tailwind-variants:
-        specifier: ^4.1.0
+        specifier: 'catalog:'
         version: 4.1.0
       tw-animate-css:
-        specifier: ^1.4.0
+        specifier: 'catalog:'
         version: 1.4.0
     devDependencies:
       '@internationalized/date':
-        specifier: ^3.12.4
+        specifier: 'catalog:'
         version: 3.12.4
       '@lucide/svelte':
         specifier: ^1.47.0
@@ -510,22 +582,22 @@ importers:
         specifier: ^4.0.1
         version: 4.0.1(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.57.1)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.57.1)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
       '@sveltejs/kit':
-        specifier: ^3.5.2
+        specifier: 'catalog:'
         version: 3.5.2(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.57.1)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(svelte@5.57.1)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@sveltejs/vite-plugin-svelte':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.0(svelte@5.57.1)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@tailwindcss/vite':
-        specifier: ^4.3.3
+        specifier: 'catalog:'
         version: 4.3.3(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       svelte:
-        specifier: ^5.57.1
+        specifier: 'catalog:'
         version: 5.57.1
       tailwindcss:
-        specifier: ^4.3.3
+        specifier: 'catalog:'
         version: 4.3.3
       vite:
-        specifier: ^8.3.0
+        specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
   libs/@shumoku/catalog:
@@ -534,29 +606,29 @@ importers:
         specifier: workspace:*
         version: link:../core
       js-yaml:
-        specifier: ^5.6.0
+        specifier: 'catalog:'
         version: 5.6.0
 
   libs/@shumoku/core:
     dependencies:
       dompurify:
-        specifier: ^3.5.0
+        specifier: 'catalog:'
         version: 3.5.0
       js-yaml:
-        specifier: ^5.6.0
+        specifier: 'catalog:'
         version: 5.6.0
       nanoid:
-        specifier: ^6.0.2
+        specifier: 'catalog:'
         version: 6.0.2
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@types/jsdom':
-        specifier: ^30.0.0
+        specifier: 'catalog:'
         version: 30.0.0
       jsdom:
-        specifier: ^31.3.0
+        specifier: 'catalog:'
         version: 31.3.0
 
   libs/@shumoku/plugin-sdk:
@@ -568,16 +640,16 @@ importers:
   libs/@shumoku/renderer:
     dependencies:
       dompurify:
-        specifier: ^3.5.0
+        specifier: 'catalog:'
         version: 3.5.0
       js-yaml:
-        specifier: ^5.6.0
+        specifier: 'catalog:'
         version: 5.6.0
       nanoid:
-        specifier: ^6.0.2
+        specifier: 'catalog:'
         version: 6.0.2
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@shumoku/core':
@@ -587,13 +659,13 @@ importers:
         specifier: ^3.0.3
         version: 3.0.3(svelte@5.57.1)(typescript@6.0.3)
       '@sveltejs/vite-plugin-svelte':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.0(svelte@5.57.1)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       svelte:
-        specifier: ^5.57.1
+        specifier: 'catalog:'
         version: 5.57.1
       vite:
-        specifier: ^8.3.0
+        specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
     linkDirectory: false
     publishDirectory: pack
@@ -601,7 +673,7 @@ importers:
   libs/@shumoku/renderer-png:
     dependencies:
       '@resvg/resvg-js':
-        specifier: ^2.6.2
+        specifier: 'catalog:'
         version: 2.6.2
       '@shumoku/core':
         specifier: workspace:*
