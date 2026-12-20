@@ -28,8 +28,6 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
-    "lint": "vp check",
-    "format": "vp check --fix",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
