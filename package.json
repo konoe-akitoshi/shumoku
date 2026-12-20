@@ -24,7 +24,7 @@
     "build": "vp run --filter '!{.}' --filter '!@shumoku/server' build",
     "build:all": "vp run --filter '!{.}' build",
     "test": "vp run --filter '!{.}' --filter '!@shumoku/docs' --filter '!@shumoku/cli' build && vp run --filter '!{.}' test",
-    "lint": "vp run build:deps && vp run --filter '!{.}' lint",
+    "lint": "vp check && rsvelte lint && rsvelte format --check '**/*.svelte'",
     "lint:workflows": "arbitre",
     "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'",
     "typecheck": "vp run build:deps && vp run --filter '!{.}' typecheck",

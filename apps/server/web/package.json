@@ -8,9 +8,7 @@
     "preview": "vite preview",
     "typecheck": "svelte-kit sync && rsvelte typecheck",
     "check": "svelte-kit sync && rsvelte typecheck",
-    "test": "vitest --passWithNoTests",
-    "lint": "vp lint && rsvelte lint",
-    "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'"
+    "test": "vitest --passWithNoTests"
   },
   "devDependencies": {
     "@internationalized/date": "^3.12.4",

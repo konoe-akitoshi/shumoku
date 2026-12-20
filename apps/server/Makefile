@@ -77,7 +77,7 @@ typecheck: ## Run type checking (API + Web UI)
 	pnpm run typecheck
 
 lint: ## Run linter
-	pnpm run lint
+	pnpm --dir ../.. run lint
 
 # =============================================================================
 # Help

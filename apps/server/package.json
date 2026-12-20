@@ -14,9 +14,7 @@
     "build": "vp run --filter ./api --filter ./web build",
     "start": "pnpm --dir api run start",
     "test": "vitest run scripts",
-    "typecheck": "pnpm run openapi:check && tsc -p tsconfig.scripts.json && vp run --filter ./api --filter ./web typecheck",
-    "lint": "pnpm --dir api run lint",
-    "format": "vp check --fix && rsvelte lint --fix && rsvelte format '**/*.svelte'"
+    "typecheck": "pnpm run openapi:check && tsc -p tsconfig.scripts.json && vp run --filter ./api --filter ./web typecheck"
   },
   "dependencies": {
     "@shumoku/server-api": "workspace:*",
