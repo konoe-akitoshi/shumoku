@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { Result } from '@praha/byethrow'
 import {
   LocalizedSources,
   RepositoryDocsModel,
@@ -113,7 +114,10 @@ guides.sort((left, right) =>
   `${left.locale}/${left.slug}`.localeCompare(`${right.locale}/${right.slug}`),
 )
 
-const pages = (await loadRepositoryPages(repositoryRoot))
+const loadedPages = await loadRepositoryPages(repositoryRoot)
+if (Result.isFailure(loadedPages)) throw loadedPages.error
+
+const pages = loadedPages.value
   .filter(({ owner }) => owner === 'server')
   .sort((left, right) => left.route.localeCompare(right.route))
 for (const page of pages) {
@@ -152,12 +156,14 @@ const snapshot = content as unknown as ServerDocsArtifact
 const navigation = Object.fromEntries(
   (['en', 'ja'] as const).map((lang) => {
     const base = `/${lang}/server/${version}`
-    const groups = docsNavigation(
+    const groupsResult = docsNavigation(
       base,
       lang,
       RepositoryDocsModel.seal({ sourceCommit: commit, pages: [] }),
       snapshot,
     )
+    if (Result.isFailure(groupsResult)) throw groupsResult.error
+    const groups = groupsResult.value
     const linked = new Set<string>(
       groups.flatMap((item) => DocsNavigationItem.links(item).map(({ href }) => href)),
     )

@@ -1,8 +1,37 @@
 import { readFile } from 'node:fs/promises'
 // Shared generated-content contract and loaders; no dependency on the docs app.
 import path from 'node:path'
+import { Result } from '@praha/byethrow'
+import { ErrorFactory } from '@praha/error-factory'
+import { flow } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Enum, Val } from 'valof'
+
+export class ModelParseError extends ErrorFactory({
+  name: 'ModelParseError',
+  message: ({ context, details }) => `${context}: ${details}`,
+  fields: ErrorFactory.fields<{ context: string; details: string }>(),
+}) {}
+
+export class ModelReadError extends ErrorFactory({
+  name: 'ModelReadError',
+  message: ({ filePath }) => `Failed to read model file: ${filePath}`,
+  fields: ErrorFactory.fields<{ filePath: string }>(),
+}) {}
+
+export class ModelJsonError extends ErrorFactory({
+  name: 'ModelJsonError',
+  message: ({ filePath }) => `Invalid JSON in model file: ${filePath}`,
+  fields: ErrorFactory.fields<{ filePath: string }>(),
+}) {}
+
+export class InvalidRepositoryValueError extends ErrorFactory({
+  name: 'InvalidRepositoryValueError',
+  message: ({ context }) => `${context} is invalid`,
+  fields: ErrorFactory.fields<{ context: string }>(),
+}) {}
+
+export type ModelLoadError = ModelReadError | ModelJsonError | ModelParseError
 
 function optionalField<const T extends v.GenericSchema>(schema: T) {
   return v.optional(schema, () => undefined)
@@ -18,12 +47,32 @@ function sealSchema<TInput, TVal>(
   )
 }
 
-function parseModel<T>(schema: v.GenericSchema<unknown, T>, value: unknown, context: string): T {
+function parseModel<T>(
+  schema: v.GenericSchema<unknown, T>,
+  value: unknown,
+  context: string,
+): Result.Result<T, ModelParseError> {
   const result = v.safeParse(schema, value)
   if (!result.success) {
-    throw new Error(`${context}: ${v.summarize(result.issues)}`)
+    return Result.fail(new ModelParseError({ context, details: v.summarize(result.issues) }))
   }
-  return result.output
+
+  return Result.succeed(result.output)
+}
+
+async function readJsonFile(
+  filePath: string,
+): Result.ResultAsync<unknown, ModelReadError | ModelJsonError> {
+  const text = await Result.try({
+    try: () => readFile(filePath, 'utf8'),
+    catch: (cause) => new ModelReadError({ filePath, cause }),
+  })
+  if (Result.isFailure(text)) return text
+
+  return Result.try({
+    try: () => JSON.parse(text.value) as unknown,
+    catch: (cause) => new ModelJsonError({ filePath, cause }),
+  })
 }
 
 const localeSchema = v.picklist(['en', 'ja'])
@@ -225,7 +274,10 @@ export type ServerReferenceModel = Val<
 >
 export const ServerReferenceModel = Val.companion<ServerReferenceModel>()
   .implAssoc(() => ({
-    fromRaw: (value: unknown, context: string): ServerReferenceModel =>
+    fromRaw: (
+      value: unknown,
+      context: string,
+    ): Result.Result<ServerReferenceModel, ModelParseError> =>
       parseModel(serverReferenceModelSchema, value, context),
   }))
   .build()
@@ -395,7 +447,10 @@ export type YamlReferenceModel = Val<
 >
 export const YamlReferenceModel = Val.companion<YamlReferenceModel>()
   .implAssoc(() => ({
-    fromRaw: (value: unknown, context: string): YamlReferenceModel =>
+    fromRaw: (
+      value: unknown,
+      context: string,
+    ): Result.Result<YamlReferenceModel, ModelParseError> =>
       parseModel(yamlReferenceModelSchema, value, context),
   }))
   .build()
@@ -481,7 +536,10 @@ export type PluginsReferenceModel = Val<
 >
 export const PluginsReferenceModel = Val.companion<PluginsReferenceModel>()
   .implAssoc(() => ({
-    fromRaw: (value: unknown, context: string): PluginsReferenceModel =>
+    fromRaw: (
+      value: unknown,
+      context: string,
+    ): Result.Result<PluginsReferenceModel, ModelParseError> =>
       parseModel(pluginsReferenceModelSchema, value, context),
   }))
   .build()
@@ -542,9 +600,15 @@ export type RepositoryDocumentOwner = Val<
 >
 export const RepositoryDocumentOwner = Val.companion<RepositoryDocumentOwner>()
   .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string) => {
-      if (!v.is(repositoryDocumentOwnerValues, value)) throw new Error(`${context} is invalid`)
-      return seal(value)
+    fromRaw: (
+      value: unknown,
+      context: string,
+    ): Result.Result<RepositoryDocumentOwner, InvalidRepositoryValueError> => {
+      if (!v.is(repositoryDocumentOwnerValues, value)) {
+        return Result.fail(new InvalidRepositoryValueError({ context }))
+      }
+
+      return Result.succeed(seal(value))
     },
   }))
   .build()
@@ -560,9 +624,15 @@ export type RepositoryDocumentKind = Val<
 >
 export const RepositoryDocumentKind = Val.companion<RepositoryDocumentKind>()
   .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string) => {
-      if (!v.is(repositoryDocumentKindValues, value)) throw new Error(`${context} is invalid`)
-      return seal(value)
+    fromRaw: (
+      value: unknown,
+      context: string,
+    ): Result.Result<RepositoryDocumentKind, InvalidRepositoryValueError> => {
+      if (!v.is(repositoryDocumentKindValues, value)) {
+        return Result.fail(new InvalidRepositoryValueError({ context }))
+      }
+
+      return Result.succeed(seal(value))
     },
   }))
   .build()
@@ -578,9 +648,15 @@ export type RepositoryDocumentAudience = Val<
 >
 export const RepositoryDocumentAudience = Val.companion<RepositoryDocumentAudience>()
   .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string) => {
-      if (!v.is(repositoryDocumentAudienceValues, value)) throw new Error(`${context} is invalid`)
-      return seal(value)
+    fromRaw: (
+      value: unknown,
+      context: string,
+    ): Result.Result<RepositoryDocumentAudience, InvalidRepositoryValueError> => {
+      if (!v.is(repositoryDocumentAudienceValues, value)) {
+        return Result.fail(new InvalidRepositoryValueError({ context }))
+      }
+
+      return Result.succeed(seal(value))
     },
   }))
   .build()
@@ -596,11 +672,15 @@ export type RepositoryDocumentPublication = Val<
 >
 export const RepositoryDocumentPublication = Val.companion<RepositoryDocumentPublication>()
   .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string) => {
+    fromRaw: (
+      value: unknown,
+      context: string,
+    ): Result.Result<RepositoryDocumentPublication, InvalidRepositoryValueError> => {
       if (!v.is(repositoryDocumentPublicationValues, value)) {
-        throw new Error(`${context} is invalid`)
+        return Result.fail(new InvalidRepositoryValueError({ context }))
       }
-      return seal(value)
+
+      return Result.succeed(seal(value))
     },
   }))
   .build()
@@ -684,7 +764,7 @@ export type RepositoryPage = Val<
 >
 export const RepositoryPage = Val.companion<RepositoryPage>()
   .implAssoc(() => ({
-    fromRaw: (value: unknown, context: string): RepositoryPage =>
+    fromRaw: (value: unknown, context: string): Result.Result<RepositoryPage, ModelParseError> =>
       parseModel(repositoryPageSchema, value, context),
   }))
   .build()
@@ -751,7 +831,10 @@ export type ArtifactNavigation = Val<
 >
 export const ArtifactNavigation = Val.companion<ArtifactNavigation>()
   .implAssoc(() => ({
-    fromRaw: (value: unknown, context: string): ArtifactNavigation =>
+    fromRaw: (
+      value: unknown,
+      context: string,
+    ): Result.Result<ArtifactNavigation, ModelParseError> =>
       parseModel(artifactNavigationSchema, value, context),
   }))
   .build()
@@ -883,7 +966,10 @@ export type ServerVersionsModel = Val<
 >
 export const ServerVersionsModel = Val.companion<ServerVersionsModel>()
   .implAssoc(() => ({
-    fromRaw: (value: unknown, context: string): ServerVersionsModel =>
+    fromRaw: (
+      value: unknown,
+      context: string,
+    ): Result.Result<ServerVersionsModel, ModelParseError> =>
       parseModel(serverVersionsModelSchema, value, context),
   }))
   .build()
@@ -901,46 +987,72 @@ const packageManifestSchema = v.object({ version: v.string() })
 
 // The committed references leave out package versions, which the release pull request bumps
 // without regenerating them. The site reads the version from package.json at build time.
-async function packageVersion(packageDirectory: string): Promise<string> {
+function packageVersion(packageDirectory: string): Result.ResultAsync<string, ModelLoadError> {
   const manifestPath = path.resolve('../..', packageDirectory, 'package.json')
-  const manifest: unknown = JSON.parse(await readFile(manifestPath, 'utf8'))
-  return parseModel(packageManifestSchema, manifest, manifestPath).version
+
+  return flow(
+    readJsonFile(manifestPath),
+    Result.andThen((manifest) => parseModel(packageManifestSchema, manifest, manifestPath)),
+    Result.map(({ version }) => version),
+  )
 }
 
-export async function loadCoreReference(): Promise<PackageReferenceModel> {
+export async function loadCoreReference(): Result.ResultAsync<
+  PackageReferenceModel,
+  ModelLoadError
+> {
   const modelPath = path.resolve('references/core.json')
-  const raw: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
-  const version = await packageVersion('libs/@shumoku/renderer')
-  return PackageReferenceModel.fromRaw(raw, modelPath, version)
+  const [raw, version] = await Promise.all([
+    readJsonFile(modelPath),
+    packageVersion('libs/@shumoku/renderer'),
+  ])
+  if (Result.isFailure(raw)) return raw
+  if (Result.isFailure(version)) return version
+
+  return PackageReferenceModel.fromRaw(raw.value, modelPath, version.value)
 }
 
-export async function loadServerReference(): Promise<ServerReferenceModel> {
+export function loadServerReference(): Result.ResultAsync<ServerReferenceModel, ModelLoadError> {
   const modelPath = path.resolve('references/server.json')
-  const raw: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
-  return ServerReferenceModel.fromRaw(raw, modelPath)
+
+  return flow(
+    readJsonFile(modelPath),
+    Result.andThen((raw) => ServerReferenceModel.fromRaw(raw, modelPath)),
+  )
 }
 
-export async function loadCliReference(): Promise<CliReferenceModel> {
+export async function loadCliReference(): Result.ResultAsync<CliReferenceModel, ModelLoadError> {
   const modelPath = path.resolve('references/cli.json')
-  const raw: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
-  const version = await packageVersion('apps/cli')
-  return CliReferenceModel.fromRaw(raw, modelPath, version)
+  const [raw, version] = await Promise.all([readJsonFile(modelPath), packageVersion('apps/cli')])
+  if (Result.isFailure(raw)) return raw
+  if (Result.isFailure(version)) return version
+
+  return CliReferenceModel.fromRaw(raw.value, modelPath, version.value)
 }
 
-export async function loadYamlReference(): Promise<YamlReferenceModel> {
+export function loadYamlReference(): Result.ResultAsync<YamlReferenceModel, ModelLoadError> {
   const modelPath = path.resolve('references/yaml.json')
-  const raw: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
-  return YamlReferenceModel.fromRaw(raw, modelPath)
+
+  return flow(
+    readJsonFile(modelPath),
+    Result.andThen((raw) => YamlReferenceModel.fromRaw(raw, modelPath)),
+  )
 }
 
-export async function loadPluginsReference(): Promise<PluginsReferenceModel> {
+export function loadPluginsReference(): Result.ResultAsync<PluginsReferenceModel, ModelLoadError> {
   const modelPath = path.resolve('references/plugins.json')
-  const raw: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
-  return PluginsReferenceModel.fromRaw(raw, modelPath)
+
+  return flow(
+    readJsonFile(modelPath),
+    Result.andThen((raw) => PluginsReferenceModel.fromRaw(raw, modelPath)),
+  )
 }
 
-export async function loadServerVersions(): Promise<ServerVersionsModel> {
+export function loadServerVersions(): Result.ResultAsync<ServerVersionsModel, ModelLoadError> {
   const modelPath = path.resolve('.generated/server-versions.json')
-  const raw: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
-  return ServerVersionsModel.fromRaw(raw, modelPath)
+
+  return flow(
+    readJsonFile(modelPath),
+    Result.andThen((raw) => ServerVersionsModel.fromRaw(raw, modelPath)),
+  )
 }

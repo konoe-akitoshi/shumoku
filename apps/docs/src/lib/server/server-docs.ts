@@ -1,18 +1,19 @@
 import { error } from '@sveltejs/kit'
 import { versionContext } from '#lib/server-version.js'
 import { langs } from '#lib/server/docs.js'
-import { docsRuntime } from '#lib/server/runtime.js'
+import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 
 /** One entry per Server version and language. */
 export const versionEntries = async () =>
-  (await docsRuntime.models.loadServerVersions()).versions.flatMap((artifact) =>
+  unwrapResult(await docsRuntime.models.loadServerVersions()).versions.flatMap((artifact) =>
     langs.map((lang) => ({ lang, version: artifact.release.version })),
   )
 
 /** The Server docs artifact a route's version names, with its layout context. */
 export async function serverArtifact(version: string) {
-  const model = await docsRuntime.models.loadServerVersions()
+  const model = unwrapResult(await docsRuntime.models.loadServerVersions())
   const artifact = model.versions.find(({ release }) => release.version === version)
   if (!artifact) error(404)
+
   return { model, artifact, server: versionContext(artifact, model) }
 }

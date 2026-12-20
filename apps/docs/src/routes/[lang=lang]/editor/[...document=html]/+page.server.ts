@@ -2,6 +2,7 @@ import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
 import { repositoryDocument } from '#lib/server/docs.js'
 import { layoutContext } from '#lib/server/layout.js'
+import { unwrapResult } from '#lib/server/runtime.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries, findDocument } from './source'
 
@@ -10,11 +11,8 @@ export const entries: EntryGenerator = sourceEntries
 export const load: PageServerLoad = async ({ params: { lang, document } }) => {
   const found = await findDocument(document)
   if (!found) error(404)
-  const doc = await repositoryDocument(
-    found.page,
-    found.model.pages,
-    lang,
-    found.model.sourceCommit,
+  const doc = unwrapResult(
+    await repositoryDocument(found.page, found.model.pages, lang, found.model.sourceCommit),
   )
   return {
     layout: await layoutContext({

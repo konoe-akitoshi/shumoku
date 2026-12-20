@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { selectedServerArtifact } from '#lib/server-version.js'
 import { langs } from '#lib/server/docs.js'
-import { docsRuntime } from '#lib/server/runtime.js'
+import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 import type { RequestHandler } from './$types'
 
 // Cloudflare Pages `_redirects`: replaces legacy meta-refresh HTML pages and Server version
@@ -10,7 +10,7 @@ import type { RequestHandler } from './$types'
 export const prerender = true
 
 export const GET: RequestHandler = async () => {
-  const versions = await docsRuntime.models.loadServerVersions()
+  const versions = unwrapResult(await docsRuntime.models.loadServerVersions())
   const selected = selectedServerArtifact(versions)?.release.version
   const beta = versions.aliases.beta
 

@@ -1,3 +1,4 @@
+import { Result } from '@praha/byethrow'
 import { expect, test } from 'vitest'
 import {
   ArtifactNavigation,
@@ -23,14 +24,16 @@ test('released navigation remains authoritative even for IDs unknown to the curr
   ]
   const artifact = {
     ...fixture('1.0.0', 'server/setup'),
-    navigation: ArtifactNavigation.fromRaw({ en: groups, ja: groups }, 'navigation'),
+    navigation: Result.unwrap(ArtifactNavigation.fromRaw({ en: groups, ja: groups }, 'navigation')),
   } as unknown as ServerDocsArtifact
   expect(
-    docsNavigation(
-      '/ja/server/1.0.0',
-      'ja',
-      RepositoryDocsModel.seal({ sourceCommit: 'test', pages: [] }),
-      artifact,
+    Result.unwrap(
+      docsNavigation(
+        '/ja/server/1.0.0',
+        'ja',
+        RepositoryDocsModel.seal({ sourceCommit: 'test', pages: [] }),
+        artifact,
+      ),
     ).map(DocsNavigationItem.toArtifactItem),
   ).toEqual(groups)
 })

@@ -2,6 +2,7 @@ import { resolve } from '$app/paths'
 import { serverEyebrow, serverOverviewText } from '#lib/reference/site.js'
 import { guideRouteSlug, localizedGuides, renderVersionedGuide } from '#lib/server-version.js'
 import { layoutContext } from '#lib/server/layout.js'
+import { DocsResourceNotFoundError } from '#lib/server/page-source.js'
 import { docsRuntime } from '#lib/server/runtime.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
@@ -13,7 +14,12 @@ export const load: PageServerLoad = async ({ params: { lang, version } }) => {
   const { artifact, server } = await serverArtifact(version)
   const guides = localizedGuides(artifact, lang)
   const overview = guides.find(({ id }) => id === 'server.overview')
-  if (!overview) throw new Error(`Server ${version} has no localized overview guide`)
+  if (!overview) {
+    throw new DocsResourceNotFoundError({
+      kind: 'Server overview guide',
+      id: `${version} (${lang})`,
+    })
+  }
   const text = serverOverviewText(lang, artifact.release.productVersion)
   const base = resolve('/[lang=lang]/server/[version=html]', { lang, version })
   return {

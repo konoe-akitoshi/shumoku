@@ -1,10 +1,18 @@
 import path from 'node:path'
+import { Result } from '@praha/byethrow'
+import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
 import { LocalizedSources, type RepositoryDocumentSource, type RepositoryPage } from './docs-model'
 import type { MarkdownRenderer } from './markdown'
 
 const REPOSITORY_URL = 'https://github.com/konoe-akitoshi/shumoku'
 const RAW_REPOSITORY_URL = 'https://raw.githubusercontent.com/konoe-akitoshi/shumoku'
+
+export class MissingRepositorySourceError extends ErrorFactory({
+  name: 'MissingRepositorySourceError',
+  message: ({ pageId }) => `Repository page ${pageId} has no source`,
+  fields: ErrorFactory.fields<{ pageId: string }>(),
+}) {}
 
 export function repositoryPagePath(
   page: RepositoryPage,
@@ -22,14 +30,15 @@ export function repositoryPagePath(
 }
 
 export function localizedPage(page: RepositoryPage, lang: 'en' | 'ja') {
-  const source = localizedSource(page, lang)
-
-  return {
-    source,
-    title: page.title[lang] ?? page.title[page.canonicalLocale] ?? page.id,
-    description: page.description[lang] ?? page.description[page.canonicalLocale] ?? '',
-    fallback: source.locale !== lang,
-  }
+  return pipe(
+    localizedSource(page, lang),
+    Result.map((source) => ({
+      source,
+      title: page.title[lang] ?? page.title[page.canonicalLocale] ?? page.id,
+      description: page.description[lang] ?? page.description[page.canonicalLocale] ?? '',
+      fallback: source.locale !== lang,
+    })),
+  )
 }
 
 export function prepareRepositoryMarkdown(
@@ -38,93 +47,101 @@ export function prepareRepositoryMarkdown(
   lang: 'en' | 'ja',
   sourceRef: string,
   options: { serverVersion?: string; stripTitle?: boolean } = {},
-): string {
-  const source = localizedSource(page, lang)
-  const stripped = options.stripTitle ? source.body.replace(/^#\s+[^\n]+\n+/, '') : source.body
+): Result.Result<string, MissingRepositorySourceError> {
+  return pipe(
+    localizedSource(page, lang),
+    Result.map((source) => {
+      const stripped = options.stripTitle ? source.body.replace(/^#\s+[^\n]+\n+/, '') : source.body
 
-  return stripped
-    .replace(
-      /(\[!\[[^\]]*\]\([^)]+\)\])\(([^\s)]+)([^)]*)\)/g,
-      (_match, imageLink, target, rest) => {
-        const rewritten = rewriteTarget(
-          target,
-          source,
-          pages,
-          lang,
-          sourceRef,
-          options.serverVersion,
+      return stripped
+        .replace(
+          /(\[!\[[^\]]*\]\([^)]+\)\])\(([^\s)]+)([^)]*)\)/g,
+          (_match, imageLink, target, rest) => {
+            const rewritten = rewriteTarget(
+              target,
+              source,
+              pages,
+              lang,
+              sourceRef,
+              options.serverVersion,
+            )
+            return `${imageLink}(${rewritten}${rest})`
+          },
         )
-        return `${imageLink}(${rewritten}${rest})`
-      },
-    )
-    .replace(/(!?)\[([^\]]*)\]\(([^\s)]+)([^)]*)\)/g, (_match, marker, label, target, rest) => {
-      const rewritten = rewriteTarget(
-        target,
-        source,
-        pages,
-        lang,
-        sourceRef,
-        options.serverVersion,
-        marker === '!',
-      )
-      return `${marker}[${label}](${rewritten}${rest})`
-    })
-    .replace(/\b(href|src)="([^"]+)"/g, (_match, attribute, target) => {
-      const rewritten = rewriteTarget(
-        target,
-        source,
-        pages,
-        lang,
-        sourceRef,
-        options.serverVersion,
-        attribute === 'src',
-      )
-      return `${attribute}="${rewritten}"`
-    })
-    .replace(/\bsrcset="([^"]+)"/g, (_match, value: string) => {
-      const rewritten = value
-        .split(',')
-        .map((candidate) => {
-          const trimmed = candidate.trim()
-          const [target, ...descriptors] = trimmed.split(/\s+/)
-          if (!target) return trimmed
-          const next = rewriteTarget(
+        .replace(/(!?)\[([^\]]*)\]\(([^\s)]+)([^)]*)\)/g, (_match, marker, label, target, rest) => {
+          const rewritten = rewriteTarget(
             target,
             source,
             pages,
             lang,
             sourceRef,
             options.serverVersion,
-            true,
+            marker === '!',
           )
-          return [next, ...descriptors].join(' ')
+          return `${marker}[${label}](${rewritten}${rest})`
         })
-        .join(', ')
-      return `srcset="${rewritten}"`
-    })
+        .replace(/\b(href|src)="([^"]+)"/g, (_match, attribute, target) => {
+          const rewritten = rewriteTarget(
+            target,
+            source,
+            pages,
+            lang,
+            sourceRef,
+            options.serverVersion,
+            attribute === 'src',
+          )
+          return `${attribute}="${rewritten}"`
+        })
+        .replace(/\bsrcset="([^"]+)"/g, (_match, value: string) => {
+          const rewritten = value
+            .split(',')
+            .map((candidate) => {
+              const trimmed = candidate.trim()
+              const [target, ...descriptors] = trimmed.split(/\s+/)
+              if (!target) return trimmed
+              const next = rewriteTarget(
+                target,
+                source,
+                pages,
+                lang,
+                sourceRef,
+                options.serverVersion,
+                true,
+              )
+              return [next, ...descriptors].join(' ')
+            })
+            .join(', ')
+          return `srcset="${rewritten}"`
+        })
+    }),
+  )
 }
 
-export function renderRepositoryPage(
+export async function renderRepositoryPage(
   page: RepositoryPage,
   pages: readonly RepositoryPage[],
   lang: 'en' | 'ja',
   sourceRef: string,
   renderer: MarkdownRenderer,
   options: { serverVersion?: string; stripTitle?: boolean } = {},
-): Promise<string> {
-  return pipe(prepareRepositoryMarkdown(page, pages, lang, sourceRef, options), (markdown) =>
-    renderer.render(markdown),
-  )
+): Result.ResultAsync<string, MissingRepositorySourceError> {
+  const prepared = prepareRepositoryMarkdown(page, pages, lang, sourceRef, options)
+  if (Result.isFailure(prepared)) return prepared
+
+  return Result.succeed(await renderer.render(prepared.value))
 }
 
-function localizedSource(page: RepositoryPage, lang: 'en' | 'ja'): RepositoryDocumentSource {
+function localizedSource(
+  page: RepositoryPage,
+  lang: 'en' | 'ja',
+): Result.Result<RepositoryDocumentSource, MissingRepositorySourceError> {
   const source =
     page.sources[lang] ??
     page.sources[page.canonicalLocale] ??
     LocalizedSources.all(page.sources)[0]
-  if (!source) throw new Error(`Repository page ${page.id} has no source`)
+  if (!source) return Result.fail(new MissingRepositorySourceError({ pageId: page.id }))
 
-  return source
+  return Result.succeed(source)
 }
 
 function registeredSources(pages: readonly RepositoryPage[]): Map<string, RepositoryPage> {

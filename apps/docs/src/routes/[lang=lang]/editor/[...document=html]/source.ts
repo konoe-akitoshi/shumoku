@@ -1,10 +1,13 @@
 import { resolve } from '$app/paths'
+import { Result } from '@praha/byethrow'
+import { flow, pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { localizedPage } from '#lib/repository-docs.js'
 import { langs } from '#lib/server/docs.js'
 import {
   DocsPage,
   DocsPath,
+  DocsResourceNotFoundError,
   LlmsScope,
   PageSource,
   PageTitle,
@@ -13,23 +16,29 @@ import {
   SearchIndexing,
   SearchScope,
 } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
+import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 
-const editorPages = async () =>
-  (await docsRuntime.models.loadRepositoryDocs()).pages.filter(
-    ({ owner, publication }) => owner === 'editor' && publication !== 'private',
+const editorPages = () =>
+  flow(
+    docsRuntime.models.loadRepositoryDocs(),
+    Result.map((model) =>
+      model.pages.filter(
+        ({ owner, publication }) => owner === 'editor' && publication !== 'private',
+      ),
+    ),
   )
 
 const routeParam = (route: string) => (route === 'overview' ? '' : route)
 
 export const entries = async () =>
-  (await editorPages()).flatMap((page) =>
+  unwrapResult(await editorPages()).flatMap((page) =>
     langs.map((lang) => ({ lang, document: routeParam(page.route) })),
   )
 
 export async function findDocument(document: string) {
-  const model = await docsRuntime.models.loadRepositoryDocs()
-  const page = (await editorPages()).find(({ route }) => routeParam(route) === document)
+  const model = unwrapResult(await docsRuntime.models.loadRepositoryDocs())
+  const page = unwrapResult(await editorPages()).find(({ route }) => routeParam(route) === document)
+
   return page ? { page, model } : undefined
 }
 
@@ -38,14 +47,24 @@ const EditorDocumentPage = Val.companion<EditorDocumentPage>()
   .implTrait(DocsPage, () => ({
     content: async (self) => {
       const model = await docsRuntime.models.loadRepositoryDocs()
-      const page = model.pages.find(({ id }) => id === self.pageId)
-      if (!page) throw new Error(`Editor repository document not found: ${self.pageId}`)
+      if (Result.isFailure(model)) return model
+
+      const page = model.value.pages.find(({ id }) => id === self.pageId)
+      if (!page) {
+        return Result.fail(
+          new DocsResourceNotFoundError({
+            kind: 'Editor repository document',
+            id: self.pageId,
+          }),
+        )
+      }
+
       return repositoryPageContent({
         page,
-        pages: model.pages,
+        pages: model.value.pages,
         lang: self.lang,
         url: self.url,
-        sourceRef: model.sourceCommit,
+        sourceRef: model.value.sourceCommit,
         renderer: docsRuntime.markdown,
         fallbackNote: 'document',
       })
@@ -56,28 +75,43 @@ const EditorDocumentPage = Val.companion<EditorDocumentPage>()
 type EditorDocumentPageSource = Val<'EditorDocumentPageSource', Record<never, never>, PageSource>
 export const EditorDocumentPageSource = Val.companion<EditorDocumentPageSource>()
   .implTrait(PageSource, () => ({
-    pages: async (_self) =>
-      (await editorPages()).flatMap((page) =>
-        langs.map((lang) => {
-          const localized = localizedPage(page, lang)
-          const title = PageTitle.seal(localized.title)
-          return EditorDocumentPage.dyn<DocsPage>(
-            EditorDocumentPage.seal({
-              url: DocsPath.seal(
-                resolve('/[lang=lang]/editor/[...document=html]', {
-                  lang,
-                  document: routeParam(page.route),
-                }),
-              ),
-              lang,
-              title,
-              llmsScope: LlmsScope.Overview.create({}),
-              search: SearchIndexing.forPage(page.searchable, SearchScope.defaultScope(), title),
-              server: undefined,
-              pageId: RepositoryPageId.seal(page.id),
-            }),
-          )
-        }),
-      ),
+    pages: async (_self) => {
+      const pages = await editorPages()
+      if (Result.isFailure(pages)) return pages
+
+      return Result.sequence(
+        pages.value.flatMap((page) =>
+          langs.map((lang) =>
+            pipe(
+              localizedPage(page, lang),
+              Result.map((localized) => {
+                const title = PageTitle.seal(localized.title)
+
+                return EditorDocumentPage.dyn<DocsPage>(
+                  EditorDocumentPage.seal({
+                    url: DocsPath.seal(
+                      resolve('/[lang=lang]/editor/[...document=html]', {
+                        lang,
+                        document: routeParam(page.route),
+                      }),
+                    ),
+                    lang,
+                    title,
+                    llmsScope: LlmsScope.Overview.create({}),
+                    search: SearchIndexing.forPage(
+                      page.searchable,
+                      SearchScope.defaultScope(),
+                      title,
+                    ),
+                    server: undefined,
+                    pageId: RepositoryPageId.seal(page.id),
+                  }),
+                )
+              }),
+            ),
+          ),
+        ),
+      )
+    },
   }))
   .build()

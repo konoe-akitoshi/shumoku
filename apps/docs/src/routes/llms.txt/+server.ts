@@ -1,12 +1,12 @@
 import { LlmsScope, LlmsScopeGroup } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
+import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 import { siteUrl } from '#lib/site.js'
 import type { RequestHandler } from './$types'
 
 export const prerender = true
 
 export const GET: RequestHandler = async () => {
-  const groups = LlmsScopeGroup.groupPages(await docsRuntime.catalog.loadPages())
+  const groups = LlmsScopeGroup.groupPages(unwrapResult(await docsRuntime.catalog.loadPages()))
   const lines = [
     '# Shumoku documentation',
     '',
