@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { groupOperationsByTag, serverApiIndexLabels } from '#lib/reference.js'
   import type { Lang } from '#lib/site.js'
 
   interface Operation {
@@ -19,18 +20,13 @@
     operations: Operation[]
     basePath: string
   } = $props()
-  const title = $derived(lang === 'en' ? 'Server API' : 'Server APIリファレンス')
-  const description = $derived(
-    lang === 'en'
-      ? `${operations.length} operations generated from the OpenAPI contract.`
-      : `OpenAPI契約から生成した ${operations.length} 件の操作です。`,
-  )
-  const groups = $derived([...Map.groupBy(operations, (operation) => operation.tags[0] ?? 'Other')])
+  const labels = $derived(serverApiIndexLabels(lang, operations.length))
+  const groups = $derived(groupOperationsByTag(operations))
 </script>
 
 <p class="eyebrow">{api.title} · {api.version}</p>
-<h1>{title}</h1>
-<p class="lead">{description}</p>
+<h1>{labels.title}</h1>
+<p class="lead">{labels.description}</p>
 {#each groups as [tag, items] (tag)}
   <section>
     <h2>{tag}</h2>

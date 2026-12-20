@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PackageReferenceModel } from '#lib/docs-model.js'
+  import { coreIndexLabels } from '#lib/reference.js'
   import type { Lang } from '#lib/site.js'
 
   let {
@@ -13,23 +14,18 @@
     symbols: Array<{ name: string; summary: string }>
     basePath: string
   } = $props()
-  const title = $derived(lang === 'en' ? 'TypeScript API' : 'TypeScript APIリファレンス')
-  const description = $derived(
-    lang === 'en'
-      ? `${symbols.length} public functions generated from TypeScript and TSDoc.`
-      : `TypeScriptとTSDocから生成した公開関数 ${symbols.length} 件です。`,
-  )
+  const labels = $derived(coreIndexLabels(lang, symbols.length))
 </script>
 
 <p class="eyebrow">{packageInfo.name} · {packageInfo.version}</p>
-<h1>{title}</h1>
-<p class="lead">{description}</p>
+<h1>{labels.title}</h1>
+<p class="lead">{labels.description}</p>
 <div class="reference-list">
   {#each symbols as symbol (symbol.name)}
     <a class="card" href={`${basePath}/${symbol.name}`}>
       <strong><code>{symbol.name}</code></strong>
       <span>
-        {symbol.summary || (lang === 'en' ? 'No summary.' : '英語の追加説明はありません。')}
+        {symbol.summary || labels.noSummary}
       </span>
     </a>
   {/each}

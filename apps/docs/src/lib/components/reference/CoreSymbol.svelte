@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ReferenceSymbol } from '#lib/docs-model.js'
+  import { coreSymbolLabels } from '#lib/reference.js'
   import type { Lang } from '#lib/site.js'
 
   let {
@@ -8,31 +9,7 @@
     packageName,
     packageVersion,
   }: { lang: Lang; symbol: ReferenceSymbol; packageName: string; packageVersion: string } = $props()
-  const labels = $derived(
-    lang === 'en'
-      ? {
-          fallback: '',
-          parameters: 'Parameters',
-          parameter: 'Parameter',
-          type: 'Type',
-          description: 'Description',
-          defaultValue: 'Default',
-          returns: 'Returns',
-          source: 'Source',
-          noDescription: 'No additional description.',
-        }
-      : {
-          fallback: 'APIの説明は英語のcanonical sourceを表示しています。',
-          parameters: 'パラメーター',
-          parameter: '名前',
-          type: '型',
-          description: '説明',
-          defaultValue: '既定値',
-          returns: '戻り値',
-          source: 'ソース',
-          noDescription: '追加説明はありません。',
-        },
-  )
+  const labels = $derived(coreSymbolLabels(lang))
 </script>
 
 <article class="api-reference">

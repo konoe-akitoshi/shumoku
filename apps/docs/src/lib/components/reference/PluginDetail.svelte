@@ -1,41 +1,10 @@
 <script lang="ts">
-  import type { PluginField, PluginReference } from '#lib/docs-model.js'
+  import type { PluginReference } from '#lib/docs-model.js'
+  import { pluginDetailLabels, pluginFieldDescription } from '#lib/reference.js'
   import type { Lang } from '#lib/site.js'
 
   let { lang, plugin }: { lang: Lang; plugin: PluginReference } = $props()
-  const labels = $derived(
-    lang === 'en'
-      ? {
-          fallback: '',
-          capabilities: 'Capabilities',
-          config: 'Connection configuration',
-          options: 'Topology options',
-          field: 'Field',
-          type: 'Type',
-          description: 'Description',
-          defaultValue: 'Default',
-          required: 'required',
-          secret: 'secret',
-          none: 'None',
-          source: 'Source',
-        }
-      : {
-          fallback: 'フィールドの説明は英語のcanonical descriptorを表示しています。',
-          capabilities: 'Capability',
-          config: '接続設定',
-          options: 'Topologyオプション',
-          field: 'フィールド',
-          type: '型',
-          description: '説明',
-          defaultValue: '既定値',
-          required: '必須',
-          secret: 'Secret',
-          none: 'なし',
-          source: 'ソース',
-        },
-  )
-  const fieldDescription = (field: PluginField): string =>
-    [field.help, field.warning, field.choices?.join(', ')].filter(Boolean).join(' ')
+  const labels = $derived(pluginDetailLabels(lang))
 </script>
 
 <article class="api-reference">
@@ -77,7 +46,7 @@
                     </small>
                   </td>
                   <td><code>{field.type}</code></td>
-                  <td><strong>{field.title}</strong><br />{fieldDescription(field)}</td>
+                  <td><strong>{field.title}</strong><br />{pluginFieldDescription(field)}</td>
                   <td><code>{field.defaultValue ?? '—'}</code></td>
                 </tr>
               {/each}
