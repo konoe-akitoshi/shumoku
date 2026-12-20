@@ -130,11 +130,11 @@ names its language (`/en/...`, `/ja/...`) is never redirected: Google advises ag
 a reader from one language version to another, and its crawler names no language, so it
 reads the English page behind an unprefixed link.
 
-`scripts/generate/write-routes.ts` writes `dist/_routes.json` from the built sections, so only those
-paths invoke the Function; localized documents, search and assets remain static. Do not add
-a blanket `/*` invocation. `routes/404` builds the top-level `404.html`: without it Pages
-answers an unknown path with the root `index.html` and status 200. It has no client
-(`csr = false`), so the client router does not take over the missing URL.
+`src/routes/_routes.json/+server.ts` prerenders `dist/_routes.json` from the canonical sections and
+legacy redirect prefixes, so only those paths invoke the Function; localized documents, search and
+assets remain static. Do not add a blanket `/*` invocation. `routes/404` builds the top-level
+`404.html`: without it Pages answers an unknown path with the root `index.html` and status 200. It
+has no client (`csr = false`), so the client router does not take over the missing URL.
 The static root page is a browser-language fallback for local previews or
 Pages fail-open behavior, with explicit language links when JavaScript is disabled.
 

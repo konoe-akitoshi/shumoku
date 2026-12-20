@@ -136,6 +136,27 @@ export function prepareRepositoryMarkdown(
       )
       return `${attribute}="${rewritten}"`
     })
+    .replace(/\bsrcset="([^"]+)"/g, (_match, value: string) => {
+      const rewritten = value
+        .split(',')
+        .map((candidate) => {
+          const trimmed = candidate.trim()
+          const [target, ...descriptors] = trimmed.split(/\s+/)
+          if (!target) return trimmed
+          const next = rewriteTarget(
+            target,
+            source,
+            pages,
+            lang,
+            sourceRef,
+            options.serverVersion,
+            true,
+          )
+          return [next, ...descriptors].join(' ')
+        })
+        .join(', ')
+      return `srcset="${rewritten}"`
+    })
 }
 
 export async function renderRepositoryPage(

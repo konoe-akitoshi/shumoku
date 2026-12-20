@@ -1,4 +1,4 @@
-import { copyFile } from 'node:fs/promises'
+import { access, copyFile } from 'node:fs/promises'
 import adapter from '@sveltejs/adapter-static'
 import { sveltekit } from '@sveltejs/kit/vite'
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
@@ -12,6 +12,12 @@ const brandAssets = [
   'web-app-manifest-192x192.png',
   'web-app-manifest-512x512.png',
 ]
+
+// Unprefixed links (e.g. `/server`, `/library/yaml`) are redirected to the visitor's language in
+// production by `functions/[[path]].ts`. Record them during prerendering and verify their `/en`
+// targets exist in `dist/` once the static adapter writes the build.
+const unprefixedLinks = new Map<string, string>()
+const staticAdapter = adapter({ pages: 'dist', assets: 'dist', strict: true })
 
 export default defineConfig({
   plugins: [
@@ -29,7 +35,33 @@ export default defineConfig({
     },
     sveltekit({
       preprocess: vitePreprocess(),
-      adapter: adapter({ pages: 'dist', assets: 'dist', strict: true }),
+      adapter: {
+        ...staticAdapter,
+        async adapt(builder) {
+          await staticAdapter.adapt(builder)
+          for (const [pathname, referrer] of unprefixedLinks) {
+            const clean = pathname.replace(/\/+$/, '')
+            const base = new URL(`./dist/en${clean}`, import.meta.url)
+            const candidates = [
+              base,
+              new URL(`${base.href}.html`),
+              new URL(`${base.href}/index.html`),
+            ]
+            const exists = await Promise.all(
+              candidates.map((file) =>
+                access(file).then(
+                  () => true,
+                  () => false,
+                ),
+              ),
+            )
+            if (!exists.some(Boolean)) {
+              throw new Error(`Unresolved unprefixed link ${pathname} (linked from ${referrer})`)
+            }
+          }
+          unprefixedLinks.clear()
+        },
+      },
       // The pages' CSS (about 14 KB) goes into each page, so that the first paint does not wait
       // for a stylesheet.
       inlineStyleThreshold: 32_768,
@@ -46,13 +78,18 @@ export default defineConfig({
             throw new Error(message)
           }
         },
-        // Fail if a canonical page's `.md` mirror or `llms.txt` is missing (missing `source.ts`).
-        // Other broken links are reported, not fatal.
-        handleHttpError: ({ path, referrer, message }) => {
-          if (/\.md$|\/llms\.txt$/.test(path)) {
-            throw new Error(`${message} (linked from ${referrer})`)
+        // Fail on any broken internal link or missing `.md`/`llms.txt`. Unprefixed page links are
+        // verified against `/en` once the static output is written.
+        handleHttpError: ({ status, path, referrer, message }) => {
+          const isUnprefixedPage =
+            status === 404 &&
+            !/^\/(en|ja)(\/|$)/.test(path) &&
+            !/\.(md|txt|xml|json|png|svg|ico|css|js)$/.test(path)
+          if (isUnprefixedPage) {
+            unprefixedLinks.set(path, referrer ?? 'unknown')
+            return
           }
-          console.warn(`${message} (linked from ${referrer})`)
+          throw new Error(`${message} (linked from ${referrer})`)
         },
       },
     }),
@@ -78,8 +115,7 @@ export default defineConfig({
       // SHUMOKU_DOCS_COMMIT and CF_PAGES_COMMIT_SHA name the commit the pages link to
       // (`documentationSourceCommit`).
       build: {
-        command:
-          'vite build && tsx scripts/generate/write-routes.ts && tsx scripts/check/check-site-identity.ts',
+        command: 'vite build && tsx scripts/check/check-site-identity.ts',
         dependsOn: ['server-docs'],
         cache: { env: ['SHUMOKU_DOCS_COMMIT', 'CF_PAGES_COMMIT_SHA'] },
       },
