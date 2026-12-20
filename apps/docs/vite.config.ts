@@ -37,7 +37,7 @@ export default defineConfig({
       version: {
         name: process.env['SHUMOKU_DOCS_COMMIT'] ?? process.env['CF_PAGES_COMMIT_SHA'] ?? 'local',
       },
-      paths: { origin: 'https://docs.shumoku.dev' },
+      paths: { origin: 'https://docs.shumoku.dev', relative: false },
       prerender: {
         // `server/beta` has no pages while there is no beta release.
         handleUnseenRoutes: 'ignore',
