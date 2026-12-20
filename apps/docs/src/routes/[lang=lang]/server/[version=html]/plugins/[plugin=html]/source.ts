@@ -2,7 +2,6 @@ import { resolve } from '$app/paths'
 import { Val } from 'valof'
 import { pluginDetailContent } from '#lib/reference/plugins.js'
 import { langs } from '#lib/server/docs.js'
-import { loadServerVersions } from '#lib/server/model.js'
 import {
   DocsPage,
   DocsPath,
@@ -12,9 +11,10 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 
 export const entries = async () =>
-  (await loadServerVersions()).versions.flatMap((artifact) =>
+  (await docsRuntime.models.loadServerVersions()).versions.flatMap((artifact) =>
     artifact.references.plugins.plugins.flatMap((plugin) =>
       langs.map((lang) => ({ lang, version: artifact.release.version, plugin: plugin.type })),
     ),
@@ -27,7 +27,7 @@ type ServerPluginDetailPage = Val<'ServerPluginDetailPage', { pluginType: Plugin
 const ServerPluginDetailPage = Val.companion<ServerPluginDetailPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await loadServerVersions()
+      const versions = await docsRuntime.models.loadServerVersions()
       const artifact = DocsServerMeta.requireArtifact(page.server, versions)
       const plugin = artifact.references.plugins.plugins.find(
         ({ type }) => type === page.pluginType,
@@ -48,7 +48,7 @@ type ServerPluginDetailPageSource = Val<
 export const ServerPluginDetailPageSource = Val.companion<ServerPluginDetailPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const versions = await loadServerVersions()
+      const versions = await docsRuntime.models.loadServerVersions()
       return versions.versions.flatMap((artifact) => {
         const version = artifact.release.version
         const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(

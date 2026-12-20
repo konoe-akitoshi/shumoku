@@ -9,29 +9,33 @@
     toHit,
   } from '#lib/search.js'
 
-  // Each index is fetched once, on the first search that needs it; MiniSearch loads with it.
-  const indexes = new Map<string, Promise<MiniSearch<SearchDocument>>>()
-  function loadIndex(path: string): Promise<MiniSearch<SearchDocument>> {
-    const existing = indexes.get(path)
-    if (existing) return existing
-    const loading = Promise.all([
-      import('minisearch'),
-      fetch(path).then((response) => {
-        if (!response.ok) throw new Error(`${path}: ${response.status}`)
-        return response.text()
-      }),
-    ])
-      .then(([{ default: Index }, json]) => Index.loadJSON<SearchDocument>(json, indexOptions))
-      .catch((error: unknown) => {
-        indexes.delete(path)
-        throw error
-      })
-    indexes.set(path, loading)
-    return loading
-  }
+  const PAGE_SIZE = 5
+  const DEBOUNCE_MS = 300
 
-  const pageSize = 5
-  const debounceMs = 300
+  class SearchIndexStore {
+    #indexes = new Map<string, Promise<MiniSearch<SearchDocument>>>()
+
+    load(path: string): Promise<MiniSearch<SearchDocument>> {
+      const existing = this.#indexes.get(path)
+      if (existing) return existing
+
+      const loading = Promise.all([
+        import('minisearch'),
+        fetch(path).then((response) => {
+          if (!response.ok) throw new Error(`${path}: ${response.status}`)
+          return response.text()
+        }),
+      ])
+        .then(([{ default: Index }, json]) => Index.loadJSON<SearchDocument>(json, indexOptions))
+        .catch((error: unknown) => {
+          this.#indexes.delete(path)
+          throw error
+        })
+      this.#indexes.set(path, loading)
+
+      return loading
+    }
+  }
 </script>
 
 <script lang="ts">
@@ -42,6 +46,7 @@
 
   let { lang, serverVersion }: { lang: Lang; serverVersion?: string | undefined } = $props()
 
+  const indexStore = new SearchIndexStore()
   const ja = $derived(lang === 'ja')
   const label = $derived(ja ? '検索' : 'Search')
   const dev = import.meta.env.DEV
@@ -51,7 +56,7 @@
   let query = $state('')
   let searched = $state('')
   let hits: SearchHit[] = $state.raw([])
-  let shown = $state(pageSize)
+  let shown = $state(PAGE_SIZE)
   let searching = $state(false)
   let failed = $state(false)
 
@@ -73,17 +78,17 @@
     searching = true
     const timer = setTimeout(async () => {
       try {
-        const index = await loadIndex(path)
+        const index = await indexStore.load(path)
         if (stale) return
         hits = index.search(term).map(toHit)
-        shown = pageSize
+        shown = PAGE_SIZE
         searched = term
       } catch {
         if (!stale) failed = true
       } finally {
         if (!stale) searching = false
       }
-    }, debounceMs)
+    }, DEBOUNCE_MS)
     return () => {
       stale = true
       clearTimeout(timer)
@@ -216,7 +221,7 @@
         <button
           class="docs-control docs-control--outline more"
           type="button"
-          onclick={() => (shown += pageSize)}
+          onclick={() => (shown += PAGE_SIZE)}
         >
           {ja ? 'さらに表示' : 'Load more results'}
         </button>

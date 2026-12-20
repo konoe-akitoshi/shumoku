@@ -2,7 +2,6 @@ import { resolve } from '$app/paths'
 import { Val } from 'valof'
 import { cliCommandContent } from '#lib/reference/cli.js'
 import { langs } from '#lib/server/docs.js'
-import { loadCliReference } from '#lib/server/model.js'
 import {
   DocsPage,
   DocsPath,
@@ -11,14 +10,15 @@ import {
   PageTitle,
   SearchIndexing,
 } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 
 export const entries = async () =>
-  (await loadCliReference()).commands.flatMap(({ name }) =>
+  (await docsRuntime.models.loadCliReference()).commands.flatMap(({ name }) =>
     langs.map((lang) => ({ lang, command: name })),
   )
 
 export async function findCommand(name: string) {
-  const cli = await loadCliReference()
+  const cli = await docsRuntime.models.loadCliReference()
   const command = cli.commands.find((candidate) => candidate.name === name)
   return command ? { cli, command } : undefined
 }
@@ -30,7 +30,7 @@ type CliCommandPage = Val<'CliCommandPage', { commandName: CliCommandName }, Doc
 const CliCommandPage = Val.companion<CliCommandPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const cli = await loadCliReference()
+      const cli = await docsRuntime.models.loadCliReference()
       const command = cli.commands.find(({ name }) => name === page.commandName)
       if (!command) throw new Error(`CLI command not found: ${page.commandName}`)
       return cliCommandContent(page.lang, page.url, cli, command)
@@ -42,7 +42,7 @@ type CliCommandsPageSource = Val<'CliCommandsPageSource', Record<never, never>, 
 export const CliCommandsPageSource = Val.companion<CliCommandsPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const cli = await loadCliReference()
+      const cli = await docsRuntime.models.loadCliReference()
       return cli.commands.flatMap((command) =>
         langs.map((lang) => {
           const title = PageTitle.seal(command.usage)

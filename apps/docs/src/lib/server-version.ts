@@ -1,4 +1,5 @@
 // Shared version and content resolution for generated documentation.
+import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import type {
   ServerDocsArtifact,
@@ -6,7 +7,7 @@ import type {
   ServerGuideArtifact,
   ServerVersionsModel,
 } from './docs-model'
-import { renderMarkdown } from './markdown'
+import type { MarkdownRenderer } from './markdown'
 
 export type ServerVersion = Val<'ServerVersion', string>
 export const ServerVersion = Val.companion<ServerVersion>().build()
@@ -37,6 +38,7 @@ export const ServerVersionContext = Val.companion<ServerVersionContext>().build(
 
 export function selectedServerArtifact(model: ServerVersionsModel): ServerDocsArtifact | undefined {
   const version = model.aliases.latest ?? model.aliases.beta ?? model.aliases.next
+
   return model.versions.find((artifact) => artifact.release.version === version)
 }
 
@@ -83,6 +85,7 @@ export function correspondingServerPage(
   const base = `/${lang}/server/${target.release.version}`
   if (!suffix) return base
   if (suffix === '/api' || suffix === '/plugins') return `${base}${suffix}`
+
   const guide = current.guides.find(
     (item) => item.locale === lang && `/guides/${guideRouteSlug(item)}` === suffix,
   )
@@ -90,21 +93,26 @@ export function correspondingServerPage(
     const match = target.guides.find((item) => item.id === guide.id && item.locale === lang)
     return match ? `${base}/guides/${guideRouteSlug(match)}` : base
   }
+
   const page = current.pages.find((item) => `/${item.route}` === suffix)
   if (page) {
     const match = target.pages.find((item) => item.id === page.id && item.publication !== 'private')
     return match ? `${base}/${match.route}` : base
   }
+
   if (
     target.references.api.operations.some((item) => `/api/${item.id}` === suffix) ||
     target.references.plugins.plugins.some((item) => `/plugins/${item.type}` === suffix)
-  )
+  ) {
     return `${base}${suffix}`
+  }
+
   return base
 }
 
 export function versionedGuideBody(body: string, lang: 'en' | 'ja', version: string): string {
   const base = `/${lang}/server/${version}`
+
   return body
     .replaceAll(`/${lang}/guides/server`, `${base}/guides`)
     .replaceAll(`/${lang}/reference/server`, `${base}/api`)
@@ -116,6 +124,7 @@ export function renderVersionedGuide(
   body: string,
   lang: 'en' | 'ja',
   version: string,
+  renderer: MarkdownRenderer,
 ): Promise<string> {
-  return renderMarkdown(versionedGuideBody(body, lang, version))
+  return pipe(versionedGuideBody(body, lang, version), (markdown) => renderer.render(markdown))
 }

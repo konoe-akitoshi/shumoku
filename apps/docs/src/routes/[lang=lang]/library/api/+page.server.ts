@@ -1,14 +1,14 @@
 import { resolve } from '$app/paths'
 import { coreIndexLabels } from '#lib/reference/core.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { loadCoreReference } from '#lib/server/model.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries } from './source'
 
 export const entries: EntryGenerator = sourceEntries
 
 export const load: PageServerLoad = async ({ params: { lang } }) => {
-  const model = await loadCoreReference()
+  const model = await docsRuntime.models.loadCoreReference()
   const labels = coreIndexLabels(lang, model.symbols.length)
   return {
     layout: await layoutContext({

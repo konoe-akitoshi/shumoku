@@ -2,7 +2,6 @@ import { resolve } from '$app/paths'
 import { Val } from 'valof'
 import { serverApiIndexContent, serverApiIndexLabels } from '#lib/reference/server-api.js'
 import { langs } from '#lib/server/docs.js'
-import { loadServerVersions } from '#lib/server/model.js'
 import {
   DocsPage,
   DocsPath,
@@ -12,6 +11,7 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import { versionEntries } from '#lib/server/server-docs.js'
 
 export const entries = versionEntries
@@ -20,7 +20,7 @@ type ServerApiIndexPage = Val<'ServerApiIndexPage', Record<never, never>, DocsPa
 const ServerApiIndexPage = Val.companion<ServerApiIndexPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await loadServerVersions()
+      const versions = await docsRuntime.models.loadServerVersions()
       const artifact = DocsServerMeta.requireArtifact(page.server, versions)
       const version = artifact.release.version
       return serverApiIndexContent(
@@ -43,7 +43,7 @@ type ServerApiIndexPageSource = Val<'ServerApiIndexPageSource', Record<never, ne
 export const ServerApiIndexPageSource = Val.companion<ServerApiIndexPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const versions = await loadServerVersions()
+      const versions = await docsRuntime.models.loadServerVersions()
       return versions.versions.flatMap((artifact) => {
         const version = artifact.release.version
         const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(

@@ -2,6 +2,7 @@ import { resolve } from '$app/paths'
 import { serverEyebrow, serverOverviewText } from '#lib/reference/site.js'
 import { guideRouteSlug, localizedGuides, renderVersionedGuide } from '#lib/server-version.js'
 import { layoutContext } from '#lib/server/layout.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries } from './source'
@@ -29,7 +30,7 @@ export const load: PageServerLoad = async ({ params: { lang, version } }) => {
     guidesLabel: text.guides,
     base,
     eyebrow: serverEyebrow(artifact),
-    html: await renderVersionedGuide(overview.body, lang, version),
+    html: await renderVersionedGuide(overview.body, lang, version, docsRuntime.markdown),
     apiCount: artifact.references.api.operations.length,
     pluginCount: artifact.references.plugins.plugins.length,
     guides: guides

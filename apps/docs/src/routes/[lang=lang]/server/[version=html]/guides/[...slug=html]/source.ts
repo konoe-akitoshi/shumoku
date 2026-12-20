@@ -1,9 +1,8 @@
 import { resolve } from '$app/paths'
 import { Val } from 'valof'
-import { absolutizeMarkdownLinks, markdownSearchSections } from '#lib/markdown.js'
+import { absolutizeMarkdownLinks } from '#lib/markdown.js'
 import { joinBlocks, joinText, PageContent, versionNoticeText } from '#lib/reference/format.js'
 import { guideRouteSlug, versionedGuideBody } from '#lib/server-version.js'
-import { loadServerVersions } from '#lib/server/model.js'
 import {
   DocsPage,
   DocsPath,
@@ -13,10 +12,11 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
+import { docsRuntime } from '#lib/server/runtime.js'
 import { Lang, siteUrl } from '#lib/site.js'
 
 export const entries = async () =>
-  (await loadServerVersions()).versions.flatMap((artifact) =>
+  (await docsRuntime.models.loadServerVersions()).versions.flatMap((artifact) =>
     artifact.guides.map((guide) => ({
       lang: Lang.seal(guide.locale),
       version: artifact.release.version,
@@ -31,7 +31,7 @@ type ServerGuidePage = Val<'ServerGuidePage', { guideId: ServerGuideId }, DocsPa
 const ServerGuidePage = Val.companion<ServerGuidePage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await loadServerVersions()
+      const versions = await docsRuntime.models.loadServerVersions()
       const artifact = DocsServerMeta.requireArtifact(page.server, versions)
       const guide = artifact.guides.find(
         (candidate) => candidate.id === page.guideId && candidate.locale === page.lang,
@@ -51,7 +51,7 @@ const ServerGuidePage = Val.companion<ServerGuidePage>()
           guide.description,
           absolutizeMarkdownLinks(prepared, siteUrl),
         ]),
-        await markdownSearchSections(prepared, page.url, guide.title, {
+        await docsRuntime.markdown.searchSections(prepared, page.url, guide.title, {
           intro: joinText([notice, eyebrow, guide.description]),
         }),
       )
@@ -63,7 +63,7 @@ type ServerGuidesPageSource = Val<'ServerGuidesPageSource', Record<never, never>
 export const ServerGuidesPageSource = Val.companion<ServerGuidesPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const versions = await loadServerVersions()
+      const versions = await docsRuntime.models.loadServerVersions()
       return versions.versions.flatMap((artifact) => {
         const version = artifact.release.version
         const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(

@@ -1,3 +1,4 @@
+import { flow } from '@shumoku/utils'
 import MiniSearch from 'minisearch'
 import type { Dyn } from 'valof'
 import { indexOptions, type SearchDocument } from '#lib/search.js'
@@ -21,50 +22,61 @@ import { ServerPluginIndexPageSource } from '../../routes/[lang=lang]/server/[ve
 import { ServerOverviewPageSource } from '../../routes/[lang=lang]/server/[version=html]/source'
 import { HomePageSource } from '../../routes/[lang=lang]/source'
 
-// Every canonical route's colocated `source.ts`, imported statically for full type checking.
-// Omitting a canonical route here fails prerendering because its `.md` alternate link 404s.
-const sources: readonly Dyn<PageSource>[] = [
-  HomePageSource.dyn<PageSource>(HomePageSource.seal({})),
-  GettingStartedPageSource.dyn<PageSource>(GettingStartedPageSource.seal({})),
-  ProjectDocumentPageSource.dyn<PageSource>(ProjectDocumentPageSource.seal({})),
-  EditorDocumentPageSource.dyn<PageSource>(EditorDocumentPageSource.seal({})),
-  CliOverviewPageSource.dyn<PageSource>(CliOverviewPageSource.seal({})),
-  CliCommandsPageSource.dyn<PageSource>(CliCommandsPageSource.seal({})),
-  LibraryOverviewPageSource.dyn<PageSource>(LibraryOverviewPageSource.seal({})),
-  LibraryDocumentPageSource.dyn<PageSource>(LibraryDocumentPageSource.seal({})),
-  YamlReferencePageSource.dyn<PageSource>(YamlReferencePageSource.seal({})),
-  CoreIndexPageSource.dyn<PageSource>(CoreIndexPageSource.seal({})),
-  CoreSymbolPageSource.dyn<PageSource>(CoreSymbolPageSource.seal({})),
-  ServerOverviewPageSource.dyn<PageSource>(ServerOverviewPageSource.seal({})),
-  ServerDocumentPageSource.dyn<PageSource>(ServerDocumentPageSource.seal({})),
-  ServerGuidesPageSource.dyn<PageSource>(ServerGuidesPageSource.seal({})),
-  ServerApiIndexPageSource.dyn<PageSource>(ServerApiIndexPageSource.seal({})),
-  ServerApiOperationPageSource.dyn<PageSource>(ServerApiOperationPageSource.seal({})),
-  ServerPluginIndexPageSource.dyn<PageSource>(ServerPluginIndexPageSource.seal({})),
-  ServerPluginDetailPageSource.dyn<PageSource>(ServerPluginDetailPageSource.seal({})),
-]
+/** Build-scoped catalog of every canonical documentation page and its URL index. */
+export class DocsCatalog {
+  #sources: readonly Dyn<PageSource>[]
+  #pages: Promise<readonly Dyn<DocsPage>[]> | undefined
+  #pagesByUrl: Promise<ReadonlyMap<DocsPath, Dyn<DocsPage>>> | undefined
 
-const once = <T>(load: () => Promise<T>) => {
-  let value: Promise<T> | undefined
-  return () => (value ??= load())
+  constructor(sources: readonly Dyn<PageSource>[]) {
+    this.#sources = sources
+  }
+
+  /** Every canonical documentation page on the site, cached for the build and sorted by URL. */
+  loadPages(): Promise<readonly Dyn<DocsPage>[]> {
+    this.#pages ??= flow(Promise.all(this.#sources.map((source) => source.pages())), (lists) =>
+      lists.flat().sort(DocsPage.compareByUrl),
+    )
+
+    return this.#pages
+  }
+
+  /** Looks up a canonical documentation page by its root-relative pathname (e.g. `/en/library`). */
+  findByPathname(pathname: DocsPath): Promise<Dyn<DocsPage> | undefined> {
+    this.#pagesByUrl ??= flow(
+      this.loadPages(),
+      (pages) => new Map(pages.map((page) => [page.value.url, page])),
+    )
+
+    return flow(this.#pagesByUrl, (byUrl) => byUrl.get(pathname))
+  }
 }
 
-/** Every canonical documentation page on the site, cached for the build and sorted by URL. */
-export const loadDocsPages = once(async (): Promise<readonly Dyn<DocsPage>[]> => {
-  const lists = await Promise.all(sources.map((source) => source.pages()))
-  return lists.flat().sort(DocsPage.compareByUrl)
-})
+// Every canonical route's colocated `source.ts`, imported statically for full type checking.
+// Omitting a canonical route here fails prerendering because its `.md` alternate link 404s.
+export function createPageSources(): readonly Dyn<PageSource>[] {
+  const sources: readonly Dyn<PageSource>[] = [
+    HomePageSource.dyn<PageSource>(HomePageSource.seal({})),
+    GettingStartedPageSource.dyn<PageSource>(GettingStartedPageSource.seal({})),
+    ProjectDocumentPageSource.dyn<PageSource>(ProjectDocumentPageSource.seal({})),
+    EditorDocumentPageSource.dyn<PageSource>(EditorDocumentPageSource.seal({})),
+    CliOverviewPageSource.dyn<PageSource>(CliOverviewPageSource.seal({})),
+    CliCommandsPageSource.dyn<PageSource>(CliCommandsPageSource.seal({})),
+    LibraryOverviewPageSource.dyn<PageSource>(LibraryOverviewPageSource.seal({})),
+    LibraryDocumentPageSource.dyn<PageSource>(LibraryDocumentPageSource.seal({})),
+    YamlReferencePageSource.dyn<PageSource>(YamlReferencePageSource.seal({})),
+    CoreIndexPageSource.dyn<PageSource>(CoreIndexPageSource.seal({})),
+    CoreSymbolPageSource.dyn<PageSource>(CoreSymbolPageSource.seal({})),
+    ServerOverviewPageSource.dyn<PageSource>(ServerOverviewPageSource.seal({})),
+    ServerDocumentPageSource.dyn<PageSource>(ServerDocumentPageSource.seal({})),
+    ServerGuidesPageSource.dyn<PageSource>(ServerGuidesPageSource.seal({})),
+    ServerApiIndexPageSource.dyn<PageSource>(ServerApiIndexPageSource.seal({})),
+    ServerApiOperationPageSource.dyn<PageSource>(ServerApiOperationPageSource.seal({})),
+    ServerPluginIndexPageSource.dyn<PageSource>(ServerPluginIndexPageSource.seal({})),
+    ServerPluginDetailPageSource.dyn<PageSource>(ServerPluginDetailPageSource.seal({})),
+  ]
 
-const loadPagesByUrl = once(async () => {
-  const pages = await loadDocsPages()
-  return new Map(pages.map((page) => [page.value.url, page]))
-})
-
-/** Looks up a canonical documentation page by its root-relative pathname (e.g. `/en/library`). */
-export async function findDocsPageByPathname(
-  pathname: DocsPath,
-): Promise<Dyn<DocsPage> | undefined> {
-  return (await loadPagesByUrl()).get(pathname)
+  return sources
 }
 
 /** Builds a serialized MiniSearch index for the given searchable pages. */
@@ -72,6 +84,7 @@ export async function buildSearchIndex(pages: readonly Dyn<DocsPage>[]): Promise
   const documents = await Promise.all(pages.map((page, id) => DocsPage.searchDocument(page, id)))
   const index = new MiniSearch<SearchDocument>(indexOptions)
   index.addAll(documents)
+
   return JSON.stringify(index)
 }
 
