@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { cliCommandContent } from '#lib/reference.js'
+import { cliCommandContent } from '#lib/reference/cli.js'
 import { langs } from '#lib/server/docs.js'
 import { loadCliReference } from '#lib/server/model.js'
 import type { DocsPage } from '#lib/server/page-source.js'

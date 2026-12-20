@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { libraryOverviewText } from '#lib/reference.js'
+import { libraryOverviewText } from '#lib/reference/site.js'
 import { repositoryDocument } from '#lib/server/docs.js'
 import { layoutContext } from '#lib/server/layout.js'
 import type { EntryGenerator, PageServerLoad } from './$types'

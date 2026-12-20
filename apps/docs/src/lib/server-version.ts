@@ -13,11 +13,6 @@ export interface ServerVersionContext {
   }>
 }
 
-export function serverVersionPath(model: ServerVersionsModel, lang: 'en' | 'ja'): string {
-  const selected = selectedServerArtifact(model)
-  return selected ? `/${lang}/server/${selected.release.version}` : `/${lang}`
-}
-
 export function selectedServerArtifact(model: ServerVersionsModel): ServerDocsArtifact | undefined {
   const version = model.aliases.latest ?? model.aliases.beta ?? model.aliases.next
   return model.versions.find((artifact) => artifact.release.version === version)

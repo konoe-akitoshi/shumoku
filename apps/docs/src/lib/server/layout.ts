@@ -1,11 +1,9 @@
+import { resolve } from '$app/paths'
 import { docsNavigation, docsSections } from '#lib/navigation.js'
 import { localizedPage, repositoryPagePath } from '#lib/repository-docs.js'
-import {
-  correspondingServerPage,
-  type ServerVersionContext,
-  serverVersionPath,
-} from '#lib/server-version.js'
+import { correspondingServerPage, type ServerVersionContext } from '#lib/server-version.js'
 import { loadRepositoryDocs, loadServerVersions } from '#lib/server/model.js'
+import { selectedServerUrl } from '#lib/server/page-source.js'
 import { type Lang, pageTitle, siteUrl } from '#lib/site.js'
 
 export interface LayoutInput {
@@ -29,8 +27,8 @@ export async function layoutContext(input: LayoutInput) {
   const versions = await loadServerVersions()
   const repositoryDocs = await loadRepositoryDocs()
   const serverEntry = server
-    ? `/${lang}/server/${server.routeVersion}`
-    : serverVersionPath(versions, lang)
+    ? resolve('/[lang=lang]/server/[version=html]', { lang, version: server.routeVersion })
+    : selectedServerUrl(versions, lang)
   const serverArtifact = server
     ? versions.versions.find(({ release }) => release.version === server.routeVersion)
     : undefined

@@ -1,6 +1,7 @@
 import { resolve } from '$app/paths'
 import { absolutizeMarkdownLinks, markdownSearchSections } from '#lib/markdown.js'
-import { fallbackNoteText, joinBlocks, joinText, libraryOverviewText } from '#lib/reference.js'
+import { fallbackNoteText, joinBlocks, joinText } from '#lib/reference/format.js'
+import { libraryOverviewText } from '#lib/reference/site.js'
 import { localizedPage, prepareRepositoryMarkdown } from '#lib/repository-docs.js'
 import { langEntries, langs } from '#lib/server/docs.js'
 import { loadCoreReference, loadRepositoryDocs, loadYamlReference } from '#lib/server/model.js'

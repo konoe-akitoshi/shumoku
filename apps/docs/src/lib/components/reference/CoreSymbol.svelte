@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ReferenceSymbol } from '#lib/docs-model.js'
-  import { coreSymbolLabels } from '#lib/reference.js'
+  import { coreSymbolLabels } from '#lib/reference/core.js'
   import type { Lang } from '#lib/site.js'
 
   let {

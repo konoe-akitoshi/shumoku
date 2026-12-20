@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { serverApiIndexContent, serverApiIndexLabels } from '#lib/reference.js'
+import { serverApiIndexContent, serverApiIndexLabels } from '#lib/reference/server-api.js'
 import { langs } from '#lib/server/docs.js'
 import { loadServerVersions } from '#lib/server/model.js'
 import { type DocsPage, serverMeta, serverSearchScope } from '#lib/server/page-source.js'

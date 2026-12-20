@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { cliOverviewText } from '#lib/reference.js'
+import { cliOverviewText } from '#lib/reference/site.js'
 import { repositoryDocument } from '#lib/server/docs.js'
 import { layoutContext } from '#lib/server/layout.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
@@ -25,6 +25,7 @@ export const load: PageServerLoad = async ({ params: { lang } }) => {
     }),
     title: text.title,
     description: text.description,
+    commandReference: text.commandReference,
     packageInfo: cli.package,
     fallback: doc.fallback,
     html: doc.html,

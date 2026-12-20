@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { groupOperationsByTag, serverApiIndexLabels } from '#lib/reference.js'
+  import { groupOperationsByTag, serverApiIndexLabels } from '#lib/reference/server-api.js'
   import type { Lang } from '#lib/site.js'
 
   interface Operation {

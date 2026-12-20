@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fallbackNoteText } from '#lib/reference.js'
+  import { fallbackNoteText } from '#lib/reference/format.js'
   import type { RepositoryDocument } from '#lib/server/docs.js'
   import type { Lang } from '#lib/site.js'
 

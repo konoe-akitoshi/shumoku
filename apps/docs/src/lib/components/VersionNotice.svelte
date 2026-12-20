@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { versionNoticeText } from '#lib/reference.js'
+  import { versionNoticeText } from '#lib/reference/format.js'
   import type { Lang } from '#lib/site.js'
 
   let { lang, channel }: { lang: Lang; channel: 'stable' | 'beta' | 'development' } = $props()

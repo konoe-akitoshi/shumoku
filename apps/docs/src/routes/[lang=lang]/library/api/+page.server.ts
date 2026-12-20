@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { coreIndexLabels } from '#lib/reference.js'
+import { coreIndexLabels } from '#lib/reference/core.js'
 import { layoutContext } from '#lib/server/layout.js'
 import { loadCoreReference } from '#lib/server/model.js'
 import type { EntryGenerator, PageServerLoad } from './$types'

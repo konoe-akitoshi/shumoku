@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { yamlReferenceLabels } from '#lib/reference.js'
+import { yamlReferenceLabels } from '#lib/reference/yaml.js'
 import { layoutContext } from '#lib/server/layout.js'
 import { loadYamlReference } from '#lib/server/model.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
