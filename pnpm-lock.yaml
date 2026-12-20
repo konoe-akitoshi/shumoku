@@ -565,9 +565,6 @@ importers:
       tailwind-variants:
         specifier: 'catalog:'
         version: 4.1.0
-      tw-animate-css:
-        specifier: 'catalog:'
-        version: 1.4.0
     devDependencies:
       '@internationalized/date':
         specifier: 'catalog:'
@@ -596,6 +593,9 @@ importers:
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
+      tw-animate-css:
+        specifier: 'catalog:'
+        version: 1.4.0
       vite:
         specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)

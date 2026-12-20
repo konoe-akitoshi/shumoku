@@ -7,8 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "svelte-kit sync && rsvelte typecheck",
-    "check": "svelte-kit sync && rsvelte typecheck",
-    "test": "vitest --passWithNoTests"
+    "test": "vitest run --passWithNoTests"
   },
   "devDependencies": {
     "@internationalized/date": "catalog:",
@@ -20,6 +19,7 @@
     "@tailwindcss/vite": "catalog:",
     "svelte": "catalog:",
     "tailwindcss": "catalog:",
+    "tw-animate-css": "catalog:",
     "vite": "catalog:"
   },
   "type": "module",
@@ -36,7 +36,6 @@
     "hono": "catalog:",
     "phosphor-svelte": "catalog:",
     "tailwind-merge": "catalog:",
-    "tailwind-variants": "catalog:",
-    "tw-animate-css": "catalog:"
+    "tailwind-variants": "catalog:"
   }
 }
