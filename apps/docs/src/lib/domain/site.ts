@@ -1,4 +1,8 @@
+// The browser loads the modules in `domain/` too, so none of them imports `node:*`.
+import * as v from 'valibot'
 import { Val } from 'valof'
+
+export const LocaleSchema = v.picklist(['en', 'ja'])
 
 export type SiteName = Val<'SiteName', string>
 export const SiteName = Val.companion<SiteName>().build()

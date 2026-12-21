@@ -245,11 +245,11 @@ describe('reference content generators', () => {
     assert.match(pluginDet.sections[0]?.text ?? '', /Base URL/)
   })
 
-  test('returns ModelParseError on invalid model input', () => {
+  test('returns SchemaParseError on invalid model input', () => {
     const result = ServerReferenceModel.fromRaw({ schemaVersion: 999 }, 'server')
     assert.equal(Result.isFailure(result), true)
     if (Result.isFailure(result)) {
-      assert.equal(result.error.name, 'ModelParseError')
+      assert.equal(result.error.name, 'SchemaParseError')
       assert.equal(result.error.context, 'server')
     }
   })

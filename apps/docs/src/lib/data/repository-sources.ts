@@ -6,7 +6,6 @@ import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.js'
-import { LocaleSchema, type ModelParseError, parseModel } from '#lib/domain/parse.js'
 import {
   LocalizedSources,
   LocalizedText,
@@ -18,7 +17,8 @@ import {
   RepositoryDocumentSource,
   RepositoryPage,
 } from '#lib/domain/repository.js'
-import { Lang } from '#lib/domain/site.js'
+import { LocaleSchema, Lang } from '#lib/domain/site.js'
+import { type SchemaParseError, parseWithContext } from '#lib/shared/valibot.js'
 
 // Reads the documents the site renders from the repository: the Markdown under `apps/docs/content/`
 // (metadata in frontmatter, owner from the first directory) and the files `apps/docs/docs.manifest.json`
@@ -375,7 +375,7 @@ async function readContentDocuments(
   repositoryRoot: string,
 ): Result.ResultAsync<
   Array<{ declaration: DocumentDeclaration; file: string; body: string }>,
-  RepositoryFileReadError | RepositoryFrontmatterError | ModelParseError | EmptyDocumentFieldError
+  RepositoryFileReadError | RepositoryFrontmatterError | SchemaParseError | EmptyDocumentFieldError
 > {
   const files = await collectMarkdown(path.join(repositoryRoot, CONTENT_DIRECTORY))
   if (Result.isFailure(files)) return files
@@ -394,7 +394,7 @@ async function readContentDocuments(
       const { metadata, body } = split.value
 
       const owner = file.slice(CONTENT_DIRECTORY.length + 1).split('/')[0]
-      const parsed = parseModel(DeclarationSchema, { ...metadata, owner }, file)
+      const parsed = parseWithContext(DeclarationSchema, { ...metadata, owner }, file)
       if (Result.isFailure(parsed)) return parsed
 
       const declaration = sealDeclaration(parsed.value, file)
@@ -414,7 +414,7 @@ async function readManifestDocuments(
   const manifestJson = await readJsonFile(path.join(repositoryRoot, MANIFEST_FILE))
   if (Result.isFailure(manifestJson)) return manifestJson
 
-  const manifest = parseModel(ManifestSchema, manifestJson.value, MANIFEST_FILE)
+  const manifest = parseWithContext(ManifestSchema, manifestJson.value, MANIFEST_FILE)
   if (Result.isFailure(manifest)) return manifest
 
   return Result.sequence(

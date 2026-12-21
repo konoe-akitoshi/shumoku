@@ -1,9 +1,10 @@
 import type { Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { Enum, Val } from 'valof'
-import { LocaleSchema, type ModelParseError, optionalField, parseModel } from '#lib/domain/parse.js'
 import { PluginsReferenceModel, ServerReferenceModel } from '#lib/domain/reference.js'
 import { RepositoryPage } from '#lib/domain/repository.js'
+import { LocaleSchema } from '#lib/domain/site.js'
+import { type SchemaParseError, optionalField, parseWithContext } from '#lib/shared/valibot.js'
 
 const ServerDocsChannelSchema = v.picklist(['development', 'beta', 'stable'])
 export type ServerDocsChannel = Val<
@@ -126,8 +127,8 @@ export const ArtifactNavigation = Val.companion<ArtifactNavigation>()
     fromRaw: (
       value: unknown,
       context: string,
-    ): Result.Result<ArtifactNavigation, ModelParseError> =>
-      parseModel(ArtifactNavigation.schema(), value, context),
+    ): Result.Result<ArtifactNavigation, SchemaParseError> =>
+      parseWithContext(ArtifactNavigation.schema(), value, context),
   }))
   .build()
 
@@ -324,7 +325,7 @@ export const ServerVersionsModel = Val.companion<ServerVersionsModel>()
     fromRaw: (
       value: unknown,
       context: string,
-    ): Result.Result<ServerVersionsModel, ModelParseError> =>
-      parseModel(ServerVersionsModel.schema(), value, context),
+    ): Result.Result<ServerVersionsModel, SchemaParseError> =>
+      parseWithContext(ServerVersionsModel.schema(), value, context),
   }))
   .build()

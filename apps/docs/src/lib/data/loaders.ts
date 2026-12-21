@@ -3,9 +3,9 @@ import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { flow } from '@shumoku/utils'
-import type { ModelParseError } from '#lib/domain/parse.js'
 import { PackageInfo } from '#lib/domain/reference.js'
 import { ServerVersionsModel } from '#lib/domain/server-docs.js'
+import type { SchemaParseError } from '#lib/shared/valibot.js'
 
 export class ModelReadError extends ErrorFactory({
   name: 'ModelReadError',
@@ -19,7 +19,7 @@ export class ModelJsonError extends ErrorFactory({
   fields: ErrorFactory.fields<{ filePath: string }>(),
 }) {}
 
-export type ModelLoadError = ModelReadError | ModelJsonError | ModelParseError
+export type ModelLoadError = ModelReadError | ModelJsonError | SchemaParseError
 
 export function loadServerVersions(): Result.ResultAsync<ServerVersionsModel, ModelLoadError> {
   const modelPath = path.resolve('.generated/server-versions.json')
