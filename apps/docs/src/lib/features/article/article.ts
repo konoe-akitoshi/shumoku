@@ -2,7 +2,6 @@ import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import {
-  LocalizedSources,
   type MissingRepositorySourceError,
   type RepositoryDocumentSource,
   RepositoryPage,
@@ -106,7 +105,7 @@ function registeredSources(pages: readonly RepositoryPage[]): Map<string, Reposi
   const sources = new Map<string, RepositoryPage>()
   for (const page of pages) {
     if (page.publication === 'private') continue
-    for (const source of LocalizedSources.all(page.sources)) {
+    for (const source of RepositoryPage.allSources(page)) {
       sources.set(source.file, page)
       if (path.posix.basename(source.file) === 'README.md') {
         sources.set(path.posix.dirname(source.file), page)

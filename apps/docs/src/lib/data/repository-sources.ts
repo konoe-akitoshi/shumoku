@@ -7,18 +7,21 @@ import * as v from 'valibot'
 import { Val } from 'valof'
 import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.js'
 import {
-  LocalizedSources,
-  LocalizedText,
+  DocumentAudienceSchema,
+  DocumentKindSchema,
+  DocumentOwnerSchema,
+  DocumentPublicationSchema,
   RepositoryDocsModel,
-  RepositoryDocumentAudience,
-  RepositoryDocumentKind,
-  RepositoryDocumentOwner,
-  RepositoryDocumentPublication,
-  RepositoryDocumentSource,
   RepositoryPage,
 } from '#lib/domain/repository.js'
-import { LocaleSchema, Lang } from '#lib/domain/site.js'
-import { type SchemaParseError, parseWithContext } from '#lib/shared/valibot.js'
+import { LocaleSchema } from '#lib/domain/site.js'
+import {
+  optionalField,
+  parseWithContext,
+  sealedBy,
+  type SealInput,
+  type SchemaParseError,
+} from '#lib/shared/valibot.js'
 
 // Reads the documents the site renders from the repository: the Markdown under `apps/docs/content/`
 // (metadata in frontmatter, owner from the first directory) and the files `apps/docs/docs.manifest.json`
@@ -28,15 +31,6 @@ import { type SchemaParseError, parseWithContext } from '#lib/shared/valibot.js'
 
 const CONTENT_DIRECTORY = 'apps/docs/content'
 const MANIFEST_FILE = 'apps/docs/docs.manifest.json'
-
-export class EmptyDocumentFieldError extends ErrorFactory({
-  name: 'EmptyDocumentFieldError',
-  message: ({ context, field }) =>
-    context
-      ? `${context}: ${field} must be a non-empty string`
-      : `${field} must be a non-empty string`,
-  fields: ErrorFactory.fields<{ field: string; context?: string }>(),
-}) {}
 
 export class RepositoryFrontmatterError extends ErrorFactory({
   name: 'RepositoryFrontmatterError',
@@ -64,99 +58,60 @@ export class RepositoryFileReadError extends ErrorFactory({
 
 export type RepositorySourceError =
   | ModelLoadError
-  | EmptyDocumentFieldError
   | RepositoryFrontmatterError
   | RepositoryManifestError
   | RepositoryPageConflictError
   | RepositoryFileReadError
 
-type DocumentId = Val<'DocumentId', string>
-const DocumentId = Val.companion<DocumentId>()
-  .implSeal((value, seal): Result.Result<DocumentId, EmptyDocumentFieldError> => {
-    if (value.trim() === '') return Result.fail(new EmptyDocumentFieldError({ field: 'id' }))
+const NonBlankStringSchema = v.pipe(
+  v.string(),
+  v.check((value) => value.trim() !== '', 'must be a non-empty string'),
+)
 
-    return Result.succeed(seal(value))
-  })
-  .build()
-
-type DocumentRoute = Val<'DocumentRoute', string>
-const DocumentRoute = Val.companion<DocumentRoute>()
-  .implSeal((value, seal): Result.Result<DocumentRoute, EmptyDocumentFieldError> => {
-    const normalized = value.replace(/^\/+|\/+$/g, '')
-    if (normalized.trim() === '') {
-      return Result.fail(new EmptyDocumentFieldError({ field: 'route' }))
-    }
-
-    return Result.succeed(seal(normalized))
-  })
-  .build()
-
-type RepositoryDocumentTitle = Val<'RepositoryDocumentTitle', string>
-const RepositoryDocumentTitle = Val.companion<RepositoryDocumentTitle>()
-  .implSeal((value, seal): Result.Result<RepositoryDocumentTitle, EmptyDocumentFieldError> => {
-    if (value.trim() === '') return Result.fail(new EmptyDocumentFieldError({ field: 'title' }))
-
-    return Result.succeed(seal(value))
-  })
-  .build()
-
-type DocumentSummary = Val<'DocumentSummary', string>
-const DocumentSummary = Val.companion<DocumentSummary>()
-  .implSeal((value, seal): Result.Result<DocumentSummary, EmptyDocumentFieldError> => {
-    if (value.trim() === '') {
-      return Result.fail(new EmptyDocumentFieldError({ field: 'description' }))
-    }
-
-    return Result.succeed(seal(value))
-  })
-  .build()
-
-type DocumentSearchable = Val<'DocumentSearchable', boolean>
-const DocumentSearchable = Val.companion<DocumentSearchable>().build()
-
+const DocumentDeclarationSchema = v.object({
+  id: NonBlankStringSchema,
+  owner: DocumentOwnerSchema,
+  route: v.pipe(
+    v.string(),
+    v.transform((value) => value.replace(/^\/+|\/+$/g, '')),
+    NonBlankStringSchema,
+  ),
+  locale: LocaleSchema,
+  canonicalLocale: optionalField(LocaleSchema),
+  title: NonBlankStringSchema,
+  description: NonBlankStringSchema,
+  kind: optionalField(DocumentKindSchema),
+  audience: optionalField(DocumentAudienceSchema),
+  publication: optionalField(DocumentPublicationSchema),
+  searchable: optionalField(v.boolean()),
+})
 type DocumentDeclaration = Val<
   'DocumentDeclaration',
-  {
-    id: DocumentId
-    owner: RepositoryDocumentOwner
-    route: DocumentRoute
-    locale: Lang
-    canonicalLocale: Lang | undefined
-    title: RepositoryDocumentTitle
-    description: DocumentSummary
-    kind: RepositoryDocumentKind | undefined
-    audience: RepositoryDocumentAudience | undefined
-    publication: RepositoryDocumentPublication | undefined
-    searchable: DocumentSearchable | undefined
-  }
+  v.InferOutput<typeof DocumentDeclarationSchema>
 >
-const DocumentDeclaration = Val.companion<DocumentDeclaration>().build()
-
-const DeclarationSchema = v.object({
-  id: v.string(),
-  owner: RepositoryDocumentOwner.schema(),
-  route: v.string(),
-  locale: LocaleSchema,
-  canonicalLocale: v.optional(LocaleSchema),
-  title: v.string(),
-  description: v.string(),
-  kind: v.optional(RepositoryDocumentKind.schema()),
-  audience: v.optional(RepositoryDocumentAudience.schema()),
-  publication: v.optional(RepositoryDocumentPublication.schema()),
-  searchable: v.optional(v.boolean()),
-})
-
-const ManifestDocumentSchema = v.object({
-  ...DeclarationSchema.entries,
-  source: v.pipe(
-    v.string(),
-    v.check((value) => value.trim() !== '', 'source must be a non-empty string'),
-  ),
-})
+const DocumentDeclaration = Val.companion<DocumentDeclaration>()
+  .implSeal(
+    (
+      value: SealInput<typeof DocumentDeclarationSchema>,
+      seal,
+    ): Result.Result<DocumentDeclaration, SchemaParseError> =>
+      pipe(
+        parseWithContext(DocumentDeclarationSchema, value, 'DocumentDeclaration'),
+        Result.map(seal),
+      ),
+  )
+  .implAssoc(({ seal }) => ({
+    fromRaw: (
+      value: unknown,
+      context: string,
+    ): Result.Result<DocumentDeclaration, SchemaParseError> =>
+      parseWithContext(sealedBy(seal), value, context),
+  }))
+  .build()
 
 const ManifestSchema = v.object({
   schemaVersion: v.literal(2),
-  documents: v.array(ManifestDocumentSchema),
+  documents: v.array(v.looseObject({ source: NonBlankStringSchema })),
 })
 
 /** The repository's documents, with the commit they link to. */
@@ -202,11 +157,9 @@ export async function loadRepositoryPages(
     }
 
     const metadata = {
-      kind:
-        document.kind ??
-        RepositoryDocumentKind.seal(document.route === 'overview' ? 'overview' : 'guide'),
-      audience: document.audience ?? RepositoryDocumentAudience.seal('user'),
-      publication: document.publication ?? RepositoryDocumentPublication.seal('public'),
+      kind: document.kind ?? (document.route === 'overview' ? 'overview' : 'guide'),
+      audience: document.audience ?? 'user',
+      publication: document.publication ?? 'public',
       searchable: document.searchable ?? document.publication !== 'private',
       canonicalLocale: document.canonicalLocale ?? document.locale,
     } as const
@@ -236,31 +189,18 @@ export async function loadRepositoryPages(
       )
     }
 
-    const page: RepositoryPage =
-      existing ??
-      RepositoryPage.seal({
-        id: document.id,
-        owner: document.owner,
-        route: document.route,
-        ...metadata,
-        title: LocalizedText.seal({ en: undefined, ja: undefined }),
-        description: LocalizedText.seal({ en: undefined, ja: undefined }),
-        sources: LocalizedSources.seal({ en: undefined, ja: undefined }),
-      })
-    pages.set(
-      document.id,
-      RepositoryPage.patch(page, (draft) => {
-        draft.title = LocalizedText.patch(draft.title, (t) => {
-          t[locale] = document.title
-        })
-        draft.description = LocalizedText.patch(draft.description, (d) => {
-          d[locale] = document.description
-        })
-        draft.sources = LocalizedSources.patch(draft.sources, (s) => {
-          s[locale] = RepositoryDocumentSource.seal({ locale, file, body })
-        })
-      }),
-    )
+    const page = RepositoryPage.seal({
+      id: document.id,
+      owner: document.owner,
+      route: document.route,
+      ...metadata,
+      title: { ...existing?.title, [locale]: document.title },
+      description: { ...existing?.description, [locale]: document.description },
+      sources: { ...existing?.sources, [locale]: { locale, file, body } },
+    })
+    if (Result.isFailure(page)) return page
+
+    pages.set(document.id, page.value)
     routes.add(routeKey)
   }
 
@@ -278,41 +218,6 @@ export function documentationSourceCommit(): string | undefined {
     process.env['SHUMOKU_DOCS_COMMIT']?.trim() || process.env['CF_PAGES_COMMIT_SHA']?.trim()
 
   return configured || undefined
-}
-
-function sealDeclaration(
-  raw: v.InferOutput<typeof DeclarationSchema>,
-  context: string,
-): Result.Result<DocumentDeclaration, EmptyDocumentFieldError> {
-  const fields = pipe(
-    Result.sequence({
-      id: DocumentId.seal(raw.id),
-      route: DocumentRoute.seal(raw.route),
-      title: RepositoryDocumentTitle.seal(raw.title),
-      description: DocumentSummary.seal(raw.description),
-    }),
-    Result.mapError((error) => new EmptyDocumentFieldError({ field: error.field, context })),
-  )
-  if (Result.isFailure(fields)) return fields
-  const { id, route, title, description } = fields.value
-
-  return Result.succeed(
-    DocumentDeclaration.seal({
-      id,
-      owner: raw.owner,
-      route,
-      locale: Lang.seal(raw.locale),
-      canonicalLocale:
-        raw.canonicalLocale === undefined ? undefined : Lang.seal(raw.canonicalLocale),
-      title,
-      description,
-      kind: raw.kind,
-      audience: raw.audience,
-      publication: raw.publication,
-      searchable:
-        raw.searchable === undefined ? undefined : DocumentSearchable.seal(raw.searchable),
-    }),
-  )
 }
 
 /** Splits `key: value` frontmatter from the body. `true` and `false` become booleans. */
@@ -375,7 +280,7 @@ async function readContentDocuments(
   repositoryRoot: string,
 ): Result.ResultAsync<
   Array<{ declaration: DocumentDeclaration; file: string; body: string }>,
-  RepositoryFileReadError | RepositoryFrontmatterError | SchemaParseError | EmptyDocumentFieldError
+  RepositoryFileReadError | RepositoryFrontmatterError | SchemaParseError
 > {
   const files = await collectMarkdown(path.join(repositoryRoot, CONTENT_DIRECTORY))
   if (Result.isFailure(files)) return files
@@ -394,13 +299,11 @@ async function readContentDocuments(
       const { metadata, body } = split.value
 
       const owner = file.slice(CONTENT_DIRECTORY.length + 1).split('/')[0]
-      const parsed = parseWithContext(DeclarationSchema, { ...metadata, owner }, file)
-      if (Result.isFailure(parsed)) return parsed
 
-      const declaration = sealDeclaration(parsed.value, file)
-      if (Result.isFailure(declaration)) return declaration
-
-      return Result.succeed({ declaration: declaration.value, file, body })
+      return pipe(
+        DocumentDeclaration.fromRaw({ ...metadata, owner }, file),
+        Result.map((declaration) => ({ declaration, file, body })),
+      )
     }),
   )
 }
@@ -409,7 +312,7 @@ async function readManifestDocuments(
   repositoryRoot: string,
 ): Result.ResultAsync<
   Array<{ declaration: DocumentDeclaration; file: string; body: string }>,
-  RepositoryFileReadError | RepositoryManifestError | ModelLoadError | EmptyDocumentFieldError
+  RepositoryFileReadError | RepositoryManifestError | ModelLoadError
 > {
   const manifestJson = await readJsonFile(path.join(repositoryRoot, MANIFEST_FILE))
   if (Result.isFailure(manifestJson)) return manifestJson
@@ -436,10 +339,10 @@ async function readManifestDocuments(
       })
       if (Result.isFailure(body)) return body
 
-      const declaration = sealDeclaration(entry, context)
-      if (Result.isFailure(declaration)) return declaration
-
-      return Result.succeed({ declaration: declaration.value, file, body: body.value })
+      return pipe(
+        DocumentDeclaration.fromRaw(entry, context),
+        Result.map((declaration) => ({ declaration, file, body: body.value })),
+      )
     }),
   )
 }

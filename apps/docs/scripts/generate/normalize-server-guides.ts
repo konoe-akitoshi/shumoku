@@ -3,10 +3,16 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import { LocaleSchema } from '../../src/lib/domain/site'
-import { parseWithContext, type SchemaParseError } from '../../src/lib/shared/valibot'
+import {
+  parseWithContext,
+  sealedBy,
+  type SealInput,
+  type SchemaParseError,
+} from '../../src/lib/shared/valibot'
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')
@@ -32,48 +38,39 @@ const GuideMetadataSchema = v.object({
 })
 type GuideMetadata = Val<'GuideMetadata', v.InferOutput<typeof GuideMetadataSchema>>
 const GuideMetadata = Val.companion<GuideMetadata>()
+  .implSeal(
+    (
+      value: SealInput<typeof GuideMetadataSchema>,
+      seal,
+    ): Result.Result<GuideMetadata, SchemaParseError> =>
+      pipe(parseWithContext(GuideMetadataSchema, value, 'GuideMetadata'), Result.map(seal)),
+  )
   .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        GuideMetadataSchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
     fromRaw: (value: unknown, context: string): Result.Result<GuideMetadata, SchemaParseError> =>
-      parseWithContext(GuideMetadata.schema(), value, context),
-  }))
-  .build()
-
-const JourneyStepSchema = v.object({
-  action: v.string(),
-  anchor: v.optional(v.string(), () => undefined),
-  value: v.optional(v.string(), () => undefined),
-})
-type JourneyStep = Val<'JourneyStep', v.InferOutput<typeof JourneyStepSchema>>
-const JourneyStep = Val.companion<JourneyStep>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        JourneyStepSchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
+      parseWithContext(sealedBy(seal), value, context),
   }))
   .build()
 
 const JourneySchema = v.object({
   id: v.string(),
   source: v.string(),
-  steps: v.array(JourneyStep.schema()),
+  steps: v.array(
+    v.object({
+      action: v.string(),
+      anchor: v.optional(v.string(), () => undefined),
+      value: v.optional(v.string(), () => undefined),
+    }),
+  ),
 })
 type Journey = Val<'Journey', v.InferOutput<typeof JourneySchema>>
 const Journey = Val.companion<Journey>()
+  .implSeal(
+    (value: SealInput<typeof JourneySchema>, seal): Result.Result<Journey, SchemaParseError> =>
+      pipe(parseWithContext(JourneySchema, value, 'Journey'), Result.map(seal)),
+  )
   .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        JourneySchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
     fromRaw: (value: unknown, context: string): Result.Result<Journey, SchemaParseError> =>
-      parseWithContext(Journey.schema(), value, context),
+      parseWithContext(sealedBy(seal), value, context),
   }))
   .build()
 

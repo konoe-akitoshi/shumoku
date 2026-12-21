@@ -12,13 +12,8 @@ import {
   TypeFormatFlags,
 } from 'typescript7/sync'
 import { loadPackageInfo, type ModelLoadError } from '#lib/data/loaders.js'
-import {
-  LineSourceLocation,
-  PackageInfo,
-  PackageReferenceModel,
-  ReferenceParameter,
-  ReferenceSymbol,
-} from '#lib/domain/reference.js'
+import { PackageReferenceModel, ReferenceSymbol } from '#lib/domain/reference.js'
+import type { SchemaParseError } from '#lib/shared/valibot.js'
 
 const RENDERER_DIRECTORY = 'libs/@shumoku/renderer'
 const ENTRY_FILE = `${RENDERER_DIRECTORY}/src/static.ts`
@@ -43,18 +38,15 @@ export async function loadCoreReference(
     return Result.fail(new CoreReferenceError({ details: 'no public functions found' }))
   }
 
-  return Result.succeed(
-    PackageReferenceModel.seal({
-      package: PackageInfo.seal({
-        name: `${info.value.name}/static`,
-        version: info.value.version,
-      }),
-      symbols: symbols.value,
-    }),
-  )
+  return PackageReferenceModel.seal({
+    package: { name: `${info.value.name}/static`, version: info.value.version },
+    symbols: symbols.value,
+  })
 }
 
-function readSymbols(repoRoot: string): Result.Result<ReferenceSymbol[], CoreReferenceError> {
+function readSymbols(
+  repoRoot: string,
+): Result.Result<ReferenceSymbol[], CoreReferenceError | SchemaParseError> {
   const api = new API({ cwd: repoRoot })
   try {
     return readExportedFunctions(api, repoRoot)
@@ -66,7 +58,7 @@ function readSymbols(repoRoot: string): Result.Result<ReferenceSymbol[], CoreRef
 function readExportedFunctions(
   api: API,
   repoRoot: string,
-): Result.Result<ReferenceSymbol[], CoreReferenceError> {
+): Result.Result<ReferenceSymbol[], CoreReferenceError | SchemaParseError> {
   const entryPath = path.join(repoRoot, ENTRY_FILE)
   const config = api.parseConfigFile(path.join(repoRoot, RENDERER_DIRECTORY, 'tsconfig.json'))
   // Core is read from its source, so a function the renderer re-exports from core is found there.
@@ -115,7 +107,7 @@ function describeFunction(
   repoRoot: string,
   name: string,
   symbol: TsSymbol,
-): Result.Result<ReferenceSymbol, CoreReferenceError> {
+): Result.Result<ReferenceSymbol, CoreReferenceError | SchemaParseError> {
   const { checker } = project
   const signature = checker.getSignaturesOfType(
     checker.getTypeOfSymbol(symbol),
@@ -143,15 +135,13 @@ function describeFunction(
       : checker.getTypeOfSymbol(parameter)
     const defaultValue = node.initializer?.getText(sourceFile)
 
-    return Result.succeed(
-      ReferenceParameter.seal({
-        name: parameter.name,
-        type: checker.typeToString(type, undefined, TypeFormatFlags.NoTruncation),
-        description: checker.getDocumentationCommentOfSymbol(parameter).trim(),
-        optional: node.questionToken !== undefined || defaultValue !== undefined,
-        defaultValue,
-      }),
-    )
+    return Result.succeed({
+      name: parameter.name,
+      type: checker.typeToString(type, undefined, TypeFormatFlags.NoTruncation),
+      description: checker.getDocumentationCommentOfSymbol(parameter).trim(),
+      optional: node.questionToken !== undefined || defaultValue !== undefined,
+      defaultValue,
+    })
   })
   const parameters = Result.sequence(parameterResults)
   if (Result.isFailure(parameters)) return parameters
@@ -169,22 +159,20 @@ function describeFunction(
   const line = sourceFile.getLineAndCharacterOfPosition(nameNode.getStart(sourceFile)).line + 1
   const file = path.relative(repoRoot, sourceFile.fileName).split(path.sep).join('/')
 
-  return Result.succeed(
-    ReferenceSymbol.seal({
-      id: `@shumoku/renderer/static.${name}`,
-      name,
-      kind: 'function',
-      summary: checker.getDocumentationCommentOfSymbol(symbol).trim(),
-      signature: `${name}(${parameterList}): ${returns}`,
-      parameters: parameters.value,
-      returns,
-      source: LineSourceLocation.seal({
-        file,
-        line,
-        url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${file}#L${line}`,
-      }),
-    }),
-  )
+  return ReferenceSymbol.seal({
+    id: `@shumoku/renderer/static.${name}`,
+    name,
+    kind: 'function',
+    summary: checker.getDocumentationCommentOfSymbol(symbol).trim(),
+    signature: `${name}(${parameterList}): ${returns}`,
+    parameters: parameters.value,
+    returns,
+    source: {
+      file,
+      line,
+      url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${file}#L${line}`,
+    },
+  })
 }
 
 function hasFlag(flags: number, flag: number): boolean {

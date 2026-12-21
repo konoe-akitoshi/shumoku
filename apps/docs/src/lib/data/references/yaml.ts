@@ -4,13 +4,8 @@ import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import ts from 'typescript'
 import { ModelReadError } from '#lib/data/loaders.js'
-import {
-  SourceLocation,
-  YamlReferenceExample,
-  YamlReferenceField,
-  YamlReferenceModel,
-  YamlReferenceSection,
-} from '#lib/domain/reference.js'
+import { YamlReferenceModel } from '#lib/domain/reference.js'
+import type { SchemaParseError } from '#lib/shared/valibot.js'
 
 const EXAMPLE_FILE = 'libs/@shumoku/core/examples/getting-started.yaml'
 const SCHEMA_FILE = 'libs/@shumoku/core/src/input/model.ts'
@@ -80,46 +75,42 @@ class InputTypes {
     id: string,
     title: string,
     typeName: string,
-  ): Result.Result<YamlReferenceSection, YamlReferenceError> {
+  ): Result.Result<YamlReferenceModel['sections'][number], YamlReferenceError> {
     const declaration = this.#declarations.get(typeName)
     if (!declaration || !ts.isInterfaceDeclaration(declaration)) {
       return Result.fail(new YamlReferenceError({ details: `${typeName} is not an interface` }))
     }
 
-    return Result.succeed(
-      YamlReferenceSection.seal({
-        id,
-        title,
-        description: this.#documentation(declaration),
-        fields: declaration.members.filter(ts.isPropertySignature).map((member) =>
-          YamlReferenceField.seal({
-            name: member.name.getText(this.#source),
-            type: this.#typeText(member.type),
-            description: this.#documentation(member),
-            required: !member.questionToken,
-            values: this.#literalValues(member.type),
-          }),
-        ),
-      }),
-    )
+    return Result.succeed({
+      id,
+      title,
+      description: this.#documentation(declaration),
+      fields: declaration.members.filter(ts.isPropertySignature).map((member) => ({
+        name: member.name.getText(this.#source),
+        type: this.#typeText(member.type),
+        description: this.#documentation(member),
+        required: !member.questionToken,
+        values: this.#literalValues(member.type),
+      })),
+    })
   }
 
   /** A type alias, as a field of the section that lists the value types. */
-  valueType(name: string): Result.Result<YamlReferenceField, YamlReferenceError> {
+  valueType(
+    name: string,
+  ): Result.Result<YamlReferenceModel['sections'][number]['fields'][number], YamlReferenceError> {
     const declaration = this.#declarations.get(name)
     if (!declaration || !ts.isTypeAliasDeclaration(declaration)) {
       return Result.fail(new YamlReferenceError({ details: `${name} is not a type alias` }))
     }
 
-    return Result.succeed(
-      YamlReferenceField.seal({
-        name,
-        type: this.#typeText(declaration.type),
-        description: this.#documentation(declaration),
-        required: false,
-        values: undefined,
-      }),
-    )
+    return Result.succeed({
+      name,
+      type: this.#typeText(declaration.type),
+      description: this.#documentation(declaration),
+      required: false,
+      values: undefined,
+    })
   }
 
   #documentation(node: ts.Node & { name: ts.Node }): string {
@@ -158,7 +149,7 @@ class InputTypes {
  */
 export async function loadYamlReference(
   repoRoot: string,
-): Result.ResultAsync<YamlReferenceModel, YamlReferenceError | ModelReadError> {
+): Result.ResultAsync<YamlReferenceModel, YamlReferenceError | ModelReadError | SchemaParseError> {
   const types = readInputTypes(repoRoot)
   if (Result.isFailure(types)) return types
 
@@ -177,26 +168,24 @@ export async function loadYamlReference(
   })
   if (Result.isFailure(example)) return example
 
-  return Result.succeed(
-    YamlReferenceModel.seal({
-      title: 'Shumoku YAML',
-      description: types.value.description(),
-      sections: [
-        ...sections.value,
-        YamlReferenceSection.seal({
-          id: 'value-types',
-          title: 'Value types',
-          description: 'Shapes that fields above refer to by name.',
-          fields: valueTypes.value,
-        }),
-      ],
-      example: YamlReferenceExample.seal({ file: EXAMPLE_FILE, contents: example.value }),
-      source: SourceLocation.seal({
-        file: SCHEMA_FILE,
-        url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${SCHEMA_FILE}`,
-      }),
-    }),
-  )
+  return YamlReferenceModel.seal({
+    title: 'Shumoku YAML',
+    description: types.value.description(),
+    sections: [
+      ...sections.value,
+      {
+        id: 'value-types',
+        title: 'Value types',
+        description: 'Shapes that fields above refer to by name.',
+        fields: valueTypes.value,
+      },
+    ],
+    example: { file: EXAMPLE_FILE, contents: example.value },
+    source: {
+      file: SCHEMA_FILE,
+      url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${SCHEMA_FILE}`,
+    },
+  })
 }
 
 function readInputTypes(repoRoot: string): Result.Result<InputTypes, YamlReferenceError> {

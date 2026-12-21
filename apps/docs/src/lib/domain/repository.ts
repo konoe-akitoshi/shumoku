@@ -1,9 +1,16 @@
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
+import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import { LocaleSchema } from '#lib/domain/site.js'
-import { type SchemaParseError, optionalField, parseWithContext } from '#lib/shared/valibot.js'
+import {
+  optionalField,
+  parseWithContext,
+  sealedBy,
+  type SealInput,
+  type SchemaParseError,
+} from '#lib/shared/valibot.js'
 
 export class MissingRepositorySourceError extends ErrorFactory({
   name: 'MissingRepositorySourceError',
@@ -11,65 +18,13 @@ export class MissingRepositorySourceError extends ErrorFactory({
   fields: ErrorFactory.fields<{ pageId: string }>(),
 }) {}
 
-const RepositoryDocumentOwnerSchema = v.picklist(['project', 'library', 'cli', 'server', 'editor'])
-export type RepositoryDocumentOwner = Val<
-  'RepositoryDocumentOwner',
-  v.InferOutput<typeof RepositoryDocumentOwnerSchema>
->
-export const RepositoryDocumentOwner = Val.companion<RepositoryDocumentOwner>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        RepositoryDocumentOwnerSchema,
-        v.transform((value) => seal(value)),
-      ),
-  }))
-  .build()
+export const DocumentOwnerSchema = v.picklist(['project', 'library', 'cli', 'server', 'editor'])
 
-const RepositoryDocumentKindSchema = v.picklist(['overview', 'guide', 'reference', 'policy'])
-export type RepositoryDocumentKind = Val<
-  'RepositoryDocumentKind',
-  v.InferOutput<typeof RepositoryDocumentKindSchema>
->
-export const RepositoryDocumentKind = Val.companion<RepositoryDocumentKind>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        RepositoryDocumentKindSchema,
-        v.transform((value) => seal(value)),
-      ),
-  }))
-  .build()
+export const DocumentKindSchema = v.picklist(['overview', 'guide', 'reference', 'policy'])
 
-const RepositoryDocumentAudienceSchema = v.picklist(['user', 'developer', 'maintainer'])
-export type RepositoryDocumentAudience = Val<
-  'RepositoryDocumentAudience',
-  v.InferOutput<typeof RepositoryDocumentAudienceSchema>
->
-export const RepositoryDocumentAudience = Val.companion<RepositoryDocumentAudience>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        RepositoryDocumentAudienceSchema,
-        v.transform((value) => seal(value)),
-      ),
-  }))
-  .build()
+export const DocumentAudienceSchema = v.picklist(['user', 'developer', 'maintainer'])
 
-const RepositoryDocumentPublicationSchema = v.picklist(['public', 'unlisted', 'private'])
-export type RepositoryDocumentPublication = Val<
-  'RepositoryDocumentPublication',
-  v.InferOutput<typeof RepositoryDocumentPublicationSchema>
->
-export const RepositoryDocumentPublication = Val.companion<RepositoryDocumentPublication>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        RepositoryDocumentPublicationSchema,
-        v.transform((value) => seal(value)),
-      ),
-  }))
-  .build()
+export const DocumentPublicationSchema = v.picklist(['public', 'unlisted', 'private'])
 
 const RepositoryDocumentSourceSchema = v.object({
   locale: LocaleSchema,
@@ -81,67 +36,51 @@ export type RepositoryDocumentSource = Val<
   v.InferOutput<typeof RepositoryDocumentSourceSchema>
 >
 export const RepositoryDocumentSource = Val.companion<RepositoryDocumentSource>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        RepositoryDocumentSourceSchema,
-        v.transform((value) => seal.nocopy(value)),
+  .implSeal(
+    (
+      value: SealInput<typeof RepositoryDocumentSourceSchema>,
+      seal,
+    ): Result.Result<RepositoryDocumentSource, SchemaParseError> =>
+      pipe(
+        parseWithContext(RepositoryDocumentSourceSchema, value, 'RepositoryDocumentSource'),
+        Result.map(seal),
       ),
-  }))
+  )
   .build()
 
 const LocalizedTextSchema = v.object({
   en: optionalField(v.string()),
   ja: optionalField(v.string()),
 })
-export type LocalizedText = Val<'LocalizedText', v.InferOutput<typeof LocalizedTextSchema>>
-export const LocalizedText = Val.companion<LocalizedText>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        LocalizedTextSchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
-  }))
-  .build()
-
-const LocalizedSourcesSchema = v.object({
-  en: optionalField(RepositoryDocumentSource.schema()),
-  ja: optionalField(RepositoryDocumentSource.schema()),
-})
-export type LocalizedSources = Val<'LocalizedSources', v.InferOutput<typeof LocalizedSourcesSchema>>
-export const LocalizedSources = Val.companion<LocalizedSources>()
-  .impl(() => ({
-    all: (sources): readonly RepositoryDocumentSource[] =>
-      [sources.en, sources.ja].filter(
-        (source): source is RepositoryDocumentSource => source !== undefined,
-      ),
-  }))
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        LocalizedSourcesSchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
-  }))
-  .build()
 
 const RepositoryPageSchema = v.object({
   id: v.string(),
-  owner: RepositoryDocumentOwner.schema(),
+  owner: DocumentOwnerSchema,
   route: v.string(),
-  kind: RepositoryDocumentKind.schema(),
-  audience: RepositoryDocumentAudience.schema(),
-  publication: RepositoryDocumentPublication.schema(),
+  kind: DocumentKindSchema,
+  audience: DocumentAudienceSchema,
+  publication: DocumentPublicationSchema,
   searchable: v.boolean(),
   canonicalLocale: LocaleSchema,
-  title: LocalizedText.schema(),
-  description: LocalizedText.schema(),
-  sources: LocalizedSources.schema(),
+  title: LocalizedTextSchema,
+  description: LocalizedTextSchema,
+  sources: v.object({
+    en: optionalField(sealedBy(RepositoryDocumentSource.seal)),
+    ja: optionalField(sealedBy(RepositoryDocumentSource.seal)),
+  }),
 })
 export type RepositoryPage = Val<'RepositoryPage', v.InferOutput<typeof RepositoryPageSchema>>
 export const RepositoryPage = Val.companion<RepositoryPage>()
+  .implSeal(
+    (
+      value: SealInput<typeof RepositoryPageSchema>,
+      seal,
+    ): Result.Result<RepositoryPage, SchemaParseError> =>
+      pipe(parseWithContext(RepositoryPageSchema, value, 'RepositoryPage'), Result.map(seal)),
+  )
   .impl(() => ({
+    allSources: ({ sources }): readonly RepositoryDocumentSource[] =>
+      [sources.en, sources.ja].filter((source) => source !== undefined),
     /** The page in `lang`, or in the language it has when `lang` is missing. */
     localized: (
       page,
@@ -158,7 +97,7 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
       const source =
         page.sources[lang] ??
         page.sources[page.canonicalLocale] ??
-        LocalizedSources.all(page.sources)[0]
+        RepositoryPage.allSources(page)[0]
       if (!source) return Result.fail(new MissingRepositorySourceError({ pageId: page.id }))
 
       return Result.succeed({
@@ -180,13 +119,8 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
     },
   }))
   .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        RepositoryPageSchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
     fromRaw: (value: unknown, context: string): Result.Result<RepositoryPage, SchemaParseError> =>
-      parseWithContext(RepositoryPage.schema(), value, context),
+      parseWithContext(sealedBy(seal), value, context),
   }))
   .build()
 

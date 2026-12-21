@@ -1,15 +1,9 @@
 import path from 'node:path'
 import { Result } from '@praha/byethrow'
+import { flow } from '@shumoku/utils'
 import * as v from 'valibot'
 import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.js'
-import {
-  ApiOperation,
-  ApiRequestBody,
-  ApiResponse,
-  ServerApiInfo,
-  ServerReferenceModel,
-  SourceLocation,
-} from '#lib/domain/reference.js'
+import { ServerReferenceModel } from '#lib/domain/reference.js'
 import { parseWithContext } from '#lib/shared/valibot.js'
 
 /** The contract the Server serves; `openapi:check` in the Server's typecheck keeps it current. */
@@ -79,36 +73,36 @@ const OpenapiDocumentSchema = v.object({
 })
 
 /** Describes every operation with an `operationId` in the Server's OpenAPI contract. */
-export async function loadServerApiReference(
+export function loadServerApiReference(
   repoRoot: string,
 ): Result.ResultAsync<ServerReferenceModel, ModelLoadError> {
-  const raw = await readJsonFile(path.join(repoRoot, OPENAPI_FILE))
-  if (Result.isFailure(raw)) return raw
-
-  const document = parseWithContext(OpenapiDocumentSchema, raw.value, OPENAPI_FILE)
-  if (Result.isFailure(document)) return document
-
-  const { info, servers, paths } = document.value
-  const prefix = (servers[0]?.url ?? '').replace(/\/$/, '')
-
-  return Result.succeed(
-    ServerReferenceModel.seal({
-      schemaVersion: 1,
-      api: ServerApiInfo.seal(info),
-      operations: Object.entries(paths)
-        .flatMap(([route, item]) =>
-          METHODS.flatMap((method) => {
-            const operation = item[method]
-            if (!operation?.operationId) return []
-
-            return [
-              describeOperation(operation.operationId, method, `${prefix}${route}`, operation),
-            ]
-          }),
-        )
-        .sort((left, right) => left.id.localeCompare(right.id)),
-    }),
+  return flow(
+    readJsonFile(path.join(repoRoot, OPENAPI_FILE)),
+    Result.andThen((raw) => parseWithContext(OpenapiDocumentSchema, raw, OPENAPI_FILE)),
+    Result.andThen(({ info, servers, paths }) =>
+      ServerReferenceModel.seal({
+        schemaVersion: 1,
+        api: info,
+        operations: describeOperations(paths, (servers[0]?.url ?? '').replace(/\/$/, '')),
+      }),
+    ),
   )
+}
+
+function describeOperations(
+  paths: v.InferOutput<typeof OpenapiDocumentSchema>['paths'],
+  prefix: string,
+) {
+  return Object.entries(paths)
+    .flatMap(([route, item]) =>
+      METHODS.flatMap((method) => {
+        const operation = item[method]
+        if (!operation?.operationId) return []
+
+        return [describeOperation(operation.operationId, method, `${prefix}${route}`, operation)]
+      }),
+    )
+    .sort((left, right) => left.id.localeCompare(right.id))
 }
 
 function describeOperation(
@@ -116,11 +110,11 @@ function describeOperation(
   method: string,
   route: string,
   operation: v.InferOutput<typeof OperationSchema>,
-): ApiOperation {
+) {
   const { requestBody } = operation
   const bodySchema = contentSchema(requestBody?.content)
 
-  return ApiOperation.seal({
+  return {
     id,
     method: method.toUpperCase(),
     path: route,
@@ -129,24 +123,22 @@ function describeOperation(
     authentication: [...new Set(operation.security.flatMap((names) => Object.keys(names)))],
     requestBody:
       requestBody && bodySchema !== undefined
-        ? ApiRequestBody.seal({
+        ? {
             required: requestBody.required,
             contentTypes: Object.keys(requestBody.content ?? {}),
             schema: bodySchema,
-          })
+          }
         : undefined,
-    responses: Object.entries(operation.responses).map(([status, response]) =>
-      ApiResponse.seal({
-        status,
-        description: response.description,
-        schema: contentSchema(response.content),
-      }),
-    ),
-    source: SourceLocation.seal({
+    responses: Object.entries(operation.responses).map(([status, response]) => ({
+      status,
+      description: response.description,
+      schema: contentSchema(response.content),
+    })),
+    source: {
       file: OPENAPI_FILE,
       url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${OPENAPI_FILE}`,
-    }),
-  })
+    },
+  }
 }
 
 /** The type of the first media type, the only one the reference shows. */

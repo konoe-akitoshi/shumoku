@@ -10,7 +10,7 @@ import {
   documentationSourceCommit,
   loadRepositoryPages,
 } from '../../src/lib/data/repository-sources'
-import { LocalizedSources, RepositoryDocsModel } from '../../src/lib/domain/repository'
+import { RepositoryDocsModel, RepositoryPage } from '../../src/lib/domain/repository'
 import type { ServerDocsArtifact } from '../../src/lib/domain/server-docs'
 import { LocaleSchema } from '../../src/lib/domain/site'
 import { DocsNavigationItem } from '../../src/lib/features/navigation/navigation'
@@ -117,7 +117,7 @@ const pages = Result.unwrap(await loadRepositoryPages(REPOSITORY_ROOT))
   .filter(({ owner }) => owner === 'server')
   .sort((left, right) => left.route.localeCompare(right.route))
 for (const page of pages) {
-  for (const { file } of LocalizedSources.all(page.sources)) {
+  for (const { file } of RepositoryPage.allSources(page)) {
     inputDigests[file] = sha256(await readFile(path.join(REPOSITORY_ROOT, file)))
   }
 }

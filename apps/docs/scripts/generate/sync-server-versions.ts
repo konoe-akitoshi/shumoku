@@ -11,7 +11,7 @@ import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import { ArtifactIntegrity, ServerDocsRelease } from '../../src/lib/domain/server-docs'
-import { type SchemaParseError, parseWithContext } from '../../src/lib/shared/valibot'
+import { type SchemaParseError, parseWithContext, sealedBy } from '../../src/lib/shared/valibot'
 
 type JsonRecord = Record<string, unknown>
 
@@ -32,8 +32,8 @@ export class ArtifactDigestMismatchError extends ErrorFactory({
 const ArtifactSchema = v.looseObject({
   schemaVersion: v.literal(2),
   product: v.literal('server'),
-  release: ServerDocsRelease.schema(),
-  integrity: ArtifactIntegrity.schema(),
+  release: sealedBy(ServerDocsRelease.seal),
+  integrity: sealedBy(ArtifactIntegrity.seal),
 })
 
 export type ServerDocsArtifact = Val<
