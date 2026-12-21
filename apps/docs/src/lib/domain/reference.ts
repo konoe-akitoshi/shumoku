@@ -1,106 +1,79 @@
-import type { Result } from '@praha/byethrow'
+import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { type SchemaParseError, optionalField, parseWithContext } from '#lib/shared/valibot.js'
-
-const SourceLocationSchema = v.object({ file: v.string(), url: v.string() })
-export type SourceLocation = Val<'SourceLocation', v.InferOutput<typeof SourceLocationSchema>>
-export const SourceLocation = Val.companion<SourceLocation>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        SourceLocationSchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
-  }))
-  .build()
-
-export type LineSourceLocation = Val<
-  'LineSourceLocation',
-  { file: string; line: number; url: string }
->
-export const LineSourceLocation = Val.companion<LineSourceLocation>().build()
+import {
+  optionalField,
+  parseWithContext,
+  sealedBy,
+  type SealInput,
+  type SchemaParseError,
+} from '#lib/shared/valibot.js'
 
 const PackageInfoSchema = v.object({ name: v.string(), version: v.string() })
 export type PackageInfo = Val<'PackageInfo', v.InferOutput<typeof PackageInfoSchema>>
 export const PackageInfo = Val.companion<PackageInfo>()
+  .implSeal(
+    (
+      value: SealInput<typeof PackageInfoSchema>,
+      seal,
+    ): Result.Result<PackageInfo, SchemaParseError> =>
+      pipe(parseWithContext(PackageInfoSchema, value, 'PackageInfo'), Result.map(seal)),
+  )
   .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        PackageInfoSchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
     fromRaw: (value: unknown, context: string): Result.Result<PackageInfo, SchemaParseError> =>
-      parseWithContext(PackageInfo.schema(), value, context),
+      parseWithContext(sealedBy(seal), value, context),
   }))
   .build()
 
-export type ReferenceParameter = Val<
-  'ReferenceParameter',
-  {
-    name: string
-    type: string
-    description: string
-    optional: boolean
-    defaultValue: string | undefined
-  }
->
-export const ReferenceParameter = Val.companion<ReferenceParameter>().build()
+const ReferenceSymbolSchema = v.object({
+  id: v.string(),
+  name: v.string(),
+  kind: v.literal('function'),
+  summary: v.string(),
+  signature: v.string(),
+  parameters: v.array(
+    v.object({
+      name: v.string(),
+      type: v.string(),
+      description: v.string(),
+      optional: v.boolean(),
+      defaultValue: optionalField(v.string()),
+    }),
+  ),
+  returns: v.string(),
+  source: v.object({ file: v.string(), line: v.number(), url: v.string() }),
+})
+export type ReferenceSymbol = Val<'ReferenceSymbol', v.InferOutput<typeof ReferenceSymbolSchema>>
+export const ReferenceSymbol = Val.companion<ReferenceSymbol>()
+  .implSeal(
+    (
+      value: SealInput<typeof ReferenceSymbolSchema>,
+      seal,
+    ): Result.Result<ReferenceSymbol, SchemaParseError> =>
+      pipe(parseWithContext(ReferenceSymbolSchema, value, 'ReferenceSymbol'), Result.map(seal)),
+  )
+  .build()
 
-export type ReferenceSymbol = Val<
-  'ReferenceSymbol',
-  {
-    id: string
-    name: string
-    kind: 'function'
-    summary: string
-    signature: string
-    parameters: ReferenceParameter[]
-    returns: string
-    source: LineSourceLocation
-  }
->
-export const ReferenceSymbol = Val.companion<ReferenceSymbol>().build()
-
+const PackageReferenceModelSchema = v.object({
+  package: PackageInfoSchema,
+  symbols: v.array(sealedBy(ReferenceSymbol.seal)),
+})
 export type PackageReferenceModel = Val<
   'PackageReferenceModel',
-  {
-    package: PackageInfo
-    symbols: ReferenceSymbol[]
-  }
+  v.InferOutput<typeof PackageReferenceModelSchema>
 >
-export const PackageReferenceModel = Val.companion<PackageReferenceModel>().build()
-
-const ApiRequestBodySchema = v.object({
-  required: v.boolean(),
-  contentTypes: v.array(v.string()),
-  schema: v.string(),
-})
-export type ApiRequestBody = Val<'ApiRequestBody', v.InferOutput<typeof ApiRequestBodySchema>>
-export const ApiRequestBody = Val.companion<ApiRequestBody>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        ApiRequestBodySchema,
-        v.transform((value) => seal.nocopy(value)),
+export const PackageReferenceModel = Val.companion<PackageReferenceModel>()
+  .implSeal(
+    (
+      value: SealInput<typeof PackageReferenceModelSchema>,
+      seal,
+    ): Result.Result<PackageReferenceModel, SchemaParseError> =>
+      pipe(
+        parseWithContext(PackageReferenceModelSchema, value, 'PackageReferenceModel'),
+        Result.map(seal),
       ),
-  }))
-  .build()
-
-const ApiResponseSchema = v.object({
-  status: v.string(),
-  description: v.string(),
-  schema: optionalField(v.string()),
-})
-export type ApiResponse = Val<'ApiResponse', v.InferOutput<typeof ApiResponseSchema>>
-export const ApiResponse = Val.companion<ApiResponse>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        ApiResponseSchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
-  }))
+  )
   .build()
 
 const ApiOperationSchema = v.object({
@@ -110,75 +83,70 @@ const ApiOperationSchema = v.object({
   summary: v.string(),
   tags: v.array(v.string()),
   authentication: v.array(v.string()),
-  requestBody: optionalField(ApiRequestBody.schema()),
-  responses: v.array(ApiResponse.schema()),
-  source: SourceLocation.schema(),
+  requestBody: optionalField(
+    v.object({ required: v.boolean(), contentTypes: v.array(v.string()), schema: v.string() }),
+  ),
+  responses: v.array(
+    v.object({ status: v.string(), description: v.string(), schema: optionalField(v.string()) }),
+  ),
+  source: v.object({ file: v.string(), url: v.string() }),
 })
 export type ApiOperation = Val<'ApiOperation', v.InferOutput<typeof ApiOperationSchema>>
 export const ApiOperation = Val.companion<ApiOperation>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        ApiOperationSchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
-  }))
-  .build()
-
-const ServerApiInfoSchema = v.object({
-  title: v.string(),
-  version: v.string(),
-  description: v.string(),
-})
-export type ServerApiInfo = Val<'ServerApiInfo', v.InferOutput<typeof ServerApiInfoSchema>>
-export const ServerApiInfo = Val.companion<ServerApiInfo>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        ServerApiInfoSchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
-  }))
+  .implSeal(
+    (
+      value: SealInput<typeof ApiOperationSchema>,
+      seal,
+    ): Result.Result<ApiOperation, SchemaParseError> =>
+      pipe(parseWithContext(ApiOperationSchema, value, 'ApiOperation'), Result.map(seal)),
+  )
   .build()
 
 const ServerReferenceModelSchema = v.object({
   schemaVersion: v.literal(1),
-  api: ServerApiInfo.schema(),
-  operations: v.array(ApiOperation.schema()),
+  api: v.object({ title: v.string(), version: v.string(), description: v.string() }),
+  operations: v.array(sealedBy(ApiOperation.seal)),
 })
 export type ServerReferenceModel = Val<
   'ServerReferenceModel',
   v.InferOutput<typeof ServerReferenceModelSchema>
 >
 export const ServerReferenceModel = Val.companion<ServerReferenceModel>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        ServerReferenceModelSchema,
-        v.transform((value) => seal.nocopy(value)),
+  .implSeal(
+    (
+      value: SealInput<typeof ServerReferenceModelSchema>,
+      seal,
+    ): Result.Result<ServerReferenceModel, SchemaParseError> =>
+      pipe(
+        parseWithContext(ServerReferenceModelSchema, value, 'ServerReferenceModel'),
+        Result.map(seal),
       ),
+  )
+  .implAssoc(({ seal }) => ({
     fromRaw: (
       value: unknown,
       context: string,
     ): Result.Result<ServerReferenceModel, SchemaParseError> =>
-      parseWithContext(ServerReferenceModel.schema(), value, context),
+      parseWithContext(sealedBy(seal), value, context),
   }))
   .build()
 
-export type CliOption = Val<
-  'CliOption',
-  {
-    name: string
-    short: string | undefined
-    type: 'string' | 'boolean'
-    valueName: string | undefined
-    description: string
-    defaultValue: string | boolean | undefined
-    choices: string[] | undefined
-    group: 'output' | 'other'
-  }
->
+const CliOptionSchema = v.object({
+  name: v.string(),
+  short: optionalField(v.string()),
+  type: v.picklist(['string', 'boolean']),
+  valueName: optionalField(v.string()),
+  description: v.string(),
+  defaultValue: optionalField(v.union([v.string(), v.boolean()])),
+  choices: optionalField(v.array(v.string())),
+  group: v.picklist(['output', 'other']),
+})
+export type CliOption = Val<'CliOption', v.InferOutput<typeof CliOptionSchema>>
 export const CliOption = Val.companion<CliOption>()
+  .implSeal(
+    (value: SealInput<typeof CliOptionSchema>, seal): Result.Result<CliOption, SchemaParseError> =>
+      pipe(parseWithContext(CliOptionSchema, value, 'CliOption'), Result.map(seal)),
+  )
   .impl(() => ({
     label: ({ name, short, valueName }): string => {
       const long = `--${name}${valueName ? ` <${valueName}>` : ''}`
@@ -188,70 +156,83 @@ export const CliOption = Val.companion<CliOption>()
   }))
   .build()
 
-export type CliCommandInput = Val<'CliCommandInput', { name: string; description: string[] }>
-export const CliCommandInput = Val.companion<CliCommandInput>().build()
+const CliCommandSchema = v.object({
+  name: v.string(),
+  summary: v.string(),
+  usage: v.string(),
+  input: v.object({ name: v.string(), description: v.array(v.string()) }),
+  options: v.array(sealedBy(CliOption.seal)),
+  examples: v.array(v.string()),
+})
+export type CliCommand = Val<'CliCommand', v.InferOutput<typeof CliCommandSchema>>
+export const CliCommand = Val.companion<CliCommand>()
+  .implSeal(
+    (
+      value: SealInput<typeof CliCommandSchema>,
+      seal,
+    ): Result.Result<CliCommand, SchemaParseError> =>
+      pipe(parseWithContext(CliCommandSchema, value, 'CliCommand'), Result.map(seal)),
+  )
+  .build()
 
-export type CliCommand = Val<
-  'CliCommand',
-  {
-    name: string
-    summary: string
-    usage: string
-    input: CliCommandInput
-    options: CliOption[]
-    examples: string[]
-  }
->
-export const CliCommand = Val.companion<CliCommand>().build()
-
+const CliReferenceModelSchema = v.object({
+  package: PackageInfoSchema,
+  commands: v.array(sealedBy(CliCommand.seal)),
+  source: v.object({ file: v.string(), url: v.string() }),
+})
 export type CliReferenceModel = Val<
   'CliReferenceModel',
-  {
-    package: PackageInfo
-    commands: CliCommand[]
-    source: SourceLocation
-  }
+  v.InferOutput<typeof CliReferenceModelSchema>
 >
-export const CliReferenceModel = Val.companion<CliReferenceModel>().build()
+export const CliReferenceModel = Val.companion<CliReferenceModel>()
+  .implSeal(
+    (
+      value: SealInput<typeof CliReferenceModelSchema>,
+      seal,
+    ): Result.Result<CliReferenceModel, SchemaParseError> =>
+      pipe(parseWithContext(CliReferenceModelSchema, value, 'CliReferenceModel'), Result.map(seal)),
+  )
+  .build()
 
-export type YamlReferenceField = Val<
-  'YamlReferenceField',
-  {
-    name: string
-    type: string
-    description: string
-    required: boolean
-    values: string[] | undefined
-  }
->
-export const YamlReferenceField = Val.companion<YamlReferenceField>().build()
-
-export type YamlReferenceSection = Val<
-  'YamlReferenceSection',
-  {
-    id: string
-    title: string
-    description: string
-    fields: YamlReferenceField[]
-  }
->
-export const YamlReferenceSection = Val.companion<YamlReferenceSection>().build()
-
-export type YamlReferenceExample = Val<'YamlReferenceExample', { file: string; contents: string }>
-export const YamlReferenceExample = Val.companion<YamlReferenceExample>().build()
-
+const YamlReferenceModelSchema = v.object({
+  title: v.string(),
+  /** What the YAML says, from the input model's own description. */
+  description: v.string(),
+  sections: v.array(
+    v.object({
+      id: v.string(),
+      title: v.string(),
+      description: v.string(),
+      fields: v.array(
+        v.object({
+          name: v.string(),
+          type: v.string(),
+          description: v.string(),
+          required: v.boolean(),
+          values: optionalField(v.array(v.string())),
+        }),
+      ),
+    }),
+  ),
+  example: v.object({ file: v.string(), contents: v.string() }),
+  source: v.object({ file: v.string(), url: v.string() }),
+})
 export type YamlReferenceModel = Val<
   'YamlReferenceModel',
-  {
-    title: string
-    /** What the YAML says, from the input model's own description. */
-    description: string
-    sections: YamlReferenceSection[]
-    example: YamlReferenceExample
-    source: SourceLocation
-  }
+  v.InferOutput<typeof YamlReferenceModelSchema>
 >
-export const YamlReferenceModel = Val.companion<YamlReferenceModel>().build()
+export const YamlReferenceModel = Val.companion<YamlReferenceModel>()
+  .implSeal(
+    (
+      value: SealInput<typeof YamlReferenceModelSchema>,
+      seal,
+    ): Result.Result<YamlReferenceModel, SchemaParseError> =>
+      pipe(
+        parseWithContext(YamlReferenceModelSchema, value, 'YamlReferenceModel'),
+        Result.map(seal),
+      ),
+  )
+  .build()
 
 const PluginFieldSchema = v.object({
   name: v.string(),
@@ -264,16 +245,6 @@ const PluginFieldSchema = v.object({
   warning: optionalField(v.string()),
   choices: optionalField(v.array(v.string())),
 })
-export type PluginField = Val<'PluginField', v.InferOutput<typeof PluginFieldSchema>>
-export const PluginField = Val.companion<PluginField>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        PluginFieldSchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
-  }))
-  .build()
 
 const PluginReferenceSchema = v.object({
   type: v.string(),
@@ -282,40 +253,45 @@ const PluginReferenceSchema = v.object({
   version: optionalField(v.string()),
   capabilities: v.array(v.string()),
   webhook: v.boolean(),
-  config: v.array(PluginField.schema()),
-  options: v.array(PluginField.schema()),
-  source: SourceLocation.schema(),
+  config: v.array(PluginFieldSchema),
+  options: v.array(PluginFieldSchema),
+  source: v.object({ file: v.string(), url: v.string() }),
 })
 export type PluginReference = Val<'PluginReference', v.InferOutput<typeof PluginReferenceSchema>>
 export const PluginReference = Val.companion<PluginReference>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        PluginReferenceSchema,
-        v.transform((value) => seal.nocopy(value)),
-      ),
-  }))
+  .implSeal(
+    (
+      value: SealInput<typeof PluginReferenceSchema>,
+      seal,
+    ): Result.Result<PluginReference, SchemaParseError> =>
+      pipe(parseWithContext(PluginReferenceSchema, value, 'PluginReference'), Result.map(seal)),
+  )
   .build()
 
 const PluginsReferenceModelSchema = v.object({
   schemaVersion: v.literal(1),
-  plugins: v.array(PluginReference.schema()),
+  plugins: v.array(sealedBy(PluginReference.seal)),
 })
 export type PluginsReferenceModel = Val<
   'PluginsReferenceModel',
   v.InferOutput<typeof PluginsReferenceModelSchema>
 >
 export const PluginsReferenceModel = Val.companion<PluginsReferenceModel>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        PluginsReferenceModelSchema,
-        v.transform((value) => seal.nocopy(value)),
+  .implSeal(
+    (
+      value: SealInput<typeof PluginsReferenceModelSchema>,
+      seal,
+    ): Result.Result<PluginsReferenceModel, SchemaParseError> =>
+      pipe(
+        parseWithContext(PluginsReferenceModelSchema, value, 'PluginsReferenceModel'),
+        Result.map(seal),
       ),
+  )
+  .implAssoc(({ seal }) => ({
     fromRaw: (
       value: unknown,
       context: string,
     ): Result.Result<PluginsReferenceModel, SchemaParseError> =>
-      parseWithContext(PluginsReferenceModel.schema(), value, context),
+      parseWithContext(sealedBy(seal), value, context),
   }))
   .build()

@@ -98,7 +98,7 @@ test('rejects documents without frontmatter with RepositoryFrontmatterError', as
   }
 })
 
-test('includes file and field in EmptyDocumentFieldError when a sealed field is blank', async () => {
+test('names the file and the field when a declaration field is blank', async () => {
   await write(
     'apps/docs/content/editor/blank-route.md',
     '---\nid: editor-blank\nroute: ///\nlocale: ja\ntitle: Scene\ndescription: 平面図\n---\n',
@@ -107,11 +107,8 @@ test('includes file and field in EmptyDocumentFieldError when a sealed field is 
   const result = await loadRepositoryPages(root)
   expect(Result.isFailure(result)).toBe(true)
   if (Result.isFailure(result)) {
-    expect(result.error.name).toBe('EmptyDocumentFieldError')
-    if (result.error.name === 'EmptyDocumentFieldError') {
-      expect(result.error.field).toBe('route')
-      expect(result.error.context).toBe('apps/docs/content/editor/blank-route.md')
-      expect(result.error.message).toContain('apps/docs/content/editor/blank-route.md')
-    }
+    expect(result.error.name).toBe('SchemaParseError')
+    expect(result.error.message).toContain('apps/docs/content/editor/blank-route.md')
+    expect(result.error.message).toContain('at route')
   }
 })

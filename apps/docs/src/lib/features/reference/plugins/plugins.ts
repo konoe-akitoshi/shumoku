@@ -1,4 +1,4 @@
-import type { PluginField, PluginReference, PluginsReferenceModel } from '#lib/domain/reference.js'
+import type { PluginReference, PluginsReferenceModel } from '#lib/domain/reference.js'
 import type { ServerDocsChannel } from '#lib/domain/server-docs.js'
 import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
 import { joinBlocks, mdTable, PageContent, versionNoticeText } from '../format'
@@ -85,7 +85,7 @@ export function pluginDetailLabels(lang: Lang) {
       }
 }
 
-export function pluginFieldDescription(field: PluginField): string {
+export function pluginFieldDescription(field: PluginReference['config'][number]): string {
   return [field.help, field.warning, field.choices?.join(', ')].filter(Boolean).join(' ')
 }
 
@@ -104,7 +104,7 @@ export function pluginDetailContent(
     { title: labels.config, fields: plugin.config },
     { title: labels.options, fields: plugin.options },
   ]
-  const fieldFlags = (field: PluginField) =>
+  const fieldFlags = (field: PluginReference['config'][number]) =>
     [field.required ? labels.required : '', field.secret ? labels.secret : '']
       .filter(Boolean)
       .join(' · ')

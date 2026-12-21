@@ -6,13 +6,8 @@ import { ErrorFactory } from '@praha/error-factory'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import { loadPackageInfo, type ModelLoadError, ModelReadError } from '#lib/data/loaders.js'
-import {
-  PluginField,
-  PluginReference,
-  PluginsReferenceModel,
-  SourceLocation,
-} from '#lib/domain/reference.js'
-import { parseWithContext } from '#lib/shared/valibot.js'
+import { PluginReference, PluginsReferenceModel } from '#lib/domain/reference.js'
+import { optionalField, parseWithContext } from '#lib/shared/valibot.js'
 
 const PLUGINS_DIRECTORY = 'libs/plugins'
 const MANUAL_PLUGIN_FILE = 'apps/server/api/src/plugins/manual-plugin.ts'
@@ -23,20 +18,6 @@ export class PluginModuleError extends ErrorFactory({
   fields: ErrorFactory.fields<{ file: string; details: string }>(),
 }) {}
 
-type ConfigChoice = Val<'ConfigChoice', { value: string; title: string | undefined }>
-const ConfigChoice = Val.companion<ConfigChoice>()
-  .implAssoc(({ seal }) => ({
-    schema: () =>
-      v.pipe(
-        v.object({
-          const: v.optional(v.unknown(), () => undefined),
-          title: v.optional(v.string(), () => undefined),
-        }),
-        v.transform(({ const: value, title }) => seal({ value: renderValue(value) ?? '', title })),
-      ),
-  }))
-  .build()
-
 type ConfigProperty = Val<
   'ConfigProperty',
   {
@@ -44,53 +25,62 @@ type ConfigProperty = Val<
     title: string | undefined
     help: string | undefined
     warning: string | undefined
-    format: string | undefined
     secret: boolean
     defaultValue: string | undefined
-    oneOf: ConfigChoice[]
-    enumValues: string[]
+    choices: string[]
     /** The fields of an object's own properties, named relative to it. */
-    nested: PluginField[]
+    nested: PluginReference['config'][number][]
   }
 >
-const ConfigProperty = Val.companion<ConfigProperty>()
-  .implAssoc(({ seal }) => ({
-    schema: (): v.GenericSchema<unknown, ConfigProperty> =>
-      v.pipe(
-        v.object({
-          type: v.optional(v.string(), 'unknown'),
-          title: v.optional(v.string(), () => undefined),
-          help: v.optional(v.string(), () => undefined),
-          warning: v.optional(v.string(), () => undefined),
-          format: v.optional(v.string(), () => undefined),
-          secret: v.optional(v.boolean(), false),
-          default: v.optional(v.unknown(), () => undefined),
-          oneOf: v.optional(v.array(ConfigChoice.schema()), () => []),
-          enum: v.optional(v.array(v.unknown()), () => []),
-          required: v.optional(v.array(v.string()), () => []),
-          properties: v.optional(
-            v.record(
-              v.string(),
-              v.lazy(() => ConfigProperty.schema()),
-            ),
-            () => ({}),
-          ),
-        }),
-        v.transform(
-          ({ default: defaultValue, enum: enumValues, properties, required, ...property }) =>
-            seal({
-              ...property,
-              defaultValue: renderValue(defaultValue),
-              enumValues: enumValues.map((value) => renderValue(value) ?? ''),
-              nested: property.type === 'object' ? describeProperties(properties, required) : [],
-            }),
-        ),
+const ConfigProperty = Val.companion<ConfigProperty>().build()
+
+const ConfigPropertySchema: v.GenericSchema<unknown, ConfigProperty> = v.pipe(
+  v.object({
+    type: v.optional(v.string(), 'unknown'),
+    title: optionalField(v.string()),
+    help: optionalField(v.string()),
+    warning: optionalField(v.string()),
+    format: optionalField(v.string()),
+    secret: v.optional(v.boolean(), false),
+    default: v.optional(v.unknown()),
+    oneOf: v.optional(
+      v.array(v.object({ const: v.optional(v.unknown()), title: optionalField(v.string()) })),
+      () => [],
+    ),
+    enum: v.optional(v.array(v.unknown()), () => []),
+    required: v.optional(v.array(v.string()), () => []),
+    properties: v.optional(
+      v.record(
+        v.string(),
+        v.lazy(() => ConfigPropertySchema),
       ),
-  }))
-  .build()
+      () => ({}),
+    ),
+  }),
+  v.transform((property) =>
+    ConfigProperty.seal({
+      type: property.type,
+      title: property.title,
+      help: property.help,
+      warning: property.warning,
+      secret: property.secret || property.format === 'password',
+      defaultValue: renderValue(property.default),
+      choices: [
+        ...property.oneOf.map(({ const: value, title }) =>
+          title ? `${renderValue(value) ?? ''} — ${title}` : (renderValue(value) ?? ''),
+        ),
+        ...property.enum.map((value) => renderValue(value) ?? ''),
+      ].filter((choice) => choice !== ''),
+      nested:
+        property.type === 'object'
+          ? describeProperties(property.properties, property.required)
+          : [],
+    }),
+  ),
+)
 
 const ConfigSchema = v.object({
-  properties: v.record(v.string(), ConfigProperty.schema()),
+  properties: v.record(v.string(), ConfigPropertySchema),
   required: v.optional(v.array(v.string()), () => []),
 })
 
@@ -123,14 +113,10 @@ export async function loadPluginsReference(
   ])
   if (Result.isFailure(plugins)) return plugins
 
-  return Result.succeed(
-    PluginsReferenceModel.seal({
-      schemaVersion: 1,
-      plugins: plugins.value.sort((left, right) =>
-        left.displayName.localeCompare(right.displayName),
-      ),
-    }),
-  )
+  return PluginsReferenceModel.seal({
+    schemaVersion: 1,
+    plugins: plugins.value.sort((left, right) => left.displayName.localeCompare(right.displayName)),
+  })
 }
 
 async function pluginDirectories(repoRoot: string): Result.ResultAsync<string[], ModelReadError> {
@@ -167,22 +153,20 @@ async function describePlugin(
 
   const descriptor = parsed.value
 
-  return Result.succeed(
-    PluginReference.seal({
-      type: descriptor.type,
-      displayName: descriptor.displayName,
-      description: descriptor.description,
-      version: descriptor.version ?? info.value?.version,
-      capabilities: descriptor.capabilities,
-      webhook: descriptor.webhook,
-      config: describeSchema(descriptor.configSchema),
-      options: describeSchema(descriptor.optionsSchema),
-      source: SourceLocation.seal({
-        file,
-        url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${file}`,
-      }),
-    }),
-  )
+  return PluginReference.seal({
+    type: descriptor.type,
+    displayName: descriptor.displayName,
+    description: descriptor.description,
+    version: descriptor.version ?? info.value?.version,
+    capabilities: descriptor.capabilities,
+    webhook: descriptor.webhook,
+    config: describeSchema(descriptor.configSchema),
+    options: describeSchema(descriptor.optionsSchema),
+    source: {
+      file,
+      url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${file}`,
+    },
+  })
 }
 
 /** The descriptor the module passes to the registry. */
@@ -215,7 +199,9 @@ async function readDescriptor(
   return Result.succeed(descriptor)
 }
 
-function describeSchema(schema: v.InferOutput<typeof ConfigSchema> | undefined): PluginField[] {
+function describeSchema(
+  schema: v.InferOutput<typeof ConfigSchema> | undefined,
+): PluginReference['config'][number][] {
   return schema ? describeProperties(schema.properties, schema.required) : []
 }
 
@@ -223,32 +209,21 @@ function describeSchema(schema: v.InferOutput<typeof ConfigSchema> | undefined):
 function describeProperties(
   properties: Readonly<Record<string, ConfigProperty>>,
   required: readonly string[],
-): PluginField[] {
-  return Object.entries(properties).flatMap(([name, property]) => {
-    const choices = [
-      ...property.oneOf.map(({ value, title }) => (title ? `${value} — ${title}` : value)),
-      ...property.enumValues,
-    ].filter(Boolean)
-
-    return [
-      PluginField.seal({
-        name,
-        type: property.type === 'array' ? 'string[]' : property.type,
-        title: property.title ?? name,
-        required: required.includes(name),
-        secret: property.secret || property.format === 'password',
-        defaultValue: property.defaultValue,
-        help: property.help || undefined,
-        warning: property.warning || undefined,
-        choices: choices.length > 0 ? choices : undefined,
-      }),
-      ...property.nested.map((field) =>
-        PluginField.patch(field, (draft) => {
-          draft.name = `${name}.${field.name}`
-        }),
-      ),
-    ]
-  })
+): PluginReference['config'][number][] {
+  return Object.entries(properties).flatMap(([name, property]) => [
+    {
+      name,
+      type: property.type === 'array' ? 'string[]' : property.type,
+      title: property.title ?? name,
+      required: required.includes(name),
+      secret: property.secret,
+      defaultValue: property.defaultValue,
+      help: property.help || undefined,
+      warning: property.warning || undefined,
+      choices: property.choices.length > 0 ? property.choices : undefined,
+    },
+    ...property.nested.map((field) => ({ ...field, name: `${name}.${field.name}` })),
+  ])
 }
 
 function renderValue(value: unknown): string | undefined {
