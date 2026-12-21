@@ -4,7 +4,7 @@
   import type { Lang } from '#lib/domain/site.js'
   import { DocsNavigationItem } from '#lib/features/navigation/navigation.js'
   import LinkDropdown from '#lib/shared/ui/LinkDropdown.svelte'
-  import DocsNavLink from './DocsNavLink.svelte'
+  import NavLink from './NavLink.svelte'
 
   interface Link {
     label: string
@@ -77,7 +77,7 @@
       <!-- Another section's groups start open, whatever was collapsed in this one. -->
       {#each items as item, index (`${activeSection?.href} ${index}`)}
         {#if item._tag === 'Link'}
-          <DocsNavLink href={item.href} label={item.label} {pathname} />
+          <NavLink href={item.href} label={item.label} {pathname} />
         {:else if item.links.length > 0}
           <details class="nav-group" open>
             <summary class="group-summary">
@@ -85,7 +85,7 @@
             </summary>
             <div class="group-links">
               {#each item.links as link (link.href)}
-                <DocsNavLink href={link.href} label={link.label} {pathname} />
+                <NavLink href={link.href} label={link.label} {pathname} />
               {/each}
             </div>
           </details>

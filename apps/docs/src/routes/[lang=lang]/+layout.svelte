@@ -2,11 +2,11 @@
   import { page } from '$app/state'
   import VersionNotice from '#lib/features/versioning/VersionNotice.svelte'
   import type { LayoutProps } from './$types'
-  import DocsFooter from './DocsFooter.svelte'
-  import DocsHead from './DocsHead.svelte'
-  import DocsHeader from './DocsHeader.svelte'
-  import DocsSidebar from './DocsSidebar.svelte'
-  import PageActions from './PageActions.svelte'
+  import Footer from './Layout/Footer.svelte'
+  import Head from './Layout/Head.svelte'
+  import Header from './Layout/Header.svelte'
+  import PageActions from './Layout/PageActions.svelte'
+  import Sidebar from './Layout/Sidebar.svelte'
   import '#lib/shared/styles/global.css'
 
   let { children }: LayoutProps = $props()
@@ -17,18 +17,18 @@
 </script>
 
 {#if layout}
-  <DocsHead {layout} />
+  <Head {layout} />
 
   <a class="skip-link" href="#main-content">
     {layout.lang === 'ja' ? '本文へスキップ' : 'Skip to content'}
   </a>
-  <DocsHeader
+  <Header
     lang={layout.lang}
     alternatePath={layout.alternatePath}
     serverVersion={layout.server?.routeVersion}
   />
   <div class="shell">
-    <DocsSidebar
+    <Sidebar
       lang={layout.lang}
       pathname={layout.pathname}
       activeSection={layout.activeSection}
@@ -46,5 +46,5 @@
       {@render children()}
     </main>
   </div>
-  <DocsFooter lang={layout.lang} links={layout.policies} />
+  <Footer lang={layout.lang} links={layout.policies} />
 {/if}

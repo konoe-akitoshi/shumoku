@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Lang } from '#lib/domain/site.js'
-  import symbol from '../../../../../assets/logos/logo-symbol.svg?url'
-  import '../../../../../assets/logos/header-logo.css'
-  import wordmark from '../../../../../assets/logos/logo-wordmark.svg?url'
+  import symbol from '../../../../../../assets/logos/logo-symbol.svg?url'
+  import '../../../../../../assets/logos/header-logo.css'
+  import wordmark from '../../../../../../assets/logos/logo-wordmark.svg?url'
 
   let { lang }: { lang: Lang } = $props()
 </script>

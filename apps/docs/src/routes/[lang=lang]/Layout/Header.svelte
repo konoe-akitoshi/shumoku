@@ -6,7 +6,7 @@
   import { dismissible } from '#lib/shared/ui/dismissible.js'
   import Icon from '#lib/shared/ui/Icon.svelte'
   import '#lib/shared/ui/control.css'
-  import DocsBrand from './DocsBrand.svelte'
+  import Brand from './Brand.svelte'
 
   let {
     lang,
@@ -30,7 +30,7 @@
 
 <header class="docs-header">
   <div class="header-inner">
-    <DocsBrand {lang} />
+    <Brand {lang} />
     <div class="header-actions">
       <Search {lang} {serverVersion} />
       <nav class="project-links" aria-label={navigationLabel}>
