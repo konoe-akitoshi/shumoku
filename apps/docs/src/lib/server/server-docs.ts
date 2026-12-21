@@ -1,6 +1,6 @@
 import { Result } from '@praha/byethrow'
 import { error } from '@sveltejs/kit'
-import { ServerVersionsModel } from '#lib/domain/model.js'
+import { ServerVersionsModel } from '#lib/domain/server-docs.js'
 import { ServerVersionContext } from '#lib/features/versioning/server-version.js'
 import { serverVersions } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'

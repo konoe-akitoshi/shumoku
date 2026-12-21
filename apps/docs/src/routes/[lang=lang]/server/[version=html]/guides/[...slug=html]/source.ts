@@ -2,7 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
-import { ServerGuideArtifact } from '#lib/domain/model.js'
+import { ServerGuideArtifact } from '#lib/domain/server-docs.js'
 import { Lang, siteUrl } from '#lib/domain/site.js'
 import {
   joinBlocks,

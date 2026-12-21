@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PluginReference } from '#lib/domain/model.js'
+  import type { PluginReference } from '#lib/domain/reference.js'
   import type { Lang } from '#lib/domain/site.js'
   import {
     pluginDetailLabels,

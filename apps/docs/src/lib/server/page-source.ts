@@ -3,13 +3,12 @@ import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import { type Dyn, Enum, type Self, Trait, Val } from 'valof'
+import { type MissingRepositorySourceError, RepositoryPage } from '#lib/domain/repository.js'
 import {
-  type MissingRepositorySourceError,
-  RepositoryPage,
   type ServerDocsArtifact,
   type ServerDocsChannel,
   ServerVersionsModel,
-} from '#lib/domain/model.js'
+} from '#lib/domain/server-docs.js'
 import { type Lang, siteUrl, SiteUrl } from '#lib/domain/site.js'
 import { prepareRepositoryMarkdown } from '#lib/features/article/article.js'
 import type { UnplacedRepositoryPageError } from '#lib/features/navigation/navigation.js'

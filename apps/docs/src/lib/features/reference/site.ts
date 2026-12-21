@@ -1,4 +1,4 @@
-import type { ServerDocsArtifact } from '#lib/domain/model.js'
+import type { ServerDocsArtifact } from '#lib/domain/server-docs.js'
 import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
 import { PageContent } from './format'
 

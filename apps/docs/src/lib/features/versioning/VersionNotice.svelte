@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ServerDocsChannel } from '#lib/domain/model.js'
+  import type { ServerDocsChannel } from '#lib/domain/server-docs.js'
   import type { Lang } from '#lib/domain/site.js'
   import { versionNoticeText } from '#lib/features/reference/format.js'
 

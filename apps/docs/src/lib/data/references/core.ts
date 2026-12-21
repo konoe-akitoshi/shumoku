@@ -18,7 +18,7 @@ import {
   PackageReferenceModel,
   ReferenceParameter,
   ReferenceSymbol,
-} from '#lib/domain/model.js'
+} from '#lib/domain/reference.js'
 
 const RENDERER_DIRECTORY = 'libs/@shumoku/renderer'
 const ENTRY_FILE = `${RENDERER_DIRECTORY}/src/static.ts`

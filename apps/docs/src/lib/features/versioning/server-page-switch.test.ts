@@ -1,11 +1,11 @@
 import { Result } from '@praha/byethrow'
 import { expect, test } from 'vitest'
+import { RepositoryDocsModel } from '#lib/domain/repository.js'
 import {
   ArtifactNavigation,
-  RepositoryDocsModel,
   ServerDocsArtifact,
   ServerVersionsModel,
-} from '#lib/domain/model.js'
+} from '#lib/domain/server-docs.js'
 import { DocsNavigationItem } from '#lib/features/navigation/navigation.js'
 
 function fixture(version: string, slug: string): ServerDocsArtifact {

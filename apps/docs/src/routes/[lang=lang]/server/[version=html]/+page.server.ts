@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/model.js'
+import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/server-docs.js'
 import { serverEyebrow, serverOverviewText } from '#lib/features/reference/site.js'
 import { DocsLayoutData } from '#lib/server/layout.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'

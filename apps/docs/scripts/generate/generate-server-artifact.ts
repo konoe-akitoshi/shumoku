@@ -10,13 +10,9 @@ import {
   documentationSourceCommit,
   loadRepositoryPages,
 } from '../../src/lib/data/repository-sources'
-import {
-  LocaleSchema,
-  LocalizedSources,
-  parseModel,
-  RepositoryDocsModel,
-  type ServerDocsArtifact,
-} from '../../src/lib/domain/model'
+import { LocaleSchema, parseModel } from '../../src/lib/domain/parse'
+import { LocalizedSources, RepositoryDocsModel } from '../../src/lib/domain/repository'
+import type { ServerDocsArtifact } from '../../src/lib/domain/server-docs'
 import { DocsNavigationItem } from '../../src/lib/features/navigation/navigation'
 import { ProductVersion } from '../../src/lib/features/versioning/server-version'
 

@@ -7,7 +7,7 @@ import type {
   ServerDocsArtifact,
   ServerDocsChannel,
   ServerVersionsModel,
-} from '#lib/domain/model.js'
+} from '#lib/domain/server-docs.js'
 
 const PRODUCT_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/
 

@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { LocaleSchema, parseModel } from '../../src/lib/domain/model'
+import { LocaleSchema, parseModel } from '../../src/lib/domain/parse'
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')

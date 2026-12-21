@@ -2,7 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
-import { RepositoryPage } from '#lib/domain/model.js'
+import { RepositoryPage } from '#lib/domain/repository.js'
 import { siteUrl, SiteUrl } from '#lib/domain/site.js'
 import { prepareRepositoryMarkdown } from '#lib/features/article/article.js'
 import {

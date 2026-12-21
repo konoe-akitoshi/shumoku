@@ -10,12 +10,8 @@ import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import {
-  ArtifactIntegrity,
-  type ModelParseError,
-  parseModel,
-  ServerDocsRelease,
-} from '../../src/lib/domain/model'
+import { type ModelParseError, parseModel } from '../../src/lib/domain/parse'
+import { ArtifactIntegrity, ServerDocsRelease } from '../../src/lib/domain/server-docs'
 
 type JsonRecord = Record<string, unknown>
 

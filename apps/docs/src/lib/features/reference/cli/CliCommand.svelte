@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { type CliCommand, CliOption } from '#lib/domain/model.js'
+  import { type CliCommand, CliOption } from '#lib/domain/reference.js'
   import type { Lang } from '#lib/domain/site.js'
   import { cliCommandLabels } from '#lib/features/reference/cli/cli.js'
 

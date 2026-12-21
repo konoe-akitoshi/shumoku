@@ -1,6 +1,6 @@
 import { Val } from 'valof'
-import type { ServerDocsChannel } from '#lib/domain/model.js'
 import { SearchSection } from '#lib/domain/search-section.js'
+import type { ServerDocsChannel } from '#lib/domain/server-docs.js'
 import type { Lang } from '#lib/domain/site.js'
 
 export type MarkdownBody = Val<'MarkdownBody', string>

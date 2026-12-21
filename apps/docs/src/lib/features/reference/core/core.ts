@@ -1,4 +1,4 @@
-import type { PackageReferenceModel, ReferenceSymbol } from '#lib/domain/model.js'
+import type { PackageReferenceModel, ReferenceSymbol } from '#lib/domain/reference.js'
 import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
 import { mdTable, PageContent } from '../format'
 

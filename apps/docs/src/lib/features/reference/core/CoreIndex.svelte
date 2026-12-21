@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PackageReferenceModel } from '#lib/domain/model.js'
+  import type { PackageReferenceModel } from '#lib/domain/reference.js'
   import type { Lang } from '#lib/domain/site.js'
   import { coreIndexLabels } from '#lib/features/reference/core/core.js'
 

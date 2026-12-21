@@ -2,7 +2,7 @@ import { access, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Result } from '@praha/byethrow'
-import { ServerVersionsModel } from '../../src/lib/domain/model'
+import { ServerVersionsModel } from '../../src/lib/domain/server-docs'
 import { SearchIndexPath } from '../../src/lib/features/search/search'
 import { fixtureVersions } from '../generate/sync-server-versions'
 
