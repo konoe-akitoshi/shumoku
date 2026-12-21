@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { parseModel, ServerVersionsModel } from '../../src/lib/domain/model'
-import { searchIndexPath } from '../../src/lib/features/search/search'
-import { parseArtifact, ServerDocsArtifact } from '../generate/sync-server-versions'
+import { SearchIndexPath } from '../../src/lib/features/search/search'
+import { ServerDocsArtifact } from '../generate/sync-server-versions'
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')
@@ -62,7 +62,7 @@ if (Result.isFailure(rawEnvelope)) throw rawEnvelope.error
 
 // Verify each raw artifact's contentDigest before Valibot strips unknown legacy keys.
 const artifacts = rawEnvelope.value.versions.map((artifact, index) =>
-  parseArtifact(artifact, `server-versions.json versions[${index}]`),
+  Result.unwrap(ServerDocsArtifact.fromRaw(artifact, `server-versions.json versions[${index}]`)),
 )
 const byVersion = new Map(artifacts.map((artifact) => [artifact.release.version, artifact]))
 
@@ -86,7 +86,10 @@ const defaultIndexes = new Map(
   await Promise.all(
     (['en', 'ja'] as const).map(
       async (lang) =>
-        [lang, await indexedUrls(path.join(DOCS_DIST, searchIndexPath(lang)))] as const,
+        [
+          lang,
+          await indexedUrls(path.join(DOCS_DIST, SearchIndexPath.forScope(lang, undefined))),
+        ] as const,
     ),
   ),
 )
@@ -122,7 +125,9 @@ for (const artifact of artifacts) {
       throw new Error(`${version}: ${lang} Markdown mirror does not name its version`)
     }
     const landingUrl = `/${lang}/server/${version}`
-    const versionUrls = await indexedUrls(path.join(DOCS_DIST, searchIndexPath(lang, version)))
+    const versionUrls = await indexedUrls(
+      path.join(DOCS_DIST, SearchIndexPath.forScope(lang, version)),
+    )
     if (!versionUrls.has(landingUrl)) {
       throw new Error(`${version}: ${lang} version search index is missing ${landingUrl}`)
     }

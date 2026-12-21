@@ -4,17 +4,14 @@ import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import { type Dyn, Enum, type Self, Trait, Val } from 'valof'
 import {
-  type RepositoryPage,
+  type MissingRepositorySourceError,
+  RepositoryPage,
   type ServerDocsArtifact,
   type ServerDocsChannel,
   ServerVersionsModel,
 } from '#lib/domain/model.js'
 import { type Lang, siteUrl } from '#lib/domain/site.js'
-import {
-  localizedPage,
-  type MissingRepositorySourceError,
-  prepareRepositoryMarkdown,
-} from '#lib/features/article/article.js'
+import { prepareRepositoryMarkdown } from '#lib/features/article/article.js'
 import type { UnplacedRepositoryPageError } from '#lib/features/navigation/navigation.js'
 import {
   fallbackNoteText,
@@ -88,6 +85,22 @@ export const DocsPath = Val.companion<DocsPath>()
   .implAssoc(({ seal }) => ({
     fromMarkdownParam: (param: string) => seal(`/${param}`),
     compare: (left: DocsPath, right: DocsPath) => (left < right ? -1 : left > right ? 1 : 0),
+    /** The Server version the site opens first, or the home page when there is none. */
+    selectedServer: (
+      versions: ServerVersionsModel,
+      lang: Lang,
+    ): Result.Result<DocsPath, InvalidDocsPathError> => {
+      const selected = ServerVersionsModel.selected(versions)
+
+      return seal(
+        selected
+          ? resolve('/[lang=lang]/server/[version=html]', {
+              lang,
+              version: selected.release.version,
+            })
+          : resolve('/[lang=lang]', { lang }),
+      )
+    },
   }))
   .build()
 
@@ -366,19 +379,6 @@ export const LlmsScopeGroup = Val.companion<LlmsScopeGroup>()
   }))
   .build()
 
-export function selectedServerUrl(
-  versions: ServerVersionsModel,
-  lang: Lang,
-): Result.Result<DocsPath, InvalidDocsPathError> {
-  const selected = ServerVersionsModel.selected(versions)
-
-  return DocsPath.seal(
-    selected
-      ? resolve('/[lang=lang]/server/[version=html]', { lang, version: selected.release.version })
-      : resolve('/[lang=lang]', { lang }),
-  )
-}
-
 /** Shared Markdown + search section builder for repository Markdown documents. */
 export async function repositoryPageContent(options: {
   page: RepositoryPage
@@ -402,7 +402,7 @@ export async function repositoryPageContent(options: {
     serverVersion,
     channel,
   } = options
-  const localizedResult = localizedPage(page, lang)
+  const localizedResult = RepositoryPage.localized(page, lang)
   if (Result.isFailure(localizedResult)) return localizedResult
   const localized = localizedResult.value
 

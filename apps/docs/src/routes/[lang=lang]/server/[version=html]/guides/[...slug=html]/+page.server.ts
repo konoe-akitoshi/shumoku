@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
-import { guideRouteSlug, renderVersionedGuide } from '#lib/features/versioning/server-version.js'
-import { layoutContext } from '#lib/server/layout.js'
+import { ServerGuideArtifact } from '#lib/domain/model.js'
+import { DocsLayoutData } from '#lib/server/layout.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
@@ -12,11 +12,11 @@ export const entries: EntryGenerator = sourceEntries
 export const load: PageServerLoad = async ({ params: { lang, version, slug } }) => {
   const { artifact, server } = serverArtifact(version)
   const guide = artifact.guides.find(
-    (candidate) => candidate.locale === lang && guideRouteSlug(candidate) === slug,
+    (candidate) => candidate.locale === lang && ServerGuideArtifact.routeSlug(candidate) === slug,
   )
   if (!guide) error(404)
   return {
-    layout: layoutContext({
+    layout: DocsLayoutData.forPage({
       lang,
       title: guide.title,
       description: guide.description,
@@ -30,6 +30,6 @@ export const load: PageServerLoad = async ({ params: { lang, version, slug } }) 
     eyebrow: `${guide.owner} · ${guide.status}`,
     title: guide.title,
     description: guide.description,
-    html: await renderVersionedGuide(guide.body, lang, version, markdownRenderer),
+    html: await markdownRenderer.render(ServerGuideArtifact.versionedBody(guide, version)),
   }
 }

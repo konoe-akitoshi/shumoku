@@ -7,7 +7,12 @@ export type SiteUrl = Val<'SiteUrl', string>
 export const SiteUrl = Val.companion<SiteUrl>().build()
 
 export type DocumentTitle = Val<'DocumentTitle', string>
-export const DocumentTitle = Val.companion<DocumentTitle>().build()
+export const DocumentTitle = Val.companion<DocumentTitle>()
+  .implAssoc(({ seal }) => ({
+    forPage: (title: string, isHome: boolean): DocumentTitle =>
+      seal(isHome || title === siteName ? siteName : `${title} · ${siteName}`),
+  }))
+  .build()
 
 export type Lang = Val<'Lang', 'en' | 'ja'>
 export const Lang = Val.companion<Lang>()
@@ -23,7 +28,3 @@ export const Lang = Val.companion<Lang>()
 
 export const siteName: SiteName = SiteName.seal('Shumoku Docs')
 export const siteUrl: SiteUrl = SiteUrl.seal('https://docs.shumoku.dev')
-
-export function pageTitle(title: string, isHome = false): DocumentTitle {
-  return DocumentTitle.seal(isHome || title === siteName ? siteName : `${title} · ${siteName}`)
-}

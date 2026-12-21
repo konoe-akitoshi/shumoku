@@ -2,7 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
-import { localizedPage } from '#lib/features/article/article.js'
+import { RepositoryPage } from '#lib/domain/model.js'
 import { repositoryDocs, serverVersions } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
@@ -14,8 +14,8 @@ import {
   DocsServerMeta,
   PageSource,
   PageTitle,
-  RepositoryPageId,
   repositoryPageContent,
+  RepositoryPageId,
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
@@ -85,7 +85,7 @@ export const ServerDocumentPageSource = Val.companion<ServerDocumentPageSource>(
             .flatMap((page) =>
               langs.map((lang) =>
                 pipe(
-                  localizedPage(page, lang),
+                  RepositoryPage.localized(page, lang),
                   Result.andThen((localized) => {
                     const title = PageTitle.seal(localized.title)
                     if (Result.isFailure(title)) return title

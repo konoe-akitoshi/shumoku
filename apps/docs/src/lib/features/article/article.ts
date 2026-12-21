@@ -1,49 +1,16 @@
 import path from 'node:path'
 import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
 import {
   LocalizedSources,
+  type MissingRepositorySourceError,
   type RepositoryDocumentSource,
-  type RepositoryPage,
+  RepositoryPage,
 } from '#lib/domain/model.js'
 import type { MarkdownRenderer } from '#lib/shared/markdown/markdown.js'
 
 const REPOSITORY_URL = 'https://github.com/konoe-akitoshi/shumoku'
 const RAW_REPOSITORY_URL = 'https://raw.githubusercontent.com/konoe-akitoshi/shumoku'
-
-export class MissingRepositorySourceError extends ErrorFactory({
-  name: 'MissingRepositorySourceError',
-  message: ({ pageId }) => `Repository page ${pageId} has no source`,
-  fields: ErrorFactory.fields<{ pageId: string }>(),
-}) {}
-
-export function repositoryPagePath(
-  page: RepositoryPage,
-  lang: 'en' | 'ja',
-  serverVersion?: string,
-): string {
-  if (page.owner === 'project') return `/${lang}/${page.route}`
-
-  const base =
-    page.owner === 'server' && serverVersion
-      ? `/${lang}/server/${serverVersion}`
-      : `/${lang}/${page.owner}`
-
-  return page.route === 'overview' ? base : `${base}/${page.route}`
-}
-
-export function localizedPage(page: RepositoryPage, lang: 'en' | 'ja') {
-  return pipe(
-    localizedSource(page, lang),
-    Result.map((source) => ({
-      source,
-      title: page.title[lang] ?? page.title[page.canonicalLocale] ?? page.id,
-      description: page.description[lang] ?? page.description[page.canonicalLocale] ?? '',
-      fallback: source.locale !== lang,
-    })),
-  )
-}
 
 export function prepareRepositoryMarkdown(
   page: RepositoryPage,
@@ -53,8 +20,8 @@ export function prepareRepositoryMarkdown(
   options: { serverVersion?: string; stripTitle?: boolean } = {},
 ): Result.Result<string, MissingRepositorySourceError> {
   return pipe(
-    localizedSource(page, lang),
-    Result.map((source) => {
+    RepositoryPage.localized(page, lang),
+    Result.map(({ source }) => {
       const stripped = options.stripTitle ? source.body.replace(/^#\s+[^\n]+\n+/, '') : source.body
 
       return stripped
@@ -135,19 +102,6 @@ export async function renderRepositoryPage(
   return Result.succeed(await renderer.render(prepared.value))
 }
 
-function localizedSource(
-  page: RepositoryPage,
-  lang: 'en' | 'ja',
-): Result.Result<RepositoryDocumentSource, MissingRepositorySourceError> {
-  const source =
-    page.sources[lang] ??
-    page.sources[page.canonicalLocale] ??
-    LocalizedSources.all(page.sources)[0]
-  if (!source) return Result.fail(new MissingRepositorySourceError({ pageId: page.id }))
-
-  return Result.succeed(source)
-}
-
 function registeredSources(pages: readonly RepositoryPage[]): Map<string, RepositoryPage> {
   const sources = new Map<string, RepositoryPage>()
   for (const page of pages) {
@@ -200,7 +154,7 @@ function rewriteTarget(
   const registered = registeredSources(pages).get(sourcePath.replace(/\/$/, ''))
   if (registered) {
     const version = registered.owner === 'server' ? serverVersion : undefined
-    return `${repositoryPagePath(registered, lang, version)}${suffix}`
+    return `${RepositoryPage.path(registered, lang, version)}${suffix}`
   }
 
   return `${REPOSITORY_URL}/blob/${sourceRef}/${sourcePath}${suffix}`

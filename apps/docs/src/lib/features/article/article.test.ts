@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { Result } from '@praha/byethrow'
 import { describe, test } from 'vitest'
 import { RepositoryPage } from '#lib/domain/model.js'
-import { localizedPage, prepareRepositoryMarkdown } from './article'
+import { prepareRepositoryMarkdown } from './article'
 
 const overviewPage = Result.unwrap(
   RepositoryPage.fromRaw(
@@ -65,7 +65,7 @@ describe('prepareRepositoryMarkdown', () => {
         'emptyPage',
       ),
     )
-    const result = localizedPage(emptyPage, 'en')
+    const result = RepositoryPage.localized(emptyPage, 'en')
     assert.equal(Result.isFailure(result), true)
     if (Result.isFailure(result)) {
       assert.equal(result.error.name, 'MissingRepositorySourceError')

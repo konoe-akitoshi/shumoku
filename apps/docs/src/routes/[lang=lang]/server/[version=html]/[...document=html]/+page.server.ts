@@ -2,8 +2,8 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { error } from '@sveltejs/kit'
 import { repositoryDocs } from '#lib/server/content.js'
-import { repositoryDocument } from '#lib/server/docs.js'
-import { layoutContext } from '#lib/server/layout.js'
+import { RepositoryDocument } from '#lib/server/docs.js'
+import { DocsLayoutData } from '#lib/server/layout.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries, publishedServerPage } from './source'
@@ -17,16 +17,15 @@ export const load: PageServerLoad = async ({ params: { lang, version, document }
   )
   if (!page) error(404)
   const doc = Result.unwrap(
-    await repositoryDocument(
-      page,
-      [...repositoryDocs.pages.filter(({ owner }) => owner !== 'server'), ...artifact.pages],
+    await RepositoryDocument.render(page, {
+      pages: [...repositoryDocs.pages.filter(({ owner }) => owner !== 'server'), ...artifact.pages],
       lang,
-      artifact.release.tag ?? artifact.release.sourceCommit,
-      version,
-    ),
+      sourceRef: artifact.release.tag ?? artifact.release.sourceCommit,
+      serverVersion: version,
+    }),
   )
   return {
-    layout: layoutContext({
+    layout: DocsLayoutData.forPage({
       lang,
       title: doc.title,
       description: doc.description,

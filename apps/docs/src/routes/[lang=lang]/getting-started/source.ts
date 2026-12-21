@@ -12,7 +12,6 @@ import {
   PageSource,
   PageTitle,
   SearchIndexing,
-  selectedServerUrl,
 } from '#lib/server/page-source.js'
 
 export const entries = langEntries
@@ -23,7 +22,7 @@ export function pageData(lang: Lang) {
   return {
     url: resolve('/[lang=lang]/getting-started', { lang }),
     labels,
-    serverPath: Result.unwrap(selectedServerUrl(serverVersions, lang)),
+    serverPath: Result.unwrap(DocsPath.selectedServer(serverVersions, lang)),
   }
 }
 
@@ -31,7 +30,7 @@ type GettingStartedPage = Val<'GettingStartedPage', Record<never, never>, DocsPa
 const GettingStartedPage = Val.companion<GettingStartedPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const server = selectedServerUrl(serverVersions, page.lang)
+      const server = DocsPath.selectedServer(serverVersions, page.lang)
       if (Result.isFailure(server)) return server
 
       return Result.succeed(
