@@ -143,23 +143,25 @@ export function compareServerVersions(left: string, right: string): number {
 export function fixtureArtifacts(source: JsonRecord): ServerDocsArtifact[] {
   return fixtureVersions.map((version) => {
     // A release links to its tag, as `generate-server-artifact.ts` writes one.
-    const raw = parseModel(
-      v.record(v.string(), v.unknown()),
-      JSON.parse(
-        JSON.stringify(source)
-          .replaceAll('/server/next', `/server/${version}`)
-          .replaceAll('/blob/main/', `/blob/server-v${version}/`),
+    const raw = Result.unwrap(
+      parseModel(
+        v.record(v.string(), v.unknown()),
+        JSON.parse(
+          JSON.stringify(source)
+            .replaceAll('/server/next', `/server/${version}`)
+            .replaceAll('/blob/main/', `/blob/server-v${version}/`),
+        ),
+        `fixture ${version}`,
       ),
-      `fixture ${version}`,
     )
-    if (Result.isFailure(raw)) throw raw.error
 
-    const content = artifactContent(raw.value)
-    const release = parseModel(ARTIFACT_RELEASE_SCHEMA, content['release'], `fixture ${version}`)
-    if (Result.isFailure(release)) throw release.error
+    const content = artifactContent(raw)
+    const release = Result.unwrap(
+      parseModel(ARTIFACT_RELEASE_SCHEMA, content['release'], `fixture ${version}`),
+    )
 
     content['release'] = {
-      ...release.value,
+      ...release,
       version,
       productVersion: version,
       channel: version.includes('beta') ? 'beta' : 'stable',

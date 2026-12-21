@@ -160,10 +160,9 @@ function parseFrontmatter(
     ...Object.fromEntries(values),
     ...(lists.has('related') ? { related: lists.get('related') } : {}),
   }
-  const metadata = parseModel(GUIDE_METADATA_SCHEMA, rawMetadata, file)
-  if (Result.isFailure(metadata)) throw metadata.error
+  const metadata = Result.unwrap(parseModel(GUIDE_METADATA_SCHEMA, rawMetadata, file))
 
-  return { metadata: metadata.value, body }
+  return { metadata, body }
 }
 
 function digest(contents: string): string {
@@ -222,13 +221,9 @@ for (const [key, group] of groups) {
         string,
         unknown
       >
-      const journeyResult = parseModel(
-        JOURNEY_SCHEMA,
-        journeyModule[guide.metadata.journey],
-        guide.file,
+      const journey = Result.unwrap(
+        parseModel(JOURNEY_SCHEMA, journeyModule[guide.metadata.journey], guide.file),
       )
-      if (Result.isFailure(journeyResult)) throw journeyResult.error
-      const journey = journeyResult.value
 
       if (journey.id !== guide.metadata.id) {
         throw new Error(`${guide.file}: guide id and journey id differ`)

@@ -48,10 +48,8 @@ function sha256(value: string | Uint8Array): string {
 
 async function readJson<T>(filePath: string, schema: v.GenericSchema<unknown, T>): Promise<T> {
   const value: unknown = JSON.parse(await readFile(filePath, 'utf8'))
-  const parsed = parseModel(schema, value, filePath)
-  if (Result.isFailure(parsed)) throw parsed.error
 
-  return parsed.value
+  return Result.unwrap(parseModel(schema, value, filePath))
 }
 
 function withSourceRef<T>(value: T, sourceRef: string): T {
@@ -68,9 +66,7 @@ function guideBody(contents: string, file: string): string {
 
 const packagePath = path.join(REPOSITORY_ROOT, 'apps/server/package.json')
 const packageManifest = await readJson(packagePath, PACKAGE_MANIFEST_SCHEMA)
-const productVersionResult = ProductVersion.seal(packageManifest.version)
-if (Result.isFailure(productVersionResult)) throw productVersionResult.error
-const productVersion = productVersionResult.value
+const productVersion = Result.unwrap(ProductVersion.seal(packageManifest.version))
 
 const releaseMode = process.env['SHUMOKU_DOCS_RELEASE'] === 'true'
 const expectedChannel: Channel = productVersion.includes('-beta.') ? 'beta' : 'stable'
@@ -94,17 +90,15 @@ if (releaseMode && !configuredCommit) {
 const commit = configuredCommit ?? 'main'
 const sourceRef = tag ?? commit
 const guideIndexPath = path.join(GENERATED_ROOT, 'server-guide-index.json')
-const serverApi = await loadServerApiReference(REPOSITORY_ROOT)
-if (Result.isFailure(serverApi)) throw serverApi.error
-const plugins = await loadPluginsReference(REPOSITORY_ROOT)
-if (Result.isFailure(plugins)) throw plugins.error
+const serverApi = Result.unwrap(await loadServerApiReference(REPOSITORY_ROOT))
+const plugins = Result.unwrap(await loadPluginsReference(REPOSITORY_ROOT))
 const guideModel = await readJson(guideIndexPath, GUIDE_INDEX_SCHEMA)
 
 const inputDigests: Record<string, string> = {}
 const inputPaths = [
   packagePath,
   path.join(REPOSITORY_ROOT, OPENAPI_FILE),
-  ...plugins.value.plugins.map(({ source }) => path.join(REPOSITORY_ROOT, source.file)),
+  ...plugins.plugins.map(({ source }) => path.join(REPOSITORY_ROOT, source.file)),
   guideIndexPath,
 ]
 for (const filePath of inputPaths) {
@@ -122,10 +116,7 @@ guides.sort((left, right) =>
   `${left.locale}/${left.slug}`.localeCompare(`${right.locale}/${right.slug}`),
 )
 
-const loadedPages = await loadRepositoryPages(REPOSITORY_ROOT)
-if (Result.isFailure(loadedPages)) throw loadedPages.error
-
-const pages = loadedPages.value
+const pages = Result.unwrap(await loadRepositoryPages(REPOSITORY_ROOT))
   .filter(({ owner }) => owner === 'server')
   .sort((left, right) => left.route.localeCompare(right.route))
 for (const page of pages) {
@@ -147,10 +138,10 @@ const content = withSourceRef(
     },
     references: {
       api: {
-        ...serverApi.value,
-        api: { ...serverApi.value.api, version: productVersion },
+        ...serverApi,
+        api: { ...serverApi.api, version: productVersion },
       },
-      plugins: plugins.value,
+      plugins,
     },
     guides,
     pages,
@@ -161,14 +152,14 @@ const snapshot = content as unknown as ServerDocsArtifact
 const navigation = Object.fromEntries(
   (['en', 'ja'] as const).map((lang) => {
     const base = `/${lang}/server/${version}`
-    const groupsResult = DocsNavigationItem.forPath(
-      base,
-      lang,
-      RepositoryDocsModel.seal({ sourceCommit: commit, pages: [] }),
-      snapshot,
+    const groups = Result.unwrap(
+      DocsNavigationItem.forPath(
+        base,
+        lang,
+        RepositoryDocsModel.seal({ sourceCommit: commit, pages: [] }),
+        snapshot,
+      ),
     )
-    if (Result.isFailure(groupsResult)) throw groupsResult.error
-    const groups = groupsResult.value
     const linked = new Set<string>(
       groups.flatMap((item) => DocsNavigationItem.links(item).map(({ href }) => href)),
     )
