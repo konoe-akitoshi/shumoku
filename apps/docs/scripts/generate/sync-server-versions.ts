@@ -1,7 +1,10 @@
+import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdtempDisposable, readdir, readFile, writeFile } from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import * as v from 'valibot'
@@ -9,7 +12,6 @@ import { Val } from 'valof'
 import {
   ArtifactIntegrity,
   ArtifactIntegrityInputs,
-  localeSchema,
   parseModel,
   sealSchema,
   ServerDocsChannel,
@@ -23,6 +25,8 @@ const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')
 const GENERATED_ROOT = path.join(REPOSITORY_ROOT, 'apps/docs/.generated')
 const DEFAULT_ARTIFACT = path.join(GENERATED_ROOT, 'server-artifact.json')
 const OUTPUT_PATH = path.join(GENERATED_ROOT, 'server-versions.json')
+const RELEASES_REPOSITORY = 'https://github.com/konoe-akitoshi/shumoku.git'
+const RELEASES_BRANCH = 'server-docs'
 
 export class ArtifactDigestMismatchError extends ErrorFactory({
   name: 'ArtifactDigestMismatchError',
@@ -58,48 +62,12 @@ const ARTIFACT_INTEGRITY_SCHEMA = sealSchema(
   ArtifactIntegrity.seal.nocopy,
 )
 
-const LEGACY_DOCUMENT_SCHEMA = v.object({
-  id: v.string(),
-  owner: v.string(),
-  route: v.string(),
-  locale: localeSchema,
-  title: v.string(),
-  description: v.string(),
-  file: v.string(),
-  manifest: v.string(),
-  body: v.string(),
-})
-
-const V2_ARTIFACT_SCHEMA = v.looseObject({
+const ARTIFACT_SCHEMA = v.looseObject({
   schemaVersion: v.literal(2),
   product: v.literal('server'),
   release: ARTIFACT_RELEASE_SCHEMA,
   integrity: ARTIFACT_INTEGRITY_SCHEMA,
 })
-
-const V1_ARTIFACT_SCHEMA = v.looseObject({
-  schemaVersion: v.literal(1),
-  product: v.literal('server'),
-  release: ARTIFACT_RELEASE_SCHEMA,
-  integrity: ARTIFACT_INTEGRITY_SCHEMA,
-  documents: v.array(LEGACY_DOCUMENT_SCHEMA),
-})
-
-const RAW_ARTIFACT_SCHEMA = v.union([V2_ARTIFACT_SCHEMA, V1_ARTIFACT_SCHEMA])
-
-const GITHUB_RELEASE_SCHEMA = v.object({
-  tag_name: v.string(),
-  prerelease: v.boolean(),
-  draft: v.boolean(),
-  assets: v.array(
-    v.object({
-      name: v.string(),
-      browser_download_url: v.string(),
-    }),
-  ),
-})
-
-const GITHUB_RELEASES_SCHEMA = v.array(GITHUB_RELEASE_SCHEMA)
 
 export type ServerDocsArtifact = Val<
   'ServerDocsArtifact',
@@ -135,65 +103,19 @@ export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
 export const fixtureVersions = ['0.0.1', '0.0.2', '0.0.3-beta.1']
 
 export function parseArtifact(value: unknown, context: string): ServerDocsArtifact {
-  const parsed = parseModel(RAW_ARTIFACT_SCHEMA, value, context)
+  const parsed = parseModel(ARTIFACT_SCHEMA, value, context)
   if (Result.isFailure(parsed)) throw parsed.error
 
   const artifact = parsed.value
-  // Preserve original JSON key order from `value` so `sha256(contentJson)` matches `contentDigest`.
-  const rawContentJson = JSON.stringify(artifactContent(value as JsonRecord))
-  if (artifact.schemaVersion === 2) {
-    const verified = ServerDocsArtifact.seal({
-      schemaVersion: 2,
-      product: 'server',
-      release: artifact.release,
-      integrity: artifact.integrity,
-      contentJson: rawContentJson,
-    })
-    if (Result.isFailure(verified)) {
-      throw new ArtifactDigestMismatchError({ context })
-    }
-
-    return verified.value
-  }
-
-  if (sha256(rawContentJson) !== artifact.integrity.contentDigest) {
-    throw new ArtifactDigestMismatchError({ context })
-  }
-
-  const pages = artifact.documents.map((document) => ({
-    id: document.id,
-    owner: document.owner,
-    route: document.route,
-    kind: document.route === 'overview' ? 'overview' : 'guide',
-    audience: 'user',
-    publication: 'public',
-    searchable: true,
-    canonicalLocale: document.locale,
-    title: { [document.locale]: document.title },
-    description: { [document.locale]: document.description },
-    sources: {
-      [document.locale]: {
-        locale: document.locale,
-        file: document.file,
-        body: document.body,
-      },
-    },
-  }))
-  const { documents: _documents, integrity: _integrity, ...legacyContent } = value as JsonRecord
-  const normalizedContent = { ...legacyContent, schemaVersion: 2 as const, pages }
-  const normalizedContentJson = JSON.stringify(normalizedContent)
   const verified = ServerDocsArtifact.seal({
     schemaVersion: 2,
     product: 'server',
     release: artifact.release,
-    integrity: ArtifactIntegrity.patch(artifact.integrity, (draft) => {
-      draft.contentDigest = sha256(normalizedContentJson)
-    }),
-    contentJson: normalizedContentJson,
+    integrity: artifact.integrity,
+    // Preserve original JSON key order from `value` so `sha256(contentJson)` matches `contentDigest`.
+    contentJson: JSON.stringify(artifactContent(value as JsonRecord)),
   })
-  if (Result.isFailure(verified)) {
-    throw new ArtifactDigestMismatchError({ context })
-  }
+  if (Result.isFailure(verified)) throw new ArtifactDigestMismatchError({ context })
 
   return verified.value
 }
@@ -253,6 +175,34 @@ export function fixtureArtifacts(source: JsonRecord): ServerDocsArtifact[] {
   })
 }
 
+// Clones into a temporary directory, because a shallow fetch into the checkout that builds the site
+// would mark a full clone as shallow.
+export async function releasedArtifacts(repository: string): Promise<ServerDocsArtifact[]> {
+  await using directory = await mkdtempDisposable(path.join(os.tmpdir(), 'shumoku-server-docs-'))
+  await promisify(execFile)('git', [
+    'clone',
+    '--quiet',
+    '--depth=1',
+    '--single-branch',
+    `--branch=${RELEASES_BRANCH}`,
+    '--',
+    repository,
+    directory.path,
+  ])
+
+  const files = (await readdir(directory.path)).filter((file) => file.endsWith('.json'))
+  if (files.length === 0) throw new Error(`${RELEASES_BRANCH}: no Server docs version is stored`)
+
+  return await Promise.all(
+    files.map(async (file) => {
+      const artifact = await artifactFromFile(path.join(directory.path, file))
+      assertReleaseMatchesFile(artifact.release, file)
+
+      return artifact
+    }),
+  )
+}
+
 export function createVersionsModel(artifacts: ServerDocsArtifact[]) {
   const byVersion = new Map<string, ServerDocsArtifact>()
   for (const artifact of artifacts) {
@@ -308,63 +258,16 @@ async function artifactFromFile(filePath: string): Promise<ServerDocsArtifact> {
   return parseArtifact(JSON.parse(await readFile(filePath, 'utf8')), filePath)
 }
 
-async function artifactFromUrl(url: string, context: string): Promise<ServerDocsArtifact> {
-  const response = await fetch(url, { headers: { 'user-agent': 'shumoku-docs-build' } })
-  if (!response.ok) throw new Error(`${context}: download failed with ${response.status}`)
-
-  return parseArtifact(await response.json(), context)
-}
-
-async function githubArtifacts(): Promise<ServerDocsArtifact[]> {
-  const repository = process.env['SHUMOKU_DOCS_GITHUB_REPOSITORY'] ?? 'konoe-akitoshi/shumoku'
-  const releases: v.InferOutput<typeof GITHUB_RELEASES_SCHEMA> = []
-  let page = 1
-  while (true) {
-    const response = await fetch(
-      `https://api.github.com/repos/${repository}/releases?per_page=100&page=${page}`,
-      {
-        headers: {
-          accept: 'application/vnd.github+json',
-          'user-agent': 'shumoku-docs-build',
-          ...(process.env['GITHUB_TOKEN']
-            ? { authorization: `Bearer ${process.env['GITHUB_TOKEN']}` }
-            : {}),
-        },
-      },
-    )
-    if (!response.ok) throw new Error(`GitHub releases request failed with ${response.status}`)
-    const batchResult = parseModel(GITHUB_RELEASES_SCHEMA, await response.json(), 'GitHub releases')
-    if (Result.isFailure(batchResult)) throw batchResult.error
-    const batch = batchResult.value
-
-    releases.push(...batch)
-    if (batch.length < 100) break
-    page += 1
+function assertReleaseMatchesFile(release: ServerDocsRelease, file: string): void {
+  const version = path.basename(file, '.json')
+  const channel = versionParts(version)[3] === null ? 'stable' : 'beta'
+  if (
+    release.version !== version ||
+    release.tag !== `server-v${version}` ||
+    release.channel !== channel
+  ) {
+    throw new Error(`${RELEASES_BRANCH}: release metadata does not match ${file}`)
   }
-
-  const serverReleases = releases.filter(
-    (release) => !release.draft && /^server-v\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(release.tag_name),
-  )
-  const artifacts: ServerDocsArtifact[] = []
-  for (const release of serverReleases) {
-    const version = release.tag_name.slice('server-v'.length)
-    const assetName = `server-docs-${version}.json`
-    const asset = release.assets.find((candidate) => candidate.name === assetName)
-    // Releases predating docs artifacts have no pages to preserve.
-    if (!asset) continue
-    const artifact = await artifactFromUrl(asset.browser_download_url, assetName)
-    if (
-      artifact.release.tag !== release.tag_name ||
-      artifact.release.version !== version ||
-      artifact.release.channel !== (release.prerelease ? 'beta' : 'stable')
-    ) {
-      throw new Error(`${assetName}: release metadata does not match ${release.tag_name}`)
-    }
-    artifacts.push(artifact)
-  }
-  if (artifacts.length === 0) throw new Error('No Server docs release artifact is available')
-
-  return artifacts
 }
 
 if (process.argv[1] === import.meta.filename) {
@@ -372,7 +275,9 @@ if (process.argv[1] === import.meta.filename) {
   const releases = process.env['SHUMOKU_DOCS_SERVER_RELEASES']
   const artifacts =
     releases === 'github'
-      ? await githubArtifacts()
+      ? await releasedArtifacts(
+          process.env['SHUMOKU_DOCS_RELEASES_REPOSITORY'] ?? RELEASES_REPOSITORY,
+        )
       : releases === 'fixtures'
         ? [
             ...fixtureArtifacts(JSON.parse(await readFile(DEFAULT_ARTIFACT, 'utf8'))),
