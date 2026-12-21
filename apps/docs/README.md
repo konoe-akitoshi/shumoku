@@ -135,7 +135,7 @@ The scripts import only the plain TypeScript model in `src/lib/`, never Svelte c
 import fails `typecheck`. `pnpm run test` runs the tests of both.
 
 `scripts/check/` holds the checks that `docs:check` and `check:versions` run.
-`scripts/upload-server-docs.ts` attaches the Server documentation artifact to a GitHub Release from
-`server-release.yml`.
+`server-release.yml` runs `scripts/publish-server-docs.sh` to commit the Server documentation
+artifact to the `server-docs` branch.
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for the website/docs deployment boundary.

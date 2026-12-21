@@ -98,10 +98,9 @@ publishing a release to update the static version list.
 New artifacts include localized navigation snapshots. Existing artifacts without
 snapshots retain the legacy navigation fallback. Version switching preserves the
 guide/page ID or API/plugin identifier when available, otherwise opens the version home.
-`server-release.yml` attaches the artifact to the GitHub Release as `server-docs-X.Y.Z.json`.
-It does not commit to the `server-docs` branch: add the asset there as `X.Y.Z.json`.
-Documentation asset uploads refuse to overwrite an existing release asset.
-Identical uploads succeed on retry; differing bytes fail without replacing the asset.
+`server-release.yml` commits each release's artifact to the `server-docs` branch with
+`scripts/publish-server-docs.sh`. A retry with an identical artifact succeeds without a commit;
+differing bytes fail without replacing the published version.
 After publication, the release workflow calls the optional `DOCS_DEPLOY_HOOK`
 repository secret. Configure it with the Docs project's Cloudflare Pages Deploy Hook during
 deployment migration, targeting the production branch. Without it the workflow
