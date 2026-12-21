@@ -150,6 +150,11 @@ export const ServerDocsRelease = Val.companion<ServerDocsRelease>()
         ServerDocsReleaseSchema,
         v.transform((value) => seal.nocopy(value)),
       ),
+    fromRaw: (
+      value: unknown,
+      context: string,
+    ): Result.Result<ServerDocsRelease, SchemaParseError> =>
+      parseWithContext(ServerDocsRelease.schema(), value, context),
   }))
   .build()
 
