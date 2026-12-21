@@ -5,91 +5,54 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { localeSchema, parseModel, sealSchema } from '../../src/lib/domain/model'
+import { LocaleSchema, parseModel, sealSchema } from '../../src/lib/domain/model'
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')
 const GUIDES_ROOT = path.join(REPOSITORY_ROOT, 'apps/docs/content/server')
 const OUTPUT_PATH = path.join(REPOSITORY_ROOT, 'apps/docs/.generated/server-guide-index.json')
 
-const NON_EMPTY_STRING = v.pipe(v.string(), v.nonEmpty())
+const NonEmptyStringSchema = v.pipe(v.string(), v.nonEmpty())
 
-type GuideMetadata = Val<
-  'GuideMetadata',
-  {
-    id: string
-    title: string
-    description: string
-    locale: 'en' | 'ja'
-    canonicalLocale: 'en' | 'ja'
-    slug: string
-    status: string
-    audience: string
-    owner: string
-    journey: string | undefined
-    journeyFile: string | undefined
-    canonicalDigest: string | undefined
-    related: string[]
-  }
->
-const GuideMetadata = Val.companion<GuideMetadata>().build()
+const GuideMetadataSchema = v.object({
+  id: NonEmptyStringSchema,
+  title: NonEmptyStringSchema,
+  description: NonEmptyStringSchema,
+  locale: LocaleSchema,
+  canonicalLocale: LocaleSchema,
+  slug: NonEmptyStringSchema,
+  status: NonEmptyStringSchema,
+  audience: NonEmptyStringSchema,
+  owner: NonEmptyStringSchema,
+  journey: v.optional(NonEmptyStringSchema, () => undefined),
+  journeyFile: v.optional(NonEmptyStringSchema, () => undefined),
+  canonicalDigest: v.optional(NonEmptyStringSchema, () => undefined),
+  related: v.optional(v.array(v.string()), () => []),
+})
+type GuideMetadata = Val<'GuideMetadata', v.InferOutput<typeof GuideMetadataSchema>>
+const GuideMetadata = Val.companion<GuideMetadata>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(GuideMetadataSchema, seal.nocopy) }))
+  .build()
 
-const GUIDE_METADATA_SCHEMA = sealSchema(
-  v.object({
-    id: NON_EMPTY_STRING,
-    title: NON_EMPTY_STRING,
-    description: NON_EMPTY_STRING,
-    locale: localeSchema,
-    canonicalLocale: localeSchema,
-    slug: NON_EMPTY_STRING,
-    status: NON_EMPTY_STRING,
-    audience: NON_EMPTY_STRING,
-    owner: NON_EMPTY_STRING,
-    journey: v.optional(NON_EMPTY_STRING, () => undefined),
-    journeyFile: v.optional(NON_EMPTY_STRING, () => undefined),
-    canonicalDigest: v.optional(NON_EMPTY_STRING, () => undefined),
-    related: v.optional(v.array(v.string()), () => []),
-  }),
-  GuideMetadata.seal.nocopy,
-)
+const JourneyStepSchema = v.object({
+  action: v.string(),
+  anchor: v.optional(v.string(), () => undefined),
+  value: v.optional(v.string(), () => undefined),
+})
+type JourneyStep = Val<'JourneyStep', v.InferOutput<typeof JourneyStepSchema>>
+const JourneyStep = Val.companion<JourneyStep>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(JourneyStepSchema, seal.nocopy) }))
+  .build()
 
-type JourneyStep = Val<
-  'JourneyStep',
-  {
-    action: string
-    anchor: string | undefined
-    value: string | undefined
-  }
->
-const JourneyStep = Val.companion<JourneyStep>().build()
-
-const JOURNEY_STEP_SCHEMA = sealSchema(
-  v.object({
-    action: v.string(),
-    anchor: v.optional(v.string(), () => undefined),
-    value: v.optional(v.string(), () => undefined),
-  }),
-  JourneyStep.seal.nocopy,
-)
-
-type Journey = Val<
-  'Journey',
-  {
-    id: string
-    source: string
-    steps: JourneyStep[]
-  }
->
-const Journey = Val.companion<Journey>().build()
-
-const JOURNEY_SCHEMA = sealSchema(
-  v.object({
-    id: v.string(),
-    source: v.string(),
-    steps: v.array(JOURNEY_STEP_SCHEMA),
-  }),
-  Journey.seal.nocopy,
-)
+const JourneySchema = v.object({
+  id: v.string(),
+  source: v.string(),
+  steps: v.array(JourneyStep.schema()),
+})
+type Journey = Val<'Journey', v.InferOutput<typeof JourneySchema>>
+const Journey = Val.companion<Journey>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(JourneySchema, seal.nocopy) }))
+  .build()
 
 interface GuideSource {
   id: string
@@ -160,7 +123,7 @@ function parseFrontmatter(
     ...Object.fromEntries(values),
     ...(lists.has('related') ? { related: lists.get('related') } : {}),
   }
-  const metadata = Result.unwrap(parseModel(GUIDE_METADATA_SCHEMA, rawMetadata, file))
+  const metadata = Result.unwrap(parseModel(GuideMetadata.schema(), rawMetadata, file))
 
   return { metadata, body }
 }
@@ -222,7 +185,7 @@ for (const [key, group] of groups) {
         unknown
       >
       const journey = Result.unwrap(
-        parseModel(JOURNEY_SCHEMA, journeyModule[guide.metadata.journey], guide.file),
+        parseModel(Journey.schema(), journeyModule[guide.metadata.journey], guide.file),
       )
 
       if (journey.id !== guide.metadata.id) {

@@ -43,14 +43,13 @@ export function parseModel<T>(
   return Result.succeed(result.output)
 }
 
-export const localeSchema = v.picklist(['en', 'ja'])
+export const LocaleSchema = v.picklist(['en', 'ja'])
 
-export type SourceLocation = Val<'SourceLocation', { file: string; url: string }>
-export const SourceLocation = Val.companion<SourceLocation>().build()
-const sourceLocationSchema = sealSchema(
-  v.object({ file: v.string(), url: v.string() }),
-  SourceLocation.seal.nocopy,
-)
+const SourceLocationSchema = v.object({ file: v.string(), url: v.string() })
+export type SourceLocation = Val<'SourceLocation', v.InferOutput<typeof SourceLocationSchema>>
+export const SourceLocation = Val.companion<SourceLocation>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(SourceLocationSchema, seal.nocopy) }))
+  .build()
 
 export type LineSourceLocation = Val<
   'LineSourceLocation',
@@ -58,15 +57,13 @@ export type LineSourceLocation = Val<
 >
 export const LineSourceLocation = Val.companion<LineSourceLocation>().build()
 
-export type PackageInfo = Val<'PackageInfo', { name: string; version: string }>
+const PackageInfoSchema = v.object({ name: v.string(), version: v.string() })
+export type PackageInfo = Val<'PackageInfo', v.InferOutput<typeof PackageInfoSchema>>
 export const PackageInfo = Val.companion<PackageInfo>()
   .implAssoc(({ seal }) => ({
+    schema: () => sealSchema(PackageInfoSchema, seal.nocopy),
     fromRaw: (value: unknown, context: string): Result.Result<PackageInfo, ModelParseError> =>
-      parseModel(
-        sealSchema(v.object({ name: v.string(), version: v.string() }), seal.nocopy),
-        value,
-        context,
-      ),
+      parseModel(PackageInfo.schema(), value, context),
   }))
   .build()
 
@@ -106,112 +103,71 @@ export type PackageReferenceModel = Val<
 >
 export const PackageReferenceModel = Val.companion<PackageReferenceModel>().build()
 
-export type ApiRequestBody = Val<
-  'ApiRequestBody',
-  {
-    required: boolean
-    contentTypes: string[]
-    schema: string
-  }
->
-export const ApiRequestBody = Val.companion<ApiRequestBody>().build()
-const apiRequestBodySchema = sealSchema(
-  v.object({
-    required: v.boolean(),
-    contentTypes: v.array(v.string()),
-    schema: v.string(),
-  }),
-  ApiRequestBody.seal.nocopy,
-)
+const ApiRequestBodySchema = v.object({
+  required: v.boolean(),
+  contentTypes: v.array(v.string()),
+  schema: v.string(),
+})
+export type ApiRequestBody = Val<'ApiRequestBody', v.InferOutput<typeof ApiRequestBodySchema>>
+export const ApiRequestBody = Val.companion<ApiRequestBody>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(ApiRequestBodySchema, seal.nocopy) }))
+  .build()
 
-export type ApiResponse = Val<
-  'ApiResponse',
-  {
-    status: string
-    description: string
-    schema: string | undefined
-  }
->
-export const ApiResponse = Val.companion<ApiResponse>().build()
-const apiResponseSchema = sealSchema(
-  v.object({
-    status: v.string(),
-    description: v.string(),
-    schema: optionalField(v.string()),
-  }),
-  ApiResponse.seal.nocopy,
-)
+const ApiResponseSchema = v.object({
+  status: v.string(),
+  description: v.string(),
+  schema: optionalField(v.string()),
+})
+export type ApiResponse = Val<'ApiResponse', v.InferOutput<typeof ApiResponseSchema>>
+export const ApiResponse = Val.companion<ApiResponse>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(ApiResponseSchema, seal.nocopy) }))
+  .build()
 
-export type ApiOperation = Val<
-  'ApiOperation',
-  {
-    id: string
-    method: string
-    path: string
-    summary: string
-    tags: string[]
-    authentication: string[]
-    requestBody: ApiRequestBody | undefined
-    responses: ApiResponse[]
-    source: SourceLocation
-  }
->
-export const ApiOperation = Val.companion<ApiOperation>().build()
-const apiOperationSchema = sealSchema(
-  v.object({
-    id: v.string(),
-    method: v.string(),
-    path: v.string(),
-    summary: v.string(),
-    tags: v.array(v.string()),
-    authentication: v.array(v.string()),
-    requestBody: optionalField(apiRequestBodySchema),
-    responses: v.array(apiResponseSchema),
-    source: sourceLocationSchema,
-  }),
-  ApiOperation.seal.nocopy,
-)
+const ApiOperationSchema = v.object({
+  id: v.string(),
+  method: v.string(),
+  path: v.string(),
+  summary: v.string(),
+  tags: v.array(v.string()),
+  authentication: v.array(v.string()),
+  requestBody: optionalField(ApiRequestBody.schema()),
+  responses: v.array(ApiResponse.schema()),
+  source: SourceLocation.schema(),
+})
+export type ApiOperation = Val<'ApiOperation', v.InferOutput<typeof ApiOperationSchema>>
+export const ApiOperation = Val.companion<ApiOperation>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(ApiOperationSchema, seal.nocopy) }))
+  .build()
 
-export type ServerApiInfo = Val<
-  'ServerApiInfo',
-  { title: string; version: string; description: string }
->
-export const ServerApiInfo = Val.companion<ServerApiInfo>().build()
-const serverApiInfoSchema = sealSchema(
-  v.object({
-    title: v.string(),
-    version: v.string(),
-    description: v.string(),
-  }),
-  ServerApiInfo.seal.nocopy,
-)
+const ServerApiInfoSchema = v.object({
+  title: v.string(),
+  version: v.string(),
+  description: v.string(),
+})
+export type ServerApiInfo = Val<'ServerApiInfo', v.InferOutput<typeof ServerApiInfoSchema>>
+export const ServerApiInfo = Val.companion<ServerApiInfo>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(ServerApiInfoSchema, seal.nocopy) }))
+  .build()
 
+const ServerReferenceModelSchema = v.object({
+  schemaVersion: v.literal(1),
+  api: ServerApiInfo.schema(),
+  operations: v.array(ApiOperation.schema()),
+})
 export type ServerReferenceModel = Val<
   'ServerReferenceModel',
-  {
-    schemaVersion: 1
-    api: ServerApiInfo
-    operations: ApiOperation[]
-  }
+  v.InferOutput<typeof ServerReferenceModelSchema>
 >
 export const ServerReferenceModel = Val.companion<ServerReferenceModel>()
-  .implAssoc(() => ({
+  .implAssoc(({ seal }) => ({
+    schema: () => sealSchema(ServerReferenceModelSchema, seal.nocopy),
     fromRaw: (
       value: unknown,
       context: string,
     ): Result.Result<ServerReferenceModel, ModelParseError> =>
-      parseModel(serverReferenceModelSchema, value, context),
+      parseModel(ServerReferenceModel.schema(), value, context),
   }))
   .build()
-
-const serverReferenceModelSchema: v.GenericSchema<unknown, ServerReferenceModel> = sealSchema(
-  v.object({
-    schemaVersion: v.literal(1),
-    api: serverApiInfoSchema,
-    operations: v.array(apiOperationSchema),
-  }),
-  ServerReferenceModel.seal.nocopy,
-)
 
 export type CliOption = Val<
   'CliOption',
@@ -301,112 +257,83 @@ export type YamlReferenceModel = Val<
 >
 export const YamlReferenceModel = Val.companion<YamlReferenceModel>().build()
 
-export type PluginField = Val<
-  'PluginField',
-  {
-    name: string
-    type: string
-    title: string
-    required: boolean
-    secret: boolean
-    defaultValue: string | undefined
-    help: string | undefined
-    warning: string | undefined
-    choices: string[] | undefined
-  }
->
-export const PluginField = Val.companion<PluginField>().build()
-const pluginFieldSchema = sealSchema(
-  v.object({
-    name: v.string(),
-    type: v.string(),
-    title: v.string(),
-    required: v.boolean(),
-    secret: v.boolean(),
-    defaultValue: optionalField(v.string()),
-    help: optionalField(v.string()),
-    warning: optionalField(v.string()),
-    choices: optionalField(v.array(v.string())),
-  }),
-  PluginField.seal.nocopy,
-)
+const PluginFieldSchema = v.object({
+  name: v.string(),
+  type: v.string(),
+  title: v.string(),
+  required: v.boolean(),
+  secret: v.boolean(),
+  defaultValue: optionalField(v.string()),
+  help: optionalField(v.string()),
+  warning: optionalField(v.string()),
+  choices: optionalField(v.array(v.string())),
+})
+export type PluginField = Val<'PluginField', v.InferOutput<typeof PluginFieldSchema>>
+export const PluginField = Val.companion<PluginField>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(PluginFieldSchema, seal.nocopy) }))
+  .build()
 
-export type PluginReference = Val<
-  'PluginReference',
-  {
-    type: string
-    displayName: string
-    description: string
-    version: string | undefined
-    capabilities: string[]
-    webhook: boolean
-    config: PluginField[]
-    options: PluginField[]
-    source: SourceLocation
-  }
->
-export const PluginReference = Val.companion<PluginReference>().build()
-const pluginReferenceSchema = sealSchema(
-  v.object({
-    type: v.string(),
-    displayName: v.string(),
-    description: v.string(),
-    version: optionalField(v.string()),
-    capabilities: v.array(v.string()),
-    webhook: v.boolean(),
-    config: v.array(pluginFieldSchema),
-    options: v.array(pluginFieldSchema),
-    source: sourceLocationSchema,
-  }),
-  PluginReference.seal.nocopy,
-)
+const PluginReferenceSchema = v.object({
+  type: v.string(),
+  displayName: v.string(),
+  description: v.string(),
+  version: optionalField(v.string()),
+  capabilities: v.array(v.string()),
+  webhook: v.boolean(),
+  config: v.array(PluginField.schema()),
+  options: v.array(PluginField.schema()),
+  source: SourceLocation.schema(),
+})
+export type PluginReference = Val<'PluginReference', v.InferOutput<typeof PluginReferenceSchema>>
+export const PluginReference = Val.companion<PluginReference>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(PluginReferenceSchema, seal.nocopy) }))
+  .build()
 
+const PluginsReferenceModelSchema = v.object({
+  schemaVersion: v.literal(1),
+  plugins: v.array(PluginReference.schema()),
+})
 export type PluginsReferenceModel = Val<
   'PluginsReferenceModel',
-  {
-    schemaVersion: 1
-    plugins: PluginReference[]
-  }
+  v.InferOutput<typeof PluginsReferenceModelSchema>
 >
 export const PluginsReferenceModel = Val.companion<PluginsReferenceModel>()
-  .implAssoc(() => ({
+  .implAssoc(({ seal }) => ({
+    schema: () => sealSchema(PluginsReferenceModelSchema, seal.nocopy),
     fromRaw: (
       value: unknown,
       context: string,
     ): Result.Result<PluginsReferenceModel, ModelParseError> =>
-      parseModel(pluginsReferenceModelSchema, value, context),
+      parseModel(PluginsReferenceModel.schema(), value, context),
   }))
   .build()
 
-const pluginsReferenceModelSchema: v.GenericSchema<unknown, PluginsReferenceModel> = sealSchema(
-  v.object({
-    schemaVersion: v.literal(1),
-    plugins: v.array(pluginReferenceSchema),
-  }),
-  PluginsReferenceModel.seal.nocopy,
-)
+const ServerDocsChannelSchema = v.picklist(['development', 'beta', 'stable'])
+export type ServerDocsChannel = Val<
+  'ServerDocsChannel',
+  v.InferOutput<typeof ServerDocsChannelSchema>
+>
+export const ServerDocsChannel = Val.companion<ServerDocsChannel>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(ServerDocsChannelSchema, seal) }))
+  .build()
 
-const serverDocsChannelValues = v.picklist(['development', 'beta', 'stable'])
-export type ServerDocsChannel = Val<'ServerDocsChannel', 'development' | 'beta' | 'stable'>
-export const ServerDocsChannel = Val.companion<ServerDocsChannel>().build()
-const serverDocsChannelSchema = sealSchema(serverDocsChannelValues, ServerDocsChannel.seal)
-
+const ServerGuideArtifactSchema = v.object({
+  id: v.string(),
+  title: v.string(),
+  description: v.string(),
+  locale: LocaleSchema,
+  canonicalLocale: LocaleSchema,
+  slug: v.string(),
+  status: v.string(),
+  audience: v.string(),
+  owner: v.string(),
+  related: v.array(v.string()),
+  file: v.string(),
+  body: v.string(),
+})
 export type ServerGuideArtifact = Val<
   'ServerGuideArtifact',
-  {
-    id: string
-    title: string
-    description: string
-    locale: 'en' | 'ja'
-    canonicalLocale: 'en' | 'ja'
-    slug: string
-    status: string
-    audience: string
-    owner: string
-    related: string[]
-    file: string
-    body: string
-  }
+  v.InferOutput<typeof ServerGuideArtifactSchema>
 >
 export const ServerGuideArtifact = Val.companion<ServerGuideArtifact>()
   .impl(() => ({
@@ -422,110 +349,76 @@ export const ServerGuideArtifact = Val.companion<ServerGuideArtifact>()
         .replaceAll(`/${locale}/reference/yaml`, `/${locale}/library/yaml`)
     },
   }))
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(ServerGuideArtifactSchema, seal.nocopy) }))
   .build()
-const serverGuideArtifactSchema = sealSchema(
-  v.object({
-    id: v.string(),
-    title: v.string(),
-    description: v.string(),
-    locale: localeSchema,
-    canonicalLocale: localeSchema,
-    slug: v.string(),
-    status: v.string(),
-    audience: v.string(),
-    owner: v.string(),
-    related: v.array(v.string()),
-    file: v.string(),
-    body: v.string(),
-  }),
-  ServerGuideArtifact.seal.nocopy,
-)
 
-const repositoryDocumentOwnerValues = v.picklist(['project', 'library', 'cli', 'server', 'editor'])
+const RepositoryDocumentOwnerSchema = v.picklist(['project', 'library', 'cli', 'server', 'editor'])
 export type RepositoryDocumentOwner = Val<
   'RepositoryDocumentOwner',
-  'project' | 'library' | 'cli' | 'server' | 'editor'
+  v.InferOutput<typeof RepositoryDocumentOwnerSchema>
 >
-export const RepositoryDocumentOwner = Val.companion<RepositoryDocumentOwner>().build()
-export const repositoryDocumentOwnerSchema = sealSchema(
-  repositoryDocumentOwnerValues,
-  RepositoryDocumentOwner.seal,
-)
+export const RepositoryDocumentOwner = Val.companion<RepositoryDocumentOwner>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(RepositoryDocumentOwnerSchema, seal) }))
+  .build()
 
-const repositoryDocumentKindValues = v.picklist(['overview', 'guide', 'reference', 'policy'])
+const RepositoryDocumentKindSchema = v.picklist(['overview', 'guide', 'reference', 'policy'])
 export type RepositoryDocumentKind = Val<
   'RepositoryDocumentKind',
-  'overview' | 'guide' | 'reference' | 'policy'
+  v.InferOutput<typeof RepositoryDocumentKindSchema>
 >
-export const RepositoryDocumentKind = Val.companion<RepositoryDocumentKind>().build()
-export const repositoryDocumentKindSchema = sealSchema(
-  repositoryDocumentKindValues,
-  RepositoryDocumentKind.seal,
-)
+export const RepositoryDocumentKind = Val.companion<RepositoryDocumentKind>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(RepositoryDocumentKindSchema, seal) }))
+  .build()
 
-const repositoryDocumentAudienceValues = v.picklist(['user', 'developer', 'maintainer'])
+const RepositoryDocumentAudienceSchema = v.picklist(['user', 'developer', 'maintainer'])
 export type RepositoryDocumentAudience = Val<
   'RepositoryDocumentAudience',
-  'user' | 'developer' | 'maintainer'
+  v.InferOutput<typeof RepositoryDocumentAudienceSchema>
 >
-export const RepositoryDocumentAudience = Val.companion<RepositoryDocumentAudience>().build()
-export const repositoryDocumentAudienceSchema = sealSchema(
-  repositoryDocumentAudienceValues,
-  RepositoryDocumentAudience.seal,
-)
+export const RepositoryDocumentAudience = Val.companion<RepositoryDocumentAudience>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(RepositoryDocumentAudienceSchema, seal) }))
+  .build()
 
-const repositoryDocumentPublicationValues = v.picklist(['public', 'unlisted', 'private'])
+const RepositoryDocumentPublicationSchema = v.picklist(['public', 'unlisted', 'private'])
 export type RepositoryDocumentPublication = Val<
   'RepositoryDocumentPublication',
-  'public' | 'unlisted' | 'private'
+  v.InferOutput<typeof RepositoryDocumentPublicationSchema>
 >
-export const RepositoryDocumentPublication = Val.companion<RepositoryDocumentPublication>().build()
-export const repositoryDocumentPublicationSchema = sealSchema(
-  repositoryDocumentPublicationValues,
-  RepositoryDocumentPublication.seal,
-)
+export const RepositoryDocumentPublication = Val.companion<RepositoryDocumentPublication>()
+  .implAssoc(({ seal }) => ({
+    schema: () => sealSchema(RepositoryDocumentPublicationSchema, seal),
+  }))
+  .build()
 
+const RepositoryDocumentSourceSchema = v.object({
+  locale: LocaleSchema,
+  file: v.string(),
+  body: v.string(),
+})
 export type RepositoryDocumentSource = Val<
   'RepositoryDocumentSource',
-  {
-    locale: 'en' | 'ja'
-    file: string
-    body: string
-  }
+  v.InferOutput<typeof RepositoryDocumentSourceSchema>
 >
-export const RepositoryDocumentSource = Val.companion<RepositoryDocumentSource>().build()
-const repositoryDocumentSourceSchema = sealSchema(
-  v.object({
-    locale: localeSchema,
-    file: v.string(),
-    body: v.string(),
-  }),
-  RepositoryDocumentSource.seal.nocopy,
-)
+export const RepositoryDocumentSource = Val.companion<RepositoryDocumentSource>()
+  .implAssoc(({ seal }) => ({
+    schema: () => sealSchema(RepositoryDocumentSourceSchema, seal.nocopy),
+  }))
+  .build()
 
-export type LocalizedText = Val<
-  'LocalizedText',
-  {
-    en: string | undefined
-    ja: string | undefined
-  }
->
-export const LocalizedText = Val.companion<LocalizedText>().build()
-const localizedTextSchema = sealSchema(
-  v.object({
-    en: optionalField(v.string()),
-    ja: optionalField(v.string()),
-  }),
-  LocalizedText.seal.nocopy,
-)
+const LocalizedTextSchema = v.object({
+  en: optionalField(v.string()),
+  ja: optionalField(v.string()),
+})
+export type LocalizedText = Val<'LocalizedText', v.InferOutput<typeof LocalizedTextSchema>>
+export const LocalizedText = Val.companion<LocalizedText>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(LocalizedTextSchema, seal.nocopy) }))
+  .build()
 
-export type LocalizedSources = Val<
-  'LocalizedSources',
-  {
-    en: RepositoryDocumentSource | undefined
-    ja: RepositoryDocumentSource | undefined
-  }
->
+const LocalizedSourcesSchema = v.object({
+  en: optionalField(RepositoryDocumentSource.schema()),
+  ja: optionalField(RepositoryDocumentSource.schema()),
+})
+export type LocalizedSources = Val<'LocalizedSources', v.InferOutput<typeof LocalizedSourcesSchema>>
 export const LocalizedSources = Val.companion<LocalizedSources>()
   .impl(() => ({
     all: (sources): readonly RepositoryDocumentSource[] =>
@@ -533,31 +426,23 @@ export const LocalizedSources = Val.companion<LocalizedSources>()
         (source): source is RepositoryDocumentSource => source !== undefined,
       ),
   }))
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(LocalizedSourcesSchema, seal.nocopy) }))
   .build()
-const localizedSourcesSchema = sealSchema(
-  v.object({
-    en: optionalField(repositoryDocumentSourceSchema),
-    ja: optionalField(repositoryDocumentSourceSchema),
-  }),
-  LocalizedSources.seal.nocopy,
-)
 
-export type RepositoryPage = Val<
-  'RepositoryPage',
-  {
-    id: string
-    owner: RepositoryDocumentOwner
-    route: string
-    kind: RepositoryDocumentKind
-    audience: RepositoryDocumentAudience
-    publication: RepositoryDocumentPublication
-    searchable: boolean
-    canonicalLocale: 'en' | 'ja'
-    title: LocalizedText
-    description: LocalizedText
-    sources: LocalizedSources
-  }
->
+const RepositoryPageSchema = v.object({
+  id: v.string(),
+  owner: RepositoryDocumentOwner.schema(),
+  route: v.string(),
+  kind: RepositoryDocumentKind.schema(),
+  audience: RepositoryDocumentAudience.schema(),
+  publication: RepositoryDocumentPublication.schema(),
+  searchable: v.boolean(),
+  canonicalLocale: LocaleSchema,
+  title: LocalizedText.schema(),
+  description: LocalizedText.schema(),
+  sources: LocalizedSources.schema(),
+})
+export type RepositoryPage = Val<'RepositoryPage', v.InferOutput<typeof RepositoryPageSchema>>
 export const RepositoryPage = Val.companion<RepositoryPage>()
   .impl(() => ({
     /** The page in `lang`, or in the language it has when `lang` is missing. */
@@ -597,28 +482,12 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
       return route === 'overview' ? base : `${base}/${route}`
     },
   }))
-  .implAssoc(() => ({
+  .implAssoc(({ seal }) => ({
+    schema: () => sealSchema(RepositoryPageSchema, seal.nocopy),
     fromRaw: (value: unknown, context: string): Result.Result<RepositoryPage, ModelParseError> =>
-      parseModel(repositoryPageSchema, value, context),
+      parseModel(RepositoryPage.schema(), value, context),
   }))
   .build()
-
-const repositoryPageSchema: v.GenericSchema<unknown, RepositoryPage> = sealSchema(
-  v.object({
-    id: v.string(),
-    owner: repositoryDocumentOwnerSchema,
-    route: v.string(),
-    kind: repositoryDocumentKindSchema,
-    audience: repositoryDocumentAudienceSchema,
-    publication: repositoryDocumentPublicationSchema,
-    searchable: v.boolean(),
-    canonicalLocale: localeSchema,
-    title: localizedTextSchema,
-    description: localizedTextSchema,
-    sources: localizedSourcesSchema,
-  }),
-  RepositoryPage.seal.nocopy,
-)
 
 export type RepositoryDocsModel = Val<
   'RepositoryDocsModel',
@@ -629,133 +498,134 @@ export type RepositoryDocsModel = Val<
 >
 export const RepositoryDocsModel = Val.companion<RepositoryDocsModel>().build()
 
-export type ArtifactNavigationLink = Val<'ArtifactNavigationLink', { label: string; href: string }>
-export const ArtifactNavigationLink = Val.companion<ArtifactNavigationLink>().build()
-const artifactNavigationLinkSchema = sealSchema(
-  v.object({ label: v.string(), href: v.string() }),
-  ArtifactNavigationLink.seal.nocopy,
-)
+const ArtifactNavigationLinkSchema = v.object({ label: v.string(), href: v.string() })
+export type ArtifactNavigationLink = Val<
+  'ArtifactNavigationLink',
+  v.InferOutput<typeof ArtifactNavigationLinkSchema>
+>
+export const ArtifactNavigationLink = Val.companion<ArtifactNavigationLink>()
+  .implAssoc(({ seal }) => ({
+    schema: () => sealSchema(ArtifactNavigationLinkSchema, seal.nocopy),
+  }))
+  .build()
 
+const ArtifactNavigationItemSchema = {
+  Shared: v.object({ label: v.string() }),
+  Link: v.object({ href: v.string() }),
+  Group: v.object({ links: v.array(ArtifactNavigationLink.schema()) }),
+}
 export type ArtifactNavigationItem = Enum<
   'ArtifactNavigationItem',
   {
-    Link: { href: string }
-    Group: { links: ArtifactNavigationLink[] }
+    Link: v.InferOutput<typeof ArtifactNavigationItemSchema.Link>
+    Group: v.InferOutput<typeof ArtifactNavigationItemSchema.Group>
   },
-  { label: string }
+  v.InferOutput<typeof ArtifactNavigationItemSchema.Shared>
 >
-export const ArtifactNavigationItem = Enum.companion<ArtifactNavigationItem>().build()
-const artifactNavigationItemSchema = v.union([
-  sealSchema(
-    v.object({ label: v.string(), href: v.string() }),
-    ArtifactNavigationItem.Link.create.nocopy,
-  ),
-  sealSchema(
-    v.object({ label: v.string(), links: v.array(artifactNavigationLinkSchema) }),
-    ArtifactNavigationItem.Group.create.nocopy,
-  ),
-])
+export const ArtifactNavigationItem = Enum.companion<ArtifactNavigationItem>()
+  .implAssoc(() => ({
+    schema: (): v.GenericSchema<unknown, ArtifactNavigationItem> => {
+      const { Shared, Link, Group } = ArtifactNavigationItemSchema
 
+      return v.union([
+        sealSchema(
+          v.object({ ...Shared.entries, ...Link.entries }),
+          ArtifactNavigationItem.Link.create.nocopy,
+        ),
+        sealSchema(
+          v.object({ ...Shared.entries, ...Group.entries }),
+          ArtifactNavigationItem.Group.create.nocopy,
+        ),
+      ])
+    },
+  }))
+  .build()
+
+const ArtifactNavigationSchema = v.object({
+  en: v.array(ArtifactNavigationItem.schema()),
+  ja: v.array(ArtifactNavigationItem.schema()),
+})
 export type ArtifactNavigation = Val<
   'ArtifactNavigation',
-  {
-    en: ArtifactNavigationItem[]
-    ja: ArtifactNavigationItem[]
-  }
+  v.InferOutput<typeof ArtifactNavigationSchema>
 >
 export const ArtifactNavigation = Val.companion<ArtifactNavigation>()
-  .implAssoc(() => ({
+  .implAssoc(({ seal }) => ({
+    schema: () => sealSchema(ArtifactNavigationSchema, seal.nocopy),
     fromRaw: (
       value: unknown,
       context: string,
     ): Result.Result<ArtifactNavigation, ModelParseError> =>
-      parseModel(artifactNavigationSchema, value, context),
+      parseModel(ArtifactNavigation.schema(), value, context),
   }))
   .build()
 
-const artifactNavigationSchema: v.GenericSchema<unknown, ArtifactNavigation> = sealSchema(
-  v.object({
-    en: v.array(artifactNavigationItemSchema),
-    ja: v.array(artifactNavigationItemSchema),
-  }),
-  ArtifactNavigation.seal.nocopy,
-)
-
+const ServerDocsReleaseSchema = v.object({
+  version: v.string(),
+  productVersion: v.string(),
+  channel: ServerDocsChannel.schema(),
+  tag: v.nullable(v.string()),
+  sourceCommit: v.string(),
+})
 export type ServerDocsRelease = Val<
   'ServerDocsRelease',
-  {
-    version: string
-    productVersion: string
-    channel: ServerDocsChannel
-    tag: string | null
-    sourceCommit: string
-  }
+  v.InferOutput<typeof ServerDocsReleaseSchema>
 >
-export const ServerDocsRelease = Val.companion<ServerDocsRelease>().build()
-const serverDocsReleaseSchema = sealSchema(
-  v.object({
-    version: v.string(),
-    productVersion: v.string(),
-    channel: serverDocsChannelSchema,
-    tag: v.nullable(v.string()),
-    sourceCommit: v.string(),
-  }),
-  ServerDocsRelease.seal.nocopy,
-)
+export const ServerDocsRelease = Val.companion<ServerDocsRelease>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(ServerDocsReleaseSchema, seal.nocopy) }))
+  .build()
 
+const ServerDocsReferencesSchema = v.object({
+  api: ServerReferenceModel.schema(),
+  plugins: PluginsReferenceModel.schema(),
+})
 export type ServerDocsReferences = Val<
   'ServerDocsReferences',
-  {
-    api: ServerReferenceModel
-    plugins: PluginsReferenceModel
-  }
+  v.InferOutput<typeof ServerDocsReferencesSchema>
 >
-export const ServerDocsReferences = Val.companion<ServerDocsReferences>().build()
-const serverDocsReferencesSchema = sealSchema(
-  v.object({
-    api: serverReferenceModelSchema,
-    plugins: pluginsReferenceModelSchema,
-  }),
-  ServerDocsReferences.seal.nocopy,
-)
+export const ServerDocsReferences = Val.companion<ServerDocsReferences>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(ServerDocsReferencesSchema, seal.nocopy) }))
+  .build()
 
-export type ArtifactIntegrityInputs = Val.Record<'ArtifactIntegrityInputs', string, string>
-export const ArtifactIntegrityInputs = Val.Record.companion<ArtifactIntegrityInputs>().build()
-const artifactIntegrityInputsSchema = v.pipe(
-  v.record(v.string(), v.string()),
-  v.transform((record) => ArtifactIntegrityInputs.fromEntries(Object.entries(record))),
-)
+const ArtifactIntegrityInputsSchema = v.record(v.string(), v.string())
+export type ArtifactIntegrityInputs = Val.Record<
+  'ArtifactIntegrityInputs',
+  v.InferOutput<typeof ArtifactIntegrityInputsSchema.key>,
+  v.InferOutput<typeof ArtifactIntegrityInputsSchema.value>
+>
+export const ArtifactIntegrityInputs = Val.Record.companion<ArtifactIntegrityInputs>()
+  .implAssoc(({ fromEntries }) => ({
+    schema: () =>
+      sealSchema(ArtifactIntegrityInputsSchema, (inputs) => fromEntries(Object.entries(inputs))),
+  }))
+  .build()
 
+const ArtifactIntegritySchema = v.object({
+  algorithm: v.literal('sha256'),
+  inputs: ArtifactIntegrityInputs.schema(),
+  contentDigest: v.string(),
+})
 export type ArtifactIntegrity = Val<
   'ArtifactIntegrity',
-  {
-    algorithm: 'sha256'
-    inputs: ArtifactIntegrityInputs
-    contentDigest: string
-  }
+  v.InferOutput<typeof ArtifactIntegritySchema>
 >
-export const ArtifactIntegrity = Val.companion<ArtifactIntegrity>().build()
-const artifactIntegritySchema = sealSchema(
-  v.object({
-    algorithm: v.literal('sha256'),
-    inputs: artifactIntegrityInputsSchema,
-    contentDigest: v.string(),
-  }),
-  ArtifactIntegrity.seal.nocopy,
-)
+export const ArtifactIntegrity = Val.companion<ArtifactIntegrity>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(ArtifactIntegritySchema, seal.nocopy) }))
+  .build()
 
+const ServerDocsArtifactSchema = v.object({
+  schemaVersion: v.literal(2),
+  product: v.literal('server'),
+  release: ServerDocsRelease.schema(),
+  references: ServerDocsReferences.schema(),
+  guides: v.array(ServerGuideArtifact.schema()),
+  pages: v.array(RepositoryPage.schema()),
+  navigation: optionalField(ArtifactNavigation.schema()),
+  integrity: ArtifactIntegrity.schema(),
+})
 export type ServerDocsArtifact = Val<
   'ServerDocsArtifact',
-  {
-    schemaVersion: 2
-    product: 'server'
-    release: ServerDocsRelease
-    references: ServerDocsReferences
-    guides: ServerGuideArtifact[]
-    pages: RepositoryPage[]
-    navigation: ArtifactNavigation | undefined
-    integrity: ArtifactIntegrity
-  }
+  v.InferOutput<typeof ServerDocsArtifactSchema>
 >
 export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
   .impl(() => ({
@@ -805,46 +675,30 @@ export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
       return base
     },
   }))
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(ServerDocsArtifactSchema, seal.nocopy) }))
   .build()
-const serverDocsArtifactSchema = sealSchema(
-  v.object({
-    schemaVersion: v.literal(2),
-    product: v.literal('server'),
-    release: serverDocsReleaseSchema,
-    references: serverDocsReferencesSchema,
-    guides: v.array(serverGuideArtifactSchema),
-    pages: v.array(repositoryPageSchema),
-    navigation: optionalField(artifactNavigationSchema),
-    integrity: artifactIntegritySchema,
-  }),
-  ServerDocsArtifact.seal.nocopy,
-)
 
+const ServerVersionAliasesSchema = v.object({
+  latest: optionalField(v.string()),
+  beta: optionalField(v.string()),
+  next: optionalField(v.string()),
+})
 export type ServerVersionAliases = Val<
   'ServerVersionAliases',
-  {
-    latest: string | undefined
-    beta: string | undefined
-    next: string | undefined
-  }
+  v.InferOutput<typeof ServerVersionAliasesSchema>
 >
-export const ServerVersionAliases = Val.companion<ServerVersionAliases>().build()
-const serverVersionAliasesSchema = sealSchema(
-  v.object({
-    latest: optionalField(v.string()),
-    beta: optionalField(v.string()),
-    next: optionalField(v.string()),
-  }),
-  ServerVersionAliases.seal.nocopy,
-)
+export const ServerVersionAliases = Val.companion<ServerVersionAliases>()
+  .implAssoc(({ seal }) => ({ schema: () => sealSchema(ServerVersionAliasesSchema, seal.nocopy) }))
+  .build()
 
+const ServerVersionsModelSchema = v.object({
+  schemaVersion: v.literal(1),
+  aliases: ServerVersionAliases.schema(),
+  versions: v.array(ServerDocsArtifact.schema()),
+})
 export type ServerVersionsModel = Val<
   'ServerVersionsModel',
-  {
-    schemaVersion: 1
-    aliases: ServerVersionAliases
-    versions: ServerDocsArtifact[]
-  }
+  v.InferOutput<typeof ServerVersionsModelSchema>
 >
 export const ServerVersionsModel = Val.companion<ServerVersionsModel>()
   .impl(() => ({
@@ -857,20 +711,12 @@ export const ServerVersionsModel = Val.companion<ServerVersionsModel>()
       return versions.find((artifact) => artifact.release.version === version)
     },
   }))
-  .implAssoc(() => ({
+  .implAssoc(({ seal }) => ({
+    schema: () => sealSchema(ServerVersionsModelSchema, seal.nocopy),
     fromRaw: (
       value: unknown,
       context: string,
     ): Result.Result<ServerVersionsModel, ModelParseError> =>
-      parseModel(serverVersionsModelSchema, value, context),
+      parseModel(ServerVersionsModel.schema(), value, context),
   }))
   .build()
-
-const serverVersionsModelSchema: v.GenericSchema<unknown, ServerVersionsModel> = sealSchema(
-  v.object({
-    schemaVersion: v.literal(1),
-    aliases: serverVersionAliasesSchema,
-    versions: v.array(serverDocsArtifactSchema),
-  }),
-  ServerVersionsModel.seal.nocopy,
-)

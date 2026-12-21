@@ -12,11 +12,11 @@ const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')
 const MODEL_PATH = path.join(REPOSITORY_ROOT, 'apps/docs/.generated/server-versions.json')
 const DOCS_DIST = path.join(REPOSITORY_ROOT, 'apps/docs/dist')
 
-const RAW_VERSIONS_ENVELOPE_SCHEMA = v.object({
+const RawVersionsEnvelopeSchema = v.object({
   versions: v.array(v.unknown()),
 })
 
-const MINI_SEARCH_INDEX_SCHEMA = v.object({
+const MiniSearchIndexSchema = v.object({
   storedFields: v.record(
     v.string(),
     v.looseObject({
@@ -42,7 +42,7 @@ async function exists(filePath: string): Promise<boolean> {
 
 async function indexedUrls(indexFile: string): Promise<Set<string>> {
   const parsed: unknown = JSON.parse(await readFile(indexFile, 'utf8'))
-  const index = Result.unwrap(parseModel(MINI_SEARCH_INDEX_SCHEMA, parsed, indexFile))
+  const index = Result.unwrap(parseModel(MiniSearchIndexSchema, parsed, indexFile))
 
   return new Set(
     Object.values(index.storedFields)
@@ -54,7 +54,7 @@ async function indexedUrls(indexFile: string): Promise<Set<string>> {
 const rawValue: unknown = JSON.parse(await readFile(MODEL_PATH, 'utf8'))
 const model = Result.unwrap(ServerVersionsModel.fromRaw(rawValue, MODEL_PATH))
 
-const rawEnvelope = Result.unwrap(parseModel(RAW_VERSIONS_ENVELOPE_SCHEMA, rawValue, MODEL_PATH))
+const rawEnvelope = Result.unwrap(parseModel(RawVersionsEnvelopeSchema, rawValue, MODEL_PATH))
 
 // Verify each raw artifact's contentDigest before Valibot strips unknown legacy keys.
 const artifacts = rawEnvelope.versions.map((artifact, index) =>

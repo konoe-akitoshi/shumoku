@@ -11,7 +11,7 @@ import {
   loadRepositoryPages,
 } from '../../src/lib/data/repository-sources'
 import {
-  localeSchema,
+  LocaleSchema,
   LocalizedSources,
   parseModel,
   RepositoryDocsModel,
@@ -28,18 +28,18 @@ const GENERATED_ROOT = path.join(REPOSITORY_ROOT, 'apps/docs/.generated')
 const OUTPUT_PATH =
   process.env['SHUMOKU_DOCS_ARTIFACT_OUTPUT'] ?? path.join(GENERATED_ROOT, 'server-artifact.json')
 
-const PACKAGE_MANIFEST_SCHEMA = v.object({
+const PackageManifestSchema = v.object({
   version: v.string(),
 })
 
-const GENERATED_GUIDE_SCHEMA = v.looseObject({
+const GeneratedGuideSchema = v.looseObject({
   file: v.string(),
-  locale: localeSchema,
+  locale: LocaleSchema,
   slug: v.pipe(v.string(), v.startsWith('server/')),
 })
 
-const GUIDE_INDEX_SCHEMA = v.object({
-  guides: v.array(GENERATED_GUIDE_SCHEMA),
+const GuideIndexSchema = v.object({
+  guides: v.array(GeneratedGuideSchema),
 })
 
 function sha256(value: string | Uint8Array): string {
@@ -65,7 +65,7 @@ function guideBody(contents: string, file: string): string {
 }
 
 const packagePath = path.join(REPOSITORY_ROOT, 'apps/server/package.json')
-const packageManifest = await readJson(packagePath, PACKAGE_MANIFEST_SCHEMA)
+const packageManifest = await readJson(packagePath, PackageManifestSchema)
 const productVersion = Result.unwrap(ProductVersion.seal(packageManifest.version))
 
 const releaseMode = process.env['SHUMOKU_DOCS_RELEASE'] === 'true'
@@ -92,7 +92,7 @@ const sourceRef = tag ?? commit
 const guideIndexPath = path.join(GENERATED_ROOT, 'server-guide-index.json')
 const serverApi = Result.unwrap(await loadServerApiReference(REPOSITORY_ROOT))
 const plugins = Result.unwrap(await loadPluginsReference(REPOSITORY_ROOT))
-const guideModel = await readJson(guideIndexPath, GUIDE_INDEX_SCHEMA)
+const guideModel = await readJson(guideIndexPath, GuideIndexSchema)
 
 const inputDigests: Record<string, string> = {}
 const inputPaths = [

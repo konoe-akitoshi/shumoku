@@ -7,20 +7,16 @@ import * as v from 'valibot'
 import { Val } from 'valof'
 import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.js'
 import {
-  localeSchema,
+  LocaleSchema,
   LocalizedSources,
   LocalizedText,
   type ModelParseError,
   parseModel,
   RepositoryDocsModel,
   RepositoryDocumentAudience,
-  repositoryDocumentAudienceSchema,
   RepositoryDocumentKind,
-  repositoryDocumentKindSchema,
-  type RepositoryDocumentOwner,
-  repositoryDocumentOwnerSchema,
+  RepositoryDocumentOwner,
   RepositoryDocumentPublication,
-  repositoryDocumentPublicationSchema,
   RepositoryDocumentSource,
   RepositoryPage,
 } from '#lib/domain/model.js'
@@ -138,31 +134,31 @@ type DocumentDeclaration = Val<
 >
 const DocumentDeclaration = Val.companion<DocumentDeclaration>().build()
 
-const DECLARATION_SCHEMA = v.object({
+const DeclarationSchema = v.object({
   id: v.string(),
-  owner: repositoryDocumentOwnerSchema,
+  owner: RepositoryDocumentOwner.schema(),
   route: v.string(),
-  locale: localeSchema,
-  canonicalLocale: v.optional(localeSchema),
+  locale: LocaleSchema,
+  canonicalLocale: v.optional(LocaleSchema),
   title: v.string(),
   description: v.string(),
-  kind: v.optional(repositoryDocumentKindSchema),
-  audience: v.optional(repositoryDocumentAudienceSchema),
-  publication: v.optional(repositoryDocumentPublicationSchema),
+  kind: v.optional(RepositoryDocumentKind.schema()),
+  audience: v.optional(RepositoryDocumentAudience.schema()),
+  publication: v.optional(RepositoryDocumentPublication.schema()),
   searchable: v.optional(v.boolean()),
 })
 
-const MANIFEST_DOCUMENT_SCHEMA = v.object({
-  ...DECLARATION_SCHEMA.entries,
+const ManifestDocumentSchema = v.object({
+  ...DeclarationSchema.entries,
   source: v.pipe(
     v.string(),
     v.check((value) => value.trim() !== '', 'source must be a non-empty string'),
   ),
 })
 
-const MANIFEST_SCHEMA = v.object({
+const ManifestSchema = v.object({
   schemaVersion: v.literal(2),
-  documents: v.array(MANIFEST_DOCUMENT_SCHEMA),
+  documents: v.array(ManifestDocumentSchema),
 })
 
 /** The repository's documents, with the commit they link to. */
@@ -287,7 +283,7 @@ export function documentationSourceCommit(): string | undefined {
 }
 
 function sealDeclaration(
-  raw: v.InferOutput<typeof DECLARATION_SCHEMA>,
+  raw: v.InferOutput<typeof DeclarationSchema>,
   context: string,
 ): Result.Result<DocumentDeclaration, EmptyDocumentFieldError> {
   const fields = pipe(
@@ -400,7 +396,7 @@ async function readContentDocuments(
       const { metadata, body } = split.value
 
       const owner = file.slice(CONTENT_DIRECTORY.length + 1).split('/')[0]
-      const parsed = parseModel(DECLARATION_SCHEMA, { ...metadata, owner }, file)
+      const parsed = parseModel(DeclarationSchema, { ...metadata, owner }, file)
       if (Result.isFailure(parsed)) return parsed
 
       const declaration = sealDeclaration(parsed.value, file)
@@ -420,7 +416,7 @@ async function readManifestDocuments(
   const manifestJson = await readJsonFile(path.join(repositoryRoot, MANIFEST_FILE))
   if (Result.isFailure(manifestJson)) return manifestJson
 
-  const manifest = parseModel(MANIFEST_SCHEMA, manifestJson.value, MANIFEST_FILE)
+  const manifest = parseModel(ManifestSchema, manifestJson.value, MANIFEST_FILE)
   if (Result.isFailure(manifest)) return manifest
 
   return Result.sequence(
