@@ -4,15 +4,8 @@ import type {
   PluginsReferenceModel,
   ServerDocsChannel,
 } from '#lib/domain/model.js'
-import type { Lang } from '#lib/domain/site.js'
-import {
-  absoluteUrl,
-  joinBlocks,
-  mdTable,
-  PageContent,
-  singleSection,
-  versionNoticeText,
-} from '../format'
+import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
+import { joinBlocks, mdTable, PageContent, singleSection, versionNoticeText } from '../format'
 
 /** Plugin index labels; shared with `PluginIndex.svelte`. */
 export function pluginIndexLabels(lang: Lang, count: number) {
@@ -45,7 +38,7 @@ export function pluginIndexContent(
         .map((plugin) => {
           const capabilities =
             plugin.capabilities.length > 0 ? plugin.capabilities.join(' · ') : 'manual'
-          return `- [**${plugin.displayName}**](${absoluteUrl(pluginHref(plugin.type))}) — ${capabilities}`
+          return `- [**${plugin.displayName}**](${SiteUrl.resolve(siteUrl, pluginHref(plugin.type))}) — ${capabilities}`
         })
         .join('\n'),
     ]),

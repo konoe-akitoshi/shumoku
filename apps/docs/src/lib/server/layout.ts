@@ -3,7 +3,7 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { RepositoryPage, ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/model.js'
-import { DocumentTitle, Lang } from '#lib/domain/site.js'
+import { DocumentTitle, Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
 import {
   DocsNavigationItem,
   DocsNavigationLink,
@@ -127,10 +127,10 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
         title: documentTitle,
         description: DocumentDescription.seal(description),
         pathname,
-        canonicalUrl: AbsoluteUrl.seal(DocsPath.absoluteUrl(resolvedCanonicalPath)),
+        canonicalUrl: AbsoluteUrl.seal(SiteUrl.resolve(siteUrl, resolvedCanonicalPath)),
         canonicalPath: resolvedCanonicalPath,
         alternatePath,
-        alternateUrl: AbsoluteUrl.seal(DocsPath.absoluteUrl(alternatePath)),
+        alternateUrl: AbsoluteUrl.seal(SiteUrl.resolve(siteUrl, alternatePath)),
         sourceUrl: sourceUrl ? AbsoluteUrl.seal(sourceUrl) : undefined,
         server,
         navigation,

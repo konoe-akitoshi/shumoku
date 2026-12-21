@@ -2,7 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/model.js'
-import { siteUrl } from '#lib/domain/site.js'
+import { siteUrl, SiteUrl } from '#lib/domain/site.js'
 import { prepareRepositoryMarkdown } from '#lib/features/article/article.js'
 import {
   fallbackNoteText,
@@ -73,8 +73,8 @@ const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
       if (Result.isFailure(apiHref)) return apiHref
 
       const referenceList = [
-        `- [**${labels.yaml}**](${DocsPath.absoluteUrl(yamlHref.value)}) — ${labels.yamlDescription}`,
-        `- [**${labels.api}**](${DocsPath.absoluteUrl(apiHref.value)}) — ${labels.apiDescription}`,
+        `- [**${labels.yaml}**](${SiteUrl.resolve(siteUrl, yamlHref.value)}) — ${labels.yamlDescription}`,
+        `- [**${labels.api}**](${SiteUrl.resolve(siteUrl, apiHref.value)}) — ${labels.apiDescription}`,
       ].join('\n')
 
       return Result.succeed(

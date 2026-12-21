@@ -1,6 +1,6 @@
 import type { PackageReferenceModel, ReferenceSymbol } from '#lib/domain/model.js'
-import type { Lang } from '#lib/domain/site.js'
-import { absoluteUrl, joinBlocks, mdTable, PageContent, singleSection } from '../format'
+import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
+import { joinBlocks, mdTable, PageContent, singleSection } from '../format'
 
 /** Core API index labels; shared with `CoreIndex.svelte`. */
 export function coreIndexLabels(lang: Lang, count: number) {
@@ -32,7 +32,7 @@ export function coreIndexContent(
       model.symbols
         .map(
           (symbol) =>
-            `- [\`${symbol.name}\`](${absoluteUrl(symbolHref(symbol.name))}) — ${symbol.summary || labels.noSummary}`,
+            `- [\`${symbol.name}\`](${SiteUrl.resolve(siteUrl, symbolHref(symbol.name))}) — ${symbol.summary || labels.noSummary}`,
         )
         .join('\n'),
     ]),

@@ -2,7 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { type Dyn, Val } from 'valof'
 import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/model.js'
-import { siteUrl } from '#lib/domain/site.js'
+import { siteUrl, SiteUrl } from '#lib/domain/site.js'
 import {
   joinBlocks,
   joinText,
@@ -67,8 +67,8 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
       const apiCount = artifact.references.api.operations.length
       const pluginCount = artifact.references.plugins.plugins.length
       const docList = [
-        `- [**Server API**](${DocsPath.absoluteUrl(apiHref.value)}) — OpenAPI · ${apiCount}`,
-        `- [**Plugins**](${DocsPath.absoluteUrl(pluginsHref.value)}) — Descriptors · ${pluginCount}`,
+        `- [**Server API**](${SiteUrl.resolve(siteUrl, apiHref.value)}) — OpenAPI · ${apiCount}`,
+        `- [**Plugins**](${SiteUrl.resolve(siteUrl, pluginsHref.value)}) — Descriptors · ${pluginCount}`,
       ].join('\n')
       const guideLinks = Result.sequence(
         otherGuides.map((guide) => {
@@ -82,7 +82,7 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
           if (Result.isFailure(href)) return href
 
           return Result.succeed(
-            `- [**${guide.title}**](${DocsPath.absoluteUrl(href.value)}) — ${guide.description}`,
+            `- [**${guide.title}**](${SiteUrl.resolve(siteUrl, href.value)}) — ${guide.description}`,
           )
         }),
       )
