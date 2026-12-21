@@ -55,23 +55,29 @@ export const CoreSymbolPageSource = Val.companion<CoreSymbolPageSource>()
       const core = await docsRuntime.models.loadCoreReference()
       if (Result.isFailure(core)) return core
 
-      return Result.succeed(
+      return Result.sequence(
         core.value.symbols.flatMap((symbol) =>
           langs.map((lang) => {
             const title = PageTitle.seal(symbol.name)
+            if (Result.isFailure(title)) return title
 
-            return CoreSymbolPage.dyn<DocsPage>(
-              CoreSymbolPage.seal({
-                url: DocsPath.seal(
-                  resolve('/[lang=lang]/library/api/[symbol=html]', { lang, symbol: symbol.name }),
-                ),
-                lang,
-                title,
-                llmsScope: LlmsScope.Library.create({}),
-                search: SearchIndexing.defaultIndexed(title),
-                server: undefined,
-                symbolName: CoreSymbolName.seal(symbol.name),
-              }),
+            const url = DocsPath.seal(
+              resolve('/[lang=lang]/library/api/[symbol=html]', { lang, symbol: symbol.name }),
+            )
+            if (Result.isFailure(url)) return url
+
+            return Result.succeed(
+              CoreSymbolPage.dyn<DocsPage>(
+                CoreSymbolPage.seal({
+                  url: url.value,
+                  lang,
+                  title: title.value,
+                  llmsScope: LlmsScope.Library.create({}),
+                  search: SearchIndexing.defaultIndexed(title.value),
+                  server: undefined,
+                  symbolName: CoreSymbolName.seal(symbol.name),
+                }),
+              ),
             )
           }),
         ),

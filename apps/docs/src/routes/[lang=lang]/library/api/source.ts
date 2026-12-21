@@ -38,20 +38,26 @@ export const CoreIndexPageSource = Val.companion<CoreIndexPageSource>()
       const core = await docsRuntime.models.loadCoreReference()
       if (Result.isFailure(core)) return core
 
-      return Result.succeed(
+      return Result.sequence(
         langs.map((lang) => {
           const labels = coreIndexLabels(lang, core.value.symbols.length)
           const title = PageTitle.seal(labels.title)
+          if (Result.isFailure(title)) return title
 
-          return CoreIndexPage.dyn<DocsPage>(
-            CoreIndexPage.seal({
-              url: DocsPath.seal(resolve('/[lang=lang]/library/api', { lang })),
-              lang,
-              title,
-              llmsScope: LlmsScope.Library.create({}),
-              search: SearchIndexing.defaultIndexed(title),
-              server: undefined,
-            }),
+          const url = DocsPath.seal(resolve('/[lang=lang]/library/api', { lang }))
+          if (Result.isFailure(url)) return url
+
+          return Result.succeed(
+            CoreIndexPage.dyn<DocsPage>(
+              CoreIndexPage.seal({
+                url: url.value,
+                lang,
+                title: title.value,
+                llmsScope: LlmsScope.Library.create({}),
+                search: SearchIndexing.defaultIndexed(title.value),
+                server: undefined,
+              }),
+            ),
           )
         }),
       )

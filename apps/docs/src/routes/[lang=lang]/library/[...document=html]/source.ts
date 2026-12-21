@@ -83,28 +83,34 @@ export const LibraryDocumentPageSource = Val.companion<LibraryDocumentPageSource
           langs.map((lang) =>
             pipe(
               localizedPage(page, lang),
-              Result.map((localized) => {
+              Result.andThen((localized) => {
                 const title = PageTitle.seal(localized.title)
+                if (Result.isFailure(title)) return title
 
-                return LibraryDocumentPage.dyn<DocsPage>(
-                  LibraryDocumentPage.seal({
-                    url: DocsPath.seal(
-                      resolve('/[lang=lang]/library/[...document=html]', {
-                        lang,
-                        document: page.route,
-                      }),
-                    ),
+                const url = DocsPath.seal(
+                  resolve('/[lang=lang]/library/[...document=html]', {
                     lang,
-                    title,
-                    llmsScope: LlmsScope.Library.create({}),
-                    search: SearchIndexing.forPage(
-                      page.searchable,
-                      SearchScope.defaultScope(),
-                      title,
-                    ),
-                    server: undefined,
-                    pageId: RepositoryPageId.seal(page.id),
+                    document: page.route,
                   }),
+                )
+                if (Result.isFailure(url)) return url
+
+                return Result.succeed(
+                  LibraryDocumentPage.dyn<DocsPage>(
+                    LibraryDocumentPage.seal({
+                      url: url.value,
+                      lang,
+                      title: title.value,
+                      llmsScope: LlmsScope.Library.create({}),
+                      search: SearchIndexing.forPage(
+                        page.searchable,
+                        SearchScope.defaultScope(),
+                        title.value,
+                      ),
+                      server: undefined,
+                      pageId: RepositoryPageId.seal(page.id),
+                    }),
+                  ),
                 )
               }),
             ),

@@ -31,20 +31,26 @@ type YamlReferencePageSource = Val<'YamlReferencePageSource', Record<never, neve
 export const YamlReferencePageSource = Val.companion<YamlReferencePageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) =>
-      Result.succeed(
+      Result.sequence(
         langs.map((lang) => {
           const labels = yamlReferenceLabels(lang)
           const title = PageTitle.seal(labels.title)
+          if (Result.isFailure(title)) return title
 
-          return YamlReferencePage.dyn<DocsPage>(
-            YamlReferencePage.seal({
-              url: DocsPath.seal(resolve('/[lang=lang]/library/yaml', { lang })),
-              lang,
-              title,
-              llmsScope: LlmsScope.Library.create({}),
-              search: SearchIndexing.defaultIndexed(title),
-              server: undefined,
-            }),
+          const url = DocsPath.seal(resolve('/[lang=lang]/library/yaml', { lang }))
+          if (Result.isFailure(url)) return url
+
+          return Result.succeed(
+            YamlReferencePage.dyn<DocsPage>(
+              YamlReferencePage.seal({
+                url: url.value,
+                lang,
+                title: title.value,
+                llmsScope: LlmsScope.Library.create({}),
+                search: SearchIndexing.defaultIndexed(title.value),
+                server: undefined,
+              }),
+            ),
           )
         }),
       ),

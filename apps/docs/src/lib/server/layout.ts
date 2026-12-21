@@ -79,17 +79,17 @@ export async function layoutContext(input: {
   sourceUrl?: string
 }): Promise<DocsLayoutData> {
   const { title, description, lang, server, canonicalPath } = input
-  const pathname = DocsPath.seal(input.pathname)
+  const pathname = unwrapResult(DocsPath.seal(input.pathname))
   const documentTitle = pageTitle(title, pathname === `/${lang}`)
-  const resolvedCanonicalPath = DocsPath.seal(canonicalPath ?? pathname)
-  const alternatePath = DocsPath.seal(
-    pathname.replace(/^\/(en|ja)(?=\/|$)/, `/${Lang.alternate(lang)}`),
+  const resolvedCanonicalPath = unwrapResult(DocsPath.seal(canonicalPath ?? pathname))
+  const alternatePath = unwrapResult(
+    DocsPath.seal(pathname.replace(/^\/(en|ja)(?=\/|$)/, `/${Lang.alternate(lang)}`)),
   )
   const versions = unwrapResult(await docsRuntime.models.loadServerVersions())
   const repositoryDocs = unwrapResult(await docsRuntime.models.loadRepositoryDocs())
   const serverEntry = server
     ? resolve('/[lang=lang]/server/[version=html]', { lang, version: server.routeVersion })
-    : selectedServerUrl(versions, lang)
+    : unwrapResult(selectedServerUrl(versions, lang))
   const serverArtifact = server
     ? versions.versions.find(({ release }) => release.version === server.routeVersion)
     : undefined

@@ -24,7 +24,7 @@ export async function pageData(lang: Lang) {
   return {
     url: resolve('/[lang=lang]', { lang }),
     text,
-    serverPath: selectedServerUrl(versions, lang),
+    serverPath: unwrapResult(selectedServerUrl(versions, lang)),
   }
 }
 
@@ -36,13 +36,14 @@ const HomePage = Val.companion<HomePage>()
       if (Result.isFailure(versions)) return versions
 
       const server = selectedServerUrl(versions.value, page.lang)
+      if (Result.isFailure(server)) return server
 
       return Result.succeed(
         homeContent(page.lang, page.url, {
           gettingStarted: resolve('/[lang=lang]/getting-started', { lang: page.lang }),
           library: resolve('/[lang=lang]/library', { lang: page.lang }),
           cli: resolve('/[lang=lang]/cli', { lang: page.lang }),
-          server,
+          server: server.value,
           overview: resolve('/[lang=lang]/[...document=html]', {
             lang: page.lang,
             document: 'overview',
@@ -57,19 +58,29 @@ type HomePageSource = Val<'HomePageSource', Record<never, never>, PageSource>
 export const HomePageSource = Val.companion<HomePageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) =>
-      Result.succeed(
+      Result.sequence(
         Lang.all().map((lang) => {
           const text = homeText(lang)
+          const url = DocsPath.seal(resolve('/[lang=lang]', { lang }))
+          if (Result.isFailure(url)) return url
 
-          return HomePage.dyn<DocsPage>(
-            HomePage.seal({
-              url: DocsPath.seal(resolve('/[lang=lang]', { lang })),
-              lang,
-              title: PageTitle.seal(siteName),
-              llmsScope: LlmsScope.Overview.create({}),
-              search: SearchIndexing.defaultIndexed(PageTitle.seal(text.title)),
-              server: undefined,
-            }),
+          const title = PageTitle.seal(siteName)
+          if (Result.isFailure(title)) return title
+
+          const heading = PageTitle.seal(text.title)
+          if (Result.isFailure(heading)) return heading
+
+          return Result.succeed(
+            HomePage.dyn<DocsPage>(
+              HomePage.seal({
+                url: url.value,
+                lang,
+                title: title.value,
+                llmsScope: LlmsScope.Overview.create({}),
+                search: SearchIndexing.defaultIndexed(heading.value),
+                server: undefined,
+              }),
+            ),
           )
         }),
       ),

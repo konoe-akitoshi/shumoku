@@ -66,7 +66,7 @@ export const ServerPluginDetailPageSource = Val.companion<ServerPluginDetailPage
       const versions = await docsRuntime.models.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
-      return Result.succeed(
+      return Result.sequence(
         versions.value.versions.flatMap((artifact) => {
           const version = artifact.release.version
           const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
@@ -76,23 +76,32 @@ export const ServerPluginDetailPageSource = Val.companion<ServerPluginDetailPage
           return artifact.references.plugins.plugins.flatMap((plugin) =>
             langs.map((lang) => {
               const title = PageTitle.seal(plugin.displayName)
+              if (Result.isFailure(title)) return title
 
-              return ServerPluginDetailPage.dyn<DocsPage>(
-                ServerPluginDetailPage.seal({
-                  url: DocsPath.seal(
-                    resolve('/[lang=lang]/server/[version=html]/plugins/[plugin=html]', {
-                      lang,
-                      version,
-                      plugin: plugin.type,
-                    }),
-                  ),
+              const url = DocsPath.seal(
+                resolve('/[lang=lang]/server/[version=html]/plugins/[plugin=html]', {
                   lang,
-                  title,
-                  llmsScope,
-                  search: SearchIndexing.Indexed.create({ scope: searchScope, heading: title }),
-                  server,
-                  pluginType: PluginType.seal(plugin.type),
+                  version,
+                  plugin: plugin.type,
                 }),
+              )
+              if (Result.isFailure(url)) return url
+
+              return Result.succeed(
+                ServerPluginDetailPage.dyn<DocsPage>(
+                  ServerPluginDetailPage.seal({
+                    url: url.value,
+                    lang,
+                    title: title.value,
+                    llmsScope,
+                    search: SearchIndexing.Indexed.create({
+                      scope: searchScope,
+                      heading: title.value,
+                    }),
+                    server,
+                    pluginType: PluginType.seal(plugin.type),
+                  }),
+                ),
               )
             }),
           )
