@@ -7,13 +7,13 @@ import { entries as sourceEntries } from './source'
 
 export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params: { lang, version } }) => {
-  const { artifact, server } = await serverArtifact(version)
+export const load: PageServerLoad = ({ params: { lang, version } }) => {
+  const { artifact, server } = serverArtifact(version)
   const { api, operations } = artifact.references.api
   const labels = serverApiIndexLabels(lang, operations.length)
   const basePath = resolve('/[lang=lang]/server/[version=html]/api', { lang, version })
   return {
-    layout: await layoutContext({
+    layout: layoutContext({
       lang,
       title: labels.title,
       description: `${operations.length} OpenAPI operations`,

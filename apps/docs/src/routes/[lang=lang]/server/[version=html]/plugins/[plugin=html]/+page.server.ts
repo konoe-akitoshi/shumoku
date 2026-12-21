@@ -7,12 +7,12 @@ import { entries as sourceEntries } from './source'
 
 export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params: { lang, version, plugin: type } }) => {
-  const { artifact, server } = await serverArtifact(version)
+export const load: PageServerLoad = ({ params: { lang, version, plugin: type } }) => {
+  const { artifact, server } = serverArtifact(version)
   const plugin = artifact.references.plugins.plugins.find((candidate) => candidate.type === type)
   if (!plugin) error(404)
   return {
-    layout: await layoutContext({
+    layout: layoutContext({
       lang,
       title: plugin.displayName,
       description: plugin.description || `${plugin.displayName} data source plugin`,

@@ -2,8 +2,8 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { cliCommandContent } from '#lib/features/reference/cli/cli.js'
+import { cliReference } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'
-import { docsModels } from '#lib/server/instances.js'
 import {
   DocsPage,
   DocsPath,
@@ -13,18 +13,12 @@ import {
   PageTitle,
   SearchIndexing,
 } from '#lib/server/page-source.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
 
-export const entries = async () =>
-  unwrapResult(await docsModels.loadCliReference()).commands.flatMap(({ name }) =>
-    langs.map((lang) => ({ lang, command: name })),
-  )
+export const entries = () =>
+  cliReference.commands.flatMap(({ name }) => langs.map((lang) => ({ lang, command: name })))
 
-export async function findCommand(name: string) {
-  const cli = unwrapResult(await docsModels.loadCliReference())
-  const command = cli.commands.find((candidate) => candidate.name === name)
-
-  return command ? { cli, command } : undefined
+export function findCommand(name: string) {
+  return cliReference.commands.find((candidate) => candidate.name === name)
 }
 
 type CliCommandName = Val<'CliCommandName', string>
@@ -34,17 +28,14 @@ type CliCommandPage = Val<'CliCommandPage', { commandName: CliCommandName }, Doc
 const CliCommandPage = Val.companion<CliCommandPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const cli = await docsModels.loadCliReference()
-      if (Result.isFailure(cli)) return cli
-
-      const command = cli.value.commands.find(({ name }) => name === page.commandName)
+      const command = cliReference.commands.find(({ name }) => name === page.commandName)
       if (!command) {
         return Result.fail(
           new DocsResourceNotFoundError({ kind: 'CLI command', id: page.commandName }),
         )
       }
 
-      return Result.succeed(cliCommandContent(page.lang, page.url, cli.value, command))
+      return Result.succeed(cliCommandContent(page.lang, page.url, cliReference, command))
     },
   }))
   .build()
@@ -52,12 +43,9 @@ const CliCommandPage = Val.companion<CliCommandPage>()
 type CliCommandsPageSource = Val<'CliCommandsPageSource', Record<never, never>, PageSource>
 export const CliCommandsPageSource = Val.companion<CliCommandsPageSource>()
   .implTrait(PageSource, () => ({
-    pages: async (_self) => {
-      const cli = await docsModels.loadCliReference()
-      if (Result.isFailure(cli)) return cli
-
-      return Result.sequence(
-        cli.value.commands.flatMap((command) =>
+    pages: (_self) =>
+      Result.sequence(
+        cliReference.commands.flatMap((command) =>
           langs.map((lang) => {
             const title = PageTitle.seal(command.usage)
             if (Result.isFailure(title)) return title
@@ -85,7 +73,6 @@ export const CliCommandsPageSource = Val.companion<CliCommandsPageSource>()
             )
           }),
         ),
-      )
-    },
+      ),
   }))
   .build()

@@ -54,12 +54,6 @@ export type ServerVersionContext = Val<
 >
 export const ServerVersionContext = Val.companion<ServerVersionContext>().build()
 
-export function selectedServerArtifact(model: ServerVersionsModel): ServerDocsArtifact | undefined {
-  const version = model.aliases.latest ?? model.aliases.beta ?? model.aliases.next
-
-  return model.versions.find((artifact) => artifact.release.version === version)
-}
-
 export function versionContext(
   artifact: ServerDocsArtifact,
   model: ServerVersionsModel,

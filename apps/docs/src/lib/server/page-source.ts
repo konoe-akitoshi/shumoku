@@ -3,12 +3,10 @@ import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import { type Dyn, Enum, type Self, Trait, Val } from 'valof'
-import type { ModelLoadError } from '#lib/data/loaders.js'
-import type { RepositorySourceError } from '#lib/data/repository-sources.js'
-import type {
-  RepositoryPage,
-  ServerDocsArtifact,
-  ServerDocsChannel,
+import {
+  type RepositoryPage,
+  type ServerDocsArtifact,
+  type ServerDocsChannel,
   ServerVersionsModel,
 } from '#lib/domain/model.js'
 import { type Lang, siteUrl } from '#lib/domain/site.js'
@@ -29,10 +27,8 @@ import { SearchDocument } from '#lib/features/search/search.js'
 import {
   type InvalidProductVersionError,
   ProductVersion,
-  selectedServerArtifact,
   ServerVersion,
 } from '#lib/features/versioning/server-version.js'
-import type { ReferenceBuildError } from '#lib/server/model.js'
 import { absolutizeMarkdownLinks, type MarkdownRenderer } from '#lib/shared/markdown/markdown.js'
 
 export class InvalidDocsPathError extends ErrorFactory({
@@ -64,9 +60,6 @@ export class DocsResourceNotFoundError extends ErrorFactory({
 }) {}
 
 export type DocsError =
-  | ModelLoadError
-  | ReferenceBuildError
-  | RepositorySourceError
   | MissingRepositorySourceError
   | UnplacedRepositoryPageError
   | InvalidDocsPathError
@@ -144,7 +137,7 @@ export const DocsServerMeta = Val.companion<DocsServerMeta>()
       versions: ServerVersionsModel,
     ): Result.Result<ServerDocsArtifact, MissingServerMetaError | ServerArtifactNotFoundError> => {
       if (!server) return Result.fail(new MissingServerMetaError())
-      const artifact = versions.versions.find(({ release }) => release.version === server.version)
+      const artifact = ServerVersionsModel.find(versions, server.version)
       if (!artifact)
         return Result.fail(new ServerArtifactNotFoundError({ version: server.version }))
 
@@ -323,7 +316,7 @@ export type PageSource = Trait<
   'PageSource',
   Record<never, never>,
   {
-    pages: (self: Self) => Result.ResultAsync<readonly Dyn<DocsPage>[], DocsError>
+    pages: (self: Self) => Result.Result<readonly Dyn<DocsPage>[], DocsError>
   }
 >
 export const PageSource = Trait.companion<PageSource>().build()
@@ -377,7 +370,7 @@ export function selectedServerUrl(
   versions: ServerVersionsModel,
   lang: Lang,
 ): Result.Result<DocsPath, InvalidDocsPathError> {
-  const selected = selectedServerArtifact(versions)
+  const selected = ServerVersionsModel.selected(versions)
 
   return DocsPath.seal(
     selected

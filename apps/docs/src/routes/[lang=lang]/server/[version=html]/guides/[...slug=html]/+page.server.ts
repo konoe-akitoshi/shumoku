@@ -1,8 +1,8 @@
 import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
 import { guideRouteSlug, renderVersionedGuide } from '#lib/features/versioning/server-version.js'
-import { markdownRenderer } from '#lib/server/instances.js'
 import { layoutContext } from '#lib/server/layout.js'
+import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries } from './source'
@@ -10,13 +10,13 @@ import { entries as sourceEntries } from './source'
 export const entries: EntryGenerator = sourceEntries
 
 export const load: PageServerLoad = async ({ params: { lang, version, slug } }) => {
-  const { artifact, server } = await serverArtifact(version)
+  const { artifact, server } = serverArtifact(version)
   const guide = artifact.guides.find(
     (candidate) => candidate.locale === lang && guideRouteSlug(candidate) === slug,
   )
   if (!guide) error(404)
   return {
-    layout: await layoutContext({
+    layout: layoutContext({
       lang,
       title: guide.title,
       description: guide.description,

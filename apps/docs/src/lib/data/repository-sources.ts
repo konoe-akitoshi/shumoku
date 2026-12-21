@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
-import { pipe } from '@shumoku/utils'
+import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import {
@@ -11,6 +11,7 @@ import {
   LocalizedText,
   type ModelParseError,
   parseModel,
+  RepositoryDocsModel,
   RepositoryDocumentAudience,
   repositoryDocumentAudienceSchema,
   RepositoryDocumentKind,
@@ -162,6 +163,18 @@ const MANIFEST_SCHEMA = v.object({
   schemaVersion: v.literal(2),
   documents: v.array(MANIFEST_DOCUMENT_SCHEMA),
 })
+
+/** The repository's documents, with the commit they link to. */
+export function loadRepositoryDocs(
+  repositoryRoot: string,
+): Result.ResultAsync<RepositoryDocsModel, RepositorySourceError> {
+  return flow(
+    loadRepositoryPages(repositoryRoot),
+    Result.map((pages) =>
+      RepositoryDocsModel.seal({ sourceCommit: documentationSourceCommit() ?? 'main', pages }),
+    ),
+  )
+}
 
 /** Every document the site renders, sorted by id, each locale of a page merged into one. */
 export async function loadRepositoryPages(

@@ -1,8 +1,7 @@
 import { resolve } from '$app/paths'
-import { selectedServerArtifact } from '#lib/features/versioning/server-version.js'
+import { ServerVersionsModel } from '#lib/domain/model.js'
+import { serverVersions } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'
-import { docsModels } from '#lib/server/instances.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
 import type { RequestHandler } from './$types'
 
 // Cloudflare Pages `_redirects`: replaces legacy meta-refresh HTML pages and Server version
@@ -10,10 +9,9 @@ import type { RequestHandler } from './$types'
 // fail typecheck.
 export const prerender = true
 
-export const GET: RequestHandler = async () => {
-  const versions = unwrapResult(await docsModels.loadServerVersions())
-  const selected = selectedServerArtifact(versions)?.release.version
-  const beta = versions.aliases.beta
+export const GET: RequestHandler = () => {
+  const selected = ServerVersionsModel.selected(serverVersions)?.release.version
+  const beta = serverVersions.aliases.beta
 
   const lines = langs.flatMap((lang) => {
     const gettingStarted = resolve('/[lang=lang]/getting-started', { lang })

@@ -7,7 +7,7 @@ import {
   type MissingRepositorySourceError,
   renderRepositoryPage,
 } from '#lib/features/article/article.js'
-import { markdownRenderer } from '#lib/server/instances.js'
+import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import { type EmptyPageTitleError, PageTitle } from '#lib/server/page-source.js'
 
 export const langs = Lang.all()

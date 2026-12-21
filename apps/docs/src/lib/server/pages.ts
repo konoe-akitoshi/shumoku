@@ -1,14 +1,10 @@
 import { Result } from '@praha/byethrow'
-import { flow } from '@shumoku/utils'
+import { pipe } from '@shumoku/utils'
 import MiniSearch from 'minisearch'
 import type { Dyn } from 'valof'
 import { indexOptions, type SearchDocument } from '#lib/features/search/search.js'
-import {
-  type DocsError,
-  DocsPage,
-  type DocsPath,
-  type PageSource,
-} from '#lib/server/page-source.js'
+import { type DocsError, DocsPage, type PageSource } from '#lib/server/page-source.js'
+import { unwrapResult } from '#lib/server/unwrap-result.js'
 import { ProjectDocumentPageSource } from '../../routes/[lang=lang]/[...document=html]/source'
 import { CliCommandsPageSource } from '../../routes/[lang=lang]/cli/commands/[command=html]/source'
 import { CliOverviewPageSource } from '../../routes/[lang=lang]/cli/source'
@@ -28,67 +24,8 @@ import { ServerPluginIndexPageSource } from '../../routes/[lang=lang]/server/[ve
 import { ServerOverviewPageSource } from '../../routes/[lang=lang]/server/[version=html]/source'
 import { HomePageSource } from '../../routes/[lang=lang]/source'
 
-/** Build-scoped catalog of every canonical documentation page and its URL index. */
-export class DocsCatalog {
-  #sources: readonly Dyn<PageSource>[]
-  #pages: Result.ResultAsync<readonly Dyn<DocsPage>[], DocsError> | undefined
-  #pagesByUrl: Result.ResultAsync<ReadonlyMap<DocsPath, Dyn<DocsPage>>, DocsError> | undefined
-
-  constructor(sources: readonly Dyn<PageSource>[]) {
-    this.#sources = sources
-  }
-
-  /** Every canonical documentation page on the site, cached for the build and sorted by URL. */
-  loadPages(): Result.ResultAsync<readonly Dyn<DocsPage>[], DocsError> {
-    this.#pages ??= flow(
-      Promise.all(this.#sources.map((source) => source.pages())),
-      (results) => Result.sequence(results),
-      Result.map((lists) => lists.flat().sort(DocsPage.compareByUrl)),
-    )
-
-    return this.#pages
-  }
-
-  /** Looks up a canonical documentation page by its root-relative pathname (e.g. `/en/library`). */
-  findByPathname(pathname: DocsPath): Result.ResultAsync<Dyn<DocsPage> | undefined, DocsError> {
-    this.#pagesByUrl ??= flow(
-      this.loadPages(),
-      Result.map((pages) => new Map(pages.map((page) => [page.value.url, page]))),
-    )
-
-    return flow(
-      this.#pagesByUrl,
-      Result.map((byUrl) => byUrl.get(pathname)),
-    )
-  }
-}
-
-// Every canonical route's colocated `source.ts`, imported statically for full type checking.
-// Omitting a canonical route here fails prerendering because its `.md` alternate link 404s.
-export function createPageSources(): readonly Dyn<PageSource>[] {
-  const sources: readonly Dyn<PageSource>[] = [
-    HomePageSource.dyn<PageSource>(HomePageSource.seal({})),
-    GettingStartedPageSource.dyn<PageSource>(GettingStartedPageSource.seal({})),
-    ProjectDocumentPageSource.dyn<PageSource>(ProjectDocumentPageSource.seal({})),
-    EditorDocumentPageSource.dyn<PageSource>(EditorDocumentPageSource.seal({})),
-    CliOverviewPageSource.dyn<PageSource>(CliOverviewPageSource.seal({})),
-    CliCommandsPageSource.dyn<PageSource>(CliCommandsPageSource.seal({})),
-    LibraryOverviewPageSource.dyn<PageSource>(LibraryOverviewPageSource.seal({})),
-    LibraryDocumentPageSource.dyn<PageSource>(LibraryDocumentPageSource.seal({})),
-    YamlReferencePageSource.dyn<PageSource>(YamlReferencePageSource.seal({})),
-    CoreIndexPageSource.dyn<PageSource>(CoreIndexPageSource.seal({})),
-    CoreSymbolPageSource.dyn<PageSource>(CoreSymbolPageSource.seal({})),
-    ServerOverviewPageSource.dyn<PageSource>(ServerOverviewPageSource.seal({})),
-    ServerDocumentPageSource.dyn<PageSource>(ServerDocumentPageSource.seal({})),
-    ServerGuidesPageSource.dyn<PageSource>(ServerGuidesPageSource.seal({})),
-    ServerApiIndexPageSource.dyn<PageSource>(ServerApiIndexPageSource.seal({})),
-    ServerApiOperationPageSource.dyn<PageSource>(ServerApiOperationPageSource.seal({})),
-    ServerPluginIndexPageSource.dyn<PageSource>(ServerPluginIndexPageSource.seal({})),
-    ServerPluginDetailPageSource.dyn<PageSource>(ServerPluginDetailPageSource.seal({})),
-  ]
-
-  return sources
-}
+/** Every canonical documentation page on the site, sorted by URL. */
+export const docsPages = unwrapResult(listPages())
 
 /** Builds a serialized MiniSearch index for the given searchable pages. */
 export async function buildSearchIndex(
@@ -112,4 +49,39 @@ export function xmlEscape(value: string): string {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;')
+}
+
+function listPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
+  return pipe(
+    createPageSources().map((source) => source.pages()),
+    (results) => Result.sequence(results),
+    Result.map((lists) => lists.flat().sort(DocsPage.compareByUrl)),
+  )
+}
+
+// Every canonical route's colocated `source.ts`, imported statically for full type checking.
+// Omitting a canonical route here fails prerendering because its `.md` alternate link 404s.
+function createPageSources(): readonly Dyn<PageSource>[] {
+  const sources: readonly Dyn<PageSource>[] = [
+    HomePageSource.dyn<PageSource>(HomePageSource.seal({})),
+    GettingStartedPageSource.dyn<PageSource>(GettingStartedPageSource.seal({})),
+    ProjectDocumentPageSource.dyn<PageSource>(ProjectDocumentPageSource.seal({})),
+    EditorDocumentPageSource.dyn<PageSource>(EditorDocumentPageSource.seal({})),
+    CliOverviewPageSource.dyn<PageSource>(CliOverviewPageSource.seal({})),
+    CliCommandsPageSource.dyn<PageSource>(CliCommandsPageSource.seal({})),
+    LibraryOverviewPageSource.dyn<PageSource>(LibraryOverviewPageSource.seal({})),
+    LibraryDocumentPageSource.dyn<PageSource>(LibraryDocumentPageSource.seal({})),
+    YamlReferencePageSource.dyn<PageSource>(YamlReferencePageSource.seal({})),
+    CoreIndexPageSource.dyn<PageSource>(CoreIndexPageSource.seal({})),
+    CoreSymbolPageSource.dyn<PageSource>(CoreSymbolPageSource.seal({})),
+    ServerOverviewPageSource.dyn<PageSource>(ServerOverviewPageSource.seal({})),
+    ServerDocumentPageSource.dyn<PageSource>(ServerDocumentPageSource.seal({})),
+    ServerGuidesPageSource.dyn<PageSource>(ServerGuidesPageSource.seal({})),
+    ServerApiIndexPageSource.dyn<PageSource>(ServerApiIndexPageSource.seal({})),
+    ServerApiOperationPageSource.dyn<PageSource>(ServerApiOperationPageSource.seal({})),
+    ServerPluginIndexPageSource.dyn<PageSource>(ServerPluginIndexPageSource.seal({})),
+    ServerPluginDetailPageSource.dyn<PageSource>(ServerPluginDetailPageSource.seal({})),
+  ]
+
+  return sources
 }
