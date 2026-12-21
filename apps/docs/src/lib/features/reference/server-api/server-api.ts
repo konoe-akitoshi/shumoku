@@ -2,15 +2,11 @@ import type { ApiOperation, ServerDocsChannel, ServerReferenceModel } from '#lib
 import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
 import { joinBlocks, mdTable, PageContent, versionNoticeText } from '../format'
 
-/** Groups operations by their first tag while keeping first-seen tag order (ES2022-compatible). */
+/** Groups operations by their first tag while keeping first-seen tag order. */
 export function groupOperationsByTag<T extends { tags: readonly string[] }>(
   operations: readonly T[],
 ): Array<[string, T[]]> {
-  const grouped = operations.reduce((map, operation) => {
-    const tag = operation.tags[0] ?? 'Other'
-    return map.set(tag, [...(map.get(tag) ?? []), operation])
-  }, new Map<string, T[]>())
-  return [...grouped.entries()]
+  return [...Map.groupBy(operations, ({ tags }) => tags[0] ?? 'Other')]
 }
 
 /** Server API index labels; shared with `ServerApiIndex.svelte`. */

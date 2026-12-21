@@ -1,10 +1,10 @@
 export type Locale = 'en' | 'ja'
 export const languageCookie = 'shumoku_language'
-export function isLocale(value: unknown): value is Locale {
+function isLocale(value: unknown): value is Locale {
   return value === 'en' || value === 'ja'
 }
 
-export function savedLanguage(cookies: string | null): Locale | null {
+function savedLanguage(cookies: string | null): Locale | null {
   for (const part of (cookies ?? '').split(';')) {
     const [name, value] = part.trim().split('=')
     if (name === languageCookie && isLocale(value)) return value
@@ -68,7 +68,7 @@ export function languageRedirect(request: Request, path = ''): Response {
 }
 
 /** Whether a path already names its language; such a URL is never redirected. */
-export function hasLocalePrefix(pathname: string): boolean {
+function hasLocalePrefix(pathname: string): boolean {
   return /^\/(en|ja)(\/|$)/.test(pathname)
 }
 
