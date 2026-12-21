@@ -3,19 +3,16 @@ import { SearchSection } from '#lib/domain/search-section.js'
 import type { ServerDocsChannel } from '#lib/domain/server-docs.js'
 import type { Lang } from '#lib/domain/site.js'
 
-export type MarkdownBody = Val<'MarkdownBody', string>
-export const MarkdownBody = Val.companion<MarkdownBody>().build()
-
 export type PageContent = Val<
   'PageContent',
   {
-    markdown: MarkdownBody
+    markdown: string
     sections: SearchSection[]
   }
 >
 export const PageContent = Val.companion<PageContent>()
   .implCreate((markdown: string, sections: readonly SearchSection[]) => ({
-    markdown: MarkdownBody.seal(markdown),
+    markdown,
     sections: [...sections],
   }))
   .implAssoc(({ create }) => ({

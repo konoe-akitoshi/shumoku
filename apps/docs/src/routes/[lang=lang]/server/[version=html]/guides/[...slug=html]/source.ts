@@ -33,10 +33,7 @@ export const entries = () =>
     })),
   )
 
-type ServerGuideId = Val<'ServerGuideId', string>
-const ServerGuideId = Val.companion<ServerGuideId>().build()
-
-type ServerGuidePage = Val<'ServerGuidePage', { guideId: ServerGuideId }, DocsPage>
+type ServerGuidePage = Val<'ServerGuidePage', { guideId: string }, DocsPage>
 const ServerGuidePage = Val.companion<ServerGuidePage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
@@ -113,7 +110,7 @@ export const ServerGuidesPageSource = Val.companion<ServerGuidesPageSource>()
                       title,
                     ),
                     server,
-                    guideId: ServerGuideId.seal(guide.id),
+                    guideId: guide.id,
                   }),
                 ),
               ),

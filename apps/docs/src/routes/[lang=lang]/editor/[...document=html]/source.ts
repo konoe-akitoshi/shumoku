@@ -5,7 +5,7 @@ import { Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.js'
 import { repositoryDocs } from '#lib/server/content.js'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
-import { langs, repositoryPageContent, RepositoryPageId } from '#lib/server/docs.js'
+import { langs, repositoryPageContent } from '#lib/server/docs.js'
 import { LlmsScope } from '#lib/server/llms.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import { DocsPage, DocsResourceNotFoundError, PageSource } from '#lib/server/page-source.js'
@@ -25,7 +25,7 @@ export function findDocument(document: string) {
   return editorPages().find(({ route }) => routeParam(route) === document)
 }
 
-type EditorDocumentPage = Val<'EditorDocumentPage', { pageId: RepositoryPageId }, DocsPage>
+type EditorDocumentPage = Val<'EditorDocumentPage', { pageId: string }, DocsPage>
 const EditorDocumentPage = Val.companion<EditorDocumentPage>()
   .implTrait(DocsPage, () => ({
     content: async (self) => {
@@ -85,7 +85,7 @@ export const EditorDocumentPageSource = Val.companion<EditorDocumentPageSource>(
                           title,
                         ),
                         server: undefined,
-                        pageId: RepositoryPageId.seal(page.id),
+                        pageId: page.id,
                       }),
                     ),
                   ),

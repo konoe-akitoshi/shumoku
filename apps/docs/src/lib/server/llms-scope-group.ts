@@ -1,7 +1,7 @@
 import { type Dyn, Val } from 'valof'
 import type { Lang } from '#lib/domain/site.js'
 import type { DocsPath, PageTitle } from '#lib/server/docs-path.js'
-import { type FullLlmsScope, LlmsScope, type LlmsScopeSlug } from '#lib/server/llms.js'
+import { LlmsScope } from '#lib/server/llms.js'
 import type { DocsPage } from '#lib/server/page-source.js'
 
 export type LlmsPageEntry = Val<'LlmsPageEntry', { url: DocsPath; title: PageTitle }>
@@ -12,8 +12,8 @@ export type LlmsScopeGroup = Val<
   {
     lang: Lang
     scope: LlmsScope
-    slug: LlmsScopeSlug
-    fullScope: FullLlmsScope
+    slug: string
+    fullScope: string
     pages: LlmsPageEntry[]
   }
 >
@@ -21,12 +21,12 @@ export const LlmsScopeGroup = Val.companion<LlmsScopeGroup>()
   .implAssoc(({ seal }) => ({
     groupPages: (pages: readonly Dyn<DocsPage>[]): readonly LlmsScopeGroup[] => {
       const grouped = new Map<
-        FullLlmsScope,
+        string,
         {
           lang: Lang
           scope: LlmsScope
-          slug: LlmsScopeSlug
-          fullScope: FullLlmsScope
+          slug: string
+          fullScope: string
           pages: LlmsPageEntry[]
         }
       >()

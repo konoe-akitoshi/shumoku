@@ -21,26 +21,11 @@ export class UnplacedRepositoryPageError extends ErrorFactory({
   fields: ErrorFactory.fields<{ pageId: string }>(),
 }) {}
 
-export type NavLabel = Val<'NavLabel', string>
-export const NavLabel = Val.companion<NavLabel>().build()
-
-export type NavHref = Val<'NavHref', string>
-export const NavHref = Val.companion<NavHref>().build()
-
-export type DocsSectionId = Val<
-  'DocsSectionId',
-  'overview' | 'library' | 'cli' | 'server' | 'editor'
->
-export const DocsSectionId = Val.companion<DocsSectionId>().build()
-
-export type PathPrefix = Val<'PathPrefix', string>
-export const PathPrefix = Val.companion<PathPrefix>().build()
-
-export type DocsNavigationLink = Val<'DocsNavigationLink', { label: NavLabel; href: NavHref }>
+export type DocsNavigationLink = Val<'DocsNavigationLink', { label: string; href: string }>
 export const DocsNavigationLink = Val.companion<DocsNavigationLink>()
   .implCreate((label: string, href: string) => ({
-    label: NavLabel.seal(label),
-    href: NavHref.seal(href),
+    label,
+    href,
   }))
   .build()
 
@@ -48,10 +33,10 @@ export const DocsNavigationLink = Val.companion<DocsNavigationLink>()
 export type DocsNavigationItem = Enum<
   'DocsNavigationItem',
   {
-    Link: { href: NavHref }
+    Link: { href: string }
     Group: { links: DocsNavigationLink[] }
   },
-  { label: NavLabel }
+  { label: string }
 >
 export const DocsNavigationItem = Enum.companion<DocsNavigationItem>()
   .impl(() => ({
@@ -75,19 +60,19 @@ export const DocsNavigationItem = Enum.companion<DocsNavigationItem>()
   }))
   .implAssoc(() => ({
     link: (label: string, href: string): DocsNavigationItem =>
-      DocsNavigationItem.Link.create({ label: NavLabel.seal(label), href: NavHref.seal(href) }),
+      DocsNavigationItem.Link.create({ label, href }),
     group: (label: string, links: readonly DocsNavigationLink[]): DocsNavigationItem =>
-      DocsNavigationItem.Group.create({ label: NavLabel.seal(label), links: [...links] }),
+      DocsNavigationItem.Group.create({ label, links: [...links] }),
     fromArtifactItem: (item: ArtifactNavigationItem): DocsNavigationItem =>
       ArtifactNavigationItem.match(item, {
         Link: ({ label, href }) =>
           DocsNavigationItem.Link.create({
-            label: NavLabel.seal(label),
-            href: NavHref.seal(href),
+            label,
+            href,
           }),
         Group: ({ label, links }) =>
           DocsNavigationItem.Group.create({
-            label: NavLabel.seal(label),
+            label,
             links: links.map(({ label: linkLabel, href }) =>
               DocsNavigationLink.create(linkLabel, href),
             ),
@@ -251,10 +236,10 @@ export const DocsNavigationItem = Enum.companion<DocsNavigationItem>()
 export type DocsSection = Val<
   'DocsSection',
   {
-    id: DocsSectionId
-    label: NavLabel
-    href: NavHref
-    pathPrefixes: PathPrefix[]
+    id: 'overview' | 'library' | 'cli' | 'server' | 'editor'
+    label: string
+    href: string
+    pathPrefixes: string[]
   }
 >
 export const DocsSection = Val.companion<DocsSection>()
@@ -265,10 +250,10 @@ export const DocsSection = Val.companion<DocsSection>()
       href: string,
       pathPrefixes: readonly string[],
     ) => ({
-      id: DocsSectionId.seal(id),
-      label: NavLabel.seal(label),
-      href: NavHref.seal(href),
-      pathPrefixes: pathPrefixes.map((prefix) => PathPrefix.seal(prefix)),
+      id,
+      label,
+      href,
+      pathPrefixes: [...pathPrefixes],
     }),
   )
   .implAssoc(() => ({

@@ -17,10 +17,7 @@ export function findCommand(name: string) {
   return cliReference.commands.find((candidate) => candidate.name === name)
 }
 
-type CliCommandName = Val<'CliCommandName', string>
-const CliCommandName = Val.companion<CliCommandName>().build()
-
-type CliCommandPage = Val<'CliCommandPage', { commandName: CliCommandName }, DocsPage>
+type CliCommandPage = Val<'CliCommandPage', { commandName: string }, DocsPage>
 const CliCommandPage = Val.companion<CliCommandPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
@@ -62,7 +59,7 @@ export const CliCommandsPageSource = Val.companion<CliCommandsPageSource>()
                     llmsScope: LlmsScope.Cli.create({}),
                     search: SearchIndexing.defaultIndexed(title),
                     server: undefined,
-                    commandName: CliCommandName.seal(command.name),
+                    commandName: command.name,
                   }),
                 ),
               ),

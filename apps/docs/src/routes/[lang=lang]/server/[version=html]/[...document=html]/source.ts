@@ -5,7 +5,7 @@ import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.js'
 import { repositoryDocs, serverVersions } from '#lib/server/content.js'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
-import { langs, repositoryPageContent, RepositoryPageId } from '#lib/server/docs.js'
+import { langs, repositoryPageContent } from '#lib/server/docs.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import {
   type DocsError,
@@ -29,7 +29,7 @@ export const entries = () =>
       ),
   )
 
-type ServerDocumentPage = Val<'ServerDocumentPage', { pageId: RepositoryPageId }, DocsPage>
+type ServerDocumentPage = Val<'ServerDocumentPage', { pageId: string }, DocsPage>
 const ServerDocumentPage = Val.companion<ServerDocumentPage>()
   .implTrait(DocsPage, () => ({
     content: async (self) => {
@@ -104,7 +104,7 @@ export const ServerDocumentPageSource = Val.companion<ServerDocumentPageSource>(
                             llmsScope,
                             search: SearchIndexing.forPage(page.searchable, searchScope, title),
                             server,
-                            pageId: RepositoryPageId.seal(page.id),
+                            pageId: page.id,
                           }),
                         ),
                       ),
