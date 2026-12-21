@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/model.js'
 import { siteUrl, SiteUrl } from '#lib/domain/site.js'
@@ -63,20 +64,18 @@ const CliOverviewPage = Val.companion<CliOverviewPage>()
 
       const eyebrow = `${cliReference.package.name} · ${cliReference.package.version}`
       const fallback = localized.fallback ? fallbackNoteText(page.lang, 'english') : undefined
-      const commandLinks = Result.sequence(
-        cliReference.commands.map((command) => {
-          const href = DocsPath.seal(
-            resolve('/[lang=lang]/cli/commands/[command=html]', {
-              lang: page.lang,
-              command: command.name,
-            }),
-          )
-          if (Result.isFailure(href)) return href
-
-          return Result.succeed(
-            `- [\`${command.usage}\`](${SiteUrl.resolve(siteUrl, href.value)}) — ${command.summary}`,
-          )
-        }),
+      const commandLinks = Result.sequence(cliReference.commands, (command) =>
+        pipe(
+          resolve('/[lang=lang]/cli/commands/[command=html]', {
+            lang: page.lang,
+            command: command.name,
+          }),
+          DocsPath.seal,
+          Result.map(
+            (href) =>
+              `- [\`${command.usage}\`](${SiteUrl.resolve(siteUrl, href)}) — ${command.summary}`,
+          ),
+        ),
       )
       if (Result.isFailure(commandLinks)) return commandLinks
 
@@ -109,28 +108,26 @@ type CliOverviewPageSource = Val<'CliOverviewPageSource', Record<never, never>, 
 export const CliOverviewPageSource = Val.companion<CliOverviewPageSource>()
   .implTrait(PageSource, () => ({
     pages: (_self) =>
-      Result.sequence(
-        langs.map((lang) => {
-          const text = cliOverviewText(lang)
-          const title = PageTitle.seal(text.title)
-          if (Result.isFailure(title)) return title
-
-          const url = DocsPath.seal(resolve('/[lang=lang]/cli', { lang }))
-          if (Result.isFailure(url)) return url
-
-          return Result.succeed(
+      Result.sequence(langs, (lang) => {
+        const text = cliOverviewText(lang)
+        return pipe(
+          Result.sequence({
+            title: PageTitle.seal(text.title),
+            url: DocsPath.seal(resolve('/[lang=lang]/cli', { lang })),
+          }),
+          Result.map(({ title, url }) =>
             CliOverviewPage.dyn<DocsPage>(
               CliOverviewPage.seal({
-                url: url.value,
+                url,
                 lang,
-                title: title.value,
+                title,
                 llmsScope: LlmsScope.Cli.create({}),
-                search: SearchIndexing.defaultIndexed(title.value),
+                search: SearchIndexing.defaultIndexed(title),
                 server: undefined,
               }),
             ),
-          )
-        }),
-      ),
+          ),
+        )
+      }),
   }))
   .build()

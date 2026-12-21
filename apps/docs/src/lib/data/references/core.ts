@@ -105,8 +105,8 @@ function readExportedFunctions(
       .filter(
         ({ symbol }) => hasFlag(symbol.flags, SymbolFlags.Function) && !isInternal(checker, symbol),
       )
-      .sort((left, right) => left.name.localeCompare(right.name))
-      .map(({ name, symbol }) => describeFunction(project, repoRoot, name, symbol)),
+      .sort((left, right) => left.name.localeCompare(right.name)),
+    ({ name, symbol }) => describeFunction(project, repoRoot, name, symbol),
   )
 }
 

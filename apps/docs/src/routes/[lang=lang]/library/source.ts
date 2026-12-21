@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/model.js'
 import { siteUrl, SiteUrl } from '#lib/domain/site.js'
@@ -66,15 +67,15 @@ const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
       const prepared = preparedResult.value
 
       const fallback = localized.fallback ? fallbackNoteText(page.lang, 'english') : undefined
-      const yamlHref = DocsPath.seal(resolve('/[lang=lang]/library/yaml', { lang: page.lang }))
-      if (Result.isFailure(yamlHref)) return yamlHref
-
-      const apiHref = DocsPath.seal(resolve('/[lang=lang]/library/api', { lang: page.lang }))
-      if (Result.isFailure(apiHref)) return apiHref
+      const hrefs = Result.sequence({
+        yaml: DocsPath.seal(resolve('/[lang=lang]/library/yaml', { lang: page.lang })),
+        api: DocsPath.seal(resolve('/[lang=lang]/library/api', { lang: page.lang })),
+      })
+      if (Result.isFailure(hrefs)) return hrefs
 
       const referenceList = [
-        `- [**${labels.yaml}**](${SiteUrl.resolve(siteUrl, yamlHref.value)}) — ${labels.yamlDescription}`,
-        `- [**${labels.api}**](${SiteUrl.resolve(siteUrl, apiHref.value)}) — ${labels.apiDescription}`,
+        `- [**${labels.yaml}**](${SiteUrl.resolve(siteUrl, hrefs.value.yaml)}) — ${labels.yamlDescription}`,
+        `- [**${labels.api}**](${SiteUrl.resolve(siteUrl, hrefs.value.api)}) — ${labels.apiDescription}`,
       ].join('\n')
 
       return Result.succeed(
@@ -107,32 +108,30 @@ type LibraryOverviewPageSource = Val<'LibraryOverviewPageSource', Record<never, 
 export const LibraryOverviewPageSource = Val.companion<LibraryOverviewPageSource>()
   .implTrait(PageSource, () => ({
     pages: (_self) =>
-      Result.sequence(
-        langs.map((lang) => {
-          const labels = libraryOverviewText(
-            lang,
-            yamlReference.sections.length,
-            coreReference.symbols.length,
-          )
-          const title = PageTitle.seal(labels.title)
-          if (Result.isFailure(title)) return title
-
-          const url = DocsPath.seal(resolve('/[lang=lang]/library', { lang }))
-          if (Result.isFailure(url)) return url
-
-          return Result.succeed(
+      Result.sequence(langs, (lang) => {
+        const labels = libraryOverviewText(
+          lang,
+          yamlReference.sections.length,
+          coreReference.symbols.length,
+        )
+        return pipe(
+          Result.sequence({
+            title: PageTitle.seal(labels.title),
+            url: DocsPath.seal(resolve('/[lang=lang]/library', { lang })),
+          }),
+          Result.map(({ title, url }) =>
             LibraryOverviewPage.dyn<DocsPage>(
               LibraryOverviewPage.seal({
-                url: url.value,
+                url,
                 lang,
-                title: title.value,
+                title,
                 llmsScope: LlmsScope.Library.create({}),
-                search: SearchIndexing.defaultIndexed(title.value),
+                search: SearchIndexing.defaultIndexed(title),
                 server: undefined,
               }),
             ),
-          )
-        }),
-      ),
+          ),
+        )
+      }),
   }))
   .build()

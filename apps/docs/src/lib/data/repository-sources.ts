@@ -289,31 +289,28 @@ function sealDeclaration(
   raw: v.InferOutput<typeof DECLARATION_SCHEMA>,
   context: string,
 ): Result.Result<DocumentDeclaration, EmptyDocumentFieldError> {
-  const withContext = (error: EmptyDocumentFieldError) =>
-    new EmptyDocumentFieldError({ field: error.field, context })
-
-  const id = pipe(DocumentId.seal(raw.id), Result.mapError(withContext))
-  if (Result.isFailure(id)) return id
-
-  const route = pipe(DocumentRoute.seal(raw.route), Result.mapError(withContext))
-  if (Result.isFailure(route)) return route
-
-  const title = pipe(RepositoryDocumentTitle.seal(raw.title), Result.mapError(withContext))
-  if (Result.isFailure(title)) return title
-
-  const description = pipe(DocumentSummary.seal(raw.description), Result.mapError(withContext))
-  if (Result.isFailure(description)) return description
+  const fields = pipe(
+    Result.sequence({
+      id: DocumentId.seal(raw.id),
+      route: DocumentRoute.seal(raw.route),
+      title: RepositoryDocumentTitle.seal(raw.title),
+      description: DocumentSummary.seal(raw.description),
+    }),
+    Result.mapError((error) => new EmptyDocumentFieldError({ field: error.field, context })),
+  )
+  if (Result.isFailure(fields)) return fields
+  const { id, route, title, description } = fields.value
 
   return Result.succeed(
     DocumentDeclaration.seal({
-      id: id.value,
+      id,
       owner: raw.owner,
-      route: route.value,
+      route,
       locale: Lang.seal(raw.locale),
       canonicalLocale:
         raw.canonicalLocale === undefined ? undefined : Lang.seal(raw.canonicalLocale),
-      title: title.value,
-      description: description.value,
+      title,
+      description,
       kind: raw.kind,
       audience: raw.audience,
       publication: raw.publication,
@@ -365,18 +362,16 @@ async function collectMarkdown(
   })
   if (Result.isFailure(entries)) return entries
 
-  const nested = await Promise.all(
-    entries.value.map(async (entry) => {
-      const entryPath = path.join(directory, entry.name)
-      if (entry.isDirectory()) return collectMarkdown(entryPath)
-      const isDocument =
-        entry.isFile() && entry.name.endsWith('.md') && !/\.guide\.(en|ja)\.md$/.test(entry.name)
-      return Result.succeed(isDocument ? [entryPath] : [])
-    }),
-  )
-
   return pipe(
-    Result.sequence(nested),
+    Result.sequence(
+      entries.value.map(async (entry) => {
+        const entryPath = path.join(directory, entry.name)
+        if (entry.isDirectory()) return collectMarkdown(entryPath)
+        const isDocument =
+          entry.isFile() && entry.name.endsWith('.md') && !/\.guide\.(en|ja)\.md$/.test(entry.name)
+        return Result.succeed(isDocument ? [entryPath] : [])
+      }),
+    ),
     Result.map((lists) => lists.flat()),
   )
 }
@@ -390,7 +385,7 @@ async function readContentDocuments(
   const files = await collectMarkdown(path.join(repositoryRoot, CONTENT_DIRECTORY))
   if (Result.isFailure(files)) return files
 
-  const results = await Promise.all(
+  return Result.sequence(
     files.value.sort().map(async (filePath) => {
       const file = path.relative(repositoryRoot, filePath).split(path.sep).join('/')
       const raw = await Result.try({
@@ -413,8 +408,6 @@ async function readContentDocuments(
       return Result.succeed({ declaration: declaration.value, file, body })
     }),
   )
-
-  return Result.sequence(results)
 }
 
 async function readManifestDocuments(
@@ -439,7 +432,7 @@ async function readManifestDocuments(
   const manifest = parseModel(MANIFEST_SCHEMA, manifestJson.value, MANIFEST_FILE)
   if (Result.isFailure(manifest)) return manifest
 
-  const results = await Promise.all(
+  return Result.sequence(
     manifest.value.documents.map(async (entry, index) => {
       const context = `${MANIFEST_FILE}: documents[${index}]`
       const file = path.posix.normalize(entry.source)
@@ -464,6 +457,4 @@ async function readManifestDocuments(
       return Result.succeed({ declaration: declaration.value, file, body: body.value })
     }),
   )
-
-  return Result.sequence(results)
 }

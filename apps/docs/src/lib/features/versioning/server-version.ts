@@ -59,17 +59,15 @@ export const ServerVersionContext = Val.companion<ServerVersionContext>()
       const productVersion = ProductVersion.seal(artifact.release.productVersion)
       if (Result.isFailure(productVersion)) return productVersion
 
-      const versions = Result.sequence(
-        model.versions.map(({ release }) =>
-          pipe(
-            ProductVersion.seal(release.productVersion),
-            Result.map((entryProductVersion) =>
-              ServerVersionEntry.seal({
-                routeVersion: ServerVersion.seal(release.version),
-                productVersion: entryProductVersion,
-                channel: release.channel,
-              }),
-            ),
+      const versions = Result.sequence(model.versions, ({ release }) =>
+        pipe(
+          ProductVersion.seal(release.productVersion),
+          Result.map((entryProductVersion) =>
+            ServerVersionEntry.seal({
+              routeVersion: ServerVersion.seal(release.version),
+              productVersion: entryProductVersion,
+              channel: release.channel,
+            }),
           ),
         ),
       )

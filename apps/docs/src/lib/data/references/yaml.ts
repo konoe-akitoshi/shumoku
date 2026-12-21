@@ -162,12 +162,12 @@ export async function loadYamlReference(
   const types = readInputTypes(repoRoot)
   if (Result.isFailure(types)) return types
 
-  const sections = Result.sequence(
-    SECTIONS.map(({ id, title, type }) => types.value.section(id, title, type)),
+  const sections = Result.sequence(SECTIONS, ({ id, title, type }) =>
+    types.value.section(id, title, type),
   )
   if (Result.isFailure(sections)) return sections
 
-  const valueTypes = Result.sequence(VALUE_TYPES.map((name) => types.value.valueType(name)))
+  const valueTypes = Result.sequence(VALUE_TYPES, (name) => types.value.valueType(name))
   if (Result.isFailure(valueTypes)) return valueTypes
 
   const examplePath = path.join(repoRoot, EXAMPLE_FILE)

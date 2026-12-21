@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { yamlReferenceContent, yamlReferenceLabels } from '#lib/features/reference/yaml/yaml.js'
 import { yamlReference } from '#lib/server/content.js'
@@ -27,28 +28,26 @@ type YamlReferencePageSource = Val<'YamlReferencePageSource', Record<never, neve
 export const YamlReferencePageSource = Val.companion<YamlReferencePageSource>()
   .implTrait(PageSource, () => ({
     pages: (_self) =>
-      Result.sequence(
-        langs.map((lang) => {
-          const labels = yamlReferenceLabels(lang)
-          const title = PageTitle.seal(labels.title)
-          if (Result.isFailure(title)) return title
-
-          const url = DocsPath.seal(resolve('/[lang=lang]/library/yaml', { lang }))
-          if (Result.isFailure(url)) return url
-
-          return Result.succeed(
+      Result.sequence(langs, (lang) => {
+        const labels = yamlReferenceLabels(lang)
+        return pipe(
+          Result.sequence({
+            title: PageTitle.seal(labels.title),
+            url: DocsPath.seal(resolve('/[lang=lang]/library/yaml', { lang })),
+          }),
+          Result.map(({ title, url }) =>
             YamlReferencePage.dyn<DocsPage>(
               YamlReferencePage.seal({
-                url: url.value,
+                url,
                 lang,
-                title: title.value,
+                title,
                 llmsScope: LlmsScope.Library.create({}),
-                search: SearchIndexing.defaultIndexed(title.value),
+                search: SearchIndexing.defaultIndexed(title),
                 server: undefined,
               }),
             ),
-          )
-        }),
-      ),
+          ),
+        )
+      }),
   }))
   .build()

@@ -87,29 +87,29 @@ export const ServerDocumentPageSource = Val.companion<ServerDocumentPageSource>(
                 pipe(
                   RepositoryPage.localized(page, lang),
                   Result.andThen((localized) => {
-                    const title = PageTitle.seal(localized.title)
-                    if (Result.isFailure(title)) return title
-
-                    const url = DocsPath.seal(
-                      resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
-                        lang,
-                        version,
-                        document: page.route,
+                    return pipe(
+                      Result.sequence({
+                        title: PageTitle.seal(localized.title),
+                        url: DocsPath.seal(
+                          resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
+                            lang,
+                            version,
+                            document: page.route,
+                          }),
+                        ),
                       }),
-                    )
-                    if (Result.isFailure(url)) return url
-
-                    return Result.succeed(
-                      ServerDocumentPage.dyn<DocsPage>(
-                        ServerDocumentPage.seal({
-                          url: url.value,
-                          lang,
-                          title: title.value,
-                          llmsScope,
-                          search: SearchIndexing.forPage(page.searchable, searchScope, title.value),
-                          server,
-                          pageId: RepositoryPageId.seal(page.id),
-                        }),
+                      Result.map(({ title, url }) =>
+                        ServerDocumentPage.dyn<DocsPage>(
+                          ServerDocumentPage.seal({
+                            url,
+                            lang,
+                            title,
+                            llmsScope,
+                            search: SearchIndexing.forPage(page.searchable, searchScope, title),
+                            server,
+                            pageId: RepositoryPageId.seal(page.id),
+                          }),
+                        ),
                       ),
                     )
                   }),

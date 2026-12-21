@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { pluginIndexContent, pluginIndexLabels } from '#lib/features/reference/plugins/plugins.js'
 import { serverVersions } from '#lib/server/content.js'
@@ -62,27 +63,27 @@ export const ServerPluginIndexPageSource = Val.companion<ServerPluginIndexPageSo
           const { server, searchScope, llmsScope } = scope.value
           return langs.map((lang) => {
             const labels = pluginIndexLabels(lang, artifact.references.plugins.plugins.length)
-            const title = PageTitle.seal(labels.title)
-            if (Result.isFailure(title)) return title
-
-            const url = DocsPath.seal(
-              resolve('/[lang=lang]/server/[version=html]/plugins', { lang, version }),
-            )
-            if (Result.isFailure(url)) return url
-
-            return Result.succeed(
-              ServerPluginIndexPage.dyn<DocsPage>(
-                ServerPluginIndexPage.seal({
-                  url: url.value,
-                  lang,
-                  title: title.value,
-                  llmsScope,
-                  search: SearchIndexing.Indexed.create({
-                    scope: searchScope,
-                    heading: title.value,
+            return pipe(
+              Result.sequence({
+                title: PageTitle.seal(labels.title),
+                url: DocsPath.seal(
+                  resolve('/[lang=lang]/server/[version=html]/plugins', { lang, version }),
+                ),
+              }),
+              Result.map(({ title, url }) =>
+                ServerPluginIndexPage.dyn<DocsPage>(
+                  ServerPluginIndexPage.seal({
+                    url,
+                    lang,
+                    title,
+                    llmsScope,
+                    search: SearchIndexing.Indexed.create({
+                      scope: searchScope,
+                      heading: title,
+                    }),
+                    server,
                   }),
-                  server,
-                }),
+                ),
               ),
             )
           })

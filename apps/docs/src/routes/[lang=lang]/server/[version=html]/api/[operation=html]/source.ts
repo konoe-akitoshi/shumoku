@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { serverApiOperationContent } from '#lib/features/reference/server-api/server-api.js'
 import { serverVersions } from '#lib/server/content.js'
@@ -77,32 +78,32 @@ export const ServerApiOperationPageSource = Val.companion<ServerApiOperationPage
           const { server, searchScope, llmsScope } = scope.value
           return artifact.references.api.operations.flatMap((operation) =>
             langs.map((lang) => {
-              const title = PageTitle.seal(operation.summary)
-              if (Result.isFailure(title)) return title
-
-              const url = DocsPath.seal(
-                resolve('/[lang=lang]/server/[version=html]/api/[operation=html]', {
-                  lang,
-                  version,
-                  operation: operation.id,
-                }),
-              )
-              if (Result.isFailure(url)) return url
-
-              return Result.succeed(
-                ServerApiOperationPage.dyn<DocsPage>(
-                  ServerApiOperationPage.seal({
-                    url: url.value,
-                    lang,
-                    title: title.value,
-                    llmsScope,
-                    search: SearchIndexing.Indexed.create({
-                      scope: searchScope,
-                      heading: title.value,
+              return pipe(
+                Result.sequence({
+                  title: PageTitle.seal(operation.summary),
+                  url: DocsPath.seal(
+                    resolve('/[lang=lang]/server/[version=html]/api/[operation=html]', {
+                      lang,
+                      version,
+                      operation: operation.id,
                     }),
-                    server,
-                    operationId: ApiOperationId.seal(operation.id),
-                  }),
+                  ),
+                }),
+                Result.map(({ title, url }) =>
+                  ServerApiOperationPage.dyn<DocsPage>(
+                    ServerApiOperationPage.seal({
+                      url,
+                      lang,
+                      title,
+                      llmsScope,
+                      search: SearchIndexing.Indexed.create({
+                        scope: searchScope,
+                        heading: title,
+                      }),
+                      server,
+                      operationId: ApiOperationId.seal(operation.id),
+                    }),
+                  ),
                 ),
               )
             }),

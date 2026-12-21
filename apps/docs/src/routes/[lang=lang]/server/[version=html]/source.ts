@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/model.js'
 import { siteUrl, SiteUrl } from '#lib/domain/site.js'
@@ -54,37 +55,35 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
       const prepared = ServerGuideArtifact.versionedBody(overview, version)
       const eyebrow = serverEyebrow(artifact)
       const notice = versionNoticeText(page.lang, artifact.release.channel)
-      const apiHref = DocsPath.seal(
-        resolve('/[lang=lang]/server/[version=html]/api', { lang: page.lang, version }),
-      )
-      if (Result.isFailure(apiHref)) return apiHref
-
-      const pluginsHref = DocsPath.seal(
-        resolve('/[lang=lang]/server/[version=html]/plugins', { lang: page.lang, version }),
-      )
-      if (Result.isFailure(pluginsHref)) return pluginsHref
+      const hrefs = Result.sequence({
+        api: DocsPath.seal(
+          resolve('/[lang=lang]/server/[version=html]/api', { lang: page.lang, version }),
+        ),
+        plugins: DocsPath.seal(
+          resolve('/[lang=lang]/server/[version=html]/plugins', { lang: page.lang, version }),
+        ),
+      })
+      if (Result.isFailure(hrefs)) return hrefs
 
       const apiCount = artifact.references.api.operations.length
       const pluginCount = artifact.references.plugins.plugins.length
       const docList = [
-        `- [**Server API**](${SiteUrl.resolve(siteUrl, apiHref.value)}) — OpenAPI · ${apiCount}`,
-        `- [**Plugins**](${SiteUrl.resolve(siteUrl, pluginsHref.value)}) — Descriptors · ${pluginCount}`,
+        `- [**Server API**](${SiteUrl.resolve(siteUrl, hrefs.value.api)}) — OpenAPI · ${apiCount}`,
+        `- [**Plugins**](${SiteUrl.resolve(siteUrl, hrefs.value.plugins)}) — Descriptors · ${pluginCount}`,
       ].join('\n')
-      const guideLinks = Result.sequence(
-        otherGuides.map((guide) => {
-          const href = DocsPath.seal(
-            resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
-              lang: page.lang,
-              version,
-              slug: ServerGuideArtifact.routeSlug(guide),
-            }),
-          )
-          if (Result.isFailure(href)) return href
-
-          return Result.succeed(
-            `- [**${guide.title}**](${SiteUrl.resolve(siteUrl, href.value)}) — ${guide.description}`,
-          )
-        }),
+      const guideLinks = Result.sequence(otherGuides, (guide) =>
+        pipe(
+          resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
+            lang: page.lang,
+            version,
+            slug: ServerGuideArtifact.routeSlug(guide),
+          }),
+          DocsPath.seal,
+          Result.map(
+            (href) =>
+              `- [**${guide.title}**](${SiteUrl.resolve(siteUrl, href)}) — ${guide.description}`,
+          ),
+        ),
       )
       if (Result.isFailure(guideLinks)) return guideLinks
 
@@ -141,27 +140,27 @@ export const ServerOverviewPageSource = Val.companion<ServerOverviewPageSource>(
             }
 
             const text = serverOverviewText(lang, artifact.release.productVersion)
-            const title = PageTitle.seal(text.title)
-            if (Result.isFailure(title)) return title
-
-            const url = DocsPath.seal(
-              resolve('/[lang=lang]/server/[version=html]', { lang, version }),
-            )
-            if (Result.isFailure(url)) return url
-
-            return Result.succeed(
-              ServerOverviewPage.dyn<DocsPage>(
-                ServerOverviewPage.seal({
-                  url: url.value,
-                  lang,
-                  title: title.value,
-                  llmsScope,
-                  search: SearchIndexing.Indexed.create({
-                    scope: searchScope,
-                    heading: title.value,
+            return pipe(
+              Result.sequence({
+                title: PageTitle.seal(text.title),
+                url: DocsPath.seal(
+                  resolve('/[lang=lang]/server/[version=html]', { lang, version }),
+                ),
+              }),
+              Result.map(({ title, url }) =>
+                ServerOverviewPage.dyn<DocsPage>(
+                  ServerOverviewPage.seal({
+                    url,
+                    lang,
+                    title,
+                    llmsScope,
+                    search: SearchIndexing.Indexed.create({
+                      scope: searchScope,
+                      heading: title,
+                    }),
+                    server,
                   }),
-                  server,
-                }),
+                ),
               ),
             )
           })

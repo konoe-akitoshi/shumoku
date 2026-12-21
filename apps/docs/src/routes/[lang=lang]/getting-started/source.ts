@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { Lang } from '#lib/domain/site.js'
 import { gettingStartedContent, gettingStartedText } from '#lib/features/reference/site.js'
@@ -48,28 +49,26 @@ type GettingStartedPageSource = Val<'GettingStartedPageSource', Record<never, ne
 export const GettingStartedPageSource = Val.companion<GettingStartedPageSource>()
   .implTrait(PageSource, () => ({
     pages: (_self) =>
-      Result.sequence(
-        Lang.all().map((lang) => {
-          const labels = gettingStartedText(lang)
-          const title = PageTitle.seal(labels.title)
-          if (Result.isFailure(title)) return title
-
-          const url = DocsPath.seal(resolve('/[lang=lang]/getting-started', { lang }))
-          if (Result.isFailure(url)) return url
-
-          return Result.succeed(
+      Result.sequence(Lang.all(), (lang) => {
+        const labels = gettingStartedText(lang)
+        return pipe(
+          Result.sequence({
+            title: PageTitle.seal(labels.title),
+            url: DocsPath.seal(resolve('/[lang=lang]/getting-started', { lang })),
+          }),
+          Result.map(({ title, url }) =>
             GettingStartedPage.dyn<DocsPage>(
               GettingStartedPage.seal({
-                url: url.value,
+                url,
                 lang,
-                title: title.value,
+                title,
                 llmsScope: LlmsScope.Overview.create({}),
-                search: SearchIndexing.defaultIndexed(title.value),
+                search: SearchIndexing.defaultIndexed(title),
                 server: undefined,
               }),
             ),
-          )
-        }),
-      ),
+          ),
+        )
+      }),
   }))
   .build()

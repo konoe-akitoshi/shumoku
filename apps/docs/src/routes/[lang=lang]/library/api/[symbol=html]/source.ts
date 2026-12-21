@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { coreSymbolContent } from '#lib/features/reference/core/core.js'
 import { coreReference } from '#lib/server/content.js'
@@ -47,25 +48,25 @@ export const CoreSymbolPageSource = Val.companion<CoreSymbolPageSource>()
       Result.sequence(
         coreReference.symbols.flatMap((symbol) =>
           langs.map((lang) => {
-            const title = PageTitle.seal(symbol.name)
-            if (Result.isFailure(title)) return title
-
-            const url = DocsPath.seal(
-              resolve('/[lang=lang]/library/api/[symbol=html]', { lang, symbol: symbol.name }),
-            )
-            if (Result.isFailure(url)) return url
-
-            return Result.succeed(
-              CoreSymbolPage.dyn<DocsPage>(
-                CoreSymbolPage.seal({
-                  url: url.value,
-                  lang,
-                  title: title.value,
-                  llmsScope: LlmsScope.Library.create({}),
-                  search: SearchIndexing.defaultIndexed(title.value),
-                  server: undefined,
-                  symbolName: CoreSymbolName.seal(symbol.name),
-                }),
+            return pipe(
+              Result.sequence({
+                title: PageTitle.seal(symbol.name),
+                url: DocsPath.seal(
+                  resolve('/[lang=lang]/library/api/[symbol=html]', { lang, symbol: symbol.name }),
+                ),
+              }),
+              Result.map(({ title, url }) =>
+                CoreSymbolPage.dyn<DocsPage>(
+                  CoreSymbolPage.seal({
+                    url,
+                    lang,
+                    title,
+                    llmsScope: LlmsScope.Library.create({}),
+                    search: SearchIndexing.defaultIndexed(title),
+                    server: undefined,
+                    symbolName: CoreSymbolName.seal(symbol.name),
+                  }),
+                ),
               ),
             )
           }),

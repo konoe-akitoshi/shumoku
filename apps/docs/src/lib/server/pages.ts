@@ -30,8 +30,8 @@ export const docsPages = Result.unwrap(listPages())
 export async function buildSearchIndex(
   pages: readonly Dyn<DocsPage>[],
 ): Result.ResultAsync<string, DocsError> {
-  const documents = Result.sequence(
-    await Promise.all(pages.map((page, id) => DocsPage.searchDocument(page, id))),
+  const documents = await Result.sequence(
+    pages.map((page, id) => DocsPage.searchDocument(page, id)),
   )
   if (Result.isFailure(documents)) return documents
 
@@ -43,8 +43,7 @@ export async function buildSearchIndex(
 
 function listPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
   return pipe(
-    createPageSources().map((source) => source.pages()),
-    (results) => Result.sequence(results),
+    Result.sequence(createPageSources(), (source) => source.pages()),
     Result.map((lists) => lists.flat().sort(DocsPage.compareByUrl)),
   )
 }
