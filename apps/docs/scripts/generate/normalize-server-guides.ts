@@ -6,7 +6,7 @@ import { Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import { LocaleSchema } from '../../src/lib/domain/site'
-import { parseWithContext } from '../../src/lib/shared/valibot'
+import { parseWithContext, type SchemaParseError } from '../../src/lib/shared/valibot'
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')
@@ -38,6 +38,8 @@ const GuideMetadata = Val.companion<GuideMetadata>()
         GuideMetadataSchema,
         v.transform((value) => seal.nocopy(value)),
       ),
+    fromRaw: (value: unknown, context: string): Result.Result<GuideMetadata, SchemaParseError> =>
+      parseWithContext(GuideMetadata.schema(), value, context),
   }))
   .build()
 
@@ -70,6 +72,8 @@ const Journey = Val.companion<Journey>()
         JourneySchema,
         v.transform((value) => seal.nocopy(value)),
       ),
+    fromRaw: (value: unknown, context: string): Result.Result<Journey, SchemaParseError> =>
+      parseWithContext(Journey.schema(), value, context),
   }))
   .build()
 
@@ -142,7 +146,7 @@ function parseFrontmatter(
     ...Object.fromEntries(values),
     ...(lists.has('related') ? { related: lists.get('related') } : {}),
   }
-  const metadata = Result.unwrap(parseWithContext(GuideMetadata.schema(), rawMetadata, file))
+  const metadata = Result.unwrap(GuideMetadata.fromRaw(rawMetadata, file))
 
   return { metadata, body }
 }
@@ -204,7 +208,7 @@ for (const [key, group] of groups) {
         unknown
       >
       const journey = Result.unwrap(
-        parseWithContext(Journey.schema(), journeyModule[guide.metadata.journey], guide.file),
+        Journey.fromRaw(journeyModule[guide.metadata.journey], guide.file),
       )
 
       if (journey.id !== guide.metadata.id) {

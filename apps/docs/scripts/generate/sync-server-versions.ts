@@ -122,7 +122,7 @@ function fixtureArtifacts(source: JsonRecord): ServerDocsArtifact[] {
 
     const content = artifactContent(raw)
     const release = Result.unwrap(
-      parseWithContext(ServerDocsRelease.schema(), content['release'], `fixture ${version}`),
+      ServerDocsRelease.fromRaw(content['release'], `fixture ${version}`),
     )
 
     content['release'] = {
