@@ -12,11 +12,8 @@ import * as v from 'valibot'
 import { Val } from 'valof'
 import {
   ArtifactIntegrity,
-  ArtifactIntegrityInputs,
   type ModelParseError,
   parseModel,
-  sealSchema,
-  ServerDocsChannel,
   ServerDocsRelease,
 } from '../../src/lib/domain/model'
 
@@ -36,39 +33,11 @@ export class ArtifactDigestMismatchError extends ErrorFactory({
   fields: ErrorFactory.fields<{ context: string }>(),
 }) {}
 
-const CHANNEL_SCHEMA = sealSchema(
-  v.picklist(['development', 'beta', 'stable']),
-  ServerDocsChannel.seal,
-)
-
-const ARTIFACT_RELEASE_SCHEMA = sealSchema(
-  v.object({
-    version: v.string(),
-    productVersion: v.string(),
-    channel: CHANNEL_SCHEMA,
-    tag: v.nullable(v.string()),
-    sourceCommit: v.string(),
-  }),
-  ServerDocsRelease.seal.nocopy,
-)
-
-const ARTIFACT_INTEGRITY_SCHEMA = sealSchema(
-  v.object({
-    algorithm: v.literal('sha256'),
-    inputs: v.pipe(
-      v.record(v.string(), v.string()),
-      v.transform((record) => ArtifactIntegrityInputs.fromEntries(Object.entries(record))),
-    ),
-    contentDigest: v.string(),
-  }),
-  ArtifactIntegrity.seal.nocopy,
-)
-
-const ARTIFACT_SCHEMA = v.looseObject({
+const ArtifactSchema = v.looseObject({
   schemaVersion: v.literal(2),
   product: v.literal('server'),
-  release: ARTIFACT_RELEASE_SCHEMA,
-  integrity: ARTIFACT_INTEGRITY_SCHEMA,
+  release: ServerDocsRelease.schema(),
+  integrity: ArtifactIntegrity.schema(),
 })
 
 export type ServerDocsArtifact = Val<
@@ -103,7 +72,7 @@ export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
       value: unknown,
       context: string,
     ): Result.Result<ServerDocsArtifact, ModelParseError | ArtifactDigestMismatchError> => {
-      const parsed = parseModel(ARTIFACT_SCHEMA, value, context)
+      const parsed = parseModel(ArtifactSchema, value, context)
       if (Result.isFailure(parsed)) return parsed
 
       return pipe(
@@ -157,7 +126,7 @@ function fixtureArtifacts(source: JsonRecord): ServerDocsArtifact[] {
 
     const content = artifactContent(raw)
     const release = Result.unwrap(
-      parseModel(ARTIFACT_RELEASE_SCHEMA, content['release'], `fixture ${version}`),
+      parseModel(ServerDocsRelease.schema(), content['release'], `fixture ${version}`),
     )
 
     content['release'] = {

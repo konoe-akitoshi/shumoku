@@ -18,15 +18,15 @@ export const OPENAPI_FILE = 'apps/server/api/openapi.json'
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const
 
 /** A JSON Schema, read as the short type the reference shows. */
-const TYPE_TEXT_SCHEMA: v.GenericSchema<unknown, string | undefined> = v.pipe(
+const TypeTextSchema: v.GenericSchema<unknown, string | undefined> = v.pipe(
   v.object({
     $ref: v.optional(v.string()),
     // OpenAPI 3.1 also allows a list of types, which the reference does not show.
     type: v.optional(v.unknown()),
-    items: v.optional(v.lazy(() => TYPE_TEXT_SCHEMA)),
-    oneOf: v.optional(v.array(v.lazy(() => TYPE_TEXT_SCHEMA)), () => []),
-    anyOf: v.optional(v.array(v.lazy(() => TYPE_TEXT_SCHEMA)), () => []),
-    allOf: v.optional(v.array(v.lazy(() => TYPE_TEXT_SCHEMA)), () => []),
+    items: v.optional(v.lazy(() => TypeTextSchema)),
+    oneOf: v.optional(v.array(v.lazy(() => TypeTextSchema)), () => []),
+    anyOf: v.optional(v.array(v.lazy(() => TypeTextSchema)), () => []),
+    allOf: v.optional(v.array(v.lazy(() => TypeTextSchema)), () => []),
   }),
   v.transform(({ $ref, type, items, oneOf, anyOf, allOf }) => {
     if ($ref) return $ref.split('/').at(-1)
@@ -37,9 +37,9 @@ const TYPE_TEXT_SCHEMA: v.GenericSchema<unknown, string | undefined> = v.pipe(
   }),
 )
 
-const CONTENT_SCHEMA = v.record(v.string(), v.object({ schema: v.optional(TYPE_TEXT_SCHEMA) }))
+const ContentSchema = v.record(v.string(), v.object({ schema: v.optional(TypeTextSchema) }))
 
-const OPERATION_SCHEMA = v.object({
+const OperationSchema = v.object({
   operationId: v.optional(v.string()),
   summary: v.optional(v.string()),
   tags: v.optional(v.array(v.string()), () => []),
@@ -47,19 +47,19 @@ const OPERATION_SCHEMA = v.object({
   requestBody: v.optional(
     v.object({
       required: v.optional(v.boolean(), false),
-      content: v.optional(CONTENT_SCHEMA),
+      content: v.optional(ContentSchema),
     }),
   ),
   responses: v.record(
     v.string(),
     v.object({
       description: v.optional(v.string(), ''),
-      content: v.optional(CONTENT_SCHEMA),
+      content: v.optional(ContentSchema),
     }),
   ),
 })
 
-const OPENAPI_DOCUMENT_SCHEMA = v.object({
+const OpenapiDocumentSchema = v.object({
   info: v.object({
     title: v.optional(v.string(), 'Shumoku Server API'),
     version: v.optional(v.string(), 'unknown'),
@@ -69,11 +69,11 @@ const OPENAPI_DOCUMENT_SCHEMA = v.object({
   paths: v.record(
     v.string(),
     v.object({
-      get: v.optional(OPERATION_SCHEMA),
-      post: v.optional(OPERATION_SCHEMA),
-      put: v.optional(OPERATION_SCHEMA),
-      patch: v.optional(OPERATION_SCHEMA),
-      delete: v.optional(OPERATION_SCHEMA),
+      get: v.optional(OperationSchema),
+      post: v.optional(OperationSchema),
+      put: v.optional(OperationSchema),
+      patch: v.optional(OperationSchema),
+      delete: v.optional(OperationSchema),
     }),
   ),
 })
@@ -85,7 +85,7 @@ export async function loadServerApiReference(
   const raw = await readJsonFile(path.join(repoRoot, OPENAPI_FILE))
   if (Result.isFailure(raw)) return raw
 
-  const document = parseModel(OPENAPI_DOCUMENT_SCHEMA, raw.value, OPENAPI_FILE)
+  const document = parseModel(OpenapiDocumentSchema, raw.value, OPENAPI_FILE)
   if (Result.isFailure(document)) return document
 
   const { info, servers, paths } = document.value
@@ -115,7 +115,7 @@ function describeOperation(
   id: string,
   method: string,
   route: string,
-  operation: v.InferOutput<typeof OPERATION_SCHEMA>,
+  operation: v.InferOutput<typeof OperationSchema>,
 ): ApiOperation {
   const { requestBody } = operation
   const bodySchema = contentSchema(requestBody?.content)
@@ -150,7 +150,7 @@ function describeOperation(
 }
 
 /** The type of the first media type, the only one the reference shows. */
-function contentSchema(content: v.InferOutput<typeof CONTENT_SCHEMA> | undefined) {
+function contentSchema(content: v.InferOutput<typeof ContentSchema> | undefined) {
   const mediaType = Object.values(content ?? {})[0]
   if (!mediaType) return undefined
 

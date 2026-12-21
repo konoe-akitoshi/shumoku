@@ -25,7 +25,18 @@ export class PluginModuleError extends ErrorFactory({
 }) {}
 
 type ConfigChoice = Val<'ConfigChoice', { value: string; title: string | undefined }>
-const ConfigChoice = Val.companion<ConfigChoice>().build()
+const ConfigChoice = Val.companion<ConfigChoice>()
+  .implAssoc(({ seal }) => ({
+    schema: () =>
+      sealSchema(
+        v.object({
+          const: v.optional(v.unknown(), () => undefined),
+          title: v.optional(v.string(), () => undefined),
+        }),
+        ({ const: value, title }) => seal({ value: renderValue(value) ?? '', title }),
+      ),
+  }))
+  .build()
 
 type ConfigProperty = Val<
   'ConfigProperty',
@@ -43,63 +54,54 @@ type ConfigProperty = Val<
     nested: PluginField[]
   }
 >
-const ConfigProperty = Val.companion<ConfigProperty>().build()
-
-const CONFIG_PROPERTY_SCHEMA: v.GenericSchema<unknown, ConfigProperty> = sealSchema(
-  v.object({
-    type: v.optional(v.string(), 'unknown'),
-    title: v.optional(v.string(), () => undefined),
-    help: v.optional(v.string(), () => undefined),
-    warning: v.optional(v.string(), () => undefined),
-    format: v.optional(v.string(), () => undefined),
-    secret: v.optional(v.boolean(), false),
-    default: v.optional(v.unknown(), () => undefined),
-    oneOf: v.optional(
-      v.array(
-        sealSchema(
-          v.object({
-            const: v.optional(v.unknown(), () => undefined),
-            title: v.optional(v.string(), () => undefined),
+const ConfigProperty = Val.companion<ConfigProperty>()
+  .implAssoc(({ seal }) => ({
+    schema: (): v.GenericSchema<unknown, ConfigProperty> =>
+      sealSchema(
+        v.object({
+          type: v.optional(v.string(), 'unknown'),
+          title: v.optional(v.string(), () => undefined),
+          help: v.optional(v.string(), () => undefined),
+          warning: v.optional(v.string(), () => undefined),
+          format: v.optional(v.string(), () => undefined),
+          secret: v.optional(v.boolean(), false),
+          default: v.optional(v.unknown(), () => undefined),
+          oneOf: v.optional(v.array(ConfigChoice.schema()), () => []),
+          enum: v.optional(v.array(v.unknown()), () => []),
+          required: v.optional(v.array(v.string()), () => []),
+          properties: v.optional(
+            v.record(
+              v.string(),
+              v.lazy(() => ConfigProperty.schema()),
+            ),
+            () => ({}),
+          ),
+        }),
+        ({ default: defaultValue, enum: enumValues, properties, required, ...property }) =>
+          seal({
+            ...property,
+            defaultValue: renderValue(defaultValue),
+            enumValues: enumValues.map((value) => renderValue(value) ?? ''),
+            nested: property.type === 'object' ? describeProperties(properties, required) : [],
           }),
-          ({ const: value, title }) =>
-            ConfigChoice.seal({ value: renderValue(value) ?? '', title }),
-        ),
       ),
-      () => [],
-    ),
-    enum: v.optional(v.array(v.unknown()), () => []),
-    required: v.optional(v.array(v.string()), () => []),
-    properties: v.optional(
-      v.record(
-        v.string(),
-        v.lazy(() => CONFIG_PROPERTY_SCHEMA),
-      ),
-      () => ({}),
-    ),
-  }),
-  ({ default: defaultValue, enum: enumValues, properties, required, ...property }) =>
-    ConfigProperty.seal({
-      ...property,
-      defaultValue: renderValue(defaultValue),
-      enumValues: enumValues.map((value) => renderValue(value) ?? ''),
-      nested: property.type === 'object' ? describeProperties(properties, required) : [],
-    }),
-)
+  }))
+  .build()
 
-const CONFIG_SCHEMA = v.object({
-  properties: v.record(v.string(), CONFIG_PROPERTY_SCHEMA),
+const ConfigSchema = v.object({
+  properties: v.record(v.string(), ConfigProperty.schema()),
   required: v.optional(v.array(v.string()), () => []),
 })
 
-const DESCRIPTOR_SCHEMA = v.object({
+const DescriptorSchema = v.object({
   type: v.pipe(v.string(), v.nonEmpty()),
   displayName: v.pipe(v.string(), v.nonEmpty()),
   description: v.optional(v.string(), ''),
   version: v.optional(v.string()),
   capabilities: v.array(v.string()),
   webhook: v.optional(v.boolean(), false),
-  configSchema: v.optional(CONFIG_SCHEMA),
-  optionsSchema: v.optional(CONFIG_SCHEMA),
+  configSchema: v.optional(ConfigSchema),
+  optionsSchema: v.optional(ConfigSchema),
 })
 
 /**
@@ -154,7 +156,7 @@ async function describePlugin(
   const raw = await readDescriptor(repoRoot, file)
   if (Result.isFailure(raw)) return raw
 
-  const parsed = parseModel(DESCRIPTOR_SCHEMA, raw.value, `${file} descriptor`)
+  const parsed = parseModel(DescriptorSchema, raw.value, `${file} descriptor`)
   if (Result.isFailure(parsed)) return parsed
 
   const info = packageDirectory
@@ -212,7 +214,7 @@ async function readDescriptor(
   return Result.succeed(descriptor)
 }
 
-function describeSchema(schema: v.InferOutput<typeof CONFIG_SCHEMA> | undefined): PluginField[] {
+function describeSchema(schema: v.InferOutput<typeof ConfigSchema> | undefined): PluginField[] {
   return schema ? describeProperties(schema.properties, schema.required) : []
 }
 
