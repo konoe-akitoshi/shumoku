@@ -68,17 +68,24 @@ const CliOverviewPage = Val.companion<CliOverviewPage>()
 
       const eyebrow = `${cli.package.name} · ${cli.package.version}`
       const fallback = localized.fallback ? fallbackNoteText(page.lang, 'english') : undefined
-      const commandList = cli.commands
-        .map((command) => {
+      const commandLinks = Result.sequence(
+        cli.commands.map((command) => {
           const href = DocsPath.seal(
             resolve('/[lang=lang]/cli/commands/[command=html]', {
               lang: page.lang,
               command: command.name,
             }),
           )
-          return `- [\`${command.usage}\`](${DocsPath.absoluteUrl(href)}) — ${command.summary}`
-        })
-        .join('\n')
+          if (Result.isFailure(href)) return href
+
+          return Result.succeed(
+            `- [\`${command.usage}\`](${DocsPath.absoluteUrl(href.value)}) — ${command.summary}`,
+          )
+        }),
+      )
+      if (Result.isFailure(commandLinks)) return commandLinks
+
+      const commandList = commandLinks.value.join('\n')
 
       return Result.succeed(
         PageContent.create(
@@ -107,20 +114,26 @@ type CliOverviewPageSource = Val<'CliOverviewPageSource', Record<never, never>, 
 export const CliOverviewPageSource = Val.companion<CliOverviewPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) =>
-      Result.succeed(
+      Result.sequence(
         langs.map((lang) => {
           const text = cliOverviewText(lang)
           const title = PageTitle.seal(text.title)
+          if (Result.isFailure(title)) return title
 
-          return CliOverviewPage.dyn<DocsPage>(
-            CliOverviewPage.seal({
-              url: DocsPath.seal(resolve('/[lang=lang]/cli', { lang })),
-              lang,
-              title,
-              llmsScope: LlmsScope.Cli.create({}),
-              search: SearchIndexing.defaultIndexed(title),
-              server: undefined,
-            }),
+          const url = DocsPath.seal(resolve('/[lang=lang]/cli', { lang }))
+          if (Result.isFailure(url)) return url
+
+          return Result.succeed(
+            CliOverviewPage.dyn<DocsPage>(
+              CliOverviewPage.seal({
+                url: url.value,
+                lang,
+                title: title.value,
+                llmsScope: LlmsScope.Cli.create({}),
+                search: SearchIndexing.defaultIndexed(title.value),
+                server: undefined,
+              }),
+            ),
           )
         }),
       ),

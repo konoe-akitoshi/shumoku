@@ -10,17 +10,11 @@ export class ModelParseError extends ErrorFactory({
   fields: ErrorFactory.fields<{ context: string; details: string }>(),
 }) {}
 
-export class InvalidRepositoryValueError extends ErrorFactory({
-  name: 'InvalidRepositoryValueError',
-  message: ({ context }) => `${context} is invalid`,
-  fields: ErrorFactory.fields<{ context: string }>(),
-}) {}
-
 function optionalField<const T extends v.GenericSchema>(schema: T) {
   return v.optional(schema, () => undefined)
 }
 
-function sealSchema<TInput, TVal>(
+export function sealSchema<TInput, TVal>(
   schema: v.GenericSchema<unknown, TInput>,
   seal: (value: TInput) => TVal,
 ) {
@@ -43,7 +37,7 @@ export function parseModel<T>(
   return Result.succeed(result.output)
 }
 
-const localeSchema = v.picklist(['en', 'ja'])
+export const localeSchema = v.picklist(['en', 'ja'])
 
 export type SourceLocation = Val<'SourceLocation', { file: string; url: string }>
 export const SourceLocation = Val.companion<SourceLocation>().build()
@@ -566,21 +560,8 @@ export type RepositoryDocumentOwner = Val<
   'RepositoryDocumentOwner',
   'project' | 'library' | 'cli' | 'server' | 'editor'
 >
-export const RepositoryDocumentOwner = Val.companion<RepositoryDocumentOwner>()
-  .implAssoc(({ seal }) => ({
-    fromRaw: (
-      value: unknown,
-      context: string,
-    ): Result.Result<RepositoryDocumentOwner, InvalidRepositoryValueError> => {
-      if (!v.is(repositoryDocumentOwnerValues, value)) {
-        return Result.fail(new InvalidRepositoryValueError({ context }))
-      }
-
-      return Result.succeed(seal(value))
-    },
-  }))
-  .build()
-const repositoryDocumentOwnerSchema = sealSchema(
+export const RepositoryDocumentOwner = Val.companion<RepositoryDocumentOwner>().build()
+export const repositoryDocumentOwnerSchema = sealSchema(
   repositoryDocumentOwnerValues,
   RepositoryDocumentOwner.seal,
 )
@@ -590,21 +571,8 @@ export type RepositoryDocumentKind = Val<
   'RepositoryDocumentKind',
   'overview' | 'guide' | 'reference' | 'policy'
 >
-export const RepositoryDocumentKind = Val.companion<RepositoryDocumentKind>()
-  .implAssoc(({ seal }) => ({
-    fromRaw: (
-      value: unknown,
-      context: string,
-    ): Result.Result<RepositoryDocumentKind, InvalidRepositoryValueError> => {
-      if (!v.is(repositoryDocumentKindValues, value)) {
-        return Result.fail(new InvalidRepositoryValueError({ context }))
-      }
-
-      return Result.succeed(seal(value))
-    },
-  }))
-  .build()
-const repositoryDocumentKindSchema = sealSchema(
+export const RepositoryDocumentKind = Val.companion<RepositoryDocumentKind>().build()
+export const repositoryDocumentKindSchema = sealSchema(
   repositoryDocumentKindValues,
   RepositoryDocumentKind.seal,
 )
@@ -614,21 +582,8 @@ export type RepositoryDocumentAudience = Val<
   'RepositoryDocumentAudience',
   'user' | 'developer' | 'maintainer'
 >
-export const RepositoryDocumentAudience = Val.companion<RepositoryDocumentAudience>()
-  .implAssoc(({ seal }) => ({
-    fromRaw: (
-      value: unknown,
-      context: string,
-    ): Result.Result<RepositoryDocumentAudience, InvalidRepositoryValueError> => {
-      if (!v.is(repositoryDocumentAudienceValues, value)) {
-        return Result.fail(new InvalidRepositoryValueError({ context }))
-      }
-
-      return Result.succeed(seal(value))
-    },
-  }))
-  .build()
-const repositoryDocumentAudienceSchema = sealSchema(
+export const RepositoryDocumentAudience = Val.companion<RepositoryDocumentAudience>().build()
+export const repositoryDocumentAudienceSchema = sealSchema(
   repositoryDocumentAudienceValues,
   RepositoryDocumentAudience.seal,
 )
@@ -638,21 +593,8 @@ export type RepositoryDocumentPublication = Val<
   'RepositoryDocumentPublication',
   'public' | 'unlisted' | 'private'
 >
-export const RepositoryDocumentPublication = Val.companion<RepositoryDocumentPublication>()
-  .implAssoc(({ seal }) => ({
-    fromRaw: (
-      value: unknown,
-      context: string,
-    ): Result.Result<RepositoryDocumentPublication, InvalidRepositoryValueError> => {
-      if (!v.is(repositoryDocumentPublicationValues, value)) {
-        return Result.fail(new InvalidRepositoryValueError({ context }))
-      }
-
-      return Result.succeed(seal(value))
-    },
-  }))
-  .build()
-const repositoryDocumentPublicationSchema = sealSchema(
+export const RepositoryDocumentPublication = Val.companion<RepositoryDocumentPublication>().build()
+export const repositoryDocumentPublicationSchema = sealSchema(
   repositoryDocumentPublicationValues,
   RepositoryDocumentPublication.seal,
 )

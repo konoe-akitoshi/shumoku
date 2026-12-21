@@ -84,28 +84,34 @@ export const EditorDocumentPageSource = Val.companion<EditorDocumentPageSource>(
           langs.map((lang) =>
             pipe(
               localizedPage(page, lang),
-              Result.map((localized) => {
+              Result.andThen((localized) => {
                 const title = PageTitle.seal(localized.title)
+                if (Result.isFailure(title)) return title
 
-                return EditorDocumentPage.dyn<DocsPage>(
-                  EditorDocumentPage.seal({
-                    url: DocsPath.seal(
-                      resolve('/[lang=lang]/editor/[...document=html]', {
-                        lang,
-                        document: routeParam(page.route),
-                      }),
-                    ),
+                const url = DocsPath.seal(
+                  resolve('/[lang=lang]/editor/[...document=html]', {
                     lang,
-                    title,
-                    llmsScope: LlmsScope.Overview.create({}),
-                    search: SearchIndexing.forPage(
-                      page.searchable,
-                      SearchScope.defaultScope(),
-                      title,
-                    ),
-                    server: undefined,
-                    pageId: RepositoryPageId.seal(page.id),
+                    document: routeParam(page.route),
                   }),
+                )
+                if (Result.isFailure(url)) return url
+
+                return Result.succeed(
+                  EditorDocumentPage.dyn<DocsPage>(
+                    EditorDocumentPage.seal({
+                      url: url.value,
+                      lang,
+                      title: title.value,
+                      llmsScope: LlmsScope.Overview.create({}),
+                      search: SearchIndexing.forPage(
+                        page.searchable,
+                        SearchScope.defaultScope(),
+                        title.value,
+                      ),
+                      server: undefined,
+                      pageId: RepositoryPageId.seal(page.id),
+                    }),
+                  ),
                 )
               }),
             ),

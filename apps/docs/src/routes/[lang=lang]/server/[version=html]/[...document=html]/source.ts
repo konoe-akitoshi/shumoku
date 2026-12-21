@@ -95,25 +95,31 @@ export const ServerDocumentPageSource = Val.companion<ServerDocumentPageSource>(
               langs.map((lang) =>
                 pipe(
                   localizedPage(page, lang),
-                  Result.map((localized) => {
+                  Result.andThen((localized) => {
                     const title = PageTitle.seal(localized.title)
+                    if (Result.isFailure(title)) return title
 
-                    return ServerDocumentPage.dyn<DocsPage>(
-                      ServerDocumentPage.seal({
-                        url: DocsPath.seal(
-                          resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
-                            lang,
-                            version,
-                            document: page.route,
-                          }),
-                        ),
+                    const url = DocsPath.seal(
+                      resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
                         lang,
-                        title,
-                        llmsScope,
-                        search: SearchIndexing.forPage(page.searchable, searchScope, title),
-                        server,
-                        pageId: RepositoryPageId.seal(page.id),
+                        version,
+                        document: page.route,
                       }),
+                    )
+                    if (Result.isFailure(url)) return url
+
+                    return Result.succeed(
+                      ServerDocumentPage.dyn<DocsPage>(
+                        ServerDocumentPage.seal({
+                          url: url.value,
+                          lang,
+                          title: title.value,
+                          llmsScope,
+                          search: SearchIndexing.forPage(page.searchable, searchScope, title.value),
+                          server,
+                          pageId: RepositoryPageId.seal(page.id),
+                        }),
+                      ),
                     )
                   }),
                 ),

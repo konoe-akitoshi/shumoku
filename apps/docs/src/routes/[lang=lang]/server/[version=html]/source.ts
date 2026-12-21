@@ -62,17 +62,21 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
       const apiHref = DocsPath.seal(
         resolve('/[lang=lang]/server/[version=html]/api', { lang: page.lang, version }),
       )
+      if (Result.isFailure(apiHref)) return apiHref
+
       const pluginsHref = DocsPath.seal(
         resolve('/[lang=lang]/server/[version=html]/plugins', { lang: page.lang, version }),
       )
+      if (Result.isFailure(pluginsHref)) return pluginsHref
+
       const apiCount = artifact.references.api.operations.length
       const pluginCount = artifact.references.plugins.plugins.length
       const docList = [
-        `- [**Server API**](${DocsPath.absoluteUrl(apiHref)}) — OpenAPI · ${apiCount}`,
-        `- [**Plugins**](${DocsPath.absoluteUrl(pluginsHref)}) — Descriptors · ${pluginCount}`,
+        `- [**Server API**](${DocsPath.absoluteUrl(apiHref.value)}) — OpenAPI · ${apiCount}`,
+        `- [**Plugins**](${DocsPath.absoluteUrl(pluginsHref.value)}) — Descriptors · ${pluginCount}`,
       ].join('\n')
-      const guideList = otherGuides
-        .map((guide) => {
+      const guideLinks = Result.sequence(
+        otherGuides.map((guide) => {
           const href = DocsPath.seal(
             resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
               lang: page.lang,
@@ -80,9 +84,16 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
               slug: guideRouteSlug(guide),
             }),
           )
-          return `- [**${guide.title}**](${DocsPath.absoluteUrl(href)}) — ${guide.description}`
-        })
-        .join('\n')
+          if (Result.isFailure(href)) return href
+
+          return Result.succeed(
+            `- [**${guide.title}**](${DocsPath.absoluteUrl(href.value)}) — ${guide.description}`,
+          )
+        }),
+      )
+      if (Result.isFailure(guideLinks)) return guideLinks
+
+      const guideList = guideLinks.value.join('\n')
 
       return Result.succeed(
         PageContent.create(
@@ -140,17 +151,24 @@ export const ServerOverviewPageSource = Val.companion<ServerOverviewPageSource>(
 
             const text = serverOverviewText(lang, artifact.release.productVersion)
             const title = PageTitle.seal(text.title)
+            if (Result.isFailure(title)) return title
+
+            const url = DocsPath.seal(
+              resolve('/[lang=lang]/server/[version=html]', { lang, version }),
+            )
+            if (Result.isFailure(url)) return url
 
             return Result.succeed(
               ServerOverviewPage.dyn<DocsPage>(
                 ServerOverviewPage.seal({
-                  url: DocsPath.seal(
-                    resolve('/[lang=lang]/server/[version=html]', { lang, version }),
-                  ),
+                  url: url.value,
                   lang,
-                  title,
+                  title: title.value,
                   llmsScope,
-                  search: SearchIndexing.Indexed.create({ scope: searchScope, heading: title }),
+                  search: SearchIndexing.Indexed.create({
+                    scope: searchScope,
+                    heading: title.value,
+                  }),
                   server,
                 }),
               ),

@@ -12,7 +12,7 @@ export const entries: EntryGenerator = async () =>
 
 export const GET: RequestHandler = async ({ params: { page } }) => {
   const doc = unwrapResult(
-    await docsRuntime.catalog.findByPathname(DocsPath.fromMarkdownParam(page)),
+    await docsRuntime.catalog.findByPathname(unwrapResult(DocsPath.fromMarkdownParam(page))),
   )
   if (!doc) error(404)
 

@@ -59,7 +59,7 @@ export const ServerPluginIndexPageSource = Val.companion<ServerPluginIndexPageSo
       const versions = await docsRuntime.models.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
-      return Result.succeed(
+      return Result.sequence(
         versions.value.versions.flatMap((artifact) => {
           const version = artifact.release.version
           const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
@@ -69,18 +69,27 @@ export const ServerPluginIndexPageSource = Val.companion<ServerPluginIndexPageSo
           return langs.map((lang) => {
             const labels = pluginIndexLabels(lang, artifact.references.plugins.plugins.length)
             const title = PageTitle.seal(labels.title)
+            if (Result.isFailure(title)) return title
 
-            return ServerPluginIndexPage.dyn<DocsPage>(
-              ServerPluginIndexPage.seal({
-                url: DocsPath.seal(
-                  resolve('/[lang=lang]/server/[version=html]/plugins', { lang, version }),
-                ),
-                lang,
-                title,
-                llmsScope,
-                search: SearchIndexing.Indexed.create({ scope: searchScope, heading: title }),
-                server,
-              }),
+            const url = DocsPath.seal(
+              resolve('/[lang=lang]/server/[version=html]/plugins', { lang, version }),
+            )
+            if (Result.isFailure(url)) return url
+
+            return Result.succeed(
+              ServerPluginIndexPage.dyn<DocsPage>(
+                ServerPluginIndexPage.seal({
+                  url: url.value,
+                  lang,
+                  title: title.value,
+                  llmsScope,
+                  search: SearchIndexing.Indexed.create({
+                    scope: searchScope,
+                    heading: title.value,
+                  }),
+                  server,
+                }),
+              ),
             )
           })
         }),

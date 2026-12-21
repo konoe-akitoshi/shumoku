@@ -85,7 +85,7 @@ export const ServerGuidesPageSource = Val.companion<ServerGuidesPageSource>()
       const versions = await docsRuntime.models.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
-      return Result.succeed(
+      return Result.sequence(
         versions.value.versions.flatMap((artifact) => {
           const version = artifact.release.version
           const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
@@ -95,23 +95,33 @@ export const ServerGuidesPageSource = Val.companion<ServerGuidesPageSource>()
           return artifact.guides.map((guide) => {
             const lang = Lang.seal(guide.locale)
             const title = PageTitle.seal(guide.title)
+            if (Result.isFailure(title)) return title
 
-            return ServerGuidePage.dyn<DocsPage>(
-              ServerGuidePage.seal({
-                url: DocsPath.seal(
-                  resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
-                    lang,
-                    version,
-                    slug: guideRouteSlug(guide),
-                  }),
-                ),
+            const url = DocsPath.seal(
+              resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
                 lang,
-                title,
-                llmsScope,
-                search: SearchIndexing.forPage(guide.id !== 'server.overview', searchScope, title),
-                server,
-                guideId: ServerGuideId.seal(guide.id),
+                version,
+                slug: guideRouteSlug(guide),
               }),
+            )
+            if (Result.isFailure(url)) return url
+
+            return Result.succeed(
+              ServerGuidePage.dyn<DocsPage>(
+                ServerGuidePage.seal({
+                  url: url.value,
+                  lang,
+                  title: title.value,
+                  llmsScope,
+                  search: SearchIndexing.forPage(
+                    guide.id !== 'server.overview',
+                    searchScope,
+                    title.value,
+                  ),
+                  server,
+                  guideId: ServerGuideId.seal(guide.id),
+                }),
+              ),
             )
           })
         }),

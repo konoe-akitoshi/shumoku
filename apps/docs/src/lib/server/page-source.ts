@@ -74,12 +74,13 @@ export type DocsError =
 
 export type DocsPath = Val<'DocsPath', string>
 export const DocsPath = Val.companion<DocsPath>()
-  .implSeal((value, seal) => {
+  .implSeal((value, seal): Result.Result<DocsPath, InvalidDocsPathError> => {
     const normalized = value.replace(/\.html$/, '').replace(/\/$/, '') || '/'
     if (!normalized.startsWith('/')) {
-      throw new InvalidDocsPathError({ value })
+      return Result.fail(new InvalidDocsPathError({ value }))
     }
-    return seal(normalized)
+
+    return Result.succeed(seal(normalized))
   })
   .impl(() => ({
     absoluteUrl: (path) => new URL(path, siteUrl).href,
@@ -95,12 +96,13 @@ export const DocsPath = Val.companion<DocsPath>()
 
 export type PageTitle = Val<'PageTitle', string>
 export const PageTitle = Val.companion<PageTitle>()
-  .implSeal((value, seal) => {
+  .implSeal((value, seal): Result.Result<PageTitle, EmptyPageTitleError> => {
     const trimmed = value.trim()
     if (trimmed.length === 0) {
-      throw new EmptyPageTitleError()
+      return Result.fail(new EmptyPageTitleError())
     }
-    return seal(trimmed)
+
+    return Result.succeed(seal(trimmed))
   })
   .impl(() => ({
     llmsLabel: (title) => title.replace(/[[\]\n]/g, ''),
@@ -354,8 +356,12 @@ export const LlmsScopeGroup = Val.companion<LlmsScopeGroup>()
   }))
   .build()
 
-export function selectedServerUrl(versions: ServerVersionsModel, lang: Lang): DocsPath {
+export function selectedServerUrl(
+  versions: ServerVersionsModel,
+  lang: Lang,
+): Result.Result<DocsPath, InvalidDocsPathError> {
   const selected = selectedServerArtifact(versions)
+
   return DocsPath.seal(
     selected
       ? resolve('/[lang=lang]/server/[version=html]', { lang, version: selected.release.version })

@@ -55,26 +55,32 @@ export const CliCommandsPageSource = Val.companion<CliCommandsPageSource>()
       const cli = await docsRuntime.models.loadCliReference()
       if (Result.isFailure(cli)) return cli
 
-      return Result.succeed(
+      return Result.sequence(
         cli.value.commands.flatMap((command) =>
           langs.map((lang) => {
             const title = PageTitle.seal(command.usage)
+            if (Result.isFailure(title)) return title
 
-            return CliCommandPage.dyn<DocsPage>(
-              CliCommandPage.seal({
-                url: DocsPath.seal(
-                  resolve('/[lang=lang]/cli/commands/[command=html]', {
-                    lang,
-                    command: command.name,
-                  }),
-                ),
+            const url = DocsPath.seal(
+              resolve('/[lang=lang]/cli/commands/[command=html]', {
                 lang,
-                title,
-                llmsScope: LlmsScope.Cli.create({}),
-                search: SearchIndexing.defaultIndexed(title),
-                server: undefined,
-                commandName: CliCommandName.seal(command.name),
+                command: command.name,
               }),
+            )
+            if (Result.isFailure(url)) return url
+
+            return Result.succeed(
+              CliCommandPage.dyn<DocsPage>(
+                CliCommandPage.seal({
+                  url: url.value,
+                  lang,
+                  title: title.value,
+                  llmsScope: LlmsScope.Cli.create({}),
+                  search: SearchIndexing.defaultIndexed(title.value),
+                  server: undefined,
+                  commandName: CliCommandName.seal(command.name),
+                }),
+              ),
             )
           }),
         ),

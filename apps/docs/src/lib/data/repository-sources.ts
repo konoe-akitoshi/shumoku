@@ -3,15 +3,22 @@ import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
+import * as v from 'valibot'
 import { Val } from 'valof'
 import {
-  type InvalidRepositoryValueError,
+  localeSchema,
   LocalizedSources,
   LocalizedText,
+  type ModelParseError,
+  parseModel,
   RepositoryDocumentAudience,
+  repositoryDocumentAudienceSchema,
   RepositoryDocumentKind,
-  RepositoryDocumentOwner,
+  repositoryDocumentKindSchema,
+  type RepositoryDocumentOwner,
+  repositoryDocumentOwnerSchema,
   RepositoryDocumentPublication,
+  repositoryDocumentPublicationSchema,
   RepositoryDocumentSource,
   RepositoryPage,
 } from '#lib/domain/model.js'
@@ -26,16 +33,19 @@ import { Lang } from '#lib/domain/site.js'
 const CONTENT_DIRECTORY = 'apps/docs/content'
 const MANIFEST_FILE = 'apps/docs/docs.manifest.json'
 
+export class EmptyDocumentFieldError extends ErrorFactory({
+  name: 'EmptyDocumentFieldError',
+  message: ({ context, field }) =>
+    context
+      ? `${context}: ${field} must be a non-empty string`
+      : `${field} must be a non-empty string`,
+  fields: ErrorFactory.fields<{ field: string; context?: string }>(),
+}) {}
+
 export class RepositoryFrontmatterError extends ErrorFactory({
   name: 'RepositoryFrontmatterError',
   message: ({ file, details }) => `${file}: ${details}`,
   fields: ErrorFactory.fields<{ file: string; details: string }>(),
-}) {}
-
-export class RepositoryDeclarationError extends ErrorFactory({
-  name: 'RepositoryDeclarationError',
-  message: ({ context, details }) => `${context}: ${details}`,
-  fields: ErrorFactory.fields<{ context: string; details: string }>(),
 }) {}
 
 export class RepositoryManifestError extends ErrorFactory({
@@ -57,24 +67,53 @@ export class RepositoryFileReadError extends ErrorFactory({
 }) {}
 
 export type RepositorySourceError =
+  | ModelParseError
+  | EmptyDocumentFieldError
   | RepositoryFrontmatterError
-  | RepositoryDeclarationError
   | RepositoryManifestError
   | RepositoryPageConflictError
   | RepositoryFileReadError
-  | InvalidRepositoryValueError
 
 type DocumentId = Val<'DocumentId', string>
-const DocumentId = Val.companion<DocumentId>().build()
+const DocumentId = Val.companion<DocumentId>()
+  .implSeal((value, seal): Result.Result<DocumentId, EmptyDocumentFieldError> => {
+    if (value.trim() === '') return Result.fail(new EmptyDocumentFieldError({ field: 'id' }))
+
+    return Result.succeed(seal(value))
+  })
+  .build()
 
 type DocumentRoute = Val<'DocumentRoute', string>
-const DocumentRoute = Val.companion<DocumentRoute>().build()
+const DocumentRoute = Val.companion<DocumentRoute>()
+  .implSeal((value, seal): Result.Result<DocumentRoute, EmptyDocumentFieldError> => {
+    const normalized = value.replace(/^\/+|\/+$/g, '')
+    if (normalized.trim() === '') {
+      return Result.fail(new EmptyDocumentFieldError({ field: 'route' }))
+    }
+
+    return Result.succeed(seal(normalized))
+  })
+  .build()
 
 type RepositoryDocumentTitle = Val<'RepositoryDocumentTitle', string>
-const RepositoryDocumentTitle = Val.companion<RepositoryDocumentTitle>().build()
+const RepositoryDocumentTitle = Val.companion<RepositoryDocumentTitle>()
+  .implSeal((value, seal): Result.Result<RepositoryDocumentTitle, EmptyDocumentFieldError> => {
+    if (value.trim() === '') return Result.fail(new EmptyDocumentFieldError({ field: 'title' }))
+
+    return Result.succeed(seal(value))
+  })
+  .build()
 
 type DocumentSummary = Val<'DocumentSummary', string>
-const DocumentSummary = Val.companion<DocumentSummary>().build()
+const DocumentSummary = Val.companion<DocumentSummary>()
+  .implSeal((value, seal): Result.Result<DocumentSummary, EmptyDocumentFieldError> => {
+    if (value.trim() === '') {
+      return Result.fail(new EmptyDocumentFieldError({ field: 'description' }))
+    }
+
+    return Result.succeed(seal(value))
+  })
+  .build()
 
 type DocumentSearchable = Val<'DocumentSearchable', boolean>
 const DocumentSearchable = Val.companion<DocumentSearchable>().build()
@@ -96,6 +135,33 @@ type DocumentDeclaration = Val<
   }
 >
 const DocumentDeclaration = Val.companion<DocumentDeclaration>().build()
+
+const DECLARATION_SCHEMA = v.object({
+  id: v.string(),
+  owner: repositoryDocumentOwnerSchema,
+  route: v.string(),
+  locale: localeSchema,
+  canonicalLocale: v.optional(localeSchema),
+  title: v.string(),
+  description: v.string(),
+  kind: v.optional(repositoryDocumentKindSchema),
+  audience: v.optional(repositoryDocumentAudienceSchema),
+  publication: v.optional(repositoryDocumentPublicationSchema),
+  searchable: v.optional(v.boolean()),
+})
+
+const MANIFEST_DOCUMENT_SCHEMA = v.object({
+  ...DECLARATION_SCHEMA.entries,
+  source: v.pipe(
+    v.string(),
+    v.check((value) => value.trim() !== '', 'source must be a non-empty string'),
+  ),
+})
+
+const MANIFEST_SCHEMA = v.object({
+  schemaVersion: v.literal(2),
+  documents: v.array(MANIFEST_DOCUMENT_SCHEMA),
+})
 
 /** Every document the site renders, sorted by id, each locale of a page merged into one. */
 export async function loadRepositoryPages(
@@ -206,88 +272,40 @@ export function documentationSourceCommit(): string | undefined {
   return configured || undefined
 }
 
-function requiredString(
-  record: Record<string, unknown>,
-  key: string,
+function sealDeclaration(
+  raw: v.InferOutput<typeof DECLARATION_SCHEMA>,
   context: string,
-): Result.Result<string, RepositoryDeclarationError> {
-  const value = record[key]
-  if (typeof value !== 'string' || value.trim() === '') {
-    return Result.fail(
-      new RepositoryDeclarationError({ context, details: `${key} must be a non-empty string` }),
-    )
-  }
+): Result.Result<DocumentDeclaration, EmptyDocumentFieldError> {
+  const withContext = (error: EmptyDocumentFieldError) =>
+    new EmptyDocumentFieldError({ field: error.field, context })
 
-  return Result.succeed(value)
-}
-
-function parseDeclaration(
-  record: Record<string, unknown>,
-  context: string,
-): Result.Result<DocumentDeclaration, RepositoryDeclarationError | InvalidRepositoryValueError> {
-  const { locale, canonicalLocale, owner, kind, audience, publication, searchable } = record
-  if (locale !== 'en' && locale !== 'ja') {
-    return Result.fail(
-      new RepositoryDeclarationError({ context, details: 'locale must be en or ja' }),
-    )
-  }
-  if (canonicalLocale !== undefined && canonicalLocale !== 'en' && canonicalLocale !== 'ja') {
-    return Result.fail(
-      new RepositoryDeclarationError({ context, details: 'canonicalLocale must be en or ja' }),
-    )
-  }
-  if (searchable !== undefined && typeof searchable !== 'boolean') {
-    return Result.fail(
-      new RepositoryDeclarationError({ context, details: 'searchable must be boolean' }),
-    )
-  }
-
-  const id = requiredString(record, 'id', context)
+  const id = pipe(DocumentId.seal(raw.id), Result.mapError(withContext))
   if (Result.isFailure(id)) return id
 
-  const parsedOwner = RepositoryDocumentOwner.fromRaw(owner, `${context}: owner`)
-  if (Result.isFailure(parsedOwner)) return parsedOwner
-
-  const route = requiredString(record, 'route', context)
+  const route = pipe(DocumentRoute.seal(raw.route), Result.mapError(withContext))
   if (Result.isFailure(route)) return route
 
-  const title = requiredString(record, 'title', context)
+  const title = pipe(RepositoryDocumentTitle.seal(raw.title), Result.mapError(withContext))
   if (Result.isFailure(title)) return title
 
-  const description = requiredString(record, 'description', context)
+  const description = pipe(DocumentSummary.seal(raw.description), Result.mapError(withContext))
   if (Result.isFailure(description)) return description
-
-  const parsedKind =
-    kind === undefined
-      ? Result.succeed(undefined)
-      : RepositoryDocumentKind.fromRaw(kind, `${context}: kind`)
-  if (Result.isFailure(parsedKind)) return parsedKind
-
-  const parsedAudience =
-    audience === undefined
-      ? Result.succeed(undefined)
-      : RepositoryDocumentAudience.fromRaw(audience, `${context}: audience`)
-  if (Result.isFailure(parsedAudience)) return parsedAudience
-
-  const parsedPublication =
-    publication === undefined
-      ? Result.succeed(undefined)
-      : RepositoryDocumentPublication.fromRaw(publication, `${context}: publication`)
-  if (Result.isFailure(parsedPublication)) return parsedPublication
 
   return Result.succeed(
     DocumentDeclaration.seal({
-      id: DocumentId.seal(id.value),
-      owner: parsedOwner.value,
-      route: DocumentRoute.seal(route.value.replace(/^\/+|\/+$/g, '')),
-      locale: Lang.seal(locale),
-      canonicalLocale: canonicalLocale === undefined ? undefined : Lang.seal(canonicalLocale),
-      title: RepositoryDocumentTitle.seal(title.value),
-      description: DocumentSummary.seal(description.value),
-      kind: parsedKind.value,
-      audience: parsedAudience.value,
-      publication: parsedPublication.value,
-      searchable: searchable === undefined ? undefined : DocumentSearchable.seal(searchable),
+      id: id.value,
+      owner: raw.owner,
+      route: route.value,
+      locale: Lang.seal(raw.locale),
+      canonicalLocale:
+        raw.canonicalLocale === undefined ? undefined : Lang.seal(raw.canonicalLocale),
+      title: title.value,
+      description: description.value,
+      kind: raw.kind,
+      audience: raw.audience,
+      publication: raw.publication,
+      searchable:
+        raw.searchable === undefined ? undefined : DocumentSearchable.seal(raw.searchable),
     }),
   )
 }
@@ -354,10 +372,7 @@ async function readContentDocuments(
   repositoryRoot: string,
 ): Result.ResultAsync<
   Array<{ declaration: DocumentDeclaration; file: string; body: string }>,
-  | RepositoryFileReadError
-  | RepositoryFrontmatterError
-  | RepositoryDeclarationError
-  | InvalidRepositoryValueError
+  RepositoryFileReadError | RepositoryFrontmatterError | ModelParseError | EmptyDocumentFieldError
 > {
   const files = await collectMarkdown(path.join(repositoryRoot, CONTENT_DIRECTORY))
   if (Result.isFailure(files)) return files
@@ -376,7 +391,10 @@ async function readContentDocuments(
       const { metadata, body } = split.value
 
       const owner = file.slice(CONTENT_DIRECTORY.length + 1).split('/')[0]
-      const declaration = parseDeclaration({ ...metadata, owner }, file)
+      const parsed = parseModel(DECLARATION_SCHEMA, { ...metadata, owner }, file)
+      if (Result.isFailure(parsed)) return parsed
+
+      const declaration = sealDeclaration(parsed.value, file)
       if (Result.isFailure(declaration)) return declaration
 
       return Result.succeed({ declaration: declaration.value, file, body })
@@ -390,10 +408,7 @@ async function readManifestDocuments(
   repositoryRoot: string,
 ): Result.ResultAsync<
   Array<{ declaration: DocumentDeclaration; file: string; body: string }>,
-  | RepositoryFileReadError
-  | RepositoryManifestError
-  | RepositoryDeclarationError
-  | InvalidRepositoryValueError
+  RepositoryFileReadError | RepositoryManifestError | ModelParseError | EmptyDocumentFieldError
 > {
   const manifestText = await Result.try({
     try: () => readFile(path.join(repositoryRoot, MANIFEST_FILE), 'utf8'),
@@ -401,48 +416,20 @@ async function readManifestDocuments(
   })
   if (Result.isFailure(manifestText)) return manifestText
 
-  const manifest = Result.try({
+  const manifestJson = Result.try({
     try: () => JSON.parse(manifestText.value) as unknown,
     catch: (cause) =>
       new RepositoryManifestError({ context: MANIFEST_FILE, details: 'invalid JSON', cause }),
   })
+  if (Result.isFailure(manifestJson)) return manifestJson
+
+  const manifest = parseModel(MANIFEST_SCHEMA, manifestJson.value, MANIFEST_FILE)
   if (Result.isFailure(manifest)) return manifest
 
-  if (
-    typeof manifest.value !== 'object' ||
-    manifest.value === null ||
-    Array.isArray(manifest.value)
-  ) {
-    return Result.fail(
-      new RepositoryManifestError({
-        context: MANIFEST_FILE,
-        details: 'manifest must be an object',
-      }),
-    )
-  }
-
-  const { schemaVersion, documents } = manifest.value as Record<string, unknown>
-  if (schemaVersion !== 2 || !Array.isArray(documents)) {
-    return Result.fail(
-      new RepositoryManifestError({
-        context: MANIFEST_FILE,
-        details: 'unsupported manifest schema',
-      }),
-    )
-  }
-
   const results = await Promise.all(
-    documents.map(async (value: unknown, index) => {
+    manifest.value.documents.map(async (entry, index) => {
       const context = `${MANIFEST_FILE}: documents[${index}]`
-      if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-        return Result.fail(new RepositoryManifestError({ context, details: 'must be an object' }))
-      }
-
-      const record = value as Record<string, unknown>
-      const rawSource = requiredString(record, 'source', context)
-      if (Result.isFailure(rawSource)) return rawSource
-
-      const file = path.posix.normalize(rawSource.value)
+      const file = path.posix.normalize(entry.source)
       if (file.startsWith('..') || path.posix.isAbsolute(file)) {
         return Result.fail(
           new RepositoryManifestError({
@@ -458,7 +445,7 @@ async function readManifestDocuments(
       })
       if (Result.isFailure(body)) return body
 
-      const declaration = parseDeclaration(record, context)
+      const declaration = sealDeclaration(entry, context)
       if (Result.isFailure(declaration)) return declaration
 
       return Result.succeed({ declaration: declaration.value, file, body: body.value })

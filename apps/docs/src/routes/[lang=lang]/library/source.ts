@@ -75,10 +75,14 @@ const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
 
       const fallback = localized.fallback ? fallbackNoteText(page.lang, 'english') : undefined
       const yamlHref = DocsPath.seal(resolve('/[lang=lang]/library/yaml', { lang: page.lang }))
+      if (Result.isFailure(yamlHref)) return yamlHref
+
       const apiHref = DocsPath.seal(resolve('/[lang=lang]/library/api', { lang: page.lang }))
+      if (Result.isFailure(apiHref)) return apiHref
+
       const referenceList = [
-        `- [**${labels.yaml}**](${DocsPath.absoluteUrl(yamlHref)}) — ${labels.yamlDescription}`,
-        `- [**${labels.api}**](${DocsPath.absoluteUrl(apiHref)}) — ${labels.apiDescription}`,
+        `- [**${labels.yaml}**](${DocsPath.absoluteUrl(yamlHref.value)}) — ${labels.yamlDescription}`,
+        `- [**${labels.api}**](${DocsPath.absoluteUrl(apiHref.value)}) — ${labels.apiDescription}`,
       ].join('\n')
 
       return Result.succeed(
@@ -115,20 +119,26 @@ export const LibraryOverviewPageSource = Val.companion<LibraryOverviewPageSource
       if (Result.isFailure(modelResult)) return modelResult
       const { core, yaml } = modelResult.value
 
-      return Result.succeed(
+      return Result.sequence(
         langs.map((lang) => {
           const labels = libraryOverviewText(lang, yaml.sections.length, core.symbols.length)
           const title = PageTitle.seal(labels.title)
+          if (Result.isFailure(title)) return title
 
-          return LibraryOverviewPage.dyn<DocsPage>(
-            LibraryOverviewPage.seal({
-              url: DocsPath.seal(resolve('/[lang=lang]/library', { lang })),
-              lang,
-              title,
-              llmsScope: LlmsScope.Library.create({}),
-              search: SearchIndexing.defaultIndexed(title),
-              server: undefined,
-            }),
+          const url = DocsPath.seal(resolve('/[lang=lang]/library', { lang }))
+          if (Result.isFailure(url)) return url
+
+          return Result.succeed(
+            LibraryOverviewPage.dyn<DocsPage>(
+              LibraryOverviewPage.seal({
+                url: url.value,
+                lang,
+                title: title.value,
+                llmsScope: LlmsScope.Library.create({}),
+                search: SearchIndexing.defaultIndexed(title.value),
+                server: undefined,
+              }),
+            ),
           )
         }),
       )

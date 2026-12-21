@@ -7,7 +7,7 @@ import {
   type MissingRepositorySourceError,
   renderRepositoryPage,
 } from '#lib/features/article/article.js'
-import { PageTitle } from '#lib/server/page-source.js'
+import { type EmptyPageTitleError, PageTitle } from '#lib/server/page-source.js'
 import { docsRuntime } from '#lib/server/runtime.js'
 
 export const langs = Lang.all()
@@ -46,10 +46,13 @@ export async function repositoryDocument(
   lang: Lang,
   sourceRef: string,
   serverVersion?: string,
-): Result.ResultAsync<RepositoryDocument, MissingRepositorySourceError> {
+): Result.ResultAsync<RepositoryDocument, MissingRepositorySourceError | EmptyPageTitleError> {
   const localizedResult = localizedPage(page, lang)
   if (Result.isFailure(localizedResult)) return localizedResult
   const localized = localizedResult.value
+
+  const title = PageTitle.seal(localized.title)
+  if (Result.isFailure(title)) return title
 
   const html = await renderRepositoryPage(page, pages, lang, sourceRef, docsRuntime.markdown, {
     stripTitle: true,
@@ -60,7 +63,7 @@ export async function repositoryDocument(
   return Result.succeed(
     RepositoryDocument.seal({
       file: RepositoryFilePath.seal(localized.source.file),
-      title: PageTitle.seal(localized.title),
+      title: title.value,
       description: DocumentDescription.seal(localized.description),
       fallback: FallbackFlag.seal(localized.fallback),
       html: RenderedHtml.seal(html.value),

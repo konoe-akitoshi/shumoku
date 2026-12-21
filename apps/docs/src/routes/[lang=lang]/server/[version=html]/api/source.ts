@@ -58,7 +58,7 @@ export const ServerApiIndexPageSource = Val.companion<ServerApiIndexPageSource>(
       const versions = await docsRuntime.models.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
-      return Result.succeed(
+      return Result.sequence(
         versions.value.versions.flatMap((artifact) => {
           const version = artifact.release.version
           const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
@@ -68,18 +68,27 @@ export const ServerApiIndexPageSource = Val.companion<ServerApiIndexPageSource>(
           return langs.map((lang) => {
             const labels = serverApiIndexLabels(lang, artifact.references.api.operations.length)
             const title = PageTitle.seal(labels.title)
+            if (Result.isFailure(title)) return title
 
-            return ServerApiIndexPage.dyn<DocsPage>(
-              ServerApiIndexPage.seal({
-                url: DocsPath.seal(
-                  resolve('/[lang=lang]/server/[version=html]/api', { lang, version }),
-                ),
-                lang,
-                title,
-                llmsScope,
-                search: SearchIndexing.Indexed.create({ scope: searchScope, heading: title }),
-                server,
-              }),
+            const url = DocsPath.seal(
+              resolve('/[lang=lang]/server/[version=html]/api', { lang, version }),
+            )
+            if (Result.isFailure(url)) return url
+
+            return Result.succeed(
+              ServerApiIndexPage.dyn<DocsPage>(
+                ServerApiIndexPage.seal({
+                  url: url.value,
+                  lang,
+                  title: title.value,
+                  llmsScope,
+                  search: SearchIndexing.Indexed.create({
+                    scope: searchScope,
+                    heading: title.value,
+                  }),
+                  server,
+                }),
+              ),
             )
           })
         }),

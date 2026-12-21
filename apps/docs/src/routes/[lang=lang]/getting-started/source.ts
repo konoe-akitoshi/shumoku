@@ -24,7 +24,7 @@ export async function pageData(lang: Lang) {
   return {
     url: resolve('/[lang=lang]/getting-started', { lang }),
     labels,
-    serverPath: selectedServerUrl(versions, lang),
+    serverPath: unwrapResult(selectedServerUrl(versions, lang)),
   }
 }
 
@@ -36,12 +36,13 @@ const GettingStartedPage = Val.companion<GettingStartedPage>()
       if (Result.isFailure(versions)) return versions
 
       const server = selectedServerUrl(versions.value, page.lang)
+      if (Result.isFailure(server)) return server
 
       return Result.succeed(
         gettingStartedContent(page.lang, page.url, {
           library: resolve('/[lang=lang]/library', { lang: page.lang }),
           cli: resolve('/[lang=lang]/cli', { lang: page.lang }),
-          server,
+          server: server.value,
         }),
       )
     },
@@ -52,20 +53,26 @@ type GettingStartedPageSource = Val<'GettingStartedPageSource', Record<never, ne
 export const GettingStartedPageSource = Val.companion<GettingStartedPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) =>
-      Result.succeed(
+      Result.sequence(
         Lang.all().map((lang) => {
           const labels = gettingStartedText(lang)
           const title = PageTitle.seal(labels.title)
+          if (Result.isFailure(title)) return title
 
-          return GettingStartedPage.dyn<DocsPage>(
-            GettingStartedPage.seal({
-              url: DocsPath.seal(resolve('/[lang=lang]/getting-started', { lang })),
-              lang,
-              title,
-              llmsScope: LlmsScope.Overview.create({}),
-              search: SearchIndexing.defaultIndexed(title),
-              server: undefined,
-            }),
+          const url = DocsPath.seal(resolve('/[lang=lang]/getting-started', { lang }))
+          if (Result.isFailure(url)) return url
+
+          return Result.succeed(
+            GettingStartedPage.dyn<DocsPage>(
+              GettingStartedPage.seal({
+                url: url.value,
+                lang,
+                title: title.value,
+                llmsScope: LlmsScope.Overview.create({}),
+                search: SearchIndexing.defaultIndexed(title.value),
+                server: undefined,
+              }),
+            ),
           )
         }),
       ),
