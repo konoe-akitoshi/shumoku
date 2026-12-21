@@ -733,6 +733,16 @@ export type ServerVersionsModel = Val<
   }
 >
 export const ServerVersionsModel = Val.companion<ServerVersionsModel>()
+  .impl(() => ({
+    find: (model, version: string) =>
+      model.versions.find((artifact) => artifact.release.version === version),
+    /** The version the site opens first: the latest stable, else the beta, else next. */
+    selected: ({ aliases, versions }) => {
+      const version = aliases.latest ?? aliases.beta ?? aliases.next
+
+      return versions.find((artifact) => artifact.release.version === version)
+    },
+  }))
   .implAssoc(() => ({
     fromRaw: (
       value: unknown,

@@ -1,10 +1,11 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
-import { flow, pipe } from '@shumoku/utils'
+import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { localizedPage } from '#lib/features/article/article.js'
+import { repositoryDocs } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'
-import { docsModels, markdownRenderer } from '#lib/server/instances.js'
+import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import {
   DocsPage,
   DocsPath,
@@ -17,39 +18,25 @@ import {
   SearchIndexing,
   SearchScope,
 } from '#lib/server/page-source.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
 
 const libraryPages = () =>
-  flow(
-    docsModels.loadRepositoryDocs(),
-    Result.map((model) =>
-      model.pages.filter(
-        ({ owner, route, publication }) =>
-          owner === 'library' && route !== 'overview' && publication !== 'private',
-      ),
-    ),
+  repositoryDocs.pages.filter(
+    ({ owner, route, publication }) =>
+      owner === 'library' && route !== 'overview' && publication !== 'private',
   )
 
-export const entries = async () =>
-  unwrapResult(await libraryPages()).flatMap((page) =>
-    langs.map((lang) => ({ lang, document: page.route })),
-  )
+export const entries = () =>
+  libraryPages().flatMap((page) => langs.map((lang) => ({ lang, document: page.route })))
 
-export async function findDocument(document: string) {
-  const model = unwrapResult(await docsModels.loadRepositoryDocs())
-  const page = unwrapResult(await libraryPages()).find(({ route }) => route === document)
-
-  return page ? { page, model } : undefined
+export function findDocument(document: string) {
+  return libraryPages().find(({ route }) => route === document)
 }
 
 type LibraryDocumentPage = Val<'LibraryDocumentPage', { pageId: RepositoryPageId }, DocsPage>
 const LibraryDocumentPage = Val.companion<LibraryDocumentPage>()
   .implTrait(DocsPage, () => ({
     content: async (self) => {
-      const model = await docsModels.loadRepositoryDocs()
-      if (Result.isFailure(model)) return model
-
-      const page = model.value.pages.find(({ id }) => id === self.pageId)
+      const page = repositoryDocs.pages.find(({ id }) => id === self.pageId)
       if (!page) {
         return Result.fail(
           new DocsResourceNotFoundError({
@@ -61,10 +48,10 @@ const LibraryDocumentPage = Val.companion<LibraryDocumentPage>()
 
       return repositoryPageContent({
         page,
-        pages: model.value.pages,
+        pages: repositoryDocs.pages,
         lang: self.lang,
         url: self.url,
-        sourceRef: model.value.sourceCommit,
+        sourceRef: repositoryDocs.sourceCommit,
         renderer: markdownRenderer,
         fallbackNote: 'english',
       })
@@ -75,12 +62,9 @@ const LibraryDocumentPage = Val.companion<LibraryDocumentPage>()
 type LibraryDocumentPageSource = Val<'LibraryDocumentPageSource', Record<never, never>, PageSource>
 export const LibraryDocumentPageSource = Val.companion<LibraryDocumentPageSource>()
   .implTrait(PageSource, () => ({
-    pages: async (_self) => {
-      const pages = await libraryPages()
-      if (Result.isFailure(pages)) return pages
-
-      return Result.sequence(
-        pages.value.flatMap((page) =>
+    pages: (_self) =>
+      Result.sequence(
+        libraryPages().flatMap((page) =>
           langs.map((lang) =>
             pipe(
               localizedPage(page, lang),
@@ -117,7 +101,6 @@ export const LibraryDocumentPageSource = Val.companion<LibraryDocumentPageSource
             ),
           ),
         ),
-      )
-    },
+      ),
   }))
   .build()

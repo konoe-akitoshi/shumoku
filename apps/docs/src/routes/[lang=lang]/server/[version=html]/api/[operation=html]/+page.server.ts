@@ -7,12 +7,12 @@ import { entries as sourceEntries } from './source'
 
 export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params: { lang, version, operation: id } }) => {
-  const { artifact, server } = await serverArtifact(version)
+export const load: PageServerLoad = ({ params: { lang, version, operation: id } }) => {
+  const { artifact, server } = serverArtifact(version)
   const operation = artifact.references.api.operations.find((candidate) => candidate.id === id)
   if (!operation) error(404)
   return {
-    layout: await layoutContext({
+    layout: layoutContext({
       lang,
       title: operation.summary,
       description: operation.summary,

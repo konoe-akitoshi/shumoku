@@ -2,6 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
+import { ServerVersionsModel } from '#lib/domain/model.js'
 import { type DocumentTitle, Lang, pageTitle } from '#lib/domain/site.js'
 import { localizedPage, repositoryPagePath } from '#lib/features/article/article.js'
 import {
@@ -17,8 +18,8 @@ import {
   correspondingServerPage,
   type ServerVersionContext,
 } from '#lib/features/versioning/server-version.js'
+import { repositoryDocs, serverVersions } from '#lib/server/content.js'
 import { DocumentDescription } from '#lib/server/docs.js'
-import { docsModels } from '#lib/server/instances.js'
 import { DocsPath, selectedServerUrl } from '#lib/server/page-source.js'
 import { unwrapResult } from '#lib/server/unwrap-result.js'
 
@@ -70,7 +71,7 @@ export type DocsLayoutData = Val<
 export const DocsLayoutData = Val.companion<DocsLayoutData>().build()
 
 /** What `[lang=lang]/+layout.svelte` shows around a page, as plain data from the page's `load`. */
-export async function layoutContext(input: {
+export function layoutContext(input: {
   title: string
   description: string
   lang: Lang
@@ -78,7 +79,7 @@ export async function layoutContext(input: {
   server?: ServerVersionContext
   canonicalPath?: string
   sourceUrl?: string
-}): Promise<DocsLayoutData> {
+}): DocsLayoutData {
   const { title, description, lang, server, canonicalPath } = input
   const pathname = unwrapResult(DocsPath.seal(input.pathname))
   const documentTitle = pageTitle(title, pathname === `/${lang}`)
@@ -86,13 +87,11 @@ export async function layoutContext(input: {
   const alternatePath = unwrapResult(
     DocsPath.seal(pathname.replace(/^\/(en|ja)(?=\/|$)/, `/${Lang.alternate(lang)}`)),
   )
-  const versions = unwrapResult(await docsModels.loadServerVersions())
-  const repositoryDocs = unwrapResult(await docsModels.loadRepositoryDocs())
   const serverEntry = server
     ? resolve('/[lang=lang]/server/[version=html]', { lang, version: server.routeVersion })
-    : unwrapResult(selectedServerUrl(versions, lang))
+    : unwrapResult(selectedServerUrl(serverVersions, lang))
   const serverArtifact = server
-    ? versions.versions.find(({ release }) => release.version === server.routeVersion)
+    ? ServerVersionsModel.find(serverVersions, server.routeVersion)
     : undefined
   const sourcePage = (serverArtifact?.pages ?? repositoryDocs.pages).find(
     (page) => repositoryPagePath(page, lang, server?.routeVersion) === pathname,
@@ -152,7 +151,7 @@ export async function layoutContext(input: {
           label: NavLabel.seal(
             server.routeVersion === 'next' ? 'Server · next' : `Server · ${server.productVersion}`,
           ),
-          links: versions.versions.map((target) =>
+          links: serverVersions.versions.map((target) =>
             LayoutSectionLink.seal({
               label: NavLabel.seal(
                 target.release.version === 'next' ? 'next' : target.release.productVersion,

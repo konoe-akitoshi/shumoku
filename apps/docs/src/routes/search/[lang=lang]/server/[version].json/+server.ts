@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit'
-import { docsCatalog } from '#lib/server/catalog.js'
 import { SearchIndexing } from '#lib/server/page-source.js'
+import { docsPages } from '#lib/server/pages.js'
 import { buildSearchIndex } from '#lib/server/pages.js'
 import { versionEntries } from '#lib/server/server-docs.js'
 import { unwrapResult } from '#lib/server/unwrap-result.js'
@@ -11,7 +11,7 @@ export const prerender = true
 export const entries: EntryGenerator = versionEntries
 
 export const GET: RequestHandler = async ({ params: { lang, version } }) => {
-  const members = unwrapResult(await docsCatalog.loadPages()).filter(
+  const members = docsPages.filter(
     (page) =>
       page.value.lang === lang &&
       SearchIndexing.isIndexed(page.value.search) &&

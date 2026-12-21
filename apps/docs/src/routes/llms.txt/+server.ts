@@ -1,13 +1,12 @@
 import { siteUrl } from '#lib/domain/site.js'
-import { docsCatalog } from '#lib/server/catalog.js'
 import { LlmsScope, LlmsScopeGroup } from '#lib/server/page-source.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
+import { docsPages } from '#lib/server/pages.js'
 import type { RequestHandler } from './$types'
 
 export const prerender = true
 
-export const GET: RequestHandler = async () => {
-  const groups = LlmsScopeGroup.groupPages(unwrapResult(await docsCatalog.loadPages()))
+export const GET: RequestHandler = () => {
+  const groups = LlmsScopeGroup.groupPages(docsPages)
   const lines = [
     '# Shumoku documentation',
     '',

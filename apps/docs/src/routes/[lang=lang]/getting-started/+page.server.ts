@@ -4,10 +4,10 @@ import { entries as sourceEntries, pageData } from './source'
 
 export const entries: EntryGenerator = sourceEntries
 
-export const load: PageServerLoad = async ({ params: { lang } }) => {
-  const { url, labels, serverPath } = await pageData(lang)
+export const load: PageServerLoad = ({ params: { lang } }) => {
+  const { url, labels, serverPath } = pageData(lang)
   return {
-    layout: await layoutContext({
+    layout: layoutContext({
       lang,
       title: labels.title,
       description: labels.description,

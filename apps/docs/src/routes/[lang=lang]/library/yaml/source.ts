@@ -2,8 +2,8 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { yamlReferenceContent, yamlReferenceLabels } from '#lib/features/reference/yaml/yaml.js'
+import { yamlReference } from '#lib/server/content.js'
 import { langEntries, langs } from '#lib/server/docs.js'
-import { docsModels } from '#lib/server/instances.js'
 import {
   DocsPage,
   DocsPath,
@@ -18,19 +18,15 @@ export const entries = langEntries
 type YamlReferencePage = Val<'YamlReferencePage', Record<never, never>, DocsPage>
 const YamlReferencePage = Val.companion<YamlReferencePage>()
   .implTrait(DocsPage, () => ({
-    content: async (page) => {
-      const yaml = await docsModels.loadYamlReference()
-      if (Result.isFailure(yaml)) return yaml
-
-      return Result.succeed(yamlReferenceContent(page.lang, page.url, yaml.value))
-    },
+    content: async (page) =>
+      Result.succeed(yamlReferenceContent(page.lang, page.url, yamlReference)),
   }))
   .build()
 
 type YamlReferencePageSource = Val<'YamlReferencePageSource', Record<never, never>, PageSource>
 export const YamlReferencePageSource = Val.companion<YamlReferencePageSource>()
   .implTrait(PageSource, () => ({
-    pages: async (_self) =>
+    pages: (_self) =>
       Result.sequence(
         langs.map((lang) => {
           const labels = yamlReferenceLabels(lang)

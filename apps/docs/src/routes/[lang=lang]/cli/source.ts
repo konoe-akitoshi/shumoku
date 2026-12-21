@@ -10,8 +10,9 @@ import {
   PageContent,
 } from '#lib/features/reference/format.js'
 import { cliOverviewText } from '#lib/features/reference/site.js'
+import { cliReference, repositoryDocs } from '#lib/server/content.js'
 import { langEntries, langs } from '#lib/server/docs.js'
-import { docsModels, markdownRenderer } from '#lib/server/instances.js'
+import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import {
   DocsPage,
   DocsPath,
@@ -25,31 +26,24 @@ import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
 export const entries = langEntries
 
-export async function cliOverviewModel() {
-  const [cli, repositoryDocs] = await Promise.all([
-    docsModels.loadCliReference(),
-    docsModels.loadRepositoryDocs(),
-  ])
-  if (Result.isFailure(cli)) return cli
-  if (Result.isFailure(repositoryDocs)) return repositoryDocs
-
-  const overview = repositoryDocs.value.pages.find(({ id }) => id === 'cli-overview')
-  if (!overview) {
+export function cliOverviewPage() {
+  const page = repositoryDocs.pages.find(({ id }) => id === 'cli-overview')
+  if (!page) {
     return Result.fail(
       new DocsResourceNotFoundError({ kind: 'Repository document', id: 'cli-overview' }),
     )
   }
 
-  return Result.succeed({ cli: cli.value, repositoryDocs: repositoryDocs.value, overview })
+  return Result.succeed(page)
 }
 
 type CliOverviewPage = Val<'CliOverviewPage', Record<never, never>, DocsPage>
 const CliOverviewPage = Val.companion<CliOverviewPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const modelResult = await cliOverviewModel()
-      if (Result.isFailure(modelResult)) return modelResult
-      const { cli, repositoryDocs, overview } = modelResult.value
+      const overviewResult = cliOverviewPage()
+      if (Result.isFailure(overviewResult)) return overviewResult
+      const overview = overviewResult.value
 
       const text = cliOverviewText(page.lang)
       const localizedResult = localizedPage(overview, page.lang)
@@ -66,10 +60,10 @@ const CliOverviewPage = Val.companion<CliOverviewPage>()
       if (Result.isFailure(preparedResult)) return preparedResult
       const prepared = preparedResult.value
 
-      const eyebrow = `${cli.package.name} · ${cli.package.version}`
+      const eyebrow = `${cliReference.package.name} · ${cliReference.package.version}`
       const fallback = localized.fallback ? fallbackNoteText(page.lang, 'english') : undefined
       const commandLinks = Result.sequence(
-        cli.commands.map((command) => {
+        cliReference.commands.map((command) => {
           const href = DocsPath.seal(
             resolve('/[lang=lang]/cli/commands/[command=html]', {
               lang: page.lang,
@@ -101,7 +95,7 @@ const CliOverviewPage = Val.companion<CliOverviewPage>()
             intro: joinText([eyebrow, text.description, fallback]),
             outro: joinText([
               text.commandReference,
-              ...cli.commands.flatMap((command) => [command.usage, command.summary]),
+              ...cliReference.commands.flatMap((command) => [command.usage, command.summary]),
             ]),
           }),
         ),
@@ -113,7 +107,7 @@ const CliOverviewPage = Val.companion<CliOverviewPage>()
 type CliOverviewPageSource = Val<'CliOverviewPageSource', Record<never, never>, PageSource>
 export const CliOverviewPageSource = Val.companion<CliOverviewPageSource>()
   .implTrait(PageSource, () => ({
-    pages: async (_self) =>
+    pages: (_self) =>
       Result.sequence(
         langs.map((lang) => {
           const text = cliOverviewText(lang)

@@ -4,10 +4,10 @@ import {
   ArtifactNavigation,
   RepositoryDocsModel,
   type ServerDocsArtifact,
-  type ServerVersionsModel,
+  ServerVersionsModel,
 } from '#lib/domain/model.js'
 import { DocsNavigationItem, docsNavigation } from '#lib/features/navigation/navigation.js'
-import { correspondingServerPage, selectedServerArtifact } from './server-version'
+import { correspondingServerPage } from './server-version'
 
 function fixture(version: string, slug: string): ServerDocsArtifact {
   return {
@@ -58,5 +58,5 @@ test('beta is the public entry when stable is absent even if next is included', 
     aliases: { beta: beta.release.version, next: 'next' },
     versions: [fixture('next', 'server/setup'), beta],
   } as unknown as ServerVersionsModel
-  expect(selectedServerArtifact(model)).toBe(beta)
+  expect(ServerVersionsModel.selected(model)).toBe(beta)
 })

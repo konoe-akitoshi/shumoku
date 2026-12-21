@@ -1,22 +1,19 @@
 import { error } from '@sveltejs/kit'
-import { docsCatalog } from '#lib/server/catalog.js'
 import { DocsPath, LlmsScope, LlmsScopeGroup, PageTitle } from '#lib/server/page-source.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
+import { docsPages } from '#lib/server/pages.js'
 import type { EntryGenerator, RequestHandler } from './$types'
 
 export const prerender = true
 
-export const entries: EntryGenerator = async () =>
-  LlmsScopeGroup.groupPages(unwrapResult(await docsCatalog.loadPages())).map(({ lang, slug }) => ({
+export const entries: EntryGenerator = () =>
+  LlmsScopeGroup.groupPages(docsPages).map(({ lang, slug }) => ({
     lang,
     scope: slug,
   }))
 
-export const GET: RequestHandler = async ({ params: { lang, scope } }) => {
+export const GET: RequestHandler = ({ params: { lang, scope } }) => {
   const fullScope = `${lang}/${scope}`
-  const group = LlmsScopeGroup.groupPages(unwrapResult(await docsCatalog.loadPages())).find(
-    (entry) => entry.fullScope === fullScope,
-  )
+  const group = LlmsScopeGroup.groupPages(docsPages).find((entry) => entry.fullScope === fullScope)
   if (!group) error(404)
   const channel = LlmsScope.channel(group.scope)
   const description = channel ? ` (${channel})` : ''

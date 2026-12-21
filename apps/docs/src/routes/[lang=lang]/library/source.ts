@@ -10,8 +10,9 @@ import {
   PageContent,
 } from '#lib/features/reference/format.js'
 import { libraryOverviewText } from '#lib/features/reference/site.js'
+import { coreReference, repositoryDocs, yamlReference } from '#lib/server/content.js'
 import { langEntries, langs } from '#lib/server/docs.js'
-import { docsModels, markdownRenderer } from '#lib/server/instances.js'
+import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import {
   DocsPage,
   DocsPath,
@@ -25,40 +26,30 @@ import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
 export const entries = langEntries
 
-export async function libraryOverviewModel() {
-  const [core, yaml, repositoryDocs] = await Promise.all([
-    docsModels.loadCoreReference(),
-    docsModels.loadYamlReference(),
-    docsModels.loadRepositoryDocs(),
-  ])
-  if (Result.isFailure(core)) return core
-  if (Result.isFailure(yaml)) return yaml
-  if (Result.isFailure(repositoryDocs)) return repositoryDocs
-
-  const overview = repositoryDocs.value.pages.find(({ id }) => id === 'library-overview')
-  if (!overview) {
+export function libraryOverviewPage() {
+  const page = repositoryDocs.pages.find(({ id }) => id === 'library-overview')
+  if (!page) {
     return Result.fail(
       new DocsResourceNotFoundError({ kind: 'Repository document', id: 'library-overview' }),
     )
   }
 
-  return Result.succeed({
-    core: core.value,
-    yaml: yaml.value,
-    repositoryDocs: repositoryDocs.value,
-    overview,
-  })
+  return Result.succeed(page)
 }
 
 type LibraryOverviewPage = Val<'LibraryOverviewPage', Record<never, never>, DocsPage>
 const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const modelResult = await libraryOverviewModel()
-      if (Result.isFailure(modelResult)) return modelResult
-      const { core, yaml, repositoryDocs, overview } = modelResult.value
+      const overviewResult = libraryOverviewPage()
+      if (Result.isFailure(overviewResult)) return overviewResult
+      const overview = overviewResult.value
 
-      const labels = libraryOverviewText(page.lang, yaml.sections.length, core.symbols.length)
+      const labels = libraryOverviewText(
+        page.lang,
+        yamlReference.sections.length,
+        coreReference.symbols.length,
+      )
       const localizedResult = localizedPage(overview, page.lang)
       if (Result.isFailure(localizedResult)) return localizedResult
       const localized = localizedResult.value
@@ -114,14 +105,14 @@ const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
 type LibraryOverviewPageSource = Val<'LibraryOverviewPageSource', Record<never, never>, PageSource>
 export const LibraryOverviewPageSource = Val.companion<LibraryOverviewPageSource>()
   .implTrait(PageSource, () => ({
-    pages: async (_self) => {
-      const modelResult = await libraryOverviewModel()
-      if (Result.isFailure(modelResult)) return modelResult
-      const { core, yaml } = modelResult.value
-
-      return Result.sequence(
+    pages: (_self) =>
+      Result.sequence(
         langs.map((lang) => {
-          const labels = libraryOverviewText(lang, yaml.sections.length, core.symbols.length)
+          const labels = libraryOverviewText(
+            lang,
+            yamlReference.sections.length,
+            coreReference.symbols.length,
+          )
           const title = PageTitle.seal(labels.title)
           if (Result.isFailure(title)) return title
 
@@ -141,7 +132,6 @@ export const LibraryOverviewPageSource = Val.companion<LibraryOverviewPageSource
             ),
           )
         }),
-      )
-    },
+      ),
   }))
   .build()

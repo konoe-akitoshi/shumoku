@@ -1,13 +1,12 @@
-import { docsCatalog } from '#lib/server/catalog.js'
 import { DocsPath } from '#lib/server/page-source.js'
+import { docsPages } from '#lib/server/pages.js'
 import { xmlEscape } from '#lib/server/pages.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
 import type { RequestHandler } from './$types'
 
 export const prerender = true
 
-export const GET: RequestHandler = async () => {
-  const pages = unwrapResult(await docsCatalog.loadPages())
+export const GET: RequestHandler = () => {
+  const pages = docsPages
   const urls = pages
     .map((page) => `  <url><loc>${xmlEscape(DocsPath.absoluteUrl(page.value.url))}</loc></url>`)
     .join('\n')

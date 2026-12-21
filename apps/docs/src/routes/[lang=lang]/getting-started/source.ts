@@ -3,8 +3,8 @@ import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { Lang } from '#lib/domain/site.js'
 import { gettingStartedContent, gettingStartedText } from '#lib/features/reference/site.js'
+import { serverVersions } from '#lib/server/content.js'
 import { langEntries } from '#lib/server/docs.js'
-import { docsModels } from '#lib/server/instances.js'
 import {
   DocsPage,
   DocsPath,
@@ -18,14 +18,13 @@ import { unwrapResult } from '#lib/server/unwrap-result.js'
 
 export const entries = langEntries
 
-export async function pageData(lang: Lang) {
-  const versions = unwrapResult(await docsModels.loadServerVersions())
+export function pageData(lang: Lang) {
   const labels = gettingStartedText(lang)
 
   return {
     url: resolve('/[lang=lang]/getting-started', { lang }),
     labels,
-    serverPath: unwrapResult(selectedServerUrl(versions, lang)),
+    serverPath: unwrapResult(selectedServerUrl(serverVersions, lang)),
   }
 }
 
@@ -33,10 +32,7 @@ type GettingStartedPage = Val<'GettingStartedPage', Record<never, never>, DocsPa
 const GettingStartedPage = Val.companion<GettingStartedPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await docsModels.loadServerVersions()
-      if (Result.isFailure(versions)) return versions
-
-      const server = selectedServerUrl(versions.value, page.lang)
+      const server = selectedServerUrl(serverVersions, page.lang)
       if (Result.isFailure(server)) return server
 
       return Result.succeed(
@@ -53,7 +49,7 @@ const GettingStartedPage = Val.companion<GettingStartedPage>()
 type GettingStartedPageSource = Val<'GettingStartedPageSource', Record<never, never>, PageSource>
 export const GettingStartedPageSource = Val.companion<GettingStartedPageSource>()
   .implTrait(PageSource, () => ({
-    pages: async (_self) =>
+    pages: (_self) =>
       Result.sequence(
         Lang.all().map((lang) => {
           const labels = gettingStartedText(lang)

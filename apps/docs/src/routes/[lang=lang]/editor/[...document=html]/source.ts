@@ -1,10 +1,11 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
-import { flow, pipe } from '@shumoku/utils'
+import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { localizedPage } from '#lib/features/article/article.js'
+import { repositoryDocs } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'
-import { docsModels, markdownRenderer } from '#lib/server/instances.js'
+import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import {
   DocsPage,
   DocsPath,
@@ -17,40 +18,26 @@ import {
   SearchIndexing,
   SearchScope,
 } from '#lib/server/page-source.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
 
 const editorPages = () =>
-  flow(
-    docsModels.loadRepositoryDocs(),
-    Result.map((model) =>
-      model.pages.filter(
-        ({ owner, publication }) => owner === 'editor' && publication !== 'private',
-      ),
-    ),
+  repositoryDocs.pages.filter(
+    ({ owner, publication }) => owner === 'editor' && publication !== 'private',
   )
 
 const routeParam = (route: string) => (route === 'overview' ? '' : route)
 
-export const entries = async () =>
-  unwrapResult(await editorPages()).flatMap((page) =>
-    langs.map((lang) => ({ lang, document: routeParam(page.route) })),
-  )
+export const entries = () =>
+  editorPages().flatMap((page) => langs.map((lang) => ({ lang, document: routeParam(page.route) })))
 
-export async function findDocument(document: string) {
-  const model = unwrapResult(await docsModels.loadRepositoryDocs())
-  const page = unwrapResult(await editorPages()).find(({ route }) => routeParam(route) === document)
-
-  return page ? { page, model } : undefined
+export function findDocument(document: string) {
+  return editorPages().find(({ route }) => routeParam(route) === document)
 }
 
 type EditorDocumentPage = Val<'EditorDocumentPage', { pageId: RepositoryPageId }, DocsPage>
 const EditorDocumentPage = Val.companion<EditorDocumentPage>()
   .implTrait(DocsPage, () => ({
     content: async (self) => {
-      const model = await docsModels.loadRepositoryDocs()
-      if (Result.isFailure(model)) return model
-
-      const page = model.value.pages.find(({ id }) => id === self.pageId)
+      const page = repositoryDocs.pages.find(({ id }) => id === self.pageId)
       if (!page) {
         return Result.fail(
           new DocsResourceNotFoundError({
@@ -62,10 +49,10 @@ const EditorDocumentPage = Val.companion<EditorDocumentPage>()
 
       return repositoryPageContent({
         page,
-        pages: model.value.pages,
+        pages: repositoryDocs.pages,
         lang: self.lang,
         url: self.url,
-        sourceRef: model.value.sourceCommit,
+        sourceRef: repositoryDocs.sourceCommit,
         renderer: markdownRenderer,
         fallbackNote: 'document',
       })
@@ -76,12 +63,9 @@ const EditorDocumentPage = Val.companion<EditorDocumentPage>()
 type EditorDocumentPageSource = Val<'EditorDocumentPageSource', Record<never, never>, PageSource>
 export const EditorDocumentPageSource = Val.companion<EditorDocumentPageSource>()
   .implTrait(PageSource, () => ({
-    pages: async (_self) => {
-      const pages = await editorPages()
-      if (Result.isFailure(pages)) return pages
-
-      return Result.sequence(
-        pages.value.flatMap((page) =>
+    pages: (_self) =>
+      Result.sequence(
+        editorPages().flatMap((page) =>
           langs.map((lang) =>
             pipe(
               localizedPage(page, lang),
@@ -118,7 +102,6 @@ export const EditorDocumentPageSource = Val.companion<EditorDocumentPageSource>(
             ),
           ),
         ),
-      )
-    },
+      ),
   }))
   .build()

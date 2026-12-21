@@ -3,8 +3,9 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { localizedPage } from '#lib/features/article/article.js'
+import { repositoryDocs, serverVersions } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'
-import { docsModels, markdownRenderer } from '#lib/server/instances.js'
+import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import {
   type DocsError,
   DocsPage,
@@ -18,13 +19,12 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
 
 export const publishedServerPage = (route: string, publication: string | undefined) =>
   route !== 'overview' && publication !== 'private'
 
-export const entries = async () =>
-  unwrapResult(await docsModels.loadServerVersions()).versions.flatMap((artifact) =>
+export const entries = () =>
+  serverVersions.versions.flatMap((artifact) =>
     artifact.pages
       .filter(({ route, publication }) => publishedServerPage(route, publication))
       .flatMap((page) =>
@@ -36,14 +36,7 @@ type ServerDocumentPage = Val<'ServerDocumentPage', { pageId: RepositoryPageId }
 const ServerDocumentPage = Val.companion<ServerDocumentPage>()
   .implTrait(DocsPage, () => ({
     content: async (self) => {
-      const [repositoryDocs, versions] = await Promise.all([
-        docsModels.loadRepositoryDocs(),
-        docsModels.loadServerVersions(),
-      ])
-      if (Result.isFailure(repositoryDocs)) return repositoryDocs
-      if (Result.isFailure(versions)) return versions
-
-      const artifactResult = DocsServerMeta.requireArtifact(self.server, versions.value)
+      const artifactResult = DocsServerMeta.requireArtifact(self.server, serverVersions)
       if (Result.isFailure(artifactResult)) return artifactResult
       const artifact = artifactResult.value
 
@@ -57,7 +50,7 @@ const ServerDocumentPage = Val.companion<ServerDocumentPage>()
         )
       }
 
-      const nonServerPages = repositoryDocs.value.pages.filter(({ owner }) => owner !== 'server')
+      const nonServerPages = repositoryDocs.pages.filter(({ owner }) => owner !== 'server')
       const combinedPages = [...nonServerPages, ...artifact.pages]
       const sourceRef = artifact.release.tag ?? artifact.release.sourceCommit
 
@@ -80,14 +73,11 @@ const ServerDocumentPage = Val.companion<ServerDocumentPage>()
 type ServerDocumentPageSource = Val<'ServerDocumentPageSource', Record<never, never>, PageSource>
 export const ServerDocumentPageSource = Val.companion<ServerDocumentPageSource>()
   .implTrait(PageSource, () => ({
-    pages: async (_self) => {
-      const versions = await docsModels.loadServerVersions()
-      if (Result.isFailure(versions)) return versions
-
-      return Result.sequence(
-        versions.value.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
+    pages: (_self) =>
+      Result.sequence(
+        serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
           const version = artifact.release.version
-          const scope = ServerVersionScope.fromArtifact(artifact, versions.value)
+          const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
           if (Result.isFailure(scope)) return [scope]
           const { server, searchScope, llmsScope } = scope.value
           return artifact.pages
@@ -127,7 +117,6 @@ export const ServerDocumentPageSource = Val.companion<ServerDocumentPageSource>(
               ),
             )
         }),
-      )
-    },
+      ),
   }))
   .build()

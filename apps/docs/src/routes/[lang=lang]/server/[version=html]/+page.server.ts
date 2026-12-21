@@ -5,8 +5,8 @@ import {
   localizedGuides,
   renderVersionedGuide,
 } from '#lib/features/versioning/server-version.js'
-import { markdownRenderer } from '#lib/server/instances.js'
 import { layoutContext } from '#lib/server/layout.js'
+import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import { DocsResourceNotFoundError } from '#lib/server/page-source.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
@@ -15,7 +15,7 @@ import { entries as sourceEntries } from './source'
 export const entries: EntryGenerator = sourceEntries
 
 export const load: PageServerLoad = async ({ params: { lang, version } }) => {
-  const { artifact, server } = await serverArtifact(version)
+  const { artifact, server } = serverArtifact(version)
   const guides = localizedGuides(artifact, lang)
   const overview = guides.find(({ id }) => id === 'server.overview')
   if (!overview) {
@@ -27,7 +27,7 @@ export const load: PageServerLoad = async ({ params: { lang, version } }) => {
   const text = serverOverviewText(lang, artifact.release.productVersion)
   const base = resolve('/[lang=lang]/server/[version=html]', { lang, version })
   return {
-    layout: await layoutContext({
+    layout: layoutContext({
       lang,
       title: text.title,
       description: text.description,

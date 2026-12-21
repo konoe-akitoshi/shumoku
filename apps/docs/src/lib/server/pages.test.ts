@@ -4,6 +4,15 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, test, vi } from 'vitest'
 
+// Reading the real content needs `.generated/`, which a test run does not write.
+vi.mock('#lib/server/content.js', () => ({
+  repositoryDocs: undefined,
+  serverVersions: undefined,
+  coreReference: undefined,
+  cliReference: undefined,
+  yamlReference: undefined,
+}))
+
 const serverDir = path.dirname(fileURLToPath(import.meta.url))
 const routesDir = path.resolve(serverDir, '../../routes')
 const pagesFile = path.join(serverDir, 'pages.ts')

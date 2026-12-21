@@ -37,7 +37,7 @@ pages search only their selected version.
 Prose lives in `content/`, one directory per owner (`project`, `editor`, `server`), with each
 page's id, title, description and route in its frontmatter. Files that GitHub or npm show, such
 as the READMEs, stay where they are and are listed in `docs.manifest.json`.
-`src/lib/data/repository-sources.ts` reads both, once per build (`src/lib/server/model.ts`); the pages
+`src/lib/data/repository-sources.ts` reads both when `src/lib/server/content.ts` loads; the pages
 without Server versions render from them. Server pages render from the Server artifact, which the same module
 fills from `content/server/` and the manifest's Server entries.
 
@@ -108,7 +108,7 @@ second time to catch nondeterministic output, and renders the executable YAML ex
 Each reference has a function in `src/lib/data/references/` that reads its model from the code.
 `src/lib/features/reference/` formats and displays the models.
 
-`src/lib/server/model.ts` calls these while SvelteKit prerenders, once per build. Restart
+`src/lib/server/content.ts` calls these once, when it loads. Restart
 `pnpm run dev` to see a change to the code they describe:
 
 - `core.ts`: every function `libs/@shumoku/renderer/src/static.ts` exports, read

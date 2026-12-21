@@ -2,8 +2,8 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { type Dyn, Val } from 'valof'
 import { serverApiOperationContent } from '#lib/features/reference/server-api/server-api.js'
+import { serverVersions } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'
-import { docsModels } from '#lib/server/instances.js'
 import {
   type DocsError,
   DocsPage,
@@ -15,10 +15,9 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
 
-export const entries = async () =>
-  unwrapResult(await docsModels.loadServerVersions()).versions.flatMap((artifact) =>
+export const entries = () =>
+  serverVersions.versions.flatMap((artifact) =>
     artifact.references.api.operations.flatMap((operation) =>
       langs.map((lang) => ({ lang, version: artifact.release.version, operation: operation.id })),
     ),
@@ -35,10 +34,7 @@ type ServerApiOperationPage = Val<
 const ServerApiOperationPage = Val.companion<ServerApiOperationPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await docsModels.loadServerVersions()
-      if (Result.isFailure(versions)) return versions
-
-      const artifactResult = DocsServerMeta.requireArtifact(page.server, versions.value)
+      const artifactResult = DocsServerMeta.requireArtifact(page.server, serverVersions)
       if (Result.isFailure(artifactResult)) return artifactResult
       const artifact = artifactResult.value
 
@@ -72,14 +68,11 @@ type ServerApiOperationPageSource = Val<
 >
 export const ServerApiOperationPageSource = Val.companion<ServerApiOperationPageSource>()
   .implTrait(PageSource, () => ({
-    pages: async (_self) => {
-      const versions = await docsModels.loadServerVersions()
-      if (Result.isFailure(versions)) return versions
-
-      return Result.sequence(
-        versions.value.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
+    pages: (_self) =>
+      Result.sequence(
+        serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
           const version = artifact.release.version
-          const scope = ServerVersionScope.fromArtifact(artifact, versions.value)
+          const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
           if (Result.isFailure(scope)) return [scope]
           const { server, searchScope, llmsScope } = scope.value
           return artifact.references.api.operations.flatMap((operation) =>
@@ -115,7 +108,6 @@ export const ServerApiOperationPageSource = Val.companion<ServerApiOperationPage
             }),
           )
         }),
-      )
-    },
+      ),
   }))
   .build()

@@ -1,21 +1,22 @@
 import { resolve } from '$app/paths'
 import { cliOverviewText } from '#lib/features/reference/site.js'
+import { cliReference, repositoryDocs } from '#lib/server/content.js'
 import { repositoryDocument } from '#lib/server/docs.js'
 import { layoutContext } from '#lib/server/layout.js'
 import { unwrapResult } from '#lib/server/unwrap-result.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
-import { cliOverviewModel, entries as sourceEntries } from './source'
+import { cliOverviewPage, entries as sourceEntries } from './source'
 
 export const entries: EntryGenerator = sourceEntries
 
 export const load: PageServerLoad = async ({ params: { lang } }) => {
-  const { cli, repositoryDocs, overview } = unwrapResult(await cliOverviewModel())
+  const overview = unwrapResult(cliOverviewPage())
   const text = cliOverviewText(lang)
   const doc = unwrapResult(
     await repositoryDocument(overview, repositoryDocs.pages, lang, repositoryDocs.sourceCommit),
   )
   return {
-    layout: await layoutContext({
+    layout: layoutContext({
       lang,
       title: text.title,
       description: text.description,
@@ -24,9 +25,9 @@ export const load: PageServerLoad = async ({ params: { lang } }) => {
     title: text.title,
     description: text.description,
     commandReference: text.commandReference,
-    packageInfo: cli.package,
+    packageInfo: cliReference.package,
     fallback: doc.fallback,
     html: doc.html,
-    commands: cli.commands.map(({ name, usage, summary }) => ({ name, usage, summary })),
+    commands: cliReference.commands.map(({ name, usage, summary }) => ({ name, usage, summary })),
   }
 }
