@@ -17,10 +17,7 @@ export function findSymbol(name: string) {
   return coreReference.symbols.find((candidate) => candidate.name === name)
 }
 
-type CoreSymbolName = Val<'CoreSymbolName', string>
-const CoreSymbolName = Val.companion<CoreSymbolName>().build()
-
-type CoreSymbolPage = Val<'CoreSymbolPage', { symbolName: CoreSymbolName }, DocsPage>
+type CoreSymbolPage = Val<'CoreSymbolPage', { symbolName: string }, DocsPage>
 const CoreSymbolPage = Val.companion<CoreSymbolPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
@@ -59,7 +56,7 @@ export const CoreSymbolPageSource = Val.companion<CoreSymbolPageSource>()
                     llmsScope: LlmsScope.Library.create({}),
                     search: SearchIndexing.defaultIndexed(title),
                     server: undefined,
-                    symbolName: CoreSymbolName.seal(symbol.name),
+                    symbolName: symbol.name,
                   }),
                 ),
               ),

@@ -23,10 +23,7 @@ export const entries = () =>
     ),
   )
 
-type PluginType = Val<'PluginType', string>
-const PluginType = Val.companion<PluginType>().build()
-
-type ServerPluginDetailPage = Val<'ServerPluginDetailPage', { pluginType: PluginType }, DocsPage>
+type ServerPluginDetailPage = Val<'ServerPluginDetailPage', { pluginType: string }, DocsPage>
 const ServerPluginDetailPage = Val.companion<ServerPluginDetailPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
@@ -92,7 +89,7 @@ export const ServerPluginDetailPageSource = Val.companion<ServerPluginDetailPage
                         heading: title,
                       }),
                       server,
-                      pluginType: PluginType.seal(plugin.type),
+                      pluginType: plugin.type,
                     }),
                   ),
                 ),

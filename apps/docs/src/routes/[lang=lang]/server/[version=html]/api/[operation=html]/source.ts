@@ -23,14 +23,7 @@ export const entries = () =>
     ),
   )
 
-type ApiOperationId = Val<'ApiOperationId', string>
-const ApiOperationId = Val.companion<ApiOperationId>().build()
-
-type ServerApiOperationPage = Val<
-  'ServerApiOperationPage',
-  { operationId: ApiOperationId },
-  DocsPage
->
+type ServerApiOperationPage = Val<'ServerApiOperationPage', { operationId: string }, DocsPage>
 const ServerApiOperationPage = Val.companion<ServerApiOperationPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
@@ -100,7 +93,7 @@ export const ServerApiOperationPageSource = Val.companion<ServerApiOperationPage
                         heading: title,
                       }),
                       server,
-                      operationId: ApiOperationId.seal(operation.id),
+                      operationId: operation.id,
                     }),
                   ),
                 ),

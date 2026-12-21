@@ -10,7 +10,7 @@ import remarkSmartypants from 'remark-smartypants'
 import { createHighlighter } from 'shiki'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 import { unified } from 'unified'
-import { Enum, Val } from 'valof'
+import { Enum } from 'valof'
 import { SearchSection } from '#lib/domain/search-section.js'
 
 // The languages the documents' code blocks name. A block in any other language (`caddyfile`) or
@@ -62,20 +62,11 @@ const BLOCK_TAGS = new Set([
   'ul',
 ])
 
-type HeadingUrl = Val<'HeadingUrl', string>
-const HeadingUrl = Val.companion<HeadingUrl>().build()
-
-type HeadingTitle = Val<'HeadingTitle', string>
-const HeadingTitle = Val.companion<HeadingTitle>().build()
-
-type PieceText = Val<'PieceText', string>
-const PieceText = Val.companion<PieceText>().build()
-
 type SearchPiece = Enum<
   'SearchPiece',
   {
-    Heading: { url: HeadingUrl; title: HeadingTitle }
-    Text: { text: PieceText }
+    Heading: { url: string; title: string }
+    Text: { text: string }
   }
 >
 const SearchPiece = Enum.companion<SearchPiece>().build()
@@ -200,7 +191,7 @@ function collectPieces(nodes: readonly unknown[], url: string): SearchPiece[] {
     if (!record) return []
     if (record['type'] === 'text') {
       const value = typeof record['value'] === 'string' ? record['value'] : ''
-      return [SearchPiece.Text.create({ text: PieceText.seal(value) })]
+      return [SearchPiece.Text.create({ text: value })]
     }
     const tagName = record['tagName']
     if (record['type'] !== 'element' || typeof tagName !== 'string') return []
@@ -220,8 +211,8 @@ function collectPieces(nodes: readonly unknown[], url: string): SearchPiece[] {
     if ((tag === 'h2' || tag === 'h3') && id) {
       return [
         SearchPiece.Heading.create({
-          url: HeadingUrl.seal(`${url}#${id}`),
-          title: HeadingTitle.seal(nodeText(node).trim()),
+          url: `${url}#${id}`,
+          title: nodeText(node).trim(),
         }),
       ]
     }
@@ -231,11 +222,7 @@ function collectPieces(nodes: readonly unknown[], url: string): SearchPiece[] {
 
     // A block boundary separates words that the markup does not space.
     return BLOCK_TAGS.has(tag)
-      ? [
-          SearchPiece.Text.create({ text: PieceText.seal(' ') }),
-          ...inner,
-          SearchPiece.Text.create({ text: PieceText.seal(' ') }),
-        ]
+      ? [SearchPiece.Text.create({ text: ' ' }), ...inner, SearchPiece.Text.create({ text: ' ' })]
       : inner
   })
 }

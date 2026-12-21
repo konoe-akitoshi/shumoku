@@ -4,9 +4,6 @@ import { Val } from 'valof'
 
 export const LocaleSchema = v.picklist(['en', 'ja'])
 
-export type SiteName = Val<'SiteName', string>
-export const SiteName = Val.companion<SiteName>().build()
-
 export type SiteUrl = Val<'SiteUrl', string>
 export const SiteUrl = Val.companion<SiteUrl>()
   .impl(() => ({
@@ -35,5 +32,5 @@ export const Lang = Val.companion<Lang>()
   }))
   .build()
 
-export const siteName: SiteName = SiteName.seal('Shumoku Docs')
+export const siteName = 'Shumoku Docs'
 export const siteUrl: SiteUrl = SiteUrl.seal('https://docs.shumoku.dev')

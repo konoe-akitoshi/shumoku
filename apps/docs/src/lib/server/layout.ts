@@ -9,26 +9,17 @@ import {
   DocsNavigationItem,
   DocsNavigationLink,
   DocsSection,
-  NavHref,
-  NavLabel,
 } from '#lib/features/navigation/navigation.js'
 import type { ServerVersionContext } from '#lib/features/versioning/server-version.js'
 import { repositoryDocs, serverVersions } from '#lib/server/content.js'
 import { DocsPath } from '#lib/server/docs-path.js'
-import { DocumentDescription } from '#lib/server/docs.js'
-
-export type AbsoluteUrl = Val<'AbsoluteUrl', string>
-export const AbsoluteUrl = Val.companion<AbsoluteUrl>().build()
-
-export type NavCurrentFlag = Val<'NavCurrentFlag', boolean>
-export const NavCurrentFlag = Val.companion<NavCurrentFlag>().build()
 
 export type LayoutSectionLink = Val<
   'LayoutSectionLink',
   {
-    label: NavLabel
-    href: NavHref
-    current: NavCurrentFlag
+    label: string
+    href: string
+    current: boolean
   }
 >
 export const LayoutSectionLink = Val.companion<LayoutSectionLink>().build()
@@ -36,7 +27,7 @@ export const LayoutSectionLink = Val.companion<LayoutSectionLink>().build()
 export type VersionPicker = Val<
   'VersionPicker',
   {
-    label: NavLabel
+    label: string
     links: LayoutSectionLink[]
   }
 >
@@ -47,13 +38,13 @@ export type DocsLayoutData = Val<
   {
     lang: Lang
     title: DocumentTitle
-    description: DocumentDescription
+    description: string
     pathname: DocsPath
-    canonicalUrl: AbsoluteUrl
+    canonicalUrl: string
     canonicalPath: DocsPath
     alternatePath: DocsPath
-    alternateUrl: AbsoluteUrl
-    sourceUrl: AbsoluteUrl | undefined
+    alternateUrl: string
+    sourceUrl: string | undefined
     server: ServerVersionContext | undefined
     navigation: DocsNavigationItem[]
     activeSection: DocsNavigationLink | undefined
@@ -126,13 +117,13 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
       return seal({
         lang,
         title: documentTitle,
-        description: DocumentDescription.seal(description),
+        description,
         pathname,
-        canonicalUrl: AbsoluteUrl.seal(SiteUrl.resolve(siteUrl, resolvedCanonicalPath)),
+        canonicalUrl: SiteUrl.resolve(siteUrl, resolvedCanonicalPath),
         canonicalPath: resolvedCanonicalPath,
         alternatePath,
-        alternateUrl: AbsoluteUrl.seal(SiteUrl.resolve(siteUrl, alternatePath)),
-        sourceUrl: sourceUrl ? AbsoluteUrl.seal(sourceUrl) : undefined,
+        alternateUrl: SiteUrl.resolve(siteUrl, alternatePath),
+        sourceUrl,
         server,
         navigation,
         activeSection: activeSection
@@ -142,27 +133,22 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
           LayoutSectionLink.seal({
             label,
             href,
-            current: NavCurrentFlag.seal(href === activeSection?.href),
+            current: href === activeSection?.href,
           }),
         ),
         versionPicker: server
           ? VersionPicker.seal({
-              label: NavLabel.seal(
+              label:
                 server.routeVersion === 'next'
                   ? 'Server · next'
                   : `Server · ${server.productVersion}`,
-              ),
               links: serverVersions.versions.map((target) =>
                 LayoutSectionLink.seal({
-                  label: NavLabel.seal(
-                    target.release.version === 'next' ? 'next' : target.release.productVersion,
-                  ),
-                  href: NavHref.seal(
-                    serverArtifact
-                      ? ServerDocsArtifact.correspondingPath(serverArtifact, target, lang, pathname)
-                      : `/${lang}/server/${target.release.version}`,
-                  ),
-                  current: NavCurrentFlag.seal(target.release.version === server.routeVersion),
+                  label: target.release.version === 'next' ? 'next' : target.release.productVersion,
+                  href: serverArtifact
+                    ? ServerDocsArtifact.correspondingPath(serverArtifact, target, lang, pathname)
+                    : `/${lang}/server/${target.release.version}`,
+                  current: target.release.version === server.routeVersion,
                 }),
               ),
             })

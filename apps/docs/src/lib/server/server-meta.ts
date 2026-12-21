@@ -10,7 +10,6 @@ import {
 import {
   type InvalidProductVersionError,
   ProductVersion,
-  ServerVersion,
 } from '#lib/features/versioning/server-version.js'
 
 export class MissingServerMetaError extends ErrorFactory({
@@ -27,7 +26,7 @@ export class ServerArtifactNotFoundError extends ErrorFactory({
 export type DocsServerMeta = Val<
   'DocsServerMeta',
   {
-    version: ServerVersion
+    version: string
     productVersion: ProductVersion
     channel: ServerDocsChannel
   }
@@ -41,7 +40,7 @@ export const DocsServerMeta = Val.companion<DocsServerMeta>()
         ProductVersion.seal(artifact.release.productVersion),
         Result.map((productVersion) =>
           seal({
-            version: ServerVersion.seal(artifact.release.version),
+            version: artifact.release.version,
             productVersion,
             channel: artifact.release.channel,
           }),

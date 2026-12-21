@@ -17,9 +17,6 @@ export class InvalidProductVersionError extends ErrorFactory({
   fields: ErrorFactory.fields<{ value: string }>(),
 }) {}
 
-export type ServerVersion = Val<'ServerVersion', string>
-export const ServerVersion = Val.companion<ServerVersion>().build()
-
 export type ProductVersion = Val<'ProductVersion', string>
 export const ProductVersion = Val.companion<ProductVersion>()
   .implSeal((value, seal): Result.Result<ProductVersion, InvalidProductVersionError> => {
@@ -34,7 +31,7 @@ export const ProductVersion = Val.companion<ProductVersion>()
 export type ServerVersionEntry = Val<
   'ServerVersionEntry',
   {
-    routeVersion: ServerVersion
+    routeVersion: string
     productVersion: ProductVersion
     channel: ServerDocsChannel
   }
@@ -44,7 +41,7 @@ export const ServerVersionEntry = Val.companion<ServerVersionEntry>().build()
 export type ServerVersionContext = Val<
   'ServerVersionContext',
   {
-    routeVersion: ServerVersion
+    routeVersion: string
     productVersion: ProductVersion
     channel: ServerDocsChannel
     versions: ServerVersionEntry[]
@@ -64,7 +61,7 @@ export const ServerVersionContext = Val.companion<ServerVersionContext>()
           ProductVersion.seal(release.productVersion),
           Result.map((entryProductVersion) =>
             ServerVersionEntry.seal({
-              routeVersion: ServerVersion.seal(release.version),
+              routeVersion: release.version,
               productVersion: entryProductVersion,
               channel: release.channel,
             }),
@@ -75,7 +72,7 @@ export const ServerVersionContext = Val.companion<ServerVersionContext>()
 
       return Result.succeed(
         seal({
-          routeVersion: ServerVersion.seal(artifact.release.version),
+          routeVersion: artifact.release.version,
           productVersion: productVersion.value,
           channel: artifact.release.channel,
           versions: versions.value,

@@ -1,9 +1,6 @@
 import type { Options, SearchOptions, SearchResult } from 'minisearch'
 import { Val } from 'valof'
-import { SearchSection, SearchTitle, SearchUrl } from '#lib/domain/search-section.js'
-
-export type SearchDocumentId = Val<'SearchDocumentId', number>
-export const SearchDocumentId = Val.companion<SearchDocumentId>().build()
+import { SearchSection } from '#lib/domain/search-section.js'
 
 /**
  * One searchable page. Prerendered into `/search/<lang>/<scope>.json` from `src/lib/server/pages.ts`;
@@ -13,17 +10,17 @@ export const SearchDocumentId = Val.companion<SearchDocumentId>().build()
 export type SearchDocument = Val<
   'SearchDocument',
   {
-    id: SearchDocumentId
-    url: SearchUrl
-    page: SearchTitle
+    id: number
+    url: string
+    page: string
     sections: SearchSection[]
   }
 >
 export const SearchDocument = Val.companion<SearchDocument>()
   .implCreate((id: number, url: string, page: string, sections: readonly SearchSection[]) => ({
-    id: SearchDocumentId.seal(id),
-    url: SearchUrl.seal(url),
-    page: SearchTitle.seal(page),
+    id,
+    url,
+    page,
     sections: [...sections],
   }))
   .build()
@@ -76,17 +73,11 @@ export const indexOptions: Options<SearchDocument> = {
 
 const excerptLength = 180
 
-export type ExcerptText = Val<'ExcerptText', string>
-export const ExcerptText = Val.companion<ExcerptText>().build()
-
-export type ExcerptMatch = Val<'ExcerptMatch', boolean>
-export const ExcerptMatch = Val.companion<ExcerptMatch>().build()
-
-export type ExcerptPart = Val<'ExcerptPart', { text: ExcerptText; match: ExcerptMatch }>
+export type ExcerptPart = Val<'ExcerptPart', { text: string; match: boolean }>
 export const ExcerptPart = Val.companion<ExcerptPart>()
   .implCreate((text: string, match: boolean) => ({
-    text: ExcerptText.seal(text),
-    match: ExcerptMatch.seal(match),
+    text,
+    match,
   }))
   .build()
 
@@ -132,8 +123,8 @@ export const Excerpt = Val.companion<Excerpt>()
 export type SearchHitSection = Val<
   'SearchHitSection',
   {
-    url: SearchUrl
-    title: SearchTitle
+    url: string
+    title: string
     excerpt: Excerpt
   }
 >
@@ -142,8 +133,8 @@ export const SearchHitSection = Val.companion<SearchHitSection>().build()
 export type SearchHit = Val<
   'SearchHit',
   {
-    url: SearchUrl
-    title: SearchTitle
+    url: string
+    title: string
     excerpt: Excerpt
     sections: SearchHitSection[]
   }
@@ -177,8 +168,8 @@ export const SearchHit = Val.companion<SearchHit>()
           .slice(0, 3),
       )
       return seal({
-        url: SearchUrl.seal(String(result['url'])),
-        title: SearchTitle.seal(String(result['page'])),
+        url: String(result['url']),
+        title: String(result['page']),
         excerpt: Excerpt.around(best.section.text, result.terms),
         sections: counted
           .filter((entry) => top.has(entry))

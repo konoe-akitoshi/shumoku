@@ -11,7 +11,6 @@ import {
   joinText,
   versionNoticeText,
 } from '#lib/features/reference/format.js'
-import type { ServerVersion } from '#lib/features/versioning/server-version.js'
 import { type DocsPath, type EmptyPageTitleError, PageTitle } from '#lib/server/docs-path.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import { type MarkdownRenderer, absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
@@ -21,26 +20,14 @@ export const langs = Lang.all()
 /** One entry per language for routes whose only parameter is the language. */
 export const langEntries = () => langs.map((lang) => ({ lang }))
 
-export type RepositoryFilePath = Val<'RepositoryFilePath', string>
-export const RepositoryFilePath = Val.companion<RepositoryFilePath>().build()
-
-export type DocumentDescription = Val<'DocumentDescription', string>
-export const DocumentDescription = Val.companion<DocumentDescription>().build()
-
-export type FallbackFlag = Val<'FallbackFlag', boolean>
-export const FallbackFlag = Val.companion<FallbackFlag>().build()
-
-export type RenderedHtml = Val<'RenderedHtml', string>
-export const RenderedHtml = Val.companion<RenderedHtml>().build()
-
 export type RepositoryDocument = Val<
   'RepositoryDocument',
   {
-    file: RepositoryFilePath
+    file: string
     title: PageTitle
-    description: DocumentDescription
-    fallback: FallbackFlag
-    html: RenderedHtml
+    description: string
+    fallback: boolean
+    html: string
   }
 >
 export const RepositoryDocument = Val.companion<RepositoryDocument>()
@@ -74,19 +61,16 @@ export const RepositoryDocument = Val.companion<RepositoryDocument>()
 
       return Result.succeed(
         seal({
-          file: RepositoryFilePath.seal(localized.source.file),
+          file: localized.source.file,
           title: title.value,
-          description: DocumentDescription.seal(localized.description),
-          fallback: FallbackFlag.seal(localized.fallback),
-          html: RenderedHtml.seal(html.value),
+          description: localized.description,
+          fallback: localized.fallback,
+          html: html.value,
         }),
       )
     },
   }))
   .build()
-
-export type RepositoryPageId = Val<'RepositoryPageId', string>
-export const RepositoryPageId = Val.companion<RepositoryPageId>().build()
 
 /** Shared Markdown + search section builder for repository Markdown documents. */
 export async function repositoryPageContent(options: {
@@ -97,7 +81,7 @@ export async function repositoryPageContent(options: {
   sourceRef: string
   renderer: MarkdownRenderer
   fallbackNote?: 'document' | 'english'
-  serverVersion?: ServerVersion
+  serverVersion?: string
   channel?: ServerDocsChannel
 }): Result.ResultAsync<PageContent, MissingRepositorySourceError> {
   const {
