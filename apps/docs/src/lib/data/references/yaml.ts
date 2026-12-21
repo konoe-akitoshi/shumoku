@@ -156,7 +156,7 @@ class InputTypes {
  * Describes the network YAML from the input model's types: each interface is a section, each
  * property a field, and the TSDoc comments are the descriptions.
  */
-export async function buildYamlReference(
+export async function loadYamlReference(
   repoRoot: string,
 ): Result.ResultAsync<YamlReferenceModel, YamlReferenceError | ModelReadError> {
   const types = readInputTypes(repoRoot)

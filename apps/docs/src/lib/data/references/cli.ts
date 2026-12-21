@@ -11,12 +11,12 @@ import {
 import {
   type CliCommand as CliCommandDefinition,
   renderCommand,
-} from '../../../../../../cli/src/command.js'
+} from '../../../../../cli/src/command.js'
 
 const COMMAND_FILE = 'apps/cli/src/command.ts'
 
 /** Describes the CLI from the command definitions its argument parser and `--help` use. */
-export function buildCliReference(
+export function loadCliReference(
   repoRoot: string,
 ): Result.ResultAsync<CliReferenceModel, ModelLoadError> {
   return flow(

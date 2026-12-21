@@ -4,6 +4,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Result } from '@praha/byethrow'
 import * as v from 'valibot'
+import { loadPluginsReference } from '../../src/lib/data/references/plugins'
+import { loadServerApiReference, OPENAPI_FILE } from '../../src/lib/data/references/server-api'
 import {
   documentationSourceCommit,
   loadRepositoryPages,
@@ -16,11 +18,6 @@ import {
   type ServerDocsArtifact,
 } from '../../src/lib/domain/model'
 import { DocsNavigationItem, docsNavigation } from '../../src/lib/features/navigation/navigation'
-import { buildPluginsReference } from '../../src/lib/features/reference/plugins/build-plugins'
-import {
-  buildServerApiReference,
-  OPENAPI_FILE,
-} from '../../src/lib/features/reference/server-api/build-server-api'
 import { ProductVersion } from '../../src/lib/features/versioning/server-version'
 
 type Channel = 'development' | 'beta' | 'stable'
@@ -97,9 +94,9 @@ if (releaseMode && !configuredCommit) {
 const commit = configuredCommit ?? 'main'
 const sourceRef = tag ?? commit
 const guideIndexPath = path.join(GENERATED_ROOT, 'server-guide-index.json')
-const serverApi = await buildServerApiReference(REPOSITORY_ROOT)
+const serverApi = await loadServerApiReference(REPOSITORY_ROOT)
 if (Result.isFailure(serverApi)) throw serverApi.error
-const plugins = await buildPluginsReference(REPOSITORY_ROOT)
+const plugins = await loadPluginsReference(REPOSITORY_ROOT)
 if (Result.isFailure(plugins)) throw plugins.error
 const guideModel = await readJson(guideIndexPath, GUIDE_INDEX_SCHEMA)
 

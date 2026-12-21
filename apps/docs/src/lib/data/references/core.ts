@@ -31,7 +31,7 @@ export class CoreReferenceError extends ErrorFactory({
 }) {}
 
 /** Describes every public function `@shumoku/renderer/static` exports, from its types and TSDoc. */
-export async function buildCoreReference(
+export async function loadCoreReference(
   repoRoot: string,
 ): Result.ResultAsync<PackageReferenceModel, CoreReferenceError | ModelLoadError> {
   const info = await loadPackageInfo(repoRoot, RENDERER_DIRECTORY)

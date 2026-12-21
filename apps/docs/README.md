@@ -105,23 +105,24 @@ second time to catch nondeterministic output, and renders the executable YAML ex
 
 ## Reference generation
 
-Each reference has a function in `src/lib/features/reference/` that builds its model from the code.
+Each reference has a function in `src/lib/data/references/` that reads its model from the code.
+`src/lib/features/reference/` formats and displays the models.
 
 `src/lib/server/model.ts` calls these while SvelteKit prerenders, once per build. Restart
 `pnpm run dev` to see a change to the code they describe:
 
-- `core/build-core.ts`: every function `libs/@shumoku/renderer/src/static.ts` exports, read
+- `core.ts`: every function `libs/@shumoku/renderer/src/static.ts` exports, read
   with the JavaScript API of TypeScript 7.1 (`typescript7/sync`); a function it re-exports from core
   is read from core's source;
-- `cli/build-cli.ts`: the typed CLI command model;
-- `yaml/build-yaml.ts`: the YAML input types, with the getting-started example.
+- `cli.ts`: the typed CLI command model;
+- `yaml.ts`: the YAML input types, with the getting-started example.
 
 `scripts/generate/generate-server-artifact.ts` calls these, because a Server release carries its
 references in its artifact:
 
-- `server-api/build-server-api.ts`: every operation in the checked-in `openapi.json`, which the
+- `server-api.ts`: every operation in the checked-in `openapi.json`, which the
   Server's `typecheck` compares with the code;
-- `plugins/build-plugins.ts`: the bundled plugin descriptors and the Manual source descriptor.
+- `plugins.ts`: the bundled plugin descriptors and the Manual source descriptor.
 
 `pnpm run generate`, which the `server-docs` task runs before `build`, writes these files to `.generated/`, which is not
 committed:

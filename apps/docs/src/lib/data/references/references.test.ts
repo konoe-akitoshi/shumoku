@@ -3,17 +3,17 @@ import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { describe, test } from 'vitest'
-import { buildCliReference } from './cli/build-cli'
-import { buildCoreReference } from './core/build-core'
-import { buildPluginsReference } from './plugins/build-plugins'
-import { buildServerApiReference } from './server-api/build-server-api'
-import { buildYamlReference } from './yaml/build-yaml'
+import { loadCliReference } from './cli'
+import { loadCoreReference } from './core'
+import { loadPluginsReference } from './plugins'
+import { loadServerApiReference } from './server-api'
+import { loadYamlReference } from './yaml'
 
 const repoRoot = path.resolve(import.meta.dirname, '../../../../../..')
 
 describe('references built from the repository', () => {
   test('describes the functions the renderer exports, with those it re-exports from core', async () => {
-    const model = Result.unwrap(await buildCoreReference(repoRoot))
+    const model = Result.unwrap(await loadCoreReference(repoRoot))
     assert.equal(model.package.name, '@shumoku/renderer/static')
 
     const own = model.symbols.find(({ name }) => name === 'renderNetworkSvg')
@@ -32,7 +32,7 @@ describe('references built from the repository', () => {
   })
 
   test('describes the render command and its options', async () => {
-    const model = Result.unwrap(await buildCliReference(repoRoot))
+    const model = Result.unwrap(await loadCliReference(repoRoot))
     assert.equal(model.package.name, '@shumoku/cli')
 
     const format = model.commands
@@ -42,7 +42,7 @@ describe('references built from the repository', () => {
   })
 
   test('describes the YAML input types, with ids in words and the value types last', async () => {
-    const model = Result.unwrap(await buildYamlReference(repoRoot))
+    const model = Result.unwrap(await loadYamlReference(repoRoot))
     assert.equal(model.sections[0]?.title, 'Document')
     assert.equal(model.sections.at(-1)?.id, 'value-types')
     assert.notEqual(model.example.contents, '')
@@ -53,7 +53,7 @@ describe('references built from the repository', () => {
   })
 
   test('describes the Server API operations under the server prefix, sorted by id', async () => {
-    const model = Result.unwrap(await buildServerApiReference(repoRoot))
+    const model = Result.unwrap(await loadServerApiReference(repoRoot))
     const ids = model.operations.map(({ id }) => id)
     assert.deepEqual(
       ids,
@@ -67,7 +67,7 @@ describe('references built from the repository', () => {
   })
 
   test('describes every bundled plugin and the manual source, with secrets marked', async () => {
-    const model = Result.unwrap(await buildPluginsReference(repoRoot))
+    const model = Result.unwrap(await loadPluginsReference(repoRoot))
     const directories = await readdir(path.join(repoRoot, 'libs/plugins'), { withFileTypes: true })
     assert.equal(
       model.plugins.length,
@@ -81,13 +81,13 @@ describe('references built from the repository', () => {
 
   test('returns a typed failure when the sources are missing', async () => {
     const missing = path.join(import.meta.dirname, 'missing')
-    const yaml = await buildYamlReference(missing)
+    const yaml = await loadYamlReference(missing)
     assert.equal(Result.isFailure(yaml) && yaml.error.name, 'YamlReferenceError')
 
-    const cli = await buildCliReference(missing)
+    const cli = await loadCliReference(missing)
     assert.equal(Result.isFailure(cli) && cli.error.name, 'ModelReadError')
 
-    const plugins = await buildPluginsReference(missing)
+    const plugins = await loadPluginsReference(missing)
     assert.equal(Result.isFailure(plugins) && plugins.error.name, 'ModelReadError')
   })
 })
