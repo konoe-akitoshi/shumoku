@@ -1,7 +1,7 @@
 import { Val } from 'valof'
 import type { ServerDocsChannel } from '#lib/domain/model.js'
+import { SearchSection } from '#lib/domain/search-section.js'
 import { type Lang, siteUrl } from '#lib/domain/site.js'
-import { SearchSection } from '#lib/features/search/search.js'
 
 export type MarkdownBody = Val<'MarkdownBody', string>
 export const MarkdownBody = Val.companion<MarkdownBody>().build()

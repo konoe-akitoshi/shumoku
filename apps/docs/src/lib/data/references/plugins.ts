@@ -106,7 +106,7 @@ const DESCRIPTOR_SCHEMA = v.object({
  * Describes the plugins the Server bundles, from the descriptors they register. It imports their
  * TypeScript by path, so it runs from the scripts (tsx) and not from the bundled site.
  */
-export async function buildPluginsReference(
+export async function loadPluginsReference(
   repoRoot: string,
 ): Result.ResultAsync<PluginsReferenceModel, PluginModuleError | ModelLoadError> {
   const directories = await pluginDirectories(repoRoot)

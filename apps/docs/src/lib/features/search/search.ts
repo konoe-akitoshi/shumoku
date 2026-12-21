@@ -1,35 +1,9 @@
 import type { Options, SearchOptions, SearchResult } from 'minisearch'
 import { Val } from 'valof'
+import { SearchSection, SearchTitle, SearchUrl } from '#lib/domain/search-section.js'
 
 export type SearchDocumentId = Val<'SearchDocumentId', number>
 export const SearchDocumentId = Val.companion<SearchDocumentId>().build()
-
-export type SearchUrl = Val<'SearchUrl', string>
-export const SearchUrl = Val.companion<SearchUrl>().build()
-
-export type SearchTitle = Val<'SearchTitle', string>
-export const SearchTitle = Val.companion<SearchTitle>().build()
-
-export type SearchText = Val<'SearchText', string>
-export const SearchText = Val.companion<SearchText>().build()
-
-/** A page's top, before its first heading, or one of its `h2` / `h3` sections. */
-export type SearchSection = Val<
-  'SearchSection',
-  {
-    /** The page's path, with `#heading` for a section. */
-    url: SearchUrl
-    title: SearchTitle
-    text: SearchText
-  }
->
-export const SearchSection = Val.companion<SearchSection>()
-  .implCreate((url: string, title: string, text: string) => ({
-    url: SearchUrl.seal(url),
-    title: SearchTitle.seal(title),
-    text: SearchText.seal(text),
-  }))
-  .build()
 
 /**
  * One searchable page. Prerendered into `/search/<lang>/<scope>.json` from `src/lib/server/pages.ts`;

@@ -2,21 +2,15 @@ import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { flow } from '@shumoku/utils'
 import * as loaders from '#lib/data/loaders.js'
+import { loadCliReference } from '#lib/data/references/cli.js'
+import { loadCoreReference, type CoreReferenceError } from '#lib/data/references/core.js'
+import { loadYamlReference, type YamlReferenceError } from '#lib/data/references/yaml.js'
 import {
   documentationSourceCommit,
   loadRepositoryPages,
   type RepositorySourceError,
 } from '#lib/data/repository-sources.js'
 import * as model from '#lib/domain/model.js'
-import { buildCliReference } from '#lib/features/reference/cli/build-cli.js'
-import {
-  buildCoreReference,
-  type CoreReferenceError,
-} from '#lib/features/reference/core/build-core.js'
-import {
-  buildYamlReference,
-  type YamlReferenceError,
-} from '#lib/features/reference/yaml/build-yaml.js'
 
 /** Why a reference described from the repository's code could not be built. */
 export type ReferenceBuildError = CoreReferenceError | YamlReferenceError | loaders.ModelLoadError
@@ -56,19 +50,19 @@ export class DocsModelStore {
   }
 
   loadCoreReference(): Result.ResultAsync<model.PackageReferenceModel, ReferenceBuildError> {
-    this.#coreReference ??= buildCoreReference(this.#repoRoot)
+    this.#coreReference ??= loadCoreReference(this.#repoRoot)
 
     return this.#coreReference
   }
 
   loadCliReference(): Result.ResultAsync<model.CliReferenceModel, ReferenceBuildError> {
-    this.#cliReference ??= buildCliReference(this.#repoRoot)
+    this.#cliReference ??= loadCliReference(this.#repoRoot)
 
     return this.#cliReference
   }
 
   loadYamlReference(): Result.ResultAsync<model.YamlReferenceModel, ReferenceBuildError> {
-    this.#yamlReference ??= buildYamlReference(this.#repoRoot)
+    this.#yamlReference ??= loadYamlReference(this.#repoRoot)
 
     return this.#yamlReference
   }

@@ -1,14 +1,8 @@
 import assert from 'node:assert/strict'
 import MiniSearch from 'minisearch'
 import { describe, test } from 'vitest'
-import {
-  excerpt,
-  indexOptions,
-  SearchDocument,
-  searchIndexPath,
-  SearchSection,
-  toHit,
-} from './search'
+import { SearchSection } from '#lib/domain/search-section.js'
+import { excerpt, indexOptions, SearchDocument, searchIndexPath, toHit } from './search'
 
 const documents: SearchDocument[] = [
   SearchDocument.create(0, '/ja/server', 'Server', [

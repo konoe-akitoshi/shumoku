@@ -79,7 +79,7 @@ const OPENAPI_DOCUMENT_SCHEMA = v.object({
 })
 
 /** Describes every operation with an `operationId` in the Server's OpenAPI contract. */
-export async function buildServerApiReference(
+export async function loadServerApiReference(
   repoRoot: string,
 ): Result.ResultAsync<ServerReferenceModel, ModelLoadError> {
   const raw = await readJsonFile(path.join(repoRoot, OPENAPI_FILE))

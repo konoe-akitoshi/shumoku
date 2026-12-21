@@ -11,7 +11,7 @@ import { createHighlighter } from 'shiki'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 import { unified } from 'unified'
 import { Enum, Val } from 'valof'
-import { SearchSection } from '#lib/features/search/search.js'
+import { SearchSection } from '#lib/domain/search-section.js'
 
 // The languages the documents' code blocks name. A block in any other language (`caddyfile`) or
 // in none is set as plain text in the same theme.
