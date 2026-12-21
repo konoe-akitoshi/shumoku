@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, test } from 'vitest'
+import { describe, test, vi } from 'vitest'
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url))
 const routesDir = path.resolve(serverDir, '../../routes')
@@ -63,5 +63,15 @@ describe('pages.ts source registration', () => {
       [],
       `Imported sources missing from sources array: ${unlisted.join(', ')}`,
     )
+  })
+})
+
+// A cycle between the sources and the modules they use works or fails by which file loads first.
+describe('a route source.ts loads before any other module', async () => {
+  const sources = await collectFiles(routesDir, 'source.ts')
+
+  test.each(sources.map((file) => path.relative(routesDir, file)))('%s', async (file) => {
+    vi.resetModules()
+    await import(path.join(routesDir, file))
   })
 })

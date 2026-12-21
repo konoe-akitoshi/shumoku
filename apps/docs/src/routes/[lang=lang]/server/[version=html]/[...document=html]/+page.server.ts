@@ -1,9 +1,10 @@
 import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
 import { repositoryDocument } from '#lib/server/docs.js'
+import { docsModels } from '#lib/server/instances.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
+import { unwrapResult } from '#lib/server/unwrap-result.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries, publishedServerPage } from './source'
 
@@ -15,7 +16,7 @@ export const load: PageServerLoad = async ({ params: { lang, version, document }
     ({ route, publication }) => route === document && publishedServerPage(route, publication),
   )
   if (!page) error(404)
-  const repositoryDocs = unwrapResult(await docsRuntime.models.loadRepositoryDocs())
+  const repositoryDocs = unwrapResult(await docsModels.loadRepositoryDocs())
   const doc = unwrapResult(
     await repositoryDocument(
       page,

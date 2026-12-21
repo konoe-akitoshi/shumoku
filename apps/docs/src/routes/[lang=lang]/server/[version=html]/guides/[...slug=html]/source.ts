@@ -9,6 +9,7 @@ import {
   versionNoticeText,
 } from '#lib/features/reference/format.js'
 import { guideRouteSlug, versionedGuideBody } from '#lib/features/versioning/server-version.js'
+import { docsModels, markdownRenderer } from '#lib/server/instances.js'
 import {
   type DocsError,
   DocsPage,
@@ -20,11 +21,11 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
-import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
+import { unwrapResult } from '#lib/server/unwrap-result.js'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
 export const entries = async () =>
-  unwrapResult(await docsRuntime.models.loadServerVersions()).versions.flatMap((artifact) =>
+  unwrapResult(await docsModels.loadServerVersions()).versions.flatMap((artifact) =>
     artifact.guides.map((guide) => ({
       lang: Lang.seal(guide.locale),
       version: artifact.release.version,
@@ -39,7 +40,7 @@ type ServerGuidePage = Val<'ServerGuidePage', { guideId: ServerGuideId }, DocsPa
 const ServerGuidePage = Val.companion<ServerGuidePage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await docsRuntime.models.loadServerVersions()
+      const versions = await docsModels.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
       const artifactResult = DocsServerMeta.requireArtifact(page.server, versions.value)
@@ -70,7 +71,7 @@ const ServerGuidePage = Val.companion<ServerGuidePage>()
             guide.description,
             absolutizeMarkdownLinks(prepared, siteUrl),
           ]),
-          await docsRuntime.markdown.searchSections(prepared, page.url, guide.title, {
+          await markdownRenderer.searchSections(prepared, page.url, guide.title, {
             intro: joinText([notice, eyebrow, guide.description]),
           }),
         ),
@@ -83,7 +84,7 @@ type ServerGuidesPageSource = Val<'ServerGuidesPageSource', Record<never, never>
 export const ServerGuidesPageSource = Val.companion<ServerGuidesPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const versions = await docsRuntime.models.loadServerVersions()
+      const versions = await docsModels.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
       return Result.sequence(

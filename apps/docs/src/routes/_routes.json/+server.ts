@@ -1,6 +1,7 @@
 import { ErrorFactory } from '@praha/error-factory'
+import { docsCatalog } from '#lib/server/catalog.js'
 import { DocsPath } from '#lib/server/page-source.js'
-import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
+import { unwrapResult } from '#lib/server/unwrap-result.js'
 import type { RequestHandler } from './$types'
 
 // Cloudflare Pages' `_routes.json`: only the home page and the unprefixed form of each top-level
@@ -18,7 +19,7 @@ class RoutesLimitExceededError extends ErrorFactory({
 }) {}
 
 export const GET: RequestHandler = async () => {
-  const pages = unwrapResult(await docsRuntime.catalog.loadPages())
+  const pages = unwrapResult(await docsCatalog.loadPages())
   const canonicalSections = pages
     .filter((page) => page.value.lang === 'en')
     .map((page) => DocsPath.topSection(page.value.url))

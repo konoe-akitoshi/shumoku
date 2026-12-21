@@ -3,6 +3,7 @@ import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { coreIndexContent, coreIndexLabels } from '#lib/features/reference/core/core.js'
 import { langEntries, langs } from '#lib/server/docs.js'
+import { docsModels } from '#lib/server/instances.js'
 import {
   DocsPage,
   DocsPath,
@@ -11,7 +12,6 @@ import {
   PageTitle,
   SearchIndexing,
 } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
 
 export const entries = langEntries
 
@@ -19,7 +19,7 @@ type CoreIndexPage = Val<'CoreIndexPage', Record<never, never>, DocsPage>
 const CoreIndexPage = Val.companion<CoreIndexPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const core = await docsRuntime.models.loadCoreReference()
+      const core = await docsModels.loadCoreReference()
       if (Result.isFailure(core)) return core
 
       return Result.succeed(
@@ -35,7 +35,7 @@ type CoreIndexPageSource = Val<'CoreIndexPageSource', Record<never, never>, Page
 export const CoreIndexPageSource = Val.companion<CoreIndexPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const core = await docsRuntime.models.loadCoreReference()
+      const core = await docsModels.loadCoreReference()
       if (Result.isFailure(core)) return core
 
       return Result.sequence(

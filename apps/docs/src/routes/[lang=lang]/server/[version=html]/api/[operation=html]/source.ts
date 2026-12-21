@@ -3,6 +3,7 @@ import { Result } from '@praha/byethrow'
 import { type Dyn, Val } from 'valof'
 import { serverApiOperationContent } from '#lib/features/reference/server-api/server-api.js'
 import { langs } from '#lib/server/docs.js'
+import { docsModels } from '#lib/server/instances.js'
 import {
   type DocsError,
   DocsPage,
@@ -14,10 +15,10 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
-import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
+import { unwrapResult } from '#lib/server/unwrap-result.js'
 
 export const entries = async () =>
-  unwrapResult(await docsRuntime.models.loadServerVersions()).versions.flatMap((artifact) =>
+  unwrapResult(await docsModels.loadServerVersions()).versions.flatMap((artifact) =>
     artifact.references.api.operations.flatMap((operation) =>
       langs.map((lang) => ({ lang, version: artifact.release.version, operation: operation.id })),
     ),
@@ -34,7 +35,7 @@ type ServerApiOperationPage = Val<
 const ServerApiOperationPage = Val.companion<ServerApiOperationPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await docsRuntime.models.loadServerVersions()
+      const versions = await docsModels.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
       const artifactResult = DocsServerMeta.requireArtifact(page.server, versions.value)
@@ -72,7 +73,7 @@ type ServerApiOperationPageSource = Val<
 export const ServerApiOperationPageSource = Val.companion<ServerApiOperationPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const versions = await docsRuntime.models.loadServerVersions()
+      const versions = await docsModels.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
       return Result.sequence(

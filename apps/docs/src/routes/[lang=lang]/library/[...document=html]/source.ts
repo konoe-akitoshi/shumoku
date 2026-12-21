@@ -4,6 +4,7 @@ import { flow, pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { localizedPage } from '#lib/features/article/article.js'
 import { langs } from '#lib/server/docs.js'
+import { docsModels, markdownRenderer } from '#lib/server/instances.js'
 import {
   DocsPage,
   DocsPath,
@@ -16,11 +17,11 @@ import {
   SearchIndexing,
   SearchScope,
 } from '#lib/server/page-source.js'
-import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
+import { unwrapResult } from '#lib/server/unwrap-result.js'
 
 const libraryPages = () =>
   flow(
-    docsRuntime.models.loadRepositoryDocs(),
+    docsModels.loadRepositoryDocs(),
     Result.map((model) =>
       model.pages.filter(
         ({ owner, route, publication }) =>
@@ -35,7 +36,7 @@ export const entries = async () =>
   )
 
 export async function findDocument(document: string) {
-  const model = unwrapResult(await docsRuntime.models.loadRepositoryDocs())
+  const model = unwrapResult(await docsModels.loadRepositoryDocs())
   const page = unwrapResult(await libraryPages()).find(({ route }) => route === document)
 
   return page ? { page, model } : undefined
@@ -45,7 +46,7 @@ type LibraryDocumentPage = Val<'LibraryDocumentPage', { pageId: RepositoryPageId
 const LibraryDocumentPage = Val.companion<LibraryDocumentPage>()
   .implTrait(DocsPage, () => ({
     content: async (self) => {
-      const model = await docsRuntime.models.loadRepositoryDocs()
+      const model = await docsModels.loadRepositoryDocs()
       if (Result.isFailure(model)) return model
 
       const page = model.value.pages.find(({ id }) => id === self.pageId)
@@ -64,7 +65,7 @@ const LibraryDocumentPage = Val.companion<LibraryDocumentPage>()
         lang: self.lang,
         url: self.url,
         sourceRef: model.value.sourceCommit,
-        renderer: docsRuntime.markdown,
+        renderer: markdownRenderer,
         fallbackNote: 'english',
       })
     },

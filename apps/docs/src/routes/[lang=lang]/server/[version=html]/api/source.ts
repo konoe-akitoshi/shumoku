@@ -6,6 +6,7 @@ import {
   serverApiIndexLabels,
 } from '#lib/features/reference/server-api/server-api.js'
 import { langs } from '#lib/server/docs.js'
+import { docsModels } from '#lib/server/instances.js'
 import {
   type DocsError,
   DocsPage,
@@ -16,7 +17,6 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
 import { versionEntries } from '#lib/server/server-docs.js'
 
 export const entries = versionEntries
@@ -25,7 +25,7 @@ type ServerApiIndexPage = Val<'ServerApiIndexPage', Record<never, never>, DocsPa
 const ServerApiIndexPage = Val.companion<ServerApiIndexPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await docsRuntime.models.loadServerVersions()
+      const versions = await docsModels.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
       const artifactResult = DocsServerMeta.requireArtifact(page.server, versions.value)
@@ -56,7 +56,7 @@ type ServerApiIndexPageSource = Val<'ServerApiIndexPageSource', Record<never, ne
 export const ServerApiIndexPageSource = Val.companion<ServerApiIndexPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const versions = await docsRuntime.models.loadServerVersions()
+      const versions = await docsModels.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
       return Result.sequence(

@@ -11,6 +11,7 @@ import {
 } from '#lib/features/reference/format.js'
 import { libraryOverviewText } from '#lib/features/reference/site.js'
 import { langEntries, langs } from '#lib/server/docs.js'
+import { docsModels, markdownRenderer } from '#lib/server/instances.js'
 import {
   DocsPage,
   DocsPath,
@@ -20,16 +21,15 @@ import {
   PageTitle,
   SearchIndexing,
 } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
 export const entries = langEntries
 
 export async function libraryOverviewModel() {
   const [core, yaml, repositoryDocs] = await Promise.all([
-    docsRuntime.models.loadCoreReference(),
-    docsRuntime.models.loadYamlReference(),
-    docsRuntime.models.loadRepositoryDocs(),
+    docsModels.loadCoreReference(),
+    docsModels.loadYamlReference(),
+    docsModels.loadRepositoryDocs(),
   ])
   if (Result.isFailure(core)) return core
   if (Result.isFailure(yaml)) return yaml
@@ -95,7 +95,7 @@ const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
             `## ${labels.reference}`,
             referenceList,
           ]),
-          await docsRuntime.markdown.searchSections(prepared, page.url, labels.title, {
+          await markdownRenderer.searchSections(prepared, page.url, labels.title, {
             intro: joinText(['@shumoku packages', labels.description, fallback]),
             outro: joinText([
               labels.reference,

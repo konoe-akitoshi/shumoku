@@ -18,8 +18,9 @@ import {
   type ServerVersionContext,
 } from '#lib/features/versioning/server-version.js'
 import { DocumentDescription } from '#lib/server/docs.js'
+import { docsModels } from '#lib/server/instances.js'
 import { DocsPath, selectedServerUrl } from '#lib/server/page-source.js'
-import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
+import { unwrapResult } from '#lib/server/unwrap-result.js'
 
 export type AbsoluteUrl = Val<'AbsoluteUrl', string>
 export const AbsoluteUrl = Val.companion<AbsoluteUrl>().build()
@@ -85,8 +86,8 @@ export async function layoutContext(input: {
   const alternatePath = unwrapResult(
     DocsPath.seal(pathname.replace(/^\/(en|ja)(?=\/|$)/, `/${Lang.alternate(lang)}`)),
   )
-  const versions = unwrapResult(await docsRuntime.models.loadServerVersions())
-  const repositoryDocs = unwrapResult(await docsRuntime.models.loadRepositoryDocs())
+  const versions = unwrapResult(await docsModels.loadServerVersions())
+  const repositoryDocs = unwrapResult(await docsModels.loadRepositoryDocs())
   const serverEntry = server
     ? resolve('/[lang=lang]/server/[version=html]', { lang, version: server.routeVersion })
     : unwrapResult(selectedServerUrl(versions, lang))

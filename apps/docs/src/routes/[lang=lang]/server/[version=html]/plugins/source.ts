@@ -3,6 +3,7 @@ import { Result } from '@praha/byethrow'
 import { type Dyn, Val } from 'valof'
 import { pluginIndexContent, pluginIndexLabels } from '#lib/features/reference/plugins/plugins.js'
 import { langs } from '#lib/server/docs.js'
+import { docsModels } from '#lib/server/instances.js'
 import {
   type DocsError,
   DocsPage,
@@ -13,7 +14,6 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
 import { versionEntries } from '#lib/server/server-docs.js'
 
 export const entries = versionEntries
@@ -22,7 +22,7 @@ type ServerPluginIndexPage = Val<'ServerPluginIndexPage', Record<never, never>, 
 const ServerPluginIndexPage = Val.companion<ServerPluginIndexPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await docsRuntime.models.loadServerVersions()
+      const versions = await docsModels.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
       const artifactResult = DocsServerMeta.requireArtifact(page.server, versions.value)
@@ -57,7 +57,7 @@ type ServerPluginIndexPageSource = Val<
 export const ServerPluginIndexPageSource = Val.companion<ServerPluginIndexPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const versions = await docsRuntime.models.loadServerVersions()
+      const versions = await docsModels.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
       return Result.sequence(
