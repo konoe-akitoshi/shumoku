@@ -4,7 +4,6 @@ import MiniSearch from 'minisearch'
 import type { Dyn } from 'valof'
 import { indexOptions, type SearchDocument } from '#lib/features/search/search.js'
 import { type DocsError, DocsPage, type PageSource } from '#lib/server/page-source.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
 import { ProjectDocumentPageSource } from '../../routes/[lang=lang]/[...document=html]/source'
 import { CliCommandsPageSource } from '../../routes/[lang=lang]/cli/commands/[command=html]/source'
 import { CliOverviewPageSource } from '../../routes/[lang=lang]/cli/source'
@@ -25,7 +24,7 @@ import { ServerOverviewPageSource } from '../../routes/[lang=lang]/server/[versi
 import { HomePageSource } from '../../routes/[lang=lang]/source'
 
 /** Every canonical documentation page on the site, sorted by URL. */
-export const docsPages = unwrapResult(listPages())
+export const docsPages = Result.unwrap(listPages())
 
 /** Builds a serialized MiniSearch index for the given searchable pages. */
 export async function buildSearchIndex(
