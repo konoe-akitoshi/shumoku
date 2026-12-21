@@ -2,7 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/model.js'
-import { siteUrl } from '#lib/domain/site.js'
+import { siteUrl, SiteUrl } from '#lib/domain/site.js'
 import { prepareRepositoryMarkdown } from '#lib/features/article/article.js'
 import {
   fallbackNoteText,
@@ -74,7 +74,7 @@ const CliOverviewPage = Val.companion<CliOverviewPage>()
           if (Result.isFailure(href)) return href
 
           return Result.succeed(
-            `- [\`${command.usage}\`](${DocsPath.absoluteUrl(href.value)}) — ${command.summary}`,
+            `- [\`${command.usage}\`](${SiteUrl.resolve(siteUrl, href.value)}) — ${command.summary}`,
           )
         }),
       )

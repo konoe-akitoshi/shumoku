@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { WebPage, WithContext } from 'schema-dts'
-  import { siteName, siteUrl } from '#lib/domain/site.js'
+  import { siteName, siteUrl, SiteUrl } from '#lib/domain/site.js'
   import type { DocsLayoutData } from '#lib/server/layout.js'
 
   let { layout }: { layout: DocsLayoutData } = $props()
@@ -20,7 +20,7 @@
     inLanguage: lang,
     isPartOf: {
       '@type': 'WebSite',
-      '@id': new URL('#website', siteUrl).href,
+      '@id': SiteUrl.resolve(siteUrl, '#website'),
       name: siteName,
       url: `${siteUrl}/`,
     },

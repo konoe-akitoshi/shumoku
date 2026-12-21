@@ -1,7 +1,7 @@
 import { Val } from 'valof'
 import type { ServerDocsChannel } from '#lib/domain/model.js'
 import { SearchSection } from '#lib/domain/search-section.js'
-import { type Lang, siteUrl } from '#lib/domain/site.js'
+import type { Lang } from '#lib/domain/site.js'
 
 export type MarkdownBody = Val<'MarkdownBody', string>
 export const MarkdownBody = Val.companion<MarkdownBody>().build()
@@ -19,10 +19,6 @@ export const PageContent = Val.companion<PageContent>()
     sections: [...sections],
   }))
   .build()
-
-export function absoluteUrl(pathOrUrl: string): string {
-  return new URL(pathOrUrl, siteUrl).href
-}
 
 function escapeCell(value: string): string {
   return value.replaceAll('|', '\\|').replace(/\s*\n\s*/g, ' ')

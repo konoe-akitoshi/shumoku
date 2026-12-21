@@ -1,13 +1,6 @@
 import type { ApiOperation, ServerDocsChannel, ServerReferenceModel } from '#lib/domain/model.js'
-import type { Lang } from '#lib/domain/site.js'
-import {
-  absoluteUrl,
-  joinBlocks,
-  mdTable,
-  PageContent,
-  singleSection,
-  versionNoticeText,
-} from '../format'
+import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
+import { joinBlocks, mdTable, PageContent, singleSection, versionNoticeText } from '../format'
 
 /** Groups operations by their first tag while keeping first-seen tag order (ES2022-compatible). */
 export function groupOperationsByTag<T extends { tags: readonly string[] }>(
@@ -50,7 +43,7 @@ export function serverApiIndexContent(
       items
         .map(
           (operation) =>
-            `- [\`${operation.method} ${operation.path}\`](${absoluteUrl(operationHref(operation.id))}) — ${operation.summary}`,
+            `- [\`${operation.method} ${operation.path}\`](${SiteUrl.resolve(siteUrl, operationHref(operation.id))}) — ${operation.summary}`,
         )
         .join('\n'),
     ]),

@@ -1,4 +1,4 @@
-import { siteUrl } from '#lib/domain/site.js'
+import { siteUrl, SiteUrl } from '#lib/domain/site.js'
 import { LlmsScope, LlmsScopeGroup } from '#lib/server/page-source.js'
 import { docsPages } from '#lib/server/pages.js'
 import type { RequestHandler } from './$types'
@@ -20,7 +20,7 @@ export const GET: RequestHandler = () => {
     '## Documentation indexes',
     '',
     ...groups.map(({ scope, fullScope, pages }) => {
-      const url = new URL(`/${fullScope}/llms.txt`, siteUrl).href
+      const url = SiteUrl.resolve(siteUrl, `/${fullScope}/llms.txt`)
       const channel = LlmsScope.channel(scope)
       const description = channel ? ` (${channel})` : ''
       return `- [${fullScope}${description}](${url}): ${pages.length} pages`

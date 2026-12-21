@@ -10,7 +10,7 @@ import {
   type ServerDocsChannel,
   ServerVersionsModel,
 } from '#lib/domain/model.js'
-import { type Lang, siteUrl } from '#lib/domain/site.js'
+import { type Lang, siteUrl, SiteUrl } from '#lib/domain/site.js'
 import { prepareRepositoryMarkdown } from '#lib/features/article/article.js'
 import type { UnplacedRepositoryPageError } from '#lib/features/navigation/navigation.js'
 import {
@@ -77,8 +77,7 @@ export const DocsPath = Val.companion<DocsPath>()
     return Result.succeed(seal(normalized))
   })
   .impl(() => ({
-    absoluteUrl: (path) => new URL(path, siteUrl).href,
-    markdownUrl: (path) => new URL(`${path}.md`, siteUrl).href,
+    markdownUrl: (path) => SiteUrl.resolve(siteUrl, `${path}.md`),
     markdownParam: (path) => path.slice(1),
     topSection: (path) => path.split('/')[2],
   }))
@@ -291,7 +290,7 @@ export const DocsPage = Trait.companion<DocsPage>()
         page.content(),
         Result.map(({ markdown }) => {
           const { url, lang, title, server } = page.value
-          const canonicalUrl = DocsPath.absoluteUrl(url)
+          const canonicalUrl = SiteUrl.resolve(siteUrl, url)
           const meta = [
             `Canonical: ${canonicalUrl}`,
             `Language: ${lang}`,

@@ -4,7 +4,12 @@ export type SiteName = Val<'SiteName', string>
 export const SiteName = Val.companion<SiteName>().build()
 
 export type SiteUrl = Val<'SiteUrl', string>
-export const SiteUrl = Val.companion<SiteUrl>().build()
+export const SiteUrl = Val.companion<SiteUrl>()
+  .impl(() => ({
+    /** The absolute URL of `path` on the site. */
+    resolve: (site, path: string): string => new URL(path, site).href,
+  }))
+  .build()
 
 export type DocumentTitle = Val<'DocumentTitle', string>
 export const DocumentTitle = Val.companion<DocumentTitle>()

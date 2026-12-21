@@ -1,6 +1,6 @@
 import type { ServerDocsArtifact } from '#lib/domain/model.js'
-import type { Lang } from '#lib/domain/site.js'
-import { absoluteUrl, joinBlocks, PageContent, singleSection } from './format'
+import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
+import { joinBlocks, PageContent, singleSection } from './format'
 
 /** Home page copy (`/[lang=lang]`). */
 export function homeText(lang: Lang) {
@@ -63,7 +63,10 @@ export function homeContent(
       text.title,
       text.description,
       cards
-        .map((card) => `- [**${card.label}**](${absoluteUrl(card.href)}) — ${card.description}`)
+        .map(
+          (card) =>
+            `- [**${card.label}**](${SiteUrl.resolve(siteUrl, card.href)}) — ${card.description}`,
+        )
         .join('\n'),
     ]),
     singleSection(url, text.title, [
@@ -134,7 +137,10 @@ export function gettingStartedContent(
     joinBlocks([
       labels.intro,
       cards
-        .map((card) => `- [**${card.label}**](${absoluteUrl(card.href)}) — ${card.description}`)
+        .map(
+          (card) =>
+            `- [**${card.label}**](${SiteUrl.resolve(siteUrl, card.href)}) — ${card.description}`,
+        )
         .join('\n'),
     ]),
     singleSection(url, labels.title, [
