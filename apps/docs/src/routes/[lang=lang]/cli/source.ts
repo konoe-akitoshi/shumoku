@@ -11,6 +11,7 @@ import {
 } from '#lib/features/reference/format.js'
 import { cliOverviewText } from '#lib/features/reference/site.js'
 import { langEntries, langs } from '#lib/server/docs.js'
+import { docsModels, markdownRenderer } from '#lib/server/instances.js'
 import {
   DocsPage,
   DocsPath,
@@ -20,15 +21,14 @@ import {
   PageTitle,
   SearchIndexing,
 } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
 export const entries = langEntries
 
 export async function cliOverviewModel() {
   const [cli, repositoryDocs] = await Promise.all([
-    docsRuntime.models.loadCliReference(),
-    docsRuntime.models.loadRepositoryDocs(),
+    docsModels.loadCliReference(),
+    docsModels.loadRepositoryDocs(),
   ])
   if (Result.isFailure(cli)) return cli
   if (Result.isFailure(repositoryDocs)) return repositoryDocs
@@ -97,7 +97,7 @@ const CliOverviewPage = Val.companion<CliOverviewPage>()
             `## ${text.commandReference}`,
             commandList,
           ]),
-          await docsRuntime.markdown.searchSections(prepared, page.url, text.title, {
+          await markdownRenderer.searchSections(prepared, page.url, text.title, {
             intro: joinText([eyebrow, text.description, fallback]),
             outro: joinText([
               text.commandReference,

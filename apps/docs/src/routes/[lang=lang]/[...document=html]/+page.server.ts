@@ -2,7 +2,7 @@ import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
 import { repositoryDocument } from '#lib/server/docs.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { unwrapResult } from '#lib/server/runtime.js'
+import { unwrapResult } from '#lib/server/unwrap-result.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries, findDocument } from './source'
 

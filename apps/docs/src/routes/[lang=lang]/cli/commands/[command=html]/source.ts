@@ -3,6 +3,7 @@ import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { cliCommandContent } from '#lib/features/reference/cli/cli.js'
 import { langs } from '#lib/server/docs.js'
+import { docsModels } from '#lib/server/instances.js'
 import {
   DocsPage,
   DocsPath,
@@ -12,15 +13,15 @@ import {
   PageTitle,
   SearchIndexing,
 } from '#lib/server/page-source.js'
-import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
+import { unwrapResult } from '#lib/server/unwrap-result.js'
 
 export const entries = async () =>
-  unwrapResult(await docsRuntime.models.loadCliReference()).commands.flatMap(({ name }) =>
+  unwrapResult(await docsModels.loadCliReference()).commands.flatMap(({ name }) =>
     langs.map((lang) => ({ lang, command: name })),
   )
 
 export async function findCommand(name: string) {
-  const cli = unwrapResult(await docsRuntime.models.loadCliReference())
+  const cli = unwrapResult(await docsModels.loadCliReference())
   const command = cli.commands.find((candidate) => candidate.name === name)
 
   return command ? { cli, command } : undefined
@@ -33,7 +34,7 @@ type CliCommandPage = Val<'CliCommandPage', { commandName: CliCommandName }, Doc
 const CliCommandPage = Val.companion<CliCommandPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const cli = await docsRuntime.models.loadCliReference()
+      const cli = await docsModels.loadCliReference()
       if (Result.isFailure(cli)) return cli
 
       const command = cli.value.commands.find(({ name }) => name === page.commandName)
@@ -52,7 +53,7 @@ type CliCommandsPageSource = Val<'CliCommandsPageSource', Record<never, never>, 
 export const CliCommandsPageSource = Val.companion<CliCommandsPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const cli = await docsRuntime.models.loadCliReference()
+      const cli = await docsModels.loadCliReference()
       if (Result.isFailure(cli)) return cli
 
       return Result.sequence(

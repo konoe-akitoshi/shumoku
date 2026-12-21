@@ -7,8 +7,8 @@ import {
   type MissingRepositorySourceError,
   renderRepositoryPage,
 } from '#lib/features/article/article.js'
+import { markdownRenderer } from '#lib/server/instances.js'
 import { type EmptyPageTitleError, PageTitle } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
 
 export const langs = Lang.all()
 
@@ -54,7 +54,7 @@ export async function repositoryDocument(
   const title = PageTitle.seal(localized.title)
   if (Result.isFailure(title)) return title
 
-  const html = await renderRepositoryPage(page, pages, lang, sourceRef, docsRuntime.markdown, {
+  const html = await renderRepositoryPage(page, pages, lang, sourceRef, markdownRenderer, {
     stripTitle: true,
     ...(serverVersion ? { serverVersion } : {}),
   })

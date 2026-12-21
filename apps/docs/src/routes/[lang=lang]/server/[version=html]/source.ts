@@ -15,6 +15,7 @@ import {
   versionedGuideBody,
 } from '#lib/features/versioning/server-version.js'
 import { langs } from '#lib/server/docs.js'
+import { docsModels, markdownRenderer } from '#lib/server/instances.js'
 import {
   type DocsError,
   DocsPage,
@@ -26,7 +27,6 @@ import {
   SearchIndexing,
   ServerVersionScope,
 } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
 import { versionEntries } from '#lib/server/server-docs.js'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
@@ -36,7 +36,7 @@ type ServerOverviewPage = Val<'ServerOverviewPage', Record<never, never>, DocsPa
 const ServerOverviewPage = Val.companion<ServerOverviewPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await docsRuntime.models.loadServerVersions()
+      const versions = await docsModels.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
       const artifactResult = DocsServerMeta.requireArtifact(page.server, versions.value)
@@ -108,7 +108,7 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
             `## ${text.guides}`,
             guideList,
           ]),
-          await docsRuntime.markdown.searchSections(prepared, page.url, text.title, {
+          await markdownRenderer.searchSections(prepared, page.url, text.title, {
             intro: joinText([notice, eyebrow, text.description]),
             outro: joinText([
               text.documentation,
@@ -128,7 +128,7 @@ type ServerOverviewPageSource = Val<'ServerOverviewPageSource', Record<never, ne
 export const ServerOverviewPageSource = Val.companion<ServerOverviewPageSource>()
   .implTrait(PageSource, () => ({
     pages: async (_self) => {
-      const versions = await docsRuntime.models.loadServerVersions()
+      const versions = await docsModels.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
       return Result.sequence(

@@ -3,6 +3,7 @@ import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { yamlReferenceContent, yamlReferenceLabels } from '#lib/features/reference/yaml/yaml.js'
 import { langEntries, langs } from '#lib/server/docs.js'
+import { docsModels } from '#lib/server/instances.js'
 import {
   DocsPage,
   DocsPath,
@@ -11,7 +12,6 @@ import {
   PageTitle,
   SearchIndexing,
 } from '#lib/server/page-source.js'
-import { docsRuntime } from '#lib/server/runtime.js'
 
 export const entries = langEntries
 
@@ -19,7 +19,7 @@ type YamlReferencePage = Val<'YamlReferencePage', Record<never, never>, DocsPage
 const YamlReferencePage = Val.companion<YamlReferencePage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const yaml = await docsRuntime.models.loadYamlReference()
+      const yaml = await docsModels.loadYamlReference()
       if (Result.isFailure(yaml)) return yaml
 
       return Result.succeed(yamlReferenceContent(page.lang, page.url, yaml.value))

@@ -4,6 +4,7 @@ import { Val } from 'valof'
 import { Lang } from '#lib/domain/site.js'
 import { gettingStartedContent, gettingStartedText } from '#lib/features/reference/site.js'
 import { langEntries } from '#lib/server/docs.js'
+import { docsModels } from '#lib/server/instances.js'
 import {
   DocsPage,
   DocsPath,
@@ -13,12 +14,12 @@ import {
   SearchIndexing,
   selectedServerUrl,
 } from '#lib/server/page-source.js'
-import { docsRuntime, unwrapResult } from '#lib/server/runtime.js'
+import { unwrapResult } from '#lib/server/unwrap-result.js'
 
 export const entries = langEntries
 
 export async function pageData(lang: Lang) {
-  const versions = unwrapResult(await docsRuntime.models.loadServerVersions())
+  const versions = unwrapResult(await docsModels.loadServerVersions())
   const labels = gettingStartedText(lang)
 
   return {
@@ -32,7 +33,7 @@ type GettingStartedPage = Val<'GettingStartedPage', Record<never, never>, DocsPa
 const GettingStartedPage = Val.companion<GettingStartedPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const versions = await docsRuntime.models.loadServerVersions()
+      const versions = await docsModels.loadServerVersions()
       if (Result.isFailure(versions)) return versions
 
       const server = selectedServerUrl(versions.value, page.lang)
