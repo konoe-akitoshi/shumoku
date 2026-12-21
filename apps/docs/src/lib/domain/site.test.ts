@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import { pageTitle, siteName } from './site'
+import { DocumentTitle, siteName } from './site'
 
-describe('pageTitle', () => {
+describe('DocumentTitle.forPage', () => {
   test('uses only the site name for the home page', () => {
-    assert.equal(pageTitle('Shumoku', true), siteName)
+    assert.equal(DocumentTitle.forPage('Shumoku', true), siteName)
   })
 
   test('appends the site name to article titles', () => {
-    assert.equal(pageTitle('Getting started'), 'Getting started · Shumoku Docs')
+    assert.equal(DocumentTitle.forPage('Getting started', false), 'Getting started · Shumoku Docs')
   })
 
   test('does not duplicate the site name', () => {
-    assert.equal(pageTitle(siteName), siteName)
+    assert.equal(DocumentTitle.forPage(siteName, false), siteName)
   })
 })

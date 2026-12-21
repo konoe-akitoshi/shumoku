@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import MiniSearch from 'minisearch'
 import { describe, test } from 'vitest'
 import { SearchSection } from '#lib/domain/search-section.js'
-import { excerpt, indexOptions, SearchDocument, searchIndexPath, toHit } from './search'
+import { Excerpt, indexOptions, SearchDocument, SearchHit, SearchIndexPath } from './search'
 
 const documents: SearchDocument[] = [
   SearchDocument.create(0, '/ja/server', 'Server', [
@@ -25,7 +25,7 @@ const documents: SearchDocument[] = [
 const built = new MiniSearch<SearchDocument>(indexOptions)
 built.addAll(documents)
 const index = MiniSearch.loadJSON<SearchDocument>(JSON.stringify(built), indexOptions)
-const search = (term: string) => index.search(term).map(toHit)
+const search = (term: string) => index.search(term).map((result) => SearchHit.fromResult(result))
 
 describe('search', () => {
   test('finds a Japanese word inside unspaced text, and the word being typed', () => {
@@ -66,9 +66,9 @@ describe('search', () => {
   })
 })
 
-describe('excerpt', () => {
+describe('Excerpt.around', () => {
   test('marks every match, case ignored', () => {
-    assert.deepEqual(excerpt('A Topology and a topology.', ['topology']), [
+    assert.deepEqual(Excerpt.around('A Topology and a topology.', ['topology']), [
       { text: 'A ', match: false },
       { text: 'Topology', match: true },
       { text: ' and a ', match: false },
@@ -79,7 +79,7 @@ describe('excerpt', () => {
 
   test('cuts a long text around the first match', () => {
     const text = `${'a '.repeat(200)}needle${' b'.repeat(200)}`
-    const parts = excerpt(text, ['needle'])
+    const parts = Excerpt.around(text, ['needle'])
     assert.equal(parts[0]?.text, '… ')
     assert.equal(parts.at(-1)?.text, ' …')
     assert.ok(parts.some((part) => part.match && part.text === 'needle'))
@@ -87,13 +87,13 @@ describe('excerpt', () => {
 
   test('treats a term as text, not a pattern', () => {
     assert.deepEqual(
-      excerpt('a.b axb', ['a.b']).filter((part) => part.match),
+      Excerpt.around('a.b axb', ['a.b']).filter((part) => part.match),
       [{ text: 'a.b', match: true }],
     )
   })
 })
 
 test('a Server version searches its own index', () => {
-  assert.equal(searchIndexPath('en'), '/search/en/default.json')
-  assert.equal(searchIndexPath('ja', '0.0.2'), '/search/ja/server/0.0.2.json')
+  assert.equal(SearchIndexPath.forScope('en', undefined), '/search/en/default.json')
+  assert.equal(SearchIndexPath.forScope('ja', '0.0.2'), '/search/ja/server/0.0.2.json')
 })

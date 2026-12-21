@@ -1,6 +1,6 @@
 import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
-import { layoutContext } from '#lib/server/layout.js'
+import { DocsLayoutData } from '#lib/server/layout.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries } from './source'
@@ -12,7 +12,7 @@ export const load: PageServerLoad = ({ params: { lang, version, plugin: type } }
   const plugin = artifact.references.plugins.plugins.find((candidate) => candidate.type === type)
   if (!plugin) error(404)
   return {
-    layout: layoutContext({
+    layout: DocsLayoutData.forPage({
       lang,
       title: plugin.displayName,
       description: plugin.description || `${plugin.displayName} data source plugin`,

@@ -1,8 +1,9 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
+import { RepositoryPage } from '#lib/domain/model.js'
 import { siteUrl } from '#lib/domain/site.js'
-import { localizedPage, prepareRepositoryMarkdown } from '#lib/features/article/article.js'
+import { prepareRepositoryMarkdown } from '#lib/features/article/article.js'
 import {
   fallbackNoteText,
   joinBlocks,
@@ -50,7 +51,7 @@ const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
         yamlReference.sections.length,
         coreReference.symbols.length,
       )
-      const localizedResult = localizedPage(overview, page.lang)
+      const localizedResult = RepositoryPage.localized(overview, page.lang)
       if (Result.isFailure(localizedResult)) return localizedResult
       const localized = localizedResult.value
 

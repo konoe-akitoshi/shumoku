@@ -3,12 +3,11 @@
   import { ErrorFactory } from '@praha/error-factory'
   import type MiniSearch from 'minisearch'
   import {
-    indexOptions,
     type Excerpt,
+    indexOptions,
     type SearchDocument,
-    type SearchHit,
-    searchIndexPath,
-    toHit,
+    SearchHit,
+    SearchIndexPath,
   } from '#lib/features/search/search.js'
 
   const PAGE_SIZE = 5
@@ -103,7 +102,7 @@
   // Search once the visitor stops typing; a newer query drops the older one's answer.
   $effect(() => {
     const term = query.trim()
-    const path = searchIndexPath(lang, serverVersion)
+    const path = SearchIndexPath.forScope(lang, serverVersion)
     if (dev || !term) {
       hits = []
       searched = ''
@@ -120,7 +119,7 @@
         searching = false
         return
       }
-      hits = result.value.search(term).map(toHit)
+      hits = result.value.search(term).map((result) => SearchHit.fromResult(result))
       shown = PAGE_SIZE
       searched = term
       searching = false

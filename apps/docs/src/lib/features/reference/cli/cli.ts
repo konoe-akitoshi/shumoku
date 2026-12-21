@@ -1,4 +1,4 @@
-import type { CliCommand, CliOption, CliReferenceModel } from '#lib/domain/model.js'
+import { type CliCommand, CliOption, type CliReferenceModel } from '#lib/domain/model.js'
 import type { Lang } from '#lib/domain/site.js'
 import { joinBlocks, mdTable, PageContent, singleSection } from '../format'
 
@@ -29,11 +29,6 @@ export function cliCommandLabels(lang: Lang) {
       }
 }
 
-export function cliOptionLabel(option: CliOption): string {
-  const long = `--${option.name}${option.valueName ? ` <${option.valueName}>` : ''}`
-  return option.short ? `-${option.short}, ${long}` : long
-}
-
 export function cliCommandContent(
   lang: Lang,
   url: string,
@@ -47,7 +42,7 @@ export function cliCommandContent(
     const values = option.choices?.join(' | ') ?? option.type
     const defaultValue = option.defaultValue === false ? '—' : String(option.defaultValue ?? '—')
     return [
-      `\`${cliOptionLabel(option)}\``,
+      `\`${CliOption.label(option)}\``,
       option.description,
       `\`${values}\``,
       `\`${defaultValue}\``,
@@ -82,7 +77,7 @@ export function cliCommandContent(
       labels.values,
       labels.defaultValue,
       ...command.options.flatMap((option) => [
-        cliOptionLabel(option),
+        CliOption.label(option),
         option.description,
         option.choices?.join(' | ') ?? option.type,
         option.defaultValue === false ? '—' : String(option.defaultValue ?? '—'),

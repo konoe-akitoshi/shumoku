@@ -7,11 +7,13 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
+import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import {
   ArtifactIntegrity,
   ArtifactIntegrityInputs,
+  type ModelParseError,
   parseModel,
   sealSchema,
   ServerDocsChannel,
@@ -96,29 +98,32 @@ export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
       integrity: artifact.integrity,
     }),
   }))
+  .implAssoc(({ seal }) => ({
+    fromRaw: (
+      value: unknown,
+      context: string,
+    ): Result.Result<ServerDocsArtifact, ModelParseError | ArtifactDigestMismatchError> => {
+      const parsed = parseModel(ARTIFACT_SCHEMA, value, context)
+      if (Result.isFailure(parsed)) return parsed
+
+      return pipe(
+        seal({
+          schemaVersion: 2,
+          product: 'server',
+          release: parsed.value.release,
+          integrity: parsed.value.integrity,
+          // Preserve original JSON key order from `value` so `sha256(contentJson)` matches `contentDigest`.
+          contentJson: JSON.stringify(artifactContent(value as JsonRecord)),
+        }),
+        Result.mapError(() => new ArtifactDigestMismatchError({ context })),
+      )
+    },
+  }))
   .build()
 
 // The versions that `SHUMOKU_DOCS_SERVER_RELEASES=fixtures` builds beside next: an archived stable,
 // the latest stable and a beta, made from the current artifact without network access.
 export const fixtureVersions = ['0.0.1', '0.0.2', '0.0.3-beta.1']
-
-export function parseArtifact(value: unknown, context: string): ServerDocsArtifact {
-  const parsed = parseModel(ARTIFACT_SCHEMA, value, context)
-  if (Result.isFailure(parsed)) throw parsed.error
-
-  const artifact = parsed.value
-  const verified = ServerDocsArtifact.seal({
-    schemaVersion: 2,
-    product: 'server',
-    release: artifact.release,
-    integrity: artifact.integrity,
-    // Preserve original JSON key order from `value` so `sha256(contentJson)` matches `contentDigest`.
-    contentJson: JSON.stringify(artifactContent(value as JsonRecord)),
-  })
-  if (Result.isFailure(verified)) throw new ArtifactDigestMismatchError({ context })
-
-  return verified.value
-}
 
 export function compareServerVersions(left: string, right: string): number {
   const leftParts = versionParts(left)
@@ -161,16 +166,18 @@ export function fixtureArtifacts(source: JsonRecord): ServerDocsArtifact[] {
       tag: `server-v${version}`,
     }
 
-    return parseArtifact(
-      {
-        ...content,
-        integrity: {
-          algorithm: 'sha256',
-          inputs: {},
-          contentDigest: sha256(JSON.stringify(content)),
+    return Result.unwrap(
+      ServerDocsArtifact.fromRaw(
+        {
+          ...content,
+          integrity: {
+            algorithm: 'sha256',
+            inputs: {},
+            contentDigest: sha256(JSON.stringify(content)),
+          },
         },
-      },
-      `fixture ${version}`,
+        `fixture ${version}`,
+      ),
     )
   })
 }
@@ -255,7 +262,9 @@ function versionParts(value: string): [number, number, number, number | null] {
 }
 
 async function artifactFromFile(filePath: string): Promise<ServerDocsArtifact> {
-  return parseArtifact(JSON.parse(await readFile(filePath, 'utf8')), filePath)
+  return Result.unwrap(
+    ServerDocsArtifact.fromRaw(JSON.parse(await readFile(filePath, 'utf8')), filePath),
+  )
 }
 
 function assertReleaseMatchesFile(release: ServerDocsRelease, file: string): void {

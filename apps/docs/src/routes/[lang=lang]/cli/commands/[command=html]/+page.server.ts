@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
 import { cliReference } from '#lib/server/content.js'
-import { layoutContext } from '#lib/server/layout.js'
+import { DocsLayoutData } from '#lib/server/layout.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries, findCommand } from './source'
 
@@ -11,7 +11,7 @@ export const load: PageServerLoad = ({ params: { lang, command: name } }) => {
   const command = findCommand(name)
   if (!command) error(404)
   return {
-    layout: layoutContext({
+    layout: DocsLayoutData.forPage({
       lang,
       title: command.usage,
       description: command.summary,

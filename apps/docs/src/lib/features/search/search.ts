@@ -29,14 +29,13 @@ export const SearchDocument = Val.companion<SearchDocument>()
   .build()
 
 export type SearchIndexPath = Val<'SearchIndexPath', string>
-export const SearchIndexPath = Val.companion<SearchIndexPath>().build()
-
-/** The index a page searches: shared documents with the current Server release, or one version. */
-export function searchIndexPath(lang: string, serverVersion?: string): SearchIndexPath {
-  return SearchIndexPath.seal(
-    `/search/${lang}/${serverVersion ? `server/${serverVersion}` : 'default'}.json`,
-  )
-}
+export const SearchIndexPath = Val.companion<SearchIndexPath>()
+  .implAssoc(({ seal }) => ({
+    /** The index a page searches: shared documents with the current Server release, or one version. */
+    forScope: (lang: string, serverVersion: string | undefined): SearchIndexPath =>
+      seal(`/search/${lang}/${serverVersion ? `server/${serverVersion}` : 'default'}.json`),
+  }))
+  .build()
 
 // Words as `Intl.Segmenter` finds them, so Japanese, which has no spaces, splits into words too.
 const segmenter = new Intl.Segmenter('ja', { granularity: 'word' })
@@ -75,6 +74,8 @@ export const indexOptions: Options<SearchDocument> = {
   searchOptions,
 }
 
+const excerptLength = 180
+
 export type ExcerptText = Val<'ExcerptText', string>
 export const ExcerptText = Val.companion<ExcerptText>().build()
 
@@ -90,43 +91,43 @@ export const ExcerptPart = Val.companion<ExcerptPart>()
   .build()
 
 export type Excerpt = Val<'Excerpt', ExcerptPart[]>
-export const Excerpt = Val.companion<Excerpt>().build()
-
-const excerptLength = 180
-
-/** About `excerptLength` characters of `text` around the first match, the matches marked. */
-export function excerpt(text: string, terms: readonly string[]): Excerpt {
-  const words = terms.filter((term) => term.length > 0)
-  const pattern = words.length
-    ? new RegExp(
-        [...words]
-          .sort((a, b) => b.length - a.length)
-          .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-          .join('|'),
-        'giu',
-      )
-    : undefined
-  const first = pattern ? text.search(pattern) : -1
-  const start = Math.max(0, Math.min(first - excerptLength / 3, text.length - excerptLength))
-  const window = text.slice(start, start + excerptLength)
-  const prefix = start > 0 ? '… ' : ''
-  const suffix = start + excerptLength < text.length ? ' …' : ''
-  if (!pattern) return Excerpt.seal([ExcerptPart.create(`${prefix}${window}${suffix}`, false)])
-  const parts: ExcerptPart[] = []
-  let at = 0
-  for (const found of window.matchAll(pattern)) {
-    const index = found.index
-    if (index > at) parts.push(ExcerptPart.create(window.slice(at, index), false))
-    parts.push(ExcerptPart.create(found[0], true))
-    at = index + found[0].length
-  }
-  if (at < window.length) parts.push(ExcerptPart.create(window.slice(at), false))
-  return Excerpt.seal([
-    ...(prefix ? [ExcerptPart.create(prefix, false)] : []),
-    ...parts,
-    ...(suffix ? [ExcerptPart.create(suffix, false)] : []),
-  ])
-}
+export const Excerpt = Val.companion<Excerpt>()
+  .implAssoc(({ seal }) => ({
+    /** About `excerptLength` characters of `text` around the first match, the matches marked. */
+    around: (text: string, terms: readonly string[]): Excerpt => {
+      const words = terms.filter((term) => term.length > 0)
+      const pattern = words.length
+        ? new RegExp(
+            [...words]
+              .sort((a, b) => b.length - a.length)
+              .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+              .join('|'),
+            'giu',
+          )
+        : undefined
+      const first = pattern ? text.search(pattern) : -1
+      const start = Math.max(0, Math.min(first - excerptLength / 3, text.length - excerptLength))
+      const window = text.slice(start, start + excerptLength)
+      const prefix = start > 0 ? '… ' : ''
+      const suffix = start + excerptLength < text.length ? ' …' : ''
+      if (!pattern) return seal([ExcerptPart.create(`${prefix}${window}${suffix}`, false)])
+      const parts: ExcerptPart[] = []
+      let at = 0
+      for (const found of window.matchAll(pattern)) {
+        const index = found.index
+        if (index > at) parts.push(ExcerptPart.create(window.slice(at, index), false))
+        parts.push(ExcerptPart.create(found[0], true))
+        at = index + found[0].length
+      }
+      if (at < window.length) parts.push(ExcerptPart.create(window.slice(at), false))
+      return seal([
+        ...(prefix ? [ExcerptPart.create(prefix, false)] : []),
+        ...parts,
+        ...(suffix ? [ExcerptPart.create(suffix, false)] : []),
+      ])
+    },
+  }))
+  .build()
 
 export type SearchHitSection = Val<
   'SearchHitSection',
@@ -147,50 +148,52 @@ export type SearchHit = Val<
     sections: SearchHitSection[]
   }
 >
-export const SearchHit = Val.companion<SearchHit>().build()
+export const SearchHit = Val.companion<SearchHit>()
+  .implAssoc(({ seal }) => ({
+    /**
+     * A matched page as the results show it: the excerpt of its section with the most matches, and
+     * up to three of its other sections with the most matches, in page order.
+     */
+    fromResult: (result: SearchResult): SearchHit => {
+      const rawSections: Array<{ url: string; title: string; text: string }> = result['sections']
+      const sections = rawSections.map((section) =>
+        SearchSection.create(section.url, section.title, section.text),
+      )
+      const pattern = new RegExp(
+        result.terms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '$^',
+        'giu',
+      )
+      const counted = sections.map((section, order) => ({
+        section,
+        order,
+        count: occurrences(section, pattern),
+      }))
+      const best = counted.reduce((a, b) => (b.count > a.count ? b : a))
+      const top = new Set(
+        counted
+          .slice(1)
+          .filter(({ count }) => count > 0)
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 3),
+      )
+      return seal({
+        url: SearchUrl.seal(String(result['url'])),
+        title: SearchTitle.seal(String(result['page'])),
+        excerpt: Excerpt.around(best.section.text, result.terms),
+        sections: counted
+          .filter((entry) => top.has(entry))
+          .map(({ section }) =>
+            SearchHitSection.seal({
+              url: section.url,
+              title: section.title,
+              excerpt: Excerpt.around(section.text, result.terms),
+            }),
+          ),
+      })
+    },
+  }))
+  .build()
 
 function occurrences(section: SearchSection, pattern: RegExp): number {
   return (`${section.title} ${section.text}`.match(pattern) ?? []).length
-}
-
-/**
- * A matched page as the results show it: the excerpt of its section with the most matches, and
- * up to three of its other sections with the most matches, in page order.
- */
-export function toHit(result: SearchResult): SearchHit {
-  const rawSections: Array<{ url: string; title: string; text: string }> = result['sections']
-  const sections = rawSections.map((section) =>
-    SearchSection.create(section.url, section.title, section.text),
-  )
-  const pattern = new RegExp(
-    result.terms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '$^',
-    'giu',
-  )
-  const counted = sections.map((section, order) => ({
-    section,
-    order,
-    count: occurrences(section, pattern),
-  }))
-  const best = counted.reduce((a, b) => (b.count > a.count ? b : a))
-  const top = new Set(
-    counted
-      .slice(1)
-      .filter(({ count }) => count > 0)
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 3),
-  )
-  return SearchHit.seal({
-    url: SearchUrl.seal(String(result['url'])),
-    title: SearchTitle.seal(String(result['page'])),
-    excerpt: excerpt(best.section.text, result.terms),
-    sections: counted
-      .filter((entry) => top.has(entry))
-      .map(({ section }) =>
-        SearchHitSection.seal({
-          url: section.url,
-          title: section.title,
-          excerpt: excerpt(section.text, result.terms),
-        }),
-      ),
-  })
 }

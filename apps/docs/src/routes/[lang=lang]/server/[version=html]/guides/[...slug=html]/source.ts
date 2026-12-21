@@ -1,6 +1,7 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { type Dyn, Val } from 'valof'
+import { ServerGuideArtifact } from '#lib/domain/model.js'
 import { Lang, siteUrl } from '#lib/domain/site.js'
 import {
   joinBlocks,
@@ -8,7 +9,6 @@ import {
   PageContent,
   versionNoticeText,
 } from '#lib/features/reference/format.js'
-import { guideRouteSlug, versionedGuideBody } from '#lib/features/versioning/server-version.js'
 import { serverVersions } from '#lib/server/content.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import {
@@ -29,7 +29,7 @@ export const entries = () =>
     artifact.guides.map((guide) => ({
       lang: Lang.seal(guide.locale),
       version: artifact.release.version,
-      slug: guideRouteSlug(guide),
+      slug: ServerGuideArtifact.routeSlug(guide),
     })),
   )
 
@@ -56,7 +56,7 @@ const ServerGuidePage = Val.companion<ServerGuidePage>()
         )
       }
 
-      const prepared = versionedGuideBody(guide.body, page.lang, artifact.release.version)
+      const prepared = ServerGuideArtifact.versionedBody(guide, artifact.release.version)
       const eyebrow = `${guide.owner} · ${guide.status}`
       const notice = versionNoticeText(page.lang, artifact.release.channel)
 
@@ -96,7 +96,7 @@ export const ServerGuidesPageSource = Val.companion<ServerGuidesPageSource>()
               resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
                 lang,
                 version,
-                slug: guideRouteSlug(guide),
+                slug: ServerGuideArtifact.routeSlug(guide),
               }),
             )
             if (Result.isFailure(url)) return url

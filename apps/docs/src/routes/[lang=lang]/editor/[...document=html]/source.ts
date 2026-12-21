@@ -2,7 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
-import { localizedPage } from '#lib/features/article/article.js'
+import { RepositoryPage } from '#lib/domain/model.js'
 import { repositoryDocs } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
@@ -13,8 +13,8 @@ import {
   LlmsScope,
   PageSource,
   PageTitle,
-  RepositoryPageId,
   repositoryPageContent,
+  RepositoryPageId,
   SearchIndexing,
   SearchScope,
 } from '#lib/server/page-source.js'
@@ -68,7 +68,7 @@ export const EditorDocumentPageSource = Val.companion<EditorDocumentPageSource>(
         editorPages().flatMap((page) =>
           langs.map((lang) =>
             pipe(
-              localizedPage(page, lang),
+              RepositoryPage.localized(page, lang),
               Result.andThen((localized) => {
                 const title = PageTitle.seal(localized.title)
                 if (Result.isFailure(title)) return title

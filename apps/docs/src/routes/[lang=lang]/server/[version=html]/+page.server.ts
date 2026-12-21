@@ -1,11 +1,7 @@
 import { resolve } from '$app/paths'
+import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/model.js'
 import { serverEyebrow, serverOverviewText } from '#lib/features/reference/site.js'
-import {
-  guideRouteSlug,
-  localizedGuides,
-  renderVersionedGuide,
-} from '#lib/features/versioning/server-version.js'
-import { layoutContext } from '#lib/server/layout.js'
+import { DocsLayoutData } from '#lib/server/layout.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import { DocsResourceNotFoundError } from '#lib/server/page-source.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
@@ -16,7 +12,7 @@ export const entries: EntryGenerator = sourceEntries
 
 export const load: PageServerLoad = async ({ params: { lang, version } }) => {
   const { artifact, server } = serverArtifact(version)
-  const guides = localizedGuides(artifact, lang)
+  const guides = ServerDocsArtifact.localizedGuides(artifact, lang)
   const overview = guides.find(({ id }) => id === 'server.overview')
   if (!overview) {
     throw new DocsResourceNotFoundError({
@@ -27,7 +23,7 @@ export const load: PageServerLoad = async ({ params: { lang, version } }) => {
   const text = serverOverviewText(lang, artifact.release.productVersion)
   const base = resolve('/[lang=lang]/server/[version=html]', { lang, version })
   return {
-    layout: layoutContext({
+    layout: DocsLayoutData.forPage({
       lang,
       title: text.title,
       description: text.description,
@@ -40,13 +36,13 @@ export const load: PageServerLoad = async ({ params: { lang, version } }) => {
     guidesLabel: text.guides,
     base,
     eyebrow: serverEyebrow(artifact),
-    html: await renderVersionedGuide(overview.body, lang, version, markdownRenderer),
+    html: await markdownRenderer.render(ServerGuideArtifact.versionedBody(overview, version)),
     apiCount: artifact.references.api.operations.length,
     pluginCount: artifact.references.plugins.plugins.length,
     guides: guides
       .filter(({ id }) => id !== 'server.overview')
       .map((guide) => ({
-        slug: guideRouteSlug(guide),
+        slug: ServerGuideArtifact.routeSlug(guide),
         title: guide.title,
         description: guide.description,
       })),

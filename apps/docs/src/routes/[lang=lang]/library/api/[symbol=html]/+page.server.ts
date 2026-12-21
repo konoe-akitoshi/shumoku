@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
 import { coreReference } from '#lib/server/content.js'
-import { layoutContext } from '#lib/server/layout.js'
+import { DocsLayoutData } from '#lib/server/layout.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries, findSymbol } from './source'
 
@@ -11,7 +11,7 @@ export const load: PageServerLoad = ({ params: { lang, symbol: name } }) => {
   const symbol = findSymbol(name)
   if (!symbol) error(404)
   return {
-    layout: layoutContext({
+    layout: DocsLayoutData.forPage({
       lang,
       title: symbol.name,
       description: symbol.summary,

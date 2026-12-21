@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { CliCommand } from '#lib/domain/model.js'
+  import { type CliCommand, CliOption } from '#lib/domain/model.js'
   import type { Lang } from '#lib/domain/site.js'
-  import { cliCommandLabels, cliOptionLabel } from '#lib/features/reference/cli/cli.js'
+  import { cliCommandLabels } from '#lib/features/reference/cli/cli.js'
 
   let {
     lang,
@@ -48,7 +48,7 @@
       <tbody>
         {#each command.options as option (option.name)}
           <tr>
-            <td><code>{cliOptionLabel(option)}</code></td>
+            <td><code>{CliOption.label(option)}</code></td>
             <td>{option.description}</td>
             <td><code>{option.choices?.join(' | ') ?? option.type}</code></td>
             <td>

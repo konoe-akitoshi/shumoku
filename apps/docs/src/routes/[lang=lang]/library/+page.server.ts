@@ -2,8 +2,8 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { libraryOverviewText } from '#lib/features/reference/site.js'
 import { coreReference, repositoryDocs, yamlReference } from '#lib/server/content.js'
-import { repositoryDocument } from '#lib/server/docs.js'
-import { layoutContext } from '#lib/server/layout.js'
+import { RepositoryDocument } from '#lib/server/docs.js'
+import { DocsLayoutData } from '#lib/server/layout.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries, libraryOverviewPage } from './source'
 
@@ -17,10 +17,14 @@ export const load: PageServerLoad = async ({ params: { lang } }) => {
     coreReference.symbols.length,
   )
   const doc = Result.unwrap(
-    await repositoryDocument(overview, repositoryDocs.pages, lang, repositoryDocs.sourceCommit),
+    await RepositoryDocument.render(overview, {
+      pages: repositoryDocs.pages,
+      lang,
+      sourceRef: repositoryDocs.sourceCommit,
+    }),
   )
   return {
-    layout: layoutContext({
+    layout: DocsLayoutData.forPage({
       lang,
       title: labels.title,
       description: labels.description,

@@ -17,7 +17,7 @@ import {
   RepositoryDocsModel,
   type ServerDocsArtifact,
 } from '../../src/lib/domain/model'
-import { DocsNavigationItem, docsNavigation } from '../../src/lib/features/navigation/navigation'
+import { DocsNavigationItem } from '../../src/lib/features/navigation/navigation'
 import { ProductVersion } from '../../src/lib/features/versioning/server-version'
 
 type Channel = 'development' | 'beta' | 'stable'
@@ -161,7 +161,7 @@ const snapshot = content as unknown as ServerDocsArtifact
 const navigation = Object.fromEntries(
   (['en', 'ja'] as const).map((lang) => {
     const base = `/${lang}/server/${version}`
-    const groupsResult = docsNavigation(
+    const groupsResult = DocsNavigationItem.forPath(
       base,
       lang,
       RepositoryDocsModel.seal({ sourceCommit: commit, pages: [] }),

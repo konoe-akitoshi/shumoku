@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Result } from '@praha/byethrow'
 import { ServerVersionsModel } from '../../src/lib/domain/model'
-import { searchIndexPath } from '../../src/lib/features/search/search'
+import { SearchIndexPath } from '../../src/lib/features/search/search'
 import { fixtureVersions } from '../generate/sync-server-versions'
 
 // Checks a site built with `SHUMOKU_DOCS_SERVER_RELEASES=fixtures`, which `docs:check` builds and
@@ -27,7 +27,7 @@ if (!fixtureVersions.every((version) => built.includes(version))) {
 
 for (const lang of ['en', 'ja']) {
   for (const version of fixtureVersions) {
-    const index = path.join(docs, 'dist', searchIndexPath(lang, version))
+    const index = path.join(docs, 'dist', SearchIndexPath.forScope(lang, version))
     const exists = await access(index).then(
       () => true,
       () => false,

@@ -1,7 +1,7 @@
 import { Result } from '@praha/byethrow'
 import { error } from '@sveltejs/kit'
 import { ServerVersionsModel } from '#lib/domain/model.js'
-import { versionContext } from '#lib/features/versioning/server-version.js'
+import { ServerVersionContext } from '#lib/features/versioning/server-version.js'
 import { serverVersions } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'
 
@@ -16,5 +16,8 @@ export function serverArtifact(version: string) {
   const artifact = ServerVersionsModel.find(serverVersions, version)
   if (!artifact) error(404)
 
-  return { artifact, server: Result.unwrap(versionContext(artifact, serverVersions)) }
+  return {
+    artifact,
+    server: Result.unwrap(ServerVersionContext.fromArtifact(artifact, serverVersions)),
+  }
 }

@@ -1,6 +1,6 @@
 import { resolve } from '$app/paths'
 import { pluginIndexLabels } from '#lib/features/reference/plugins/plugins.js'
-import { layoutContext } from '#lib/server/layout.js'
+import { DocsLayoutData } from '#lib/server/layout.js'
 import { serverArtifact } from '#lib/server/server-docs.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries } from './source'
@@ -13,7 +13,7 @@ export const load: PageServerLoad = ({ params: { lang, version } }) => {
   const labels = pluginIndexLabels(lang, plugins.length)
   const basePath = resolve('/[lang=lang]/server/[version=html]/plugins', { lang, version })
   return {
-    layout: layoutContext({
+    layout: DocsLayoutData.forPage({
       lang,
       title: labels.title,
       description: `${plugins.length} data source plugins`,

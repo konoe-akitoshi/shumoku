@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto'
 import { mkdtempDisposable, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { Result } from '@praha/byethrow'
 import { describe, expect, test } from 'vitest'
 import {
   compareServerVersions,
   createVersionsModel,
-  parseArtifact,
   releasedArtifacts,
   ServerDocsArtifact,
 } from './sync-server-versions'
@@ -25,16 +25,18 @@ function artifact(version: string, channel: 'development' | 'beta' | 'stable') {
     },
   }
 
-  return parseArtifact(
-    {
-      ...content,
-      integrity: {
-        algorithm: 'sha256',
-        inputs: {},
-        contentDigest: createHash('sha256').update(JSON.stringify(content)).digest('hex'),
+  return Result.unwrap(
+    ServerDocsArtifact.fromRaw(
+      {
+        ...content,
+        integrity: {
+          algorithm: 'sha256',
+          inputs: {},
+          contentDigest: createHash('sha256').update(JSON.stringify(content)).digest('hex'),
+        },
       },
-    },
-    `test ${version}`,
+      `test ${version}`,
+    ),
   )
 }
 
@@ -94,16 +96,18 @@ describe('Server docs versions', () => {
         },
       ],
     }
-    const parsed = parseArtifact(
-      {
-        ...content,
-        integrity: {
-          algorithm: 'sha256',
-          inputs: {},
-          contentDigest: createHash('sha256').update(JSON.stringify(content)).digest('hex'),
+    const parsed = Result.unwrap(
+      ServerDocsArtifact.fromRaw(
+        {
+          ...content,
+          integrity: {
+            algorithm: 'sha256',
+            inputs: {},
+            contentDigest: createHash('sha256').update(JSON.stringify(content)).digest('hex'),
+          },
         },
-      },
-      'published fixture',
+        'published fixture',
+      ),
     )
 
     expect(ServerDocsArtifact.toRecord(parsed)).toMatchObject({
@@ -128,16 +132,18 @@ describe('Server docs versions', () => {
     }
 
     expect(() =>
-      parseArtifact(
-        {
-          ...content,
-          integrity: {
-            algorithm: 'sha256',
-            inputs: {},
-            contentDigest: '0'.repeat(64),
+      Result.unwrap(
+        ServerDocsArtifact.fromRaw(
+          {
+            ...content,
+            integrity: {
+              algorithm: 'sha256',
+              inputs: {},
+              contentDigest: '0'.repeat(64),
+            },
           },
-        },
-        'tampered fixture',
+          'tampered fixture',
+        ),
       ),
     ).toThrow('tampered fixture: content digest mismatch')
   })

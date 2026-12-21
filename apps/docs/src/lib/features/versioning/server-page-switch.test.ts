@@ -3,11 +3,10 @@ import { expect, test } from 'vitest'
 import {
   ArtifactNavigation,
   RepositoryDocsModel,
-  type ServerDocsArtifact,
+  ServerDocsArtifact,
   ServerVersionsModel,
 } from '#lib/domain/model.js'
-import { DocsNavigationItem, docsNavigation } from '#lib/features/navigation/navigation.js'
-import { correspondingServerPage } from './server-version'
+import { DocsNavigationItem } from '#lib/features/navigation/navigation.js'
 
 function fixture(version: string, slug: string): ServerDocsArtifact {
   return {
@@ -28,7 +27,7 @@ test('released navigation remains authoritative even for IDs unknown to the curr
   } as unknown as ServerDocsArtifact
   expect(
     Result.unwrap(
-      docsNavigation(
+      DocsNavigationItem.forPath(
         '/ja/server/1.0.0',
         'ja',
         RepositoryDocsModel.seal({ sourceCommit: 'test', pages: [] }),
@@ -41,15 +40,15 @@ test('released navigation remains authoritative even for IDs unknown to the curr
 test('switching follows guide identity across route changes and falls back for removed pages', () => {
   const current = fixture('next', 'server/install')
   const target = fixture('1.0.0', 'server/setup')
-  expect(correspondingServerPage('/ja/server/next/guides/install', 'ja', current, target)).toBe(
-    '/ja/server/1.0.0/guides/setup',
-  )
-  expect(correspondingServerPage('/ja/server/next/api/getTopology', 'ja', current, target)).toBe(
-    '/ja/server/1.0.0/api/getTopology',
-  )
-  expect(correspondingServerPage('/ja/server/next/api/removed', 'ja', current, target)).toBe(
-    '/ja/server/1.0.0',
-  )
+  expect(
+    ServerDocsArtifact.correspondingPath(current, target, 'ja', '/ja/server/next/guides/install'),
+  ).toBe('/ja/server/1.0.0/guides/setup')
+  expect(
+    ServerDocsArtifact.correspondingPath(current, target, 'ja', '/ja/server/next/api/getTopology'),
+  ).toBe('/ja/server/1.0.0/api/getTopology')
+  expect(
+    ServerDocsArtifact.correspondingPath(current, target, 'ja', '/ja/server/next/api/removed'),
+  ).toBe('/ja/server/1.0.0')
 })
 
 test('beta is the public entry when stable is absent even if next is included', () => {

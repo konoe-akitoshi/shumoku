@@ -6,16 +6,18 @@ import {
   RepositoryPage,
   type ServerDocsArtifact,
 } from '#lib/domain/model.js'
-import { DocsNavigationItem, docsNavigation, docsSections } from './navigation'
+import { DocsNavigationItem, DocsSection } from './navigation'
 
 const repository = RepositoryDocsModel.seal({ sourceCommit: 'test', pages: [] })
 
 test('intro and product pages are standalone entries, not artificial groups', () => {
   for (const lang of ['en', 'ja'] as const) {
-    expect(docsSections(lang, `/${lang}/server/next`)[0]?.label).toBe(
+    expect(DocsSection.all(lang, `/${lang}/server/next`)[0]?.label).toBe(
       lang === 'ja' ? 'はじめに' : 'Start here',
     )
-    const intro = Result.unwrap(docsNavigation(`/${lang}/overview`, lang, repository))
+    const intro = Result.unwrap(
+      DocsNavigationItem.forPath(`/${lang}/overview`, lang, repository, undefined),
+    )
     expect(intro[0]).toEqual(
       DocsNavigationItem.link(lang === 'ja' ? 'Docsホーム' : 'Docs home', `/${lang}`),
     )
@@ -26,7 +28,9 @@ test('intro and product pages are standalone entries, not artificial groups', ()
       ),
     )
     for (const section of ['library', 'cli']) {
-      const items = Result.unwrap(docsNavigation(`/${lang}/${section}`, lang, repository))
+      const items = Result.unwrap(
+        DocsNavigationItem.forPath(`/${lang}/${section}`, lang, repository, undefined),
+      )
       expect(items[0]).toHaveProperty('href', `/${lang}/${section}`)
       expect(items[0]).not.toHaveProperty('links')
     }
@@ -44,12 +48,12 @@ test('released mixed navigation preserves standalone links and historical groups
     ),
   } as ServerDocsArtifact
   expect(
-    Result.unwrap(docsNavigation('/en/server/1.0.0', 'en', repository, artifact)).flatMap(
-      DocsNavigationItem.links,
-    ),
+    Result.unwrap(
+      DocsNavigationItem.forPath('/en/server/1.0.0', 'en', repository, artifact),
+    ).flatMap(DocsNavigationItem.links),
   ).toHaveLength(2)
   expect(
-    Result.unwrap(docsNavigation('/en/server/1.0.0', 'en', repository, artifact)).map(
+    Result.unwrap(DocsNavigationItem.forPath('/en/server/1.0.0', 'en', repository, artifact)).map(
       DocsNavigationItem.toArtifactItem,
     ),
   ).toEqual(navigation)
@@ -87,11 +91,11 @@ test('editor guides have a dedicated section and localized routes', () => {
   })
   for (const lang of ['en', 'ja'] as const) {
     expect(
-      docsSections(lang, `/${lang}/server/next`).find((section) => section.id === 'editor'),
+      DocsSection.all(lang, `/${lang}/server/next`).find((section) => section.id === 'editor'),
     ).toMatchObject({ href: `/${lang}/editor` })
-    expect(Result.unwrap(docsNavigation(`/${lang}/editor/scene`, lang, model))).toEqual([
-      DocsNavigationItem.link('Editor', `/${lang}/editor`),
-    ])
+    expect(
+      Result.unwrap(DocsNavigationItem.forPath(`/${lang}/editor/scene`, lang, model, undefined)),
+    ).toEqual([DocsNavigationItem.link('Editor', `/${lang}/editor`)])
   }
 })
 
@@ -125,7 +129,7 @@ test('fails with UnplacedRepositoryPageError when a public page is missing from 
       ),
     ],
   })
-  const result = docsNavigation('/en/overview', 'en', model)
+  const result = DocsNavigationItem.forPath('/en/overview', 'en', model, undefined)
   expect(Result.isFailure(result)).toBe(true)
   if (Result.isFailure(result)) {
     expect(result.error.name).toBe('UnplacedRepositoryPageError')

@@ -10,6 +10,12 @@ export class ModelParseError extends ErrorFactory({
   fields: ErrorFactory.fields<{ context: string; details: string }>(),
 }) {}
 
+export class MissingRepositorySourceError extends ErrorFactory({
+  name: 'MissingRepositorySourceError',
+  message: ({ pageId }) => `Repository page ${pageId} has no source`,
+  fields: ErrorFactory.fields<{ pageId: string }>(),
+}) {}
+
 function optionalField<const T extends v.GenericSchema>(schema: T) {
   return v.optional(schema, () => undefined)
 }
@@ -220,7 +226,15 @@ export type CliOption = Val<
     group: 'output' | 'other'
   }
 >
-export const CliOption = Val.companion<CliOption>().build()
+export const CliOption = Val.companion<CliOption>()
+  .impl(() => ({
+    label: ({ name, short, valueName }): string => {
+      const long = `--${name}${valueName ? ` <${valueName}>` : ''}`
+
+      return short ? `-${short}, ${long}` : long
+    },
+  }))
+  .build()
 
 export type CliCommandInput = Val<'CliCommandInput', { name: string; description: string[] }>
 export const CliCommandInput = Val.companion<CliCommandInput>().build()
@@ -394,7 +408,21 @@ export type ServerGuideArtifact = Val<
     body: string
   }
 >
-export const ServerGuideArtifact = Val.companion<ServerGuideArtifact>().build()
+export const ServerGuideArtifact = Val.companion<ServerGuideArtifact>()
+  .impl(() => ({
+    routeSlug: (guide): string => guide.slug.replace(/^server\/?/, ''),
+    /** The Markdown body with its links pointing at the docs of `version`. */
+    versionedBody: ({ body, locale }, version: string): string => {
+      const base = `/${locale}/server/${version}`
+
+      return body
+        .replaceAll(`/${locale}/guides/server`, `${base}/guides`)
+        .replaceAll(`/${locale}/reference/server`, `${base}/api`)
+        .replaceAll(`/${locale}/reference/plugins`, `${base}/plugins`)
+        .replaceAll(`/${locale}/reference/yaml`, `/${locale}/library/yaml`)
+    },
+  }))
+  .build()
 const serverGuideArtifactSchema = sealSchema(
   v.object({
     id: v.string(),
@@ -531,6 +559,44 @@ export type RepositoryPage = Val<
   }
 >
 export const RepositoryPage = Val.companion<RepositoryPage>()
+  .impl(() => ({
+    /** The page in `lang`, or in the language it has when `lang` is missing. */
+    localized: (
+      page,
+      lang: 'en' | 'ja',
+    ): Result.Result<
+      {
+        source: RepositoryDocumentSource
+        title: string
+        description: string
+        fallback: boolean
+      },
+      MissingRepositorySourceError
+    > => {
+      const source =
+        page.sources[lang] ??
+        page.sources[page.canonicalLocale] ??
+        LocalizedSources.all(page.sources)[0]
+      if (!source) return Result.fail(new MissingRepositorySourceError({ pageId: page.id }))
+
+      return Result.succeed({
+        source,
+        title: page.title[lang] ?? page.title[page.canonicalLocale] ?? page.id,
+        description: page.description[lang] ?? page.description[page.canonicalLocale] ?? '',
+        fallback: source.locale !== lang,
+      })
+    },
+    path: ({ owner, route }, lang: 'en' | 'ja', serverVersion: string | undefined): string => {
+      if (owner === 'project') return `/${lang}/${route}`
+
+      const base =
+        owner === 'server' && serverVersion
+          ? `/${lang}/server/${serverVersion}`
+          : `/${lang}/${owner}`
+
+      return route === 'overview' ? base : `${base}/${route}`
+    },
+  }))
   .implAssoc(() => ({
     fromRaw: (value: unknown, context: string): Result.Result<RepositoryPage, ModelParseError> =>
       parseModel(repositoryPageSchema, value, context),
@@ -691,7 +757,55 @@ export type ServerDocsArtifact = Val<
     integrity: ArtifactIntegrity
   }
 >
-export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>().build()
+export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
+  .impl(() => ({
+    /** The guides in `lang`, sorted by title. */
+    localizedGuides: (artifact, lang: 'en' | 'ja'): ServerGuideArtifact[] =>
+      artifact.guides
+        .filter((guide) => guide.locale === lang)
+        .sort((left, right) => left.title.localeCompare(right.title)),
+    /** Where `pathname`, a page of `current`, is in `target`, or `target`'s first page. */
+    correspondingPath: (
+      current,
+      target: ServerDocsArtifact,
+      lang: 'en' | 'ja',
+      pathname: string,
+    ): string => {
+      const suffix = pathname
+        .replace(/\/$/, '')
+        .slice(`/${lang}/server/${current.release.version}`.length)
+      const base = `/${lang}/server/${target.release.version}`
+      if (!suffix) return base
+      if (suffix === '/api' || suffix === '/plugins') return `${base}${suffix}`
+
+      const guide = current.guides.find(
+        (item) =>
+          item.locale === lang && `/guides/${ServerGuideArtifact.routeSlug(item)}` === suffix,
+      )
+      if (guide) {
+        const match = target.guides.find((item) => item.id === guide.id && item.locale === lang)
+        return match ? `${base}/guides/${ServerGuideArtifact.routeSlug(match)}` : base
+      }
+
+      const page = current.pages.find((item) => `/${item.route}` === suffix)
+      if (page) {
+        const match = target.pages.find(
+          (item) => item.id === page.id && item.publication !== 'private',
+        )
+        return match ? `${base}/${match.route}` : base
+      }
+
+      if (
+        target.references.api.operations.some((item) => `/api/${item.id}` === suffix) ||
+        target.references.plugins.plugins.some((item) => `/plugins/${item.type}` === suffix)
+      ) {
+        return `${base}${suffix}`
+      }
+
+      return base
+    },
+  }))
+  .build()
 const serverDocsArtifactSchema = sealSchema(
   v.object({
     schemaVersion: v.literal(2),

@@ -1,6 +1,7 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { type Dyn, Val } from 'valof'
+import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/model.js'
 import { siteUrl } from '#lib/domain/site.js'
 import {
   joinBlocks,
@@ -9,11 +10,6 @@ import {
   versionNoticeText,
 } from '#lib/features/reference/format.js'
 import { serverEyebrow, serverOverviewText } from '#lib/features/reference/site.js'
-import {
-  guideRouteSlug,
-  localizedGuides,
-  versionedGuideBody,
-} from '#lib/features/versioning/server-version.js'
 import { serverVersions } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
@@ -42,7 +38,7 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
       const artifact = artifactResult.value
 
       const version = artifact.release.version
-      const guides = localizedGuides(artifact, page.lang)
+      const guides = ServerDocsArtifact.localizedGuides(artifact, page.lang)
       const overview = guides.find(({ id }) => id === 'server.overview')
       if (!overview) {
         return Result.fail(
@@ -55,7 +51,7 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
 
       const otherGuides = guides.filter(({ id }) => id !== 'server.overview')
       const text = serverOverviewText(page.lang, artifact.release.productVersion)
-      const prepared = versionedGuideBody(overview.body, page.lang, version)
+      const prepared = ServerGuideArtifact.versionedBody(overview, version)
       const eyebrow = serverEyebrow(artifact)
       const notice = versionNoticeText(page.lang, artifact.release.channel)
       const apiHref = DocsPath.seal(
@@ -80,7 +76,7 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
             resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
               lang: page.lang,
               version,
-              slug: guideRouteSlug(guide),
+              slug: ServerGuideArtifact.routeSlug(guide),
             }),
           )
           if (Result.isFailure(href)) return href
@@ -133,7 +129,7 @@ export const ServerOverviewPageSource = Val.companion<ServerOverviewPageSource>(
           if (Result.isFailure(scope)) return [scope]
           const { server, searchScope, llmsScope } = scope.value
           return langs.map((lang) => {
-            const guides = localizedGuides(artifact, lang)
+            const guides = ServerDocsArtifact.localizedGuides(artifact, lang)
             const overview = guides.find(({ id }) => id === 'server.overview')
             if (!overview) {
               return Result.fail(
