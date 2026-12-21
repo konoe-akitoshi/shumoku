@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { Lang, siteName } from '#lib/domain/site.js'
 import { homeContent, homeText } from '#lib/features/reference/site.js'
@@ -53,31 +54,27 @@ type HomePageSource = Val<'HomePageSource', Record<never, never>, PageSource>
 export const HomePageSource = Val.companion<HomePageSource>()
   .implTrait(PageSource, () => ({
     pages: (_self) =>
-      Result.sequence(
-        Lang.all().map((lang) => {
-          const text = homeText(lang)
-          const url = DocsPath.seal(resolve('/[lang=lang]', { lang }))
-          if (Result.isFailure(url)) return url
-
-          const title = PageTitle.seal(siteName)
-          if (Result.isFailure(title)) return title
-
-          const heading = PageTitle.seal(text.title)
-          if (Result.isFailure(heading)) return heading
-
-          return Result.succeed(
+      Result.sequence(Lang.all(), (lang) => {
+        const text = homeText(lang)
+        return pipe(
+          Result.sequence({
+            url: DocsPath.seal(resolve('/[lang=lang]', { lang })),
+            title: PageTitle.seal(siteName),
+            heading: PageTitle.seal(text.title),
+          }),
+          Result.map(({ url, title, heading }) =>
             HomePage.dyn<DocsPage>(
               HomePage.seal({
-                url: url.value,
+                url,
                 lang,
-                title: title.value,
+                title,
                 llmsScope: LlmsScope.Overview.create({}),
-                search: SearchIndexing.defaultIndexed(heading.value),
+                search: SearchIndexing.defaultIndexed(heading),
                 server: undefined,
               }),
             ),
-          )
-        }),
-      ),
+          ),
+        )
+      }),
   }))
   .build()

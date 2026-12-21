@@ -3,7 +3,7 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { RepositoryPage, ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/model.js'
-import { DocumentTitle, Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
+import { DocumentTitle, Lang, siteUrl, SiteUrl } from '#lib/domain/site.js'
 import {
   DocsNavigationItem,
   DocsNavigationLink,
@@ -106,16 +106,16 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
       )
       const policies = Result.unwrap(
         Result.sequence(
-          repositoryDocs.pages
-            .filter(({ kind, publication }) => kind === 'policy' && publication !== 'private')
-            .map((page) =>
-              pipe(
-                RepositoryPage.localized(page, lang),
-                Result.map((localized) =>
-                  DocsNavigationLink.create(
-                    localized.title,
-                    RepositoryPage.path(page, lang, undefined),
-                  ),
+          repositoryDocs.pages.filter(
+            ({ kind, publication }) => kind === 'policy' && publication !== 'private',
+          ),
+          (page) =>
+            pipe(
+              RepositoryPage.localized(page, lang),
+              Result.map((localized) =>
+                DocsNavigationLink.create(
+                  localized.title,
+                  RepositoryPage.path(page, lang, undefined),
                 ),
               ),
             ),

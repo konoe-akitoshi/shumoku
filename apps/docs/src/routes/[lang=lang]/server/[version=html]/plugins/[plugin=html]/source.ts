@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { pluginDetailContent } from '#lib/features/reference/plugins/plugins.js'
 import { serverVersions } from '#lib/server/content.js'
@@ -69,32 +70,32 @@ export const ServerPluginDetailPageSource = Val.companion<ServerPluginDetailPage
           const { server, searchScope, llmsScope } = scope.value
           return artifact.references.plugins.plugins.flatMap((plugin) =>
             langs.map((lang) => {
-              const title = PageTitle.seal(plugin.displayName)
-              if (Result.isFailure(title)) return title
-
-              const url = DocsPath.seal(
-                resolve('/[lang=lang]/server/[version=html]/plugins/[plugin=html]', {
-                  lang,
-                  version,
-                  plugin: plugin.type,
-                }),
-              )
-              if (Result.isFailure(url)) return url
-
-              return Result.succeed(
-                ServerPluginDetailPage.dyn<DocsPage>(
-                  ServerPluginDetailPage.seal({
-                    url: url.value,
-                    lang,
-                    title: title.value,
-                    llmsScope,
-                    search: SearchIndexing.Indexed.create({
-                      scope: searchScope,
-                      heading: title.value,
+              return pipe(
+                Result.sequence({
+                  title: PageTitle.seal(plugin.displayName),
+                  url: DocsPath.seal(
+                    resolve('/[lang=lang]/server/[version=html]/plugins/[plugin=html]', {
+                      lang,
+                      version,
+                      plugin: plugin.type,
                     }),
-                    server,
-                    pluginType: PluginType.seal(plugin.type),
-                  }),
+                  ),
+                }),
+                Result.map(({ title, url }) =>
+                  ServerPluginDetailPage.dyn<DocsPage>(
+                    ServerPluginDetailPage.seal({
+                      url,
+                      lang,
+                      title,
+                      llmsScope,
+                      search: SearchIndexing.Indexed.create({
+                        scope: searchScope,
+                        heading: title,
+                      }),
+                      server,
+                      pluginType: PluginType.seal(plugin.type),
+                    }),
+                  ),
                 ),
               )
             }),

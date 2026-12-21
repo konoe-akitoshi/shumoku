@@ -112,14 +112,12 @@ export async function loadPluginsReference(
   const directories = await pluginDirectories(repoRoot)
   if (Result.isFailure(directories)) return directories
 
-  const plugins = Result.sequence(
-    await Promise.all([
-      ...directories.value.map((directory) =>
-        describePlugin(repoRoot, `${directory}/src/index.ts`, directory),
-      ),
-      describePlugin(repoRoot, MANUAL_PLUGIN_FILE, undefined),
-    ]),
-  )
+  const plugins = await Result.sequence([
+    ...directories.value.map((directory) =>
+      describePlugin(repoRoot, `${directory}/src/index.ts`, directory),
+    ),
+    describePlugin(repoRoot, MANUAL_PLUGIN_FILE, undefined),
+  ])
   if (Result.isFailure(plugins)) return plugins
 
   return Result.succeed(

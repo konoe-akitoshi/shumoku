@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { ServerGuideArtifact } from '#lib/domain/model.js'
 import { Lang, siteUrl } from '#lib/domain/site.js'
@@ -89,33 +90,33 @@ export const ServerGuidesPageSource = Val.companion<ServerGuidesPageSource>()
           const { server, searchScope, llmsScope } = scope.value
           return artifact.guides.map((guide) => {
             const lang = Lang.seal(guide.locale)
-            const title = PageTitle.seal(guide.title)
-            if (Result.isFailure(title)) return title
-
-            const url = DocsPath.seal(
-              resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
-                lang,
-                version,
-                slug: ServerGuideArtifact.routeSlug(guide),
+            return pipe(
+              Result.sequence({
+                title: PageTitle.seal(guide.title),
+                url: DocsPath.seal(
+                  resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
+                    lang,
+                    version,
+                    slug: ServerGuideArtifact.routeSlug(guide),
+                  }),
+                ),
               }),
-            )
-            if (Result.isFailure(url)) return url
-
-            return Result.succeed(
-              ServerGuidePage.dyn<DocsPage>(
-                ServerGuidePage.seal({
-                  url: url.value,
-                  lang,
-                  title: title.value,
-                  llmsScope,
-                  search: SearchIndexing.forPage(
-                    guide.id !== 'server.overview',
-                    searchScope,
-                    title.value,
-                  ),
-                  server,
-                  guideId: ServerGuideId.seal(guide.id),
-                }),
+              Result.map(({ title, url }) =>
+                ServerGuidePage.dyn<DocsPage>(
+                  ServerGuidePage.seal({
+                    url,
+                    lang,
+                    title,
+                    llmsScope,
+                    search: SearchIndexing.forPage(
+                      guide.id !== 'server.overview',
+                      searchScope,
+                      title,
+                    ),
+                    server,
+                    guideId: ServerGuideId.seal(guide.id),
+                  }),
+                ),
               ),
             )
           })

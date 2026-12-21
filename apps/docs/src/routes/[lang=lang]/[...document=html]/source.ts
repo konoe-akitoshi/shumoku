@@ -68,29 +68,29 @@ export const ProjectDocumentPageSource = Val.companion<ProjectDocumentPageSource
             pipe(
               RepositoryPage.localized(page, lang),
               Result.andThen((localized) => {
-                const title = PageTitle.seal(localized.title)
-                if (Result.isFailure(title)) return title
-
-                const url = DocsPath.seal(
-                  resolve('/[lang=lang]/[...document=html]', { lang, document: page.route }),
-                )
-                if (Result.isFailure(url)) return url
-
-                return Result.succeed(
-                  ProjectDocumentPage.dyn<DocsPage>(
-                    ProjectDocumentPage.seal({
-                      url: url.value,
-                      lang,
-                      title: title.value,
-                      llmsScope: LlmsScope.Overview.create({}),
-                      search: SearchIndexing.forPage(
-                        page.searchable,
-                        SearchScope.defaultScope(),
-                        title.value,
-                      ),
-                      server: undefined,
-                      pageId: RepositoryPageId.seal(page.id),
-                    }),
+                return pipe(
+                  Result.sequence({
+                    title: PageTitle.seal(localized.title),
+                    url: DocsPath.seal(
+                      resolve('/[lang=lang]/[...document=html]', { lang, document: page.route }),
+                    ),
+                  }),
+                  Result.map(({ title, url }) =>
+                    ProjectDocumentPage.dyn<DocsPage>(
+                      ProjectDocumentPage.seal({
+                        url,
+                        lang,
+                        title,
+                        llmsScope: LlmsScope.Overview.create({}),
+                        search: SearchIndexing.forPage(
+                          page.searchable,
+                          SearchScope.defaultScope(),
+                          title,
+                        ),
+                        server: undefined,
+                        pageId: RepositoryPageId.seal(page.id),
+                      }),
+                    ),
                   ),
                 )
               }),

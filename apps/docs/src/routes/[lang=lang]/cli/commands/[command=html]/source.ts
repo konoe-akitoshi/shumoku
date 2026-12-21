@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { cliCommandContent } from '#lib/features/reference/cli/cli.js'
 import { cliReference } from '#lib/server/content.js'
@@ -47,28 +48,28 @@ export const CliCommandsPageSource = Val.companion<CliCommandsPageSource>()
       Result.sequence(
         cliReference.commands.flatMap((command) =>
           langs.map((lang) => {
-            const title = PageTitle.seal(command.usage)
-            if (Result.isFailure(title)) return title
-
-            const url = DocsPath.seal(
-              resolve('/[lang=lang]/cli/commands/[command=html]', {
-                lang,
-                command: command.name,
+            return pipe(
+              Result.sequence({
+                title: PageTitle.seal(command.usage),
+                url: DocsPath.seal(
+                  resolve('/[lang=lang]/cli/commands/[command=html]', {
+                    lang,
+                    command: command.name,
+                  }),
+                ),
               }),
-            )
-            if (Result.isFailure(url)) return url
-
-            return Result.succeed(
-              CliCommandPage.dyn<DocsPage>(
-                CliCommandPage.seal({
-                  url: url.value,
-                  lang,
-                  title: title.value,
-                  llmsScope: LlmsScope.Cli.create({}),
-                  search: SearchIndexing.defaultIndexed(title.value),
-                  server: undefined,
-                  commandName: CliCommandName.seal(command.name),
-                }),
+              Result.map(({ title, url }) =>
+                CliCommandPage.dyn<DocsPage>(
+                  CliCommandPage.seal({
+                    url,
+                    lang,
+                    title,
+                    llmsScope: LlmsScope.Cli.create({}),
+                    search: SearchIndexing.defaultIndexed(title),
+                    server: undefined,
+                    commandName: CliCommandName.seal(command.name),
+                  }),
+                ),
               ),
             )
           }),

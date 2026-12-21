@@ -70,32 +70,32 @@ export const EditorDocumentPageSource = Val.companion<EditorDocumentPageSource>(
             pipe(
               RepositoryPage.localized(page, lang),
               Result.andThen((localized) => {
-                const title = PageTitle.seal(localized.title)
-                if (Result.isFailure(title)) return title
-
-                const url = DocsPath.seal(
-                  resolve('/[lang=lang]/editor/[...document=html]', {
-                    lang,
-                    document: routeParam(page.route),
+                return pipe(
+                  Result.sequence({
+                    title: PageTitle.seal(localized.title),
+                    url: DocsPath.seal(
+                      resolve('/[lang=lang]/editor/[...document=html]', {
+                        lang,
+                        document: routeParam(page.route),
+                      }),
+                    ),
                   }),
-                )
-                if (Result.isFailure(url)) return url
-
-                return Result.succeed(
-                  EditorDocumentPage.dyn<DocsPage>(
-                    EditorDocumentPage.seal({
-                      url: url.value,
-                      lang,
-                      title: title.value,
-                      llmsScope: LlmsScope.Overview.create({}),
-                      search: SearchIndexing.forPage(
-                        page.searchable,
-                        SearchScope.defaultScope(),
-                        title.value,
-                      ),
-                      server: undefined,
-                      pageId: RepositoryPageId.seal(page.id),
-                    }),
+                  Result.map(({ title, url }) =>
+                    EditorDocumentPage.dyn<DocsPage>(
+                      EditorDocumentPage.seal({
+                        url,
+                        lang,
+                        title,
+                        llmsScope: LlmsScope.Overview.create({}),
+                        search: SearchIndexing.forPage(
+                          page.searchable,
+                          SearchScope.defaultScope(),
+                          title,
+                        ),
+                        server: undefined,
+                        pageId: RepositoryPageId.seal(page.id),
+                      }),
+                    ),
                   ),
                 )
               }),

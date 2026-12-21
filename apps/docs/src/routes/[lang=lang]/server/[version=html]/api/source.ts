@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
+import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import {
   serverApiIndexContent,
@@ -61,27 +62,27 @@ export const ServerApiIndexPageSource = Val.companion<ServerApiIndexPageSource>(
           const { server, searchScope, llmsScope } = scope.value
           return langs.map((lang) => {
             const labels = serverApiIndexLabels(lang, artifact.references.api.operations.length)
-            const title = PageTitle.seal(labels.title)
-            if (Result.isFailure(title)) return title
-
-            const url = DocsPath.seal(
-              resolve('/[lang=lang]/server/[version=html]/api', { lang, version }),
-            )
-            if (Result.isFailure(url)) return url
-
-            return Result.succeed(
-              ServerApiIndexPage.dyn<DocsPage>(
-                ServerApiIndexPage.seal({
-                  url: url.value,
-                  lang,
-                  title: title.value,
-                  llmsScope,
-                  search: SearchIndexing.Indexed.create({
-                    scope: searchScope,
-                    heading: title.value,
+            return pipe(
+              Result.sequence({
+                title: PageTitle.seal(labels.title),
+                url: DocsPath.seal(
+                  resolve('/[lang=lang]/server/[version=html]/api', { lang, version }),
+                ),
+              }),
+              Result.map(({ title, url }) =>
+                ServerApiIndexPage.dyn<DocsPage>(
+                  ServerApiIndexPage.seal({
+                    url,
+                    lang,
+                    title,
+                    llmsScope,
+                    search: SearchIndexing.Indexed.create({
+                      scope: searchScope,
+                      heading: title,
+                    }),
+                    server,
                   }),
-                  server,
-                }),
+                ),
               ),
             )
           })

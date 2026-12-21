@@ -223,12 +223,10 @@ export const DocsNavigationItem = Enum.companion<DocsNavigationItem>()
       const overviewLinks = repositoryLinks(repository, ['project-overview'], lang)
       if (Result.isFailure(overviewLinks)) return overviewLinks
 
-      const groupedLinks = Result.sequence(
-        projectGroups.map((group) =>
-          pipe(
-            repositoryLinks(repository, group.ids, lang),
-            Result.map((links) => DocsNavigationItem.group(group.label[lang], links)),
-          ),
+      const groupedLinks = Result.sequence(projectGroups, (group) =>
+        pipe(
+          repositoryLinks(repository, group.ids, lang),
+          Result.map((links) => DocsNavigationItem.group(group.label[lang], links)),
         ),
       )
       if (Result.isFailure(groupedLinks)) return groupedLinks
