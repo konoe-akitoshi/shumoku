@@ -4,13 +4,33 @@ import {
   compareServerVersions,
   createVersionsModel,
   parseArtifact,
-  type ServerDocsArtifact,
+  ServerDocsArtifact,
 } from './sync-server-versions'
 
 function artifact(version: string, channel: 'development' | 'beta' | 'stable') {
-  return {
-    release: { version, channel },
-  } as unknown as ServerDocsArtifact
+  const content = {
+    schemaVersion: 2,
+    product: 'server',
+    release: {
+      version,
+      productVersion: version === 'next' ? '0.1.0' : version,
+      channel,
+      tag: channel === 'development' ? null : `server-v${version}`,
+      sourceCommit: 'abc123',
+    },
+  }
+
+  return parseArtifact(
+    {
+      ...content,
+      integrity: {
+        algorithm: 'sha256',
+        inputs: {},
+        contentDigest: createHash('sha256').update(JSON.stringify(content)).digest('hex'),
+      },
+    },
+    `test ${version}`,
+  )
 }
 
 describe('Server docs versions', () => {
@@ -79,10 +99,11 @@ describe('Server docs versions', () => {
       'legacy fixture',
     )
 
+    const record = ServerDocsArtifact.toRecord(parsed)
     expect(parsed.schemaVersion).toBe(2)
     expect(parsed.release.version).toBe('0.1.6')
-    expect(parsed['pages']).toHaveLength(1)
-    expect(parsed['documents']).toBeUndefined()
+    expect(record['pages']).toHaveLength(1)
+    expect('documents' in record).toBe(false)
   })
 
   test('reads a published artifact whose page sources name their manifest', () => {
@@ -126,8 +147,39 @@ describe('Server docs versions', () => {
       'published fixture',
     )
 
-    expect(parsed).toMatchObject({
+    expect(ServerDocsArtifact.toRecord(parsed)).toMatchObject({
       pages: [{ sources: { en: { file: 'apps/server/docs/database.md' } } }],
     })
+  })
+
+  test('rejects an artifact whose contentDigest does not match its content', () => {
+    const content = {
+      schemaVersion: 2,
+      product: 'server',
+      release: {
+        version: '0.3.0',
+        productVersion: '0.3.0',
+        channel: 'stable',
+        tag: 'server-v0.3.0',
+        sourceCommit: 'abc123',
+      },
+      references: { api: {}, plugins: {} },
+      guides: [],
+      pages: [],
+    }
+
+    expect(() =>
+      parseArtifact(
+        {
+          ...content,
+          integrity: {
+            algorithm: 'sha256',
+            inputs: {},
+            contentDigest: '0'.repeat(64),
+          },
+        },
+        'tampered fixture',
+      ),
+    ).toThrow('tampered fixture: content digest mismatch')
   })
 })

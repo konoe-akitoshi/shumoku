@@ -1,8 +1,26 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { Result } from '@praha/byethrow'
+import * as v from 'valibot'
+import { parseModel } from '../../src/lib/domain/model'
 
 type JsonRecord = Record<string, unknown>
+
+const PLUGIN_DESCRIPTOR_SCHEMA = v.object({
+  type: v.pipe(v.string(), v.nonEmpty()),
+  displayName: v.pipe(v.string(), v.nonEmpty()),
+  description: v.optional(v.string()),
+  version: v.optional(v.string()),
+  capabilities: v.array(v.unknown()),
+  webhook: v.optional(v.unknown()),
+  configSchema: v.optional(v.unknown()),
+  optionsSchema: v.optional(v.unknown()),
+})
+
+const PACKAGE_MANIFEST_SCHEMA = v.object({
+  version: v.optional(v.string()),
+})
 
 interface PluginField {
   name: string
@@ -141,30 +159,40 @@ for (const sourcePath of await pluginSources()) {
     },
   }
   registerValue(registry)
-  const descriptor = asRecord(descriptorValue, `${source} descriptor`)
-  const type = readString(descriptor, 'type')
-  const displayName = readString(descriptor, 'displayName')
-  if (!type || !displayName || !Array.isArray(descriptor['capabilities'])) {
-    throw new Error(`${source}: invalid plugin descriptor`)
-  }
+  const parsedDescriptor = parseModel(
+    PLUGIN_DESCRIPTOR_SCHEMA,
+    descriptorValue,
+    `${source} descriptor`,
+  )
+  if (Result.isFailure(parsedDescriptor)) throw parsedDescriptor.error
+  const descriptor = parsedDescriptor.value
+
   const packagePath = source.startsWith('libs/plugins/')
     ? path.join(repositoryRoot, source.split('/src/')[0] ?? '', 'package.json')
     : undefined
-  const packageValue = packagePath
-    ? asRecord(JSON.parse(await readFile(packagePath, 'utf8')), `${source} package`)
-    : undefined
-  const version = readString(descriptor, 'version') ?? readString(packageValue ?? {}, 'version')
+  let packageVersion: string | undefined
+  if (packagePath) {
+    const parsedPackage = parseModel(
+      PACKAGE_MANIFEST_SCHEMA,
+      JSON.parse(await readFile(packagePath, 'utf8')),
+      `${source} package`,
+    )
+    if (Result.isFailure(parsedPackage)) throw parsedPackage.error
+    packageVersion = parsedPackage.value.version
+  }
+
+  const version = descriptor.version ?? packageVersion
   plugins.push({
-    type,
-    displayName,
-    description: readString(descriptor, 'description') ?? '',
+    type: descriptor.type,
+    displayName: descriptor.displayName,
+    description: descriptor.description ?? '',
     ...(version ? { version } : {}),
-    capabilities: descriptor['capabilities'].filter(
+    capabilities: descriptor.capabilities.filter(
       (capability): capability is string => typeof capability === 'string',
     ),
-    webhook: descriptor['webhook'] === true,
-    config: normalizeSchema(descriptor['configSchema'], `${type}.configSchema`),
-    options: normalizeSchema(descriptor['optionsSchema'], `${type}.optionsSchema`),
+    webhook: descriptor.webhook === true,
+    config: normalizeSchema(descriptor.configSchema, `${descriptor.type}.configSchema`),
+    options: normalizeSchema(descriptor.optionsSchema, `${descriptor.type}.optionsSchema`),
     source: {
       file: source,
       url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${source}`,

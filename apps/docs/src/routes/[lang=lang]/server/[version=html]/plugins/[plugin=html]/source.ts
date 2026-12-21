@@ -1,9 +1,10 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
-import { Val } from 'valof'
+import { type Dyn, Val } from 'valof'
 import { pluginDetailContent } from '#lib/features/reference/plugins/plugins.js'
 import { langs } from '#lib/server/docs.js'
 import {
+  type DocsError,
   DocsPage,
   DocsPath,
   DocsResourceNotFoundError,
@@ -67,12 +68,11 @@ export const ServerPluginDetailPageSource = Val.companion<ServerPluginDetailPage
       if (Result.isFailure(versions)) return versions
 
       return Result.sequence(
-        versions.value.versions.flatMap((artifact) => {
+        versions.value.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
           const version = artifact.release.version
-          const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
-            artifact,
-            versions.value,
-          )
+          const scope = ServerVersionScope.fromArtifact(artifact, versions.value)
+          if (Result.isFailure(scope)) return [scope]
+          const { server, searchScope, llmsScope } = scope.value
           return artifact.references.plugins.plugins.flatMap((plugin) =>
             langs.map((lang) => {
               const title = PageTitle.seal(plugin.displayName)
