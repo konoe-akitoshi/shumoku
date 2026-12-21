@@ -1,10 +1,8 @@
 <script lang="ts">
   import { siteName } from '#lib/domain/site.js'
-  import SiteIdentity from '#lib/shared/layout/SiteIdentity.svelte'
 </script>
 
 <svelte:head>
-  <SiteIdentity />
   <meta name="robots" content="noindex" />
   <title>Page not found · {siteName}</title>
 </svelte:head>

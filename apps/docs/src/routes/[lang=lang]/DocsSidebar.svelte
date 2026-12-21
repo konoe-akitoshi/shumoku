@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { afterNavigate } from '$app/navigation'
   import { MediaQuery } from 'svelte/reactivity'
   import type { Lang } from '#lib/domain/site.js'
   import { DocsNavigationItem } from '#lib/features/navigation/navigation.js'
@@ -39,6 +40,9 @@
   $effect(() => {
     open = !narrow.current
   })
+  afterNavigate(() => {
+    if (narrow.current) open = false
+  })
 </script>
 
 <aside class="docs-sidebar">
@@ -70,7 +74,8 @@
       <span class="chevron" aria-hidden="true">›</span>
     </summary>
     <nav aria-label={lang === 'ja' ? 'ドキュメント目次' : 'Documentation navigation'}>
-      {#each items as item, index (index)}
+      <!-- Another section's groups start open, whatever was collapsed in this one. -->
+      {#each items as item, index (`${activeSection?.href} ${index}`)}
         {#if item._tag === 'Link'}
           <DocsNavLink href={item.href} label={item.label} {pathname} />
         {:else if item.links.length > 0}

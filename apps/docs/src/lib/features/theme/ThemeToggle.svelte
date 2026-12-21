@@ -24,7 +24,7 @@
     }
   })
 
-  // The inline script in `SiteIdentity` sets the theme before the page paints; this keeps it
+  // The inline script in the root `+layout.svelte` sets the theme before the page paints; this keeps it
   // in step with the choice and the system setting.
   $effect(() => {
     if (preference !== undefined)
