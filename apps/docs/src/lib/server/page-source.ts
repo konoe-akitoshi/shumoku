@@ -32,6 +32,7 @@ import {
   selectedServerArtifact,
   ServerVersion,
 } from '#lib/features/versioning/server-version.js'
+import type { ReferenceBuildError } from '#lib/server/model.js'
 import { absolutizeMarkdownLinks, type MarkdownRenderer } from '#lib/shared/markdown/markdown.js'
 
 export class InvalidDocsPathError extends ErrorFactory({
@@ -64,6 +65,7 @@ export class DocsResourceNotFoundError extends ErrorFactory({
 
 export type DocsError =
   | ModelLoadError
+  | ReferenceBuildError
   | RepositorySourceError
   | MissingRepositorySourceError
   | UnplacedRepositoryPageError

@@ -71,9 +71,6 @@ jobs:
           key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
 
-      - name: Verify committed references
-        run: pnpm --dir apps/docs run check:references
-
       # One Docs build serves both checks: next with stable, archived stable and beta fixtures.
       - name: Verify generated documentation contracts
         run: pnpm run docs:check

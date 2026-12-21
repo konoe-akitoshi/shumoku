@@ -16,18 +16,20 @@ import {
   type ServerDocsArtifact,
 } from '../../src/lib/domain/model'
 import { DocsNavigationItem, docsNavigation } from '../../src/lib/features/navigation/navigation'
+import { buildPluginsReference } from '../../src/lib/features/reference/plugins/build-plugins'
+import {
+  buildServerApiReference,
+  OPENAPI_FILE,
+} from '../../src/lib/features/reference/server-api/build-server-api'
 import { ProductVersion } from '../../src/lib/features/versioning/server-version'
 
 type Channel = 'development' | 'beta' | 'stable'
-type JsonRecord = Record<string, unknown>
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')
 const GENERATED_ROOT = path.join(REPOSITORY_ROOT, 'apps/docs/.generated')
 const OUTPUT_PATH =
   process.env['SHUMOKU_DOCS_ARTIFACT_OUTPUT'] ?? path.join(GENERATED_ROOT, 'server-artifact.json')
-
-const JSON_RECORD_SCHEMA = v.record(v.string(), v.unknown())
 
 const PACKAGE_MANIFEST_SCHEMA = v.object({
   version: v.string(),
@@ -94,16 +96,21 @@ if (releaseMode && !configuredCommit) {
 // Without a configured commit, the working-tree artifact links to `main`.
 const commit = configuredCommit ?? 'main'
 const sourceRef = tag ?? commit
-const referencesRoot = path.join(REPOSITORY_ROOT, 'apps/docs/references')
-const serverPath = path.join(referencesRoot, 'server.json')
-const pluginsPath = path.join(referencesRoot, 'plugins.json')
 const guideIndexPath = path.join(GENERATED_ROOT, 'server-guide-index.json')
-const server = await readJson(serverPath, JSON_RECORD_SCHEMA)
-const plugins = await readJson(pluginsPath, JSON_RECORD_SCHEMA)
+const serverApi = await buildServerApiReference(REPOSITORY_ROOT)
+if (Result.isFailure(serverApi)) throw serverApi.error
+const plugins = await buildPluginsReference(REPOSITORY_ROOT)
+if (Result.isFailure(plugins)) throw plugins.error
 const guideModel = await readJson(guideIndexPath, GUIDE_INDEX_SCHEMA)
 
 const inputDigests: Record<string, string> = {}
-for (const filePath of [packagePath, serverPath, pluginsPath, guideIndexPath]) {
+const inputPaths = [
+  packagePath,
+  path.join(REPOSITORY_ROOT, OPENAPI_FILE),
+  ...plugins.value.plugins.map(({ source }) => path.join(REPOSITORY_ROOT, source.file)),
+  guideIndexPath,
+]
+for (const filePath of inputPaths) {
   inputDigests[path.relative(REPOSITORY_ROOT, filePath)] = sha256(await readFile(filePath))
 }
 
@@ -143,13 +150,10 @@ const content = withSourceRef(
     },
     references: {
       api: {
-        ...server,
-        api: {
-          ...((server['api'] as JsonRecord | undefined) ?? {}),
-          version: productVersion,
-        },
+        ...serverApi.value,
+        api: { ...serverApi.value.api, version: productVersion },
       },
-      plugins,
+      plugins: plugins.value,
     },
     guides,
     pages,

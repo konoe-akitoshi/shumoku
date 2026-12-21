@@ -8,7 +8,7 @@ documentation page (for example `/ja/library.md`) as SvelteKit endpoints. Each
 canonical route colocates a `source.ts` gathered by `src/lib/server/pages.ts`,
 so HTML routes and machine-readable outputs share one source per route: document
 mirrors come from the Markdown sources and reference mirrors come from the same
-generated JSON models as the reference components, not from independently
+reference models as the reference components, not from independently
 maintained summaries. HTML advertises its Markdown alternate. Redirects and
 noindex recovery pages are excluded.
 

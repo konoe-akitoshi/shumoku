@@ -12,6 +12,3 @@
 *.woff binary
 *.woff2 binary
 *.wasm binary
-
-# Generated from the code by `pnpm run docs:generate`; CI checks they are current.
-apps/docs/references/*.json linguist-generated=true
