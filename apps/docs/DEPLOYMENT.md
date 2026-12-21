@@ -45,18 +45,16 @@ environment-variable scope; Docs does not require the Website's runtime variable
   Cloudflare's default pnpm 10 cannot make that switch. `scripts/toolchain-versions.test.ts` checks
   `.node-version` and `packageManager` against `mise.lock`.
   `vp run -t` builds the workspace dependencies before the Docs. The `server-docs` task, which
-  reads GitHub Releases when `SHUMOKU_DOCS_SERVER_RELEASES=github`, is not cached and receives
+  clones the `server-docs` branch when `SHUMOKU_DOCS_SERVER_RELEASES=github`, is not cached and receives
   every variable the dashboard sets. The `build` task after it is cached: it receives only
   `SHUMOKU_DOCS_COMMIT` and `CF_PAGES_COMMIT_SHA`, which are part of its cache key, and the
   variables `vp run` passes by default. A new variable the build reads must be added to the task
   in `apps/docs/vite.config.ts`.
   The pages link to the GitHub source at `CF_PAGES_COMMIT_SHA`, which Cloudflare Pages sets to the
-  commit it builds; `SHUMOKU_DOCS_COMMIT` overrides it. The build does not read git, so a build
+  commit it builds; `SHUMOKU_DOCS_COMMIT` overrides it. The build does not read the checkout's commit, so a build
   without either links to `main`.
 
-- Bootstrap publication uses `next`. Existing Server releases do not yet have docs
-  artifacts. Enable GitHub release discovery only after a release provides one;
-  never relabel working-tree docs as a published Server release.
+- Never relabel working-tree docs as a published Server release.
 - Changing Vercel's root affects future builds, not the already-serving deployment.
 
 Docs uses SvelteKit `trailingSlash: 'never'`, which writes `path.html` files, and
@@ -88,17 +86,20 @@ Cloudflare cache purges do not clear redirects stored in visitors' browsers.
 Preview builds need no environment variables and publish the current Server source under
 `/en/server/next` and `/ja/server/next`.
 
-Production builds set `SHUMOKU_DOCS_SERVER_RELEASES=github`. The build then reads
-public GitHub Releases, downloads the digest-verified `server-docs-X.Y.Z.json`
-assets, and retains every release with a documentation artifact (including betas).
-Releases predating documentation artifacts are skipped. Beta-only repositories are
-supported. Release discovery is paginated; old version URLs do not expire as new
-versions are published. `SHUMOKU_DOCS_STABLE_VERSIONS` is no longer used.
+Production builds set `SHUMOKU_DOCS_SERVER_RELEASES=github`. The build then clones the
+`server-docs` branch of the public repository, which holds one digest-verified `X.Y.Z.json`
+artifact per version, and builds every version on it (including betas). Old version URLs do
+not expire as new versions are published; deleting a version's file removes its pages.
+The build reads only the current artifact format. A change to the format converts the files
+on the branch in a new commit. `SHUMOKU_DOCS_RELEASES_REPOSITORY` names another repository
+to clone, for example `file:///path/to/shumoku/.git` to try a local `server-docs` branch.
 The default entry prefers stable, then beta, then local next. Rebuild Docs after
 publishing a release to update the static version list.
 New artifacts include localized navigation snapshots. Existing artifacts without
 snapshots retain the legacy navigation fallback. Version switching preserves the
 guide/page ID or API/plugin identifier when available, otherwise opens the version home.
+`server-release.yml` attaches the artifact to the GitHub Release as `server-docs-X.Y.Z.json`.
+It does not commit to the `server-docs` branch: add the asset there as `X.Y.Z.json`.
 Documentation asset uploads refuse to overwrite an existing release asset.
 Identical uploads succeed on retry; differing bytes fail without replacing the asset.
 After publication, the release workflow calls the optional `DOCS_DEPLOY_HOOK`
@@ -108,9 +109,7 @@ emits a notice and an explicit rebuild is still required.
 CI builds next with stable, archived stable, and beta fixtures without network access, by
 running `pnpm run docs:check` with `SHUMOKU_DOCS_SERVER_RELEASES=fixtures`. Then
 `pnpm --dir apps/docs run check:versions` checks the version switch and internal links in that build.
-Use `GITHUB_TOKEN` only when the unauthenticated GitHub API rate limit is too low.
-Release assets are produced by `server-release.yml`; production never presents
-the current `main` checkout as `latest`.
+Production never presents the current `main` checkout as `latest`.
 
 ## Cloudflare Pages
 

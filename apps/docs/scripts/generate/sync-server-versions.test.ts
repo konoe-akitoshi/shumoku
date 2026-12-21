@@ -1,9 +1,14 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { mkdtempDisposable, writeFile } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 import {
   compareServerVersions,
   createVersionsModel,
   parseArtifact,
+  releasedArtifacts,
   ServerDocsArtifact,
 } from './sync-server-versions'
 
@@ -58,52 +63,6 @@ describe('Server docs versions', () => {
       artifact('next', 'development'),
     ])
     expect(model.aliases).toEqual({ latest: '0.1.6', beta: '0.2.0-beta.1', next: 'next' })
-  })
-
-  test('normalizes legacy repository documents without changing their release', () => {
-    const content = {
-      schemaVersion: 1,
-      product: 'server',
-      release: {
-        version: '0.1.6',
-        productVersion: '0.1.6',
-        channel: 'stable',
-        tag: 'server-v0.1.6',
-        sourceCommit: 'abc123',
-      },
-      references: { api: {}, plugins: {} },
-      guides: [],
-      documents: [
-        {
-          id: 'server-overview',
-          owner: 'server',
-          route: 'overview',
-          locale: 'en',
-          title: 'Server',
-          description: 'Server overview',
-          file: 'apps/server/README.md',
-          manifest: 'apps/server/docs.manifest.json',
-          body: '# Server',
-        },
-      ],
-    }
-    const parsed = parseArtifact(
-      {
-        ...content,
-        integrity: {
-          algorithm: 'sha256',
-          inputs: {},
-          contentDigest: createHash('sha256').update(JSON.stringify(content)).digest('hex'),
-        },
-      },
-      'legacy fixture',
-    )
-
-    const record = ServerDocsArtifact.toRecord(parsed)
-    expect(parsed.schemaVersion).toBe(2)
-    expect(parsed.release.version).toBe('0.1.6')
-    expect(record['pages']).toHaveLength(1)
-    expect('documents' in record).toBe(false)
   })
 
   test('reads a published artifact whose page sources name their manifest', () => {
@@ -183,3 +142,50 @@ describe('Server docs versions', () => {
     ).toThrow('tampered fixture: content digest mismatch')
   })
 })
+
+describe('released Server docs', () => {
+  test('reads every version stored on the server-docs branch', async () => {
+    await using repository = await storageRepository({
+      '0.3.0.json': artifact('0.3.0', 'stable'),
+      '0.4.0-beta.1.json': artifact('0.4.0-beta.1', 'beta'),
+    })
+
+    const artifacts = await releasedArtifacts(repository.url)
+
+    expect(new Set(artifacts.map(({ release }) => release.version))).toEqual(
+      new Set(['0.3.0', '0.4.0-beta.1']),
+    )
+  })
+
+  test('rejects a file named after another version', async () => {
+    await using repository = await storageRepository({
+      '0.3.1.json': artifact('0.3.0', 'stable'),
+    })
+
+    await expect(releasedArtifacts(repository.url)).rejects.toThrow(
+      'release metadata does not match 0.3.1.json',
+    )
+  })
+})
+
+async function storageRepository(files: Record<string, ServerDocsArtifact>) {
+  const directory = await mkdtempDisposable(path.join(os.tmpdir(), 'shumoku-storage-test-'))
+  const git = (...args: string[]) => execFileSync('git', ['-C', directory.path, ...args])
+  git('init', '--quiet', '--initial-branch=server-docs')
+  for (const [name, content] of Object.entries(files)) {
+    await writeFile(
+      path.join(directory.path, name),
+      JSON.stringify(ServerDocsArtifact.toRecord(content)),
+    )
+  }
+  git('add', '.')
+  git('config', 'user.name', 'test')
+  git('config', 'user.email', 'test@example.com')
+  git('config', 'commit.gpgsign', 'false')
+  git('commit', '--quiet', '--message=test')
+
+  return {
+    url: `file://${directory.path}`,
+    [Symbol.asyncDispose]: () => directory.remove(),
+  }
+}

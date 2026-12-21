@@ -105,7 +105,8 @@ export default defineConfig({
     tasks: {
       // Writes `.generated/`: the Server guide index, the working tree's Server artifact and the
       // Server versions to build. Not cached: with `SHUMOKU_DOCS_SERVER_RELEASES=github`, the
-      // versions come from GitHub Releases, which no file or variable in the cache key tracks.
+      // versions come from the `server-docs` branch on GitHub, which no file or variable in the
+      // cache key tracks.
       // The tasks below read its output, so a new release misses their cache.
       'server-docs': {
         command: 'pnpm run generate',

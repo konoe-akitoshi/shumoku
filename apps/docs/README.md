@@ -88,8 +88,8 @@ Server releases produce one immutable, digest-verified artifact containing the
 OpenAPI model, bundled plugin descriptors, and localized Server guides. Local
 builds expose the working tree at `/:lang/server/next`; production can set
 `SHUMOKU_DOCS_SERVER_RELEASES=github` to build exact release URLs and derive the
-stable and beta aliases from GitHub Release assets. No versioned Markdown copies
-are committed.
+stable and beta aliases from the artifacts on the `server-docs` branch. No versioned
+Markdown copies are committed.
 
 User workflows that cannot live in API comments use `*.guide.en.md` / `*.guide.ja.md` files
 in `content/server/guides/`. UI workflows may point to a typed `*.journey.ts` beside the UI
