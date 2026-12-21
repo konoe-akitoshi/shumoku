@@ -5,6 +5,7 @@ import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
+import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.js'
 import {
   localeSchema,
   LocalizedSources,
@@ -68,7 +69,7 @@ export class RepositoryFileReadError extends ErrorFactory({
 }) {}
 
 export type RepositorySourceError =
-  | ModelParseError
+  | ModelLoadError
   | EmptyDocumentFieldError
   | RepositoryFrontmatterError
   | RepositoryManifestError
@@ -414,19 +415,9 @@ async function readManifestDocuments(
   repositoryRoot: string,
 ): Result.ResultAsync<
   Array<{ declaration: DocumentDeclaration; file: string; body: string }>,
-  RepositoryFileReadError | RepositoryManifestError | ModelParseError | EmptyDocumentFieldError
+  RepositoryFileReadError | RepositoryManifestError | ModelLoadError | EmptyDocumentFieldError
 > {
-  const manifestText = await Result.try({
-    try: () => readFile(path.join(repositoryRoot, MANIFEST_FILE), 'utf8'),
-    catch: (cause) => new RepositoryFileReadError({ file: MANIFEST_FILE, cause }),
-  })
-  if (Result.isFailure(manifestText)) return manifestText
-
-  const manifestJson = Result.try({
-    try: () => JSON.parse(manifestText.value) as unknown,
-    catch: (cause) =>
-      new RepositoryManifestError({ context: MANIFEST_FILE, details: 'invalid JSON', cause }),
-  })
+  const manifestJson = await readJsonFile(path.join(repositoryRoot, MANIFEST_FILE))
   if (Result.isFailure(manifestJson)) return manifestJson
 
   const manifest = parseModel(MANIFEST_SCHEMA, manifestJson.value, MANIFEST_FILE)
