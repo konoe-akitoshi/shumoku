@@ -12,20 +12,19 @@ import {
 } from '#lib/features/reference/format.js'
 import { serverEyebrow, serverOverviewText } from '#lib/features/reference/site.js'
 import { serverVersions } from '#lib/server/content.js'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
 import { langs } from '#lib/server/docs.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import {
   type DocsError,
   DocsPage,
-  DocsPath,
   DocsResourceNotFoundError,
-  DocsServerMeta,
   PageSource,
-  PageTitle,
-  SearchIndexing,
-  ServerVersionScope,
 } from '#lib/server/page-source.js'
+import { SearchIndexing } from '#lib/server/search-indexing.js'
 import { versionEntries } from '#lib/server/server-docs.js'
+import { DocsServerMeta } from '#lib/server/server-meta.js'
+import { ServerVersionScope } from '#lib/server/server-version-scope.js'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
 export const entries = versionEntries

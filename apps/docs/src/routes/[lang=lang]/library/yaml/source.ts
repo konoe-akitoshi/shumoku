@@ -4,15 +4,11 @@ import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { yamlReferenceContent, yamlReferenceLabels } from '#lib/features/reference/yaml/yaml.js'
 import { yamlReference } from '#lib/server/content.js'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
 import { langEntries, langs } from '#lib/server/docs.js'
-import {
-  DocsPage,
-  DocsPath,
-  LlmsScope,
-  PageSource,
-  PageTitle,
-  SearchIndexing,
-} from '#lib/server/page-source.js'
+import { LlmsScope } from '#lib/server/llms.js'
+import { DocsPage, PageSource } from '#lib/server/page-source.js'
+import { SearchIndexing } from '#lib/server/search-indexing.js'
 
 export const entries = langEntries
 

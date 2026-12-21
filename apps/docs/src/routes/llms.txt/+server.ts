@@ -1,5 +1,6 @@
 import { siteUrl, SiteUrl } from '#lib/domain/site.js'
-import { LlmsScope, LlmsScopeGroup } from '#lib/server/page-source.js'
+import { LlmsScopeGroup } from '#lib/server/llms-scope-group.js'
+import { LlmsScope } from '#lib/server/llms.js'
 import { docsPages } from '#lib/server/pages.js'
 import type { RequestHandler } from './$types'
 

@@ -1,6 +1,7 @@
 import { Result } from '@praha/byethrow'
 import { error } from '@sveltejs/kit'
-import { DocsPage, DocsPath } from '#lib/server/page-source.js'
+import { DocsPage } from '#lib/server/page-source.js'
+import { DocsPath } from '#lib/server/docs-path.js'
 import { docsPages } from '#lib/server/pages.js'
 import type { EntryGenerator, RequestHandler } from './$types'
 

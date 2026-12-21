@@ -5,15 +5,11 @@ import { Val } from 'valof'
 import { Lang } from '#lib/domain/site.js'
 import { gettingStartedContent, gettingStartedText } from '#lib/features/reference/site.js'
 import { serverVersions } from '#lib/server/content.js'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
 import { langEntries } from '#lib/server/docs.js'
-import {
-  DocsPage,
-  DocsPath,
-  LlmsScope,
-  PageSource,
-  PageTitle,
-  SearchIndexing,
-} from '#lib/server/page-source.js'
+import { LlmsScope } from '#lib/server/llms.js'
+import { DocsPage, PageSource } from '#lib/server/page-source.js'
+import { SearchIndexing } from '#lib/server/search-indexing.js'
 
 export const entries = langEntries
 

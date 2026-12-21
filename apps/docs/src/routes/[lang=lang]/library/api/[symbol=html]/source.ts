@@ -4,16 +4,11 @@ import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { coreSymbolContent } from '#lib/features/reference/core/core.js'
 import { coreReference } from '#lib/server/content.js'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
 import { langs } from '#lib/server/docs.js'
-import {
-  DocsPage,
-  DocsPath,
-  DocsResourceNotFoundError,
-  LlmsScope,
-  PageSource,
-  PageTitle,
-  SearchIndexing,
-} from '#lib/server/page-source.js'
+import { LlmsScope } from '#lib/server/llms.js'
+import { DocsPage, DocsResourceNotFoundError, PageSource } from '#lib/server/page-source.js'
+import { SearchIndexing } from '#lib/server/search-indexing.js'
 
 export const entries = () =>
   coreReference.symbols.flatMap(({ name }) => langs.map((lang) => ({ lang, symbol: name })))

@@ -1,5 +1,7 @@
 import { error } from '@sveltejs/kit'
-import { DocsPath, LlmsScope, LlmsScopeGroup, PageTitle } from '#lib/server/page-source.js'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
+import { LlmsScopeGroup } from '#lib/server/llms-scope-group.js'
+import { LlmsScope } from '#lib/server/llms.js'
 import { docsPages } from '#lib/server/pages.js'
 import type { EntryGenerator, RequestHandler } from './$types'
 

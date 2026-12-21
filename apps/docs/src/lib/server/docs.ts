@@ -1,11 +1,20 @@
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
-import { RepositoryPage } from '#lib/domain/repository.js'
-import type { MissingRepositorySourceError } from '#lib/domain/repository.js'
-import { Lang } from '#lib/domain/site.js'
-import { renderRepositoryPage } from '#lib/features/article/article.js'
+import { RepositoryPage, type MissingRepositorySourceError } from '#lib/domain/repository.js'
+import type { ServerDocsChannel } from '#lib/domain/server-docs.js'
+import { siteUrl, Lang } from '#lib/domain/site.js'
+import { prepareRepositoryMarkdown, renderRepositoryPage } from '#lib/features/article/article.js'
+import {
+  PageContent,
+  fallbackNoteText,
+  joinBlocks,
+  joinText,
+  versionNoticeText,
+} from '#lib/features/reference/format.js'
+import type { ServerVersion } from '#lib/features/versioning/server-version.js'
+import { type DocsPath, type EmptyPageTitleError, PageTitle } from '#lib/server/docs-path.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
-import { type EmptyPageTitleError, PageTitle } from '#lib/server/page-source.js'
+import { type MarkdownRenderer, absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
 export const langs = Lang.all()
 
@@ -75,3 +84,59 @@ export const RepositoryDocument = Val.companion<RepositoryDocument>()
     },
   }))
   .build()
+
+export type RepositoryPageId = Val<'RepositoryPageId', string>
+export const RepositoryPageId = Val.companion<RepositoryPageId>().build()
+
+/** Shared Markdown + search section builder for repository Markdown documents. */
+export async function repositoryPageContent(options: {
+  page: RepositoryPage
+  pages: readonly RepositoryPage[]
+  lang: Lang
+  url: DocsPath
+  sourceRef: string
+  renderer: MarkdownRenderer
+  fallbackNote?: 'document' | 'english'
+  serverVersion?: ServerVersion
+  channel?: ServerDocsChannel
+}): Result.ResultAsync<PageContent, MissingRepositorySourceError> {
+  const {
+    page,
+    pages,
+    lang,
+    url,
+    sourceRef,
+    renderer,
+    fallbackNote = 'document',
+    serverVersion,
+    channel,
+  } = options
+  const localizedResult = RepositoryPage.localized(page, lang)
+  if (Result.isFailure(localizedResult)) return localizedResult
+  const localized = localizedResult.value
+
+  const preparedResult = prepareRepositoryMarkdown(page, pages, lang, sourceRef, {
+    stripTitle: true,
+    ...(serverVersion ? { serverVersion } : {}),
+  })
+  if (Result.isFailure(preparedResult)) return preparedResult
+  const prepared = preparedResult.value
+
+  const notice = channel ? versionNoticeText(lang, channel) : undefined
+  const fallback = localized.fallback ? fallbackNoteText(lang, fallbackNote) : undefined
+
+  return Result.succeed(
+    PageContent.create(
+      joinBlocks([
+        notice,
+        localized.source.file,
+        localized.description,
+        fallback,
+        absolutizeMarkdownLinks(prepared, siteUrl),
+      ]),
+      await renderer.searchSections(prepared, url, localized.title, {
+        intro: joinText([notice, localized.source.file, localized.description, fallback]),
+      }),
+    ),
+  )
+}

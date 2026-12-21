@@ -13,17 +13,12 @@ import {
 } from '#lib/features/reference/format.js'
 import { cliOverviewText } from '#lib/features/reference/site.js'
 import { cliReference, repositoryDocs } from '#lib/server/content.js'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
 import { langEntries, langs } from '#lib/server/docs.js'
+import { LlmsScope } from '#lib/server/llms.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
-import {
-  DocsPage,
-  DocsPath,
-  DocsResourceNotFoundError,
-  LlmsScope,
-  PageSource,
-  PageTitle,
-  SearchIndexing,
-} from '#lib/server/page-source.js'
+import { DocsPage, DocsResourceNotFoundError, PageSource } from '#lib/server/page-source.js'
+import { SearchIndexing } from '#lib/server/search-indexing.js'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
 export const entries = langEntries

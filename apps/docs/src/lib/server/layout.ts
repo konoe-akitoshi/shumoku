@@ -12,10 +12,10 @@ import {
   NavHref,
   NavLabel,
 } from '#lib/features/navigation/navigation.js'
-import { type ServerVersionContext } from '#lib/features/versioning/server-version.js'
+import type { ServerVersionContext } from '#lib/features/versioning/server-version.js'
 import { repositoryDocs, serverVersions } from '#lib/server/content.js'
+import { DocsPath } from '#lib/server/docs-path.js'
 import { DocumentDescription } from '#lib/server/docs.js'
-import { DocsPath } from '#lib/server/page-source.js'
 
 export type AbsoluteUrl = Val<'AbsoluteUrl', string>
 export const AbsoluteUrl = Val.companion<AbsoluteUrl>().build()
