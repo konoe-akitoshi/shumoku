@@ -1,6 +1,6 @@
 import type { PackageReferenceModel, ReferenceSymbol } from '#lib/domain/model.js'
 import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
-import { joinBlocks, mdTable, PageContent, singleSection } from '../format'
+import { mdTable, PageContent } from '../format'
 
 /** Core API index labels; shared with `CoreIndex.svelte`. */
 export function coreIndexLabels(lang: Lang, count: number) {
@@ -25,8 +25,10 @@ export function coreIndexContent(
 ): PageContent {
   const labels = coreIndexLabels(lang, model.symbols.length)
   const eyebrow = `${model.package.name} · ${model.package.version}`
-  return PageContent.create(
-    joinBlocks([
+  return PageContent.single({
+    url,
+    title: labels.title,
+    blocks: [
       eyebrow,
       labels.description,
       model.symbols
@@ -35,13 +37,13 @@ export function coreIndexContent(
             `- [\`${symbol.name}\`](${SiteUrl.resolve(siteUrl, symbolHref(symbol.name))}) — ${symbol.summary || labels.noSummary}`,
         )
         .join('\n'),
-    ]),
-    singleSection(url, labels.title, [
+    ],
+    text: [
       eyebrow,
       labels.description,
       ...model.symbols.flatMap((symbol) => [symbol.name, symbol.summary || labels.noSummary]),
-    ]),
-  )
+    ],
+  })
 }
 
 /** Core API symbol labels; shared with `CoreSymbol.svelte`. */
@@ -85,8 +87,10 @@ export function coreSymbolContent(
     parameter.description || labels.noDescription,
     `\`${parameter.defaultValue ?? '—'}\``,
   ])
-  return PageContent.create(
-    joinBlocks([
+  return PageContent.single({
+    url,
+    title: symbol.name,
+    blocks: [
       eyebrow,
       `[${labels.source}](${symbol.source.url})`,
       labels.fallback,
@@ -97,8 +101,8 @@ export function coreSymbolContent(
       `## ${labels.returns}`,
       `\`\`\`ts\n${symbol.returns}\n\`\`\``,
       `[\`${symbol.source.file}:${symbol.source.line}\`](${symbol.source.url})`,
-    ]),
-    singleSection(url, symbol.name, [
+    ],
+    text: [
       eyebrow,
       labels.source,
       labels.fallback,
@@ -118,6 +122,6 @@ export function coreSymbolContent(
       labels.returns,
       symbol.returns,
       `${symbol.source.file}:${symbol.source.line}`,
-    ]),
-  )
+    ],
+  })
 }
