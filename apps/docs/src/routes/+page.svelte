@@ -4,7 +4,6 @@
   import { onMount } from 'svelte'
   import { siteName } from '#lib/domain/site.js'
   import { preferredLanguage } from '#lib/features/i18n/i18n.js'
-  import SiteIdentity from '#lib/shared/layout/SiteIdentity.svelte'
 
   // Static-only previews/fail-open fallback. Production negotiates before HTML is served.
   onMount(() => {
@@ -14,7 +13,6 @@
 </script>
 
 <svelte:head>
-  <SiteIdentity />
   <meta name="robots" content="noindex" />
   <title>{siteName}</title>
 </svelte:head>

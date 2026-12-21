@@ -1,9 +1,4 @@
-<script lang="ts">
-  import SiteIdentity from '#lib/shared/layout/SiteIdentity.svelte'
-</script>
-
 <svelte:head>
-  <SiteIdentity />
   <meta name="robots" content="noindex" />
   <title>Docs キャッシュの復旧 / Cache recovery</title>
 </svelte:head>

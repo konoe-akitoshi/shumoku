@@ -68,7 +68,7 @@ export type DocsLayoutData = Val<
 >
 export const DocsLayoutData = Val.companion<DocsLayoutData>().build()
 
-/** What `DocsLayout` shows around a page, as plain data from the page's `load`. */
+/** What `[lang=lang]/+layout.svelte` shows around a page, as plain data from the page's `load`. */
 export async function layoutContext(input: {
   title: string
   description: string

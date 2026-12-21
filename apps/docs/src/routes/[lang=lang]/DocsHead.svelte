@@ -1,17 +1,9 @@
 <script lang="ts">
   import type { WebPage, WithContext } from 'schema-dts'
-  import type { Snippet } from 'svelte'
   import { siteName, siteUrl } from '#lib/domain/site.js'
-  import VersionNotice from '#lib/features/versioning/VersionNotice.svelte'
   import type { DocsLayoutData } from '#lib/server/layout.js'
-  import DocsFooter from './DocsFooter.svelte'
-  import DocsHeader from './DocsHeader.svelte'
-  import DocsSidebar from './DocsSidebar.svelte'
-  import PageActions from './PageActions.svelte'
-  import SiteIdentity from './SiteIdentity.svelte'
-  import '#lib/shared/styles/global.css'
 
-  let { layout, children }: { layout: DocsLayoutData; children: Snippet } = $props()
+  let { layout }: { layout: DocsLayoutData } = $props()
 
   const lang = $derived(layout.lang)
   // The server writes `<html lang>`; a navigation in the client router has to change it.
@@ -41,7 +33,6 @@
 </script>
 
 <svelte:head>
-  <SiteIdentity />
   <meta name="description" content={layout.description} />
   <link rel="canonical" href={layout.canonicalUrl} />
   <link rel="alternate" type="text/markdown" href={`${layout.canonicalPath}.md`} />
@@ -66,26 +57,3 @@
   <meta name="twitter:description" content={layout.description} />
   {@html ldScript}
 </svelte:head>
-
-<a class="skip-link" href="#main-content">{lang === 'ja' ? '本文へスキップ' : 'Skip to content'}</a>
-<DocsHeader
-  {lang}
-  alternatePath={layout.alternatePath}
-  serverVersion={layout.server?.routeVersion}
-/>
-<div class="shell">
-  <DocsSidebar
-    {lang}
-    pathname={layout.pathname}
-    activeSection={layout.activeSection}
-    sections={layout.sections}
-    items={layout.navigation}
-    version={layout.versionPicker}
-  />
-  <main id="main-content" tabindex="-1">
-    <PageActions {lang} pathname={layout.canonicalPath} sourceUrl={layout.sourceUrl} />
-    {#if layout.server}<VersionNotice {lang} channel={layout.server.channel} />{/if}
-    {@render children()}
-  </main>
-</div>
-<DocsFooter {lang} links={layout.policies} />
