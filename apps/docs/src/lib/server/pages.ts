@@ -41,15 +41,6 @@ export async function buildSearchIndex(
   return Result.succeed(JSON.stringify(index))
 }
 
-export function xmlEscape(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&apos;')
-}
-
 function listPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
   return pipe(
     createPageSources().map((source) => source.pages()),

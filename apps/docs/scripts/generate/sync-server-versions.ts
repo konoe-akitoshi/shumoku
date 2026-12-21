@@ -140,7 +140,7 @@ export function compareServerVersions(left: string, right: string): number {
   return leftBeta - rightBeta
 }
 
-export function fixtureArtifacts(source: JsonRecord): ServerDocsArtifact[] {
+function fixtureArtifacts(source: JsonRecord): ServerDocsArtifact[] {
   return fixtureVersions.map((version) => {
     // A release links to its tag, as `generate-server-artifact.ts` writes one.
     const raw = Result.unwrap(
