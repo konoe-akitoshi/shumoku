@@ -2,15 +2,15 @@ import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.js'
+import { parseModel } from '#lib/domain/parse.js'
 import {
   ApiOperation,
   ApiRequestBody,
   ApiResponse,
-  parseModel,
   ServerApiInfo,
   ServerReferenceModel,
   SourceLocation,
-} from '#lib/domain/model.js'
+} from '#lib/domain/reference.js'
 
 /** The contract the Server serves; `openapi:check` in the Server's typecheck keeps it current. */
 export const OPENAPI_FILE = 'apps/server/api/openapi.json'

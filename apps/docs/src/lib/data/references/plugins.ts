@@ -6,13 +6,13 @@ import { ErrorFactory } from '@praha/error-factory'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import { loadPackageInfo, type ModelLoadError, ModelReadError } from '#lib/data/loaders.js'
+import { parseModel } from '#lib/domain/parse.js'
 import {
-  parseModel,
   PluginField,
   PluginReference,
   PluginsReferenceModel,
   SourceLocation,
-} from '#lib/domain/model.js'
+} from '#lib/domain/reference.js'
 
 const PLUGINS_DIRECTORY = 'libs/plugins'
 const MANUAL_PLUGIN_FILE = 'apps/server/api/src/plugins/manual-plugin.ts'

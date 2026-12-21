@@ -7,7 +7,7 @@ import {
   CliOption,
   CliReferenceModel,
   SourceLocation,
-} from '#lib/domain/model.js'
+} from '#lib/domain/reference.js'
 import {
   type CliCommand as CliCommandDefinition,
   renderCommand,

@@ -2,7 +2,8 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
-import { RepositoryPage, ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/model.js'
+import { RepositoryPage } from '#lib/domain/repository.js'
+import { ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/server-docs.js'
 import { DocumentTitle, Lang, siteUrl, SiteUrl } from '#lib/domain/site.js'
 import {
   DocsNavigationItem,

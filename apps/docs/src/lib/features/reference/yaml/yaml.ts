@@ -1,4 +1,4 @@
-import type { YamlReferenceModel } from '#lib/domain/model.js'
+import type { YamlReferenceModel } from '#lib/domain/reference.js'
 import type { Lang } from '#lib/domain/site.js'
 import { joinBlocks, mdTable, PageContent } from '../format'
 

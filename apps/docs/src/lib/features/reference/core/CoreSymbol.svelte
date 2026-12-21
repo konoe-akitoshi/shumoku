@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ReferenceSymbol } from '#lib/domain/model.js'
+  import type { ReferenceSymbol } from '#lib/domain/reference.js'
   import type { Lang } from '#lib/domain/site.js'
   import { coreSymbolLabels } from '#lib/features/reference/core/core.js'
 

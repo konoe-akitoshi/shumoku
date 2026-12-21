@@ -1,6 +1,6 @@
 import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
-import { ServerGuideArtifact } from '#lib/domain/model.js'
+import { ServerGuideArtifact } from '#lib/domain/server-docs.js'
 import { DocsLayoutData } from '#lib/server/layout.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import { serverArtifact } from '#lib/server/server-docs.js'

@@ -1,4 +1,4 @@
-import { type CliCommand, CliOption, type CliReferenceModel } from '#lib/domain/model.js'
+import { type CliCommand, CliOption, type CliReferenceModel } from '#lib/domain/reference.js'
 import type { Lang } from '#lib/domain/site.js'
 import { mdTable, PageContent } from '../format'
 

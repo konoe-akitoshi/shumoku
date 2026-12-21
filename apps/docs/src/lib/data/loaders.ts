@@ -3,7 +3,9 @@ import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { flow } from '@shumoku/utils'
-import { type ModelParseError, PackageInfo, ServerVersionsModel } from '#lib/domain/model.js'
+import type { ModelParseError } from '#lib/domain/parse.js'
+import { PackageInfo } from '#lib/domain/reference.js'
+import { ServerVersionsModel } from '#lib/domain/server-docs.js'
 
 export class ModelReadError extends ErrorFactory({
   name: 'ModelReadError',

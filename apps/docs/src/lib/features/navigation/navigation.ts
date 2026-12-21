@@ -4,13 +4,15 @@ import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
 import { Enum, Val } from 'valof'
 import {
-  ArtifactNavigationItem,
   type MissingRepositorySourceError,
   RepositoryDocsModel,
   RepositoryPage,
+} from '#lib/domain/repository.js'
+import {
+  ArtifactNavigationItem,
   ServerDocsArtifact,
   ServerGuideArtifact,
-} from '#lib/domain/model.js'
+} from '#lib/domain/server-docs.js'
 
 export class UnplacedRepositoryPageError extends ErrorFactory({
   name: 'UnplacedRepositoryPageError',

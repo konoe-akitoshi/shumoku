@@ -1,4 +1,5 @@
-import type { ApiOperation, ServerDocsChannel, ServerReferenceModel } from '#lib/domain/model.js'
+import type { ApiOperation, ServerReferenceModel } from '#lib/domain/reference.js'
+import type { ServerDocsChannel } from '#lib/domain/server-docs.js'
 import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
 import { joinBlocks, mdTable, PageContent, versionNoticeText } from '../format'
 

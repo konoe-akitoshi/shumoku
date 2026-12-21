@@ -13,14 +13,14 @@ import {
   ReferenceParameter,
   ReferenceSymbol,
   ServerApiInfo,
-  ServerDocsChannel,
   ServerReferenceModel,
   SourceLocation,
   YamlReferenceExample,
   YamlReferenceField,
   YamlReferenceModel,
   YamlReferenceSection,
-} from '#lib/domain/model.js'
+} from '#lib/domain/reference.js'
+import { ServerDocsChannel } from '#lib/domain/server-docs.js'
 import { Lang } from '#lib/domain/site.js'
 import { cliCommandContent } from './cli/cli'
 import { coreIndexContent, coreSymbolContent } from './core/core'

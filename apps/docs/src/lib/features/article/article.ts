@@ -6,7 +6,7 @@ import {
   type MissingRepositorySourceError,
   type RepositoryDocumentSource,
   RepositoryPage,
-} from '#lib/domain/model.js'
+} from '#lib/domain/repository.js'
 import type { MarkdownRenderer } from '#lib/shared/markdown/markdown.js'
 
 const REPOSITORY_URL = 'https://github.com/konoe-akitoshi/shumoku'

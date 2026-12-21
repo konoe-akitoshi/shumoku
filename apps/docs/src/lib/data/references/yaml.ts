@@ -10,7 +10,7 @@ import {
   YamlReferenceField,
   YamlReferenceModel,
   YamlReferenceSection,
-} from '#lib/domain/model.js'
+} from '#lib/domain/reference.js'
 
 const EXAMPLE_FILE = 'libs/@shumoku/core/examples/getting-started.yaml'
 const SCHEMA_FILE = 'libs/@shumoku/core/src/input/model.ts'

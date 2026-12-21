@@ -6,12 +6,10 @@ import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.js'
+import { LocaleSchema, type ModelParseError, parseModel } from '#lib/domain/parse.js'
 import {
-  LocaleSchema,
   LocalizedSources,
   LocalizedText,
-  type ModelParseError,
-  parseModel,
   RepositoryDocsModel,
   RepositoryDocumentAudience,
   RepositoryDocumentKind,
@@ -19,7 +17,7 @@ import {
   RepositoryDocumentPublication,
   RepositoryDocumentSource,
   RepositoryPage,
-} from '#lib/domain/model.js'
+} from '#lib/domain/repository.js'
 import { Lang } from '#lib/domain/site.js'
 
 // Reads the documents the site renders from the repository: the Markdown under `apps/docs/content/`

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ApiOperation } from '#lib/domain/model.js'
+  import type { ApiOperation } from '#lib/domain/reference.js'
   import type { Lang } from '#lib/domain/site.js'
   import { serverApiOperationLabels } from '#lib/features/reference/server-api/server-api.js'
 

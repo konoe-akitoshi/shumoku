@@ -1,5 +1,5 @@
 import { resolve } from '$app/paths'
-import { ServerVersionsModel } from '#lib/domain/model.js'
+import { ServerVersionsModel } from '#lib/domain/server-docs.js'
 import { serverVersions } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'
 import type { RequestHandler } from './$types'
