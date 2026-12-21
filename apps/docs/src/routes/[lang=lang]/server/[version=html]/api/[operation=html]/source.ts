@@ -1,9 +1,10 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
-import { Val } from 'valof'
+import { type Dyn, Val } from 'valof'
 import { serverApiOperationContent } from '#lib/features/reference/server-api/server-api.js'
 import { langs } from '#lib/server/docs.js'
 import {
+  type DocsError,
   DocsPage,
   DocsPath,
   DocsResourceNotFoundError,
@@ -75,12 +76,11 @@ export const ServerApiOperationPageSource = Val.companion<ServerApiOperationPage
       if (Result.isFailure(versions)) return versions
 
       return Result.sequence(
-        versions.value.versions.flatMap((artifact) => {
+        versions.value.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
           const version = artifact.release.version
-          const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
-            artifact,
-            versions.value,
-          )
+          const scope = ServerVersionScope.fromArtifact(artifact, versions.value)
+          if (Result.isFailure(scope)) return [scope]
+          const { server, searchScope, llmsScope } = scope.value
           return artifact.references.api.operations.flatMap((operation) =>
             langs.map((lang) => {
               const title = PageTitle.seal(operation.summary)

@@ -1,21 +1,36 @@
 import { access, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { Result } from '@praha/byethrow'
+import * as v from 'valibot'
+import { parseModel, ServerVersionsModel } from '../../src/lib/domain/model'
 import { searchIndexPath } from '../../src/lib/features/search/search'
-import { parseArtifact } from '../generate/sync-server-versions'
+import { parseArtifact, ServerDocsArtifact } from '../generate/sync-server-versions'
 
-type JsonRecord = Record<string, unknown>
+const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
+const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')
+const MODEL_PATH = path.join(REPOSITORY_ROOT, 'apps/docs/.generated/server-versions.json')
+const DOCS_DIST = path.join(REPOSITORY_ROOT, 'apps/docs/dist')
 
-const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
-const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
-const modelPath = path.join(repositoryRoot, 'apps/docs/.generated/server-versions.json')
-const docsDist = path.join(repositoryRoot, 'apps/docs/dist')
+const RAW_VERSIONS_ENVELOPE_SCHEMA = v.object({
+  versions: v.array(v.unknown()),
+})
+
+const MINI_SEARCH_INDEX_SCHEMA = v.object({
+  storedFields: v.record(
+    v.string(),
+    v.looseObject({
+      url: v.optional(v.unknown()),
+    }),
+  ),
+})
 
 function collectStrings(value: unknown): string[] {
   if (typeof value === 'string') return [value]
   if (Array.isArray(value)) return value.flatMap(collectStrings)
   if (typeof value !== 'object' || value === null) return []
-  return Object.values(value as JsonRecord).flatMap(collectStrings)
+
+  return Object.values(value as Record<string, unknown>).flatMap(collectStrings)
 }
 
 async function exists(filePath: string): Promise<boolean> {
@@ -25,20 +40,28 @@ async function exists(filePath: string): Promise<boolean> {
   )
 }
 
-const value: unknown = JSON.parse(await readFile(modelPath, 'utf8'))
-if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-  throw new Error('server-versions.json must be an object')
+async function indexedUrls(indexFile: string): Promise<Set<string>> {
+  const parsed: unknown = JSON.parse(await readFile(indexFile, 'utf8'))
+  const index = parseModel(MINI_SEARCH_INDEX_SCHEMA, parsed, indexFile)
+  if (Result.isFailure(index)) throw index.error
+
+  return new Set(
+    Object.values(index.value.storedFields)
+      .map((entry) => entry.url)
+      .filter((url): url is string => typeof url === 'string'),
+  )
 }
-const model = value as JsonRecord
-if (model['schemaVersion'] !== 1 || !Array.isArray(model['versions'])) {
-  throw new Error('server-versions.json has an unsupported schema')
-}
-const aliases = model['aliases']
-if (typeof aliases !== 'object' || aliases === null || Array.isArray(aliases)) {
-  throw new Error('server-versions.json has invalid aliases')
-}
-const aliasRecord = aliases as JsonRecord
-const artifacts = model['versions'].map((artifact, index) =>
+
+const rawValue: unknown = JSON.parse(await readFile(MODEL_PATH, 'utf8'))
+const modelResult = ServerVersionsModel.fromRaw(rawValue, MODEL_PATH)
+if (Result.isFailure(modelResult)) throw modelResult.error
+const model = modelResult.value
+
+const rawEnvelope = parseModel(RAW_VERSIONS_ENVELOPE_SCHEMA, rawValue, MODEL_PATH)
+if (Result.isFailure(rawEnvelope)) throw rawEnvelope.error
+
+// Verify each raw artifact's contentDigest before Valibot strips unknown legacy keys.
+const artifacts = rawEnvelope.value.versions.map((artifact, index) =>
   parseArtifact(artifact, `server-versions.json versions[${index}]`),
 )
 const byVersion = new Map(artifacts.map((artifact) => [artifact.release.version, artifact]))
@@ -48,9 +71,8 @@ for (const [alias, expectedChannel] of [
   ['beta', 'beta'],
   ['next', 'development'],
 ] as const) {
-  const version = aliasRecord[alias]
+  const version = model.aliases[alias]
   if (version === undefined) continue
-  if (typeof version !== 'string') throw new Error(`${alias} alias must be a string`)
   const artifact = byVersion.get(version)
   if (!artifact) throw new Error(`${alias} alias points to missing Server docs ${version}`)
   if (artifact.release.channel !== expectedChannel) {
@@ -60,27 +82,11 @@ for (const [alias, expectedChannel] of [
   }
 }
 
-async function indexedUrls(indexFile: string): Promise<Set<string>> {
-  const parsed: unknown = JSON.parse(await readFile(indexFile, 'utf8'))
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error(`${indexFile}: invalid MiniSearch index`)
-  }
-  const stored = (parsed as JsonRecord)['storedFields']
-  if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) {
-    throw new Error(`${indexFile}: missing storedFields`)
-  }
-  return new Set(
-    Object.values(stored as Record<string, JsonRecord>)
-      .map((entry) => entry['url'])
-      .filter((url): url is string => typeof url === 'string'),
-  )
-}
-
 const defaultIndexes = new Map(
   await Promise.all(
     (['en', 'ja'] as const).map(
       async (lang) =>
-        [lang, await indexedUrls(path.join(docsDist, searchIndexPath(lang)))] as const,
+        [lang, await indexedUrls(path.join(DOCS_DIST, searchIndexPath(lang)))] as const,
     ),
   ),
 )
@@ -96,16 +102,18 @@ for (const artifact of artifacts) {
   // configured (`documentationSourceCommit`).
   if (
     channel !== 'development' &&
-    collectStrings(artifact).some((item) => item.includes('/blob/main/'))
+    collectStrings(ServerDocsArtifact.toRecord(artifact)).some((item) =>
+      item.includes('/blob/main/'),
+    )
   ) {
     throw new Error(`${version}: source links must use an immutable tag or commit`)
   }
   const inDefaultSearch =
-    version === aliasRecord['latest'] || (!aliasRecord['latest'] && version === aliasRecord['beta'])
+    version === model.aliases.latest || (!model.aliases.latest && version === model.aliases.beta)
   for (const lang of ['en', 'ja'] as const) {
-    const landing = path.join(docsDist, lang, 'server', `${version}.html`)
+    const landing = path.join(DOCS_DIST, lang, 'server', `${version}.html`)
     if (!(await exists(landing))) throw new Error(`${version}: missing ${lang} Server landing`)
-    const markdownPath = path.join(docsDist, lang, 'server', `${version}.md`)
+    const markdownPath = path.join(DOCS_DIST, lang, 'server', `${version}.md`)
     if (!(await exists(markdownPath))) {
       throw new Error(`${version}: missing ${lang} Server Markdown mirror`)
     }
@@ -114,7 +122,7 @@ for (const artifact of artifacts) {
       throw new Error(`${version}: ${lang} Markdown mirror does not name its version`)
     }
     const landingUrl = `/${lang}/server/${version}`
-    const versionUrls = await indexedUrls(path.join(docsDist, searchIndexPath(lang, version)))
+    const versionUrls = await indexedUrls(path.join(DOCS_DIST, searchIndexPath(lang, version)))
     if (!versionUrls.has(landingUrl)) {
       throw new Error(`${version}: ${lang} version search index is missing ${landingUrl}`)
     }
@@ -125,22 +133,25 @@ for (const artifact of artifacts) {
   }
 }
 
-const redirects = await readFile(path.join(docsDist, '_redirects'), 'utf8')
-const defaultServer = aliasRecord['latest'] ?? aliasRecord['beta'] ?? aliasRecord['next']
-if (typeof defaultServer === 'string') {
+const redirects = await readFile(path.join(DOCS_DIST, '_redirects'), 'utf8')
+const defaultServer = model.aliases.latest ?? model.aliases.beta ?? model.aliases.next
+if (defaultServer !== undefined) {
   for (const lang of ['en', 'ja']) {
     const rule = `/${lang}/server /${lang}/server/${defaultServer} 302`
     if (!redirects.includes(rule)) throw new Error(`Server: missing redirect rule "${rule}"`)
   }
 }
 
-if (typeof aliasRecord['beta'] === 'string') {
+if (model.aliases.beta !== undefined) {
   for (const lang of ['en', 'ja']) {
-    const rule = `/${lang}/server/beta /${lang}/server/${aliasRecord['beta']} 302`
+    const rule = `/${lang}/server/beta /${lang}/server/${model.aliases.beta} 302`
     if (!redirects.includes(rule)) throw new Error(`beta: missing redirect rule "${rule}"`)
   }
 }
 
+const presentAliases = (['latest', 'beta', 'next'] as const).filter(
+  (alias) => model.aliases[alias] !== undefined,
+)
 console.log(
-  `[docs] Server versions check passed (${artifacts.length} artifacts; aliases ${Object.keys(aliasRecord).join(', ') || 'none'})`,
+  `[docs] Server versions check passed (${artifacts.length} artifacts; aliases ${presentAliases.join(', ') || 'none'})`,
 )

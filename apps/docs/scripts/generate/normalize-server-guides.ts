@@ -2,55 +2,124 @@ import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { Result } from '@praha/byethrow'
+import * as v from 'valibot'
+import { Val } from 'valof'
+import { localeSchema, parseModel, sealSchema } from '../../src/lib/domain/model'
 
-type Locale = 'en' | 'ja'
+const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
+const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')
+const GUIDES_ROOT = path.join(REPOSITORY_ROOT, 'apps/docs/content/server')
+const OUTPUT_PATH = path.join(REPOSITORY_ROOT, 'apps/docs/.generated/server-guide-index.json')
 
-interface GuideMetadata {
+const NON_EMPTY_STRING = v.pipe(v.string(), v.nonEmpty())
+
+type GuideMetadata = Val<
+  'GuideMetadata',
+  {
+    id: string
+    title: string
+    description: string
+    locale: 'en' | 'ja'
+    canonicalLocale: 'en' | 'ja'
+    slug: string
+    status: string
+    audience: string
+    owner: string
+    journey: string | undefined
+    journeyFile: string | undefined
+    canonicalDigest: string | undefined
+    related: string[]
+  }
+>
+const GuideMetadata = Val.companion<GuideMetadata>().build()
+
+const GUIDE_METADATA_SCHEMA = sealSchema(
+  v.object({
+    id: NON_EMPTY_STRING,
+    title: NON_EMPTY_STRING,
+    description: NON_EMPTY_STRING,
+    locale: localeSchema,
+    canonicalLocale: localeSchema,
+    slug: NON_EMPTY_STRING,
+    status: NON_EMPTY_STRING,
+    audience: NON_EMPTY_STRING,
+    owner: NON_EMPTY_STRING,
+    journey: v.optional(NON_EMPTY_STRING, () => undefined),
+    journeyFile: v.optional(NON_EMPTY_STRING, () => undefined),
+    canonicalDigest: v.optional(NON_EMPTY_STRING, () => undefined),
+    related: v.optional(v.array(v.string()), () => []),
+  }),
+  GuideMetadata.seal.nocopy,
+)
+
+type JourneyStep = Val<
+  'JourneyStep',
+  {
+    action: string
+    anchor: string | undefined
+    value: string | undefined
+  }
+>
+const JourneyStep = Val.companion<JourneyStep>().build()
+
+const JOURNEY_STEP_SCHEMA = sealSchema(
+  v.object({
+    action: v.string(),
+    anchor: v.optional(v.string(), () => undefined),
+    value: v.optional(v.string(), () => undefined),
+  }),
+  JourneyStep.seal.nocopy,
+)
+
+type Journey = Val<
+  'Journey',
+  {
+    id: string
+    source: string
+    steps: JourneyStep[]
+  }
+>
+const Journey = Val.companion<Journey>().build()
+
+const JOURNEY_SCHEMA = sealSchema(
+  v.object({
+    id: v.string(),
+    source: v.string(),
+    steps: v.array(JOURNEY_STEP_SCHEMA),
+  }),
+  Journey.seal.nocopy,
+)
+
+interface GuideSource {
   id: string
   title: string
   description: string
-  locale: Locale
-  canonicalLocale: Locale
+  locale: 'en' | 'ja'
+  canonicalLocale: 'en' | 'ja'
   slug: string
   status: string
   audience: string
   owner: string
-  journey?: string
-  journeyFile?: string
-  canonicalDigest?: string
-  related: string[]
-}
-
-interface GuideSource extends GuideMetadata {
+  journey: string | undefined
+  journeyFile: string | undefined
+  related: readonly string[]
   file: string
   canonicalDigest: string
 }
-
-interface JourneyStep {
-  action: string
-  anchor?: string
-  value?: string
-}
-
-interface Journey {
-  id: string
-  source: string
-  steps: JourneyStep[]
-}
-
-const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
-const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
-const guidesRoot = path.join(repositoryRoot, 'apps/docs/content/server')
-const outputPath = path.join(repositoryRoot, 'apps/docs/.generated/server-guide-index.json')
 
 async function collectGuides(directory: string): Promise<string[]> {
   const files: string[] = []
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue
     const entryPath = path.join(directory, entry.name)
-    if (entry.isDirectory()) files.push(...(await collectGuides(entryPath)))
-    else if (entry.isFile() && /\.guide\.(en|ja)\.md$/.test(entry.name)) files.push(entryPath)
+    if (entry.isDirectory()) {
+      files.push(...(await collectGuides(entryPath)))
+    } else if (entry.isFile() && /\.guide\.(en|ja)\.md$/.test(entry.name)) {
+      files.push(entryPath)
+    }
   }
+
   return files
 }
 
@@ -87,66 +156,27 @@ function parseFrontmatter(
     }
   }
 
-  function required(key: string): string {
-    const value = values.get(key)
-    if (!value) throw new Error(`${file}: missing ${key}`)
-    return value
+  const rawMetadata: Record<string, unknown> = {
+    ...Object.fromEntries(values),
+    ...(lists.has('related') ? { related: lists.get('related') } : {}),
   }
+  const metadata = parseModel(GUIDE_METADATA_SCHEMA, rawMetadata, file)
+  if (Result.isFailure(metadata)) throw metadata.error
 
-  const locale = required('locale')
-  const canonicalLocale = required('canonicalLocale')
-  if (
-    (locale !== 'en' && locale !== 'ja') ||
-    (canonicalLocale !== 'en' && canonicalLocale !== 'ja')
-  ) {
-    throw new Error(`${file}: locale and canonicalLocale must be en or ja`)
-  }
-  return {
-    metadata: {
-      id: required('id'),
-      title: required('title'),
-      description: required('description'),
-      locale,
-      canonicalLocale,
-      slug: required('slug'),
-      status: required('status'),
-      audience: required('audience'),
-      owner: required('owner'),
-      ...(values.get('journey') ? { journey: required('journey') } : {}),
-      ...(values.get('journeyFile') ? { journeyFile: required('journeyFile') } : {}),
-      ...(values.get('canonicalDigest') ? { canonicalDigest: required('canonicalDigest') } : {}),
-      related: lists.get('related') ?? [],
-    },
-    body,
-  }
+  return { metadata: metadata.value, body }
 }
 
 function digest(contents: string): string {
   return createHash('sha256').update(contents).digest('hex')
 }
 
-function asJourney(value: unknown, context: string): Journey {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error(`${context}: journey export must be an object`)
-  }
-  const journey = value as Record<string, unknown>
-  if (
-    typeof journey['id'] !== 'string' ||
-    typeof journey['source'] !== 'string' ||
-    !Array.isArray(journey['steps'])
-  ) {
-    throw new Error(`${context}: journey is missing id, source, or steps`)
-  }
-  return journey as unknown as Journey
-}
-
 const parsedGuides = await Promise.all(
-  (await collectGuides(guidesRoot)).sort().map(async (file) => {
+  (await collectGuides(GUIDES_ROOT)).sort().map(async (file) => {
     const parsed = parseFrontmatter(
       await readFile(file, 'utf8'),
-      path.relative(repositoryRoot, file),
+      path.relative(REPOSITORY_ROOT, file),
     )
-    return { ...parsed, file: path.relative(repositoryRoot, file) }
+    return { ...parsed, file: path.relative(REPOSITORY_ROOT, file) }
   }),
 )
 
@@ -187,16 +217,23 @@ for (const [key, group] of groups) {
       throw new Error(`${guide.file}: journey and journeyFile must be declared together`)
     }
     if (guide.metadata.journey && guide.metadata.journeyFile) {
-      const journeyPath = path.join(repositoryRoot, guide.metadata.journeyFile)
+      const journeyPath = path.join(REPOSITORY_ROOT, guide.metadata.journeyFile)
       const journeyModule = (await import(pathToFileURL(journeyPath).href)) as Record<
         string,
         unknown
       >
-      const journey = asJourney(journeyModule[guide.metadata.journey], guide.file)
+      const journeyResult = parseModel(
+        JOURNEY_SCHEMA,
+        journeyModule[guide.metadata.journey],
+        guide.file,
+      )
+      if (Result.isFailure(journeyResult)) throw journeyResult.error
+      const journey = journeyResult.value
+
       if (journey.id !== guide.metadata.id) {
         throw new Error(`${guide.file}: guide id and journey id differ`)
       }
-      const source = await readFile(path.join(repositoryRoot, journey.source), 'utf8')
+      const source = await readFile(path.join(REPOSITORY_ROOT, journey.source), 'utf8')
       for (const step of journey.steps) {
         if (step.anchor && !source.includes(`data-doc-step="${step.anchor}"`)) {
           throw new Error(
@@ -214,8 +251,8 @@ for (const [key, group] of groups) {
   }
 }
 
-await mkdir(path.dirname(outputPath), { recursive: true })
-await writeFile(outputPath, `${JSON.stringify({ schemaVersion: 1, guides }, null, 2)}\n`)
+await mkdir(path.dirname(OUTPUT_PATH), { recursive: true })
+await writeFile(OUTPUT_PATH, `${JSON.stringify({ schemaVersion: 1, guides }, null, 2)}\n`)
 console.log(
-  `[docs] generated ${path.relative(repositoryRoot, outputPath)} (${guides.length} localized Server guides)`,
+  `[docs] generated ${path.relative(REPOSITORY_ROOT, OUTPUT_PATH)} (${guides.length} localized Server guides)`,
 )

@@ -1,8 +1,21 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { Result } from '@praha/byethrow'
+import * as v from 'valibot'
+import { parseModel } from '../../src/lib/domain/model'
 
 type JsonRecord = Record<string, unknown>
+
+const OPENAPI_DOCUMENT_SCHEMA = v.object({
+  info: v.object({
+    title: v.optional(v.string()),
+    version: v.optional(v.string()),
+    description: v.optional(v.string()),
+  }),
+  servers: v.optional(v.array(v.looseObject({ url: v.optional(v.string()) }))),
+  paths: v.record(v.string(), v.record(v.string(), v.unknown())),
+})
 
 interface ApiResponse {
   status: string
@@ -145,15 +158,18 @@ function normalizeOperation(
   }
 }
 
-const document = asRecord(JSON.parse(await readFile(openApiPath, 'utf8')), 'OpenAPI document')
-const info = asRecord(document['info'], 'OpenAPI info')
-const server = asArray(document['servers'])[0]
-const serverPrefix = server ? (readString(asRecord(server, 'OpenAPI server'), 'url') ?? '') : ''
-const paths = asRecord(document['paths'], 'OpenAPI paths')
+const parsedDocument = parseModel(
+  OPENAPI_DOCUMENT_SCHEMA,
+  JSON.parse(await readFile(openApiPath, 'utf8')),
+  'OpenAPI document',
+)
+if (Result.isFailure(parsedDocument)) throw parsedDocument.error
+const { info, servers, paths } = parsedDocument.value
+
+const serverPrefix = servers?.[0]?.url ?? ''
 const operations: ApiOperation[] = []
 
-for (const [routePath, pathValue] of Object.entries(paths)) {
-  const pathItem = asRecord(pathValue, `OpenAPI path ${routePath}`)
+for (const [routePath, pathItem] of Object.entries(paths)) {
   for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
     const operationValue = pathItem[method]
     if (typeof operationValue !== 'object' || operationValue === null) continue
@@ -171,9 +187,9 @@ operations.sort((left, right) => left.id.localeCompare(right.id))
 const model: ServerReferenceModel = {
   schemaVersion: 1,
   api: {
-    title: readString(info, 'title') ?? 'Shumoku Server API',
-    version: readString(info, 'version') ?? 'unknown',
-    description: readString(info, 'description') ?? '',
+    title: info.title ?? 'Shumoku Server API',
+    version: info.version ?? 'unknown',
+    description: info.description ?? '',
   },
   operations,
 }

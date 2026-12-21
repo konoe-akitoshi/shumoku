@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
-import { flow } from '@shumoku/utils'
+import { flow, pipe } from '@shumoku/utils'
 import { type Dyn, Enum, type Self, Trait, Val } from 'valof'
 import type { ModelLoadError } from '#lib/data/loaders.js'
 import type { RepositorySourceError } from '#lib/data/repository-sources.js'
@@ -27,6 +27,7 @@ import {
 } from '#lib/features/reference/format.js'
 import { SearchDocument } from '#lib/features/search/search.js'
 import {
+  type InvalidProductVersionError,
   ProductVersion,
   selectedServerArtifact,
   ServerVersion,
@@ -68,6 +69,7 @@ export type DocsError =
   | UnplacedRepositoryPageError
   | InvalidDocsPathError
   | EmptyPageTitleError
+  | InvalidProductVersionError
   | MissingServerMetaError
   | ServerArtifactNotFoundError
   | DocsResourceNotFoundError
@@ -122,12 +124,19 @@ export type DocsServerMeta = Val<
 >
 export const DocsServerMeta = Val.companion<DocsServerMeta>()
   .implAssoc(({ seal }) => ({
-    fromArtifact: (artifact: ServerDocsArtifact) =>
-      seal({
-        version: ServerVersion.seal(artifact.release.version),
-        productVersion: ProductVersion.seal(artifact.release.productVersion),
-        channel: artifact.release.channel,
-      }),
+    fromArtifact: (
+      artifact: ServerDocsArtifact,
+    ): Result.Result<DocsServerMeta, InvalidProductVersionError> =>
+      pipe(
+        ProductVersion.seal(artifact.release.productVersion),
+        Result.map((productVersion) =>
+          seal({
+            version: ServerVersion.seal(artifact.release.version),
+            productVersion,
+            channel: artifact.release.channel,
+          }),
+        ),
+      ),
     requireArtifact: (
       server: DocsServerMeta | undefined,
       versions: ServerVersionsModel,
@@ -235,14 +244,20 @@ export type ServerVersionScope = Val<
 >
 export const ServerVersionScope = Val.companion<ServerVersionScope>()
   .implAssoc(({ seal }) => ({
-    fromArtifact: (artifact: ServerDocsArtifact, versions: ServerVersionsModel) => {
-      const server = DocsServerMeta.fromArtifact(artifact)
-      return seal({
-        server,
-        searchScope: SearchScope.fromServerArtifact(artifact, versions),
-        llmsScope: LlmsScope.Server.create({ server }),
-      })
-    },
+    fromArtifact: (
+      artifact: ServerDocsArtifact,
+      versions: ServerVersionsModel,
+    ): Result.Result<ServerVersionScope, InvalidProductVersionError> =>
+      pipe(
+        DocsServerMeta.fromArtifact(artifact),
+        Result.map((server) =>
+          seal({
+            server,
+            searchScope: SearchScope.fromServerArtifact(artifact, versions),
+            llmsScope: LlmsScope.Server.create({ server }),
+          }),
+        ),
+      ),
   }))
   .build()
 

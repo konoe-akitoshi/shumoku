@@ -3,42 +3,56 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Result } from '@praha/byethrow'
+import * as v from 'valibot'
 import {
   documentationSourceCommit,
   loadRepositoryPages,
 } from '../../src/lib/data/repository-sources'
 import {
+  localeSchema,
   LocalizedSources,
+  parseModel,
   RepositoryDocsModel,
   type ServerDocsArtifact,
 } from '../../src/lib/domain/model'
 import { DocsNavigationItem, docsNavigation } from '../../src/lib/features/navigation/navigation'
+import { ProductVersion } from '../../src/lib/features/versioning/server-version'
 
 type Channel = 'development' | 'beta' | 'stable'
 type JsonRecord = Record<string, unknown>
 
-interface GeneratedGuide extends JsonRecord {
-  file: string
-  locale: 'en' | 'ja'
-  slug: string
-}
+const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
+const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')
+const GENERATED_ROOT = path.join(REPOSITORY_ROOT, 'apps/docs/.generated')
+const OUTPUT_PATH =
+  process.env['SHUMOKU_DOCS_ARTIFACT_OUTPUT'] ?? path.join(GENERATED_ROOT, 'server-artifact.json')
 
-const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
-const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
-const generatedRoot = path.join(repositoryRoot, 'apps/docs/.generated')
-const outputPath =
-  process.env['SHUMOKU_DOCS_ARTIFACT_OUTPUT'] ?? path.join(generatedRoot, 'server-artifact.json')
+const JSON_RECORD_SCHEMA = v.record(v.string(), v.unknown())
+
+const PACKAGE_MANIFEST_SCHEMA = v.object({
+  version: v.string(),
+})
+
+const GENERATED_GUIDE_SCHEMA = v.looseObject({
+  file: v.string(),
+  locale: localeSchema,
+  slug: v.pipe(v.string(), v.startsWith('server/')),
+})
+
+const GUIDE_INDEX_SCHEMA = v.object({
+  guides: v.array(GENERATED_GUIDE_SCHEMA),
+})
 
 function sha256(value: string | Uint8Array): string {
   return createHash('sha256').update(value).digest('hex')
 }
 
-async function readJson(filePath: string): Promise<JsonRecord> {
+async function readJson<T>(filePath: string, schema: v.GenericSchema<unknown, T>): Promise<T> {
   const value: unknown = JSON.parse(await readFile(filePath, 'utf8'))
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error(`${filePath} must contain a JSON object`)
-  }
-  return value as JsonRecord
+  const parsed = parseModel(schema, value, filePath)
+  if (Result.isFailure(parsed)) throw parsed.error
+
+  return parsed.value
 }
 
 function withSourceRef<T>(value: T, sourceRef: string): T {
@@ -49,15 +63,15 @@ function guideBody(contents: string, file: string): string {
   const match = contents.match(/^---\n[\s\S]*?\n---\n([\s\S]*)$/)
   const body = match?.[1]
   if (body === undefined) throw new Error(`${file}: invalid guide frontmatter`)
+
   return body
 }
 
-const packagePath = path.join(repositoryRoot, 'apps/server/package.json')
-const packageManifest = await readJson(packagePath)
-const productVersion = packageManifest['version']
-if (typeof productVersion !== 'string' || !/^\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(productVersion)) {
-  throw new Error('apps/server/package.json contains an invalid Server version')
-}
+const packagePath = path.join(REPOSITORY_ROOT, 'apps/server/package.json')
+const packageManifest = await readJson(packagePath, PACKAGE_MANIFEST_SCHEMA)
+const productVersionResult = ProductVersion.seal(packageManifest.version)
+if (Result.isFailure(productVersionResult)) throw productVersionResult.error
+const productVersion = productVersionResult.value
 
 const releaseMode = process.env['SHUMOKU_DOCS_RELEASE'] === 'true'
 const expectedChannel: Channel = productVersion.includes('-beta.') ? 'beta' : 'stable'
@@ -80,35 +94,22 @@ if (releaseMode && !configuredCommit) {
 // Without a configured commit, the working-tree artifact links to `main`.
 const commit = configuredCommit ?? 'main'
 const sourceRef = tag ?? commit
-const referencesRoot = path.join(repositoryRoot, 'apps/docs/references')
+const referencesRoot = path.join(REPOSITORY_ROOT, 'apps/docs/references')
 const serverPath = path.join(referencesRoot, 'server.json')
 const pluginsPath = path.join(referencesRoot, 'plugins.json')
-const guideIndexPath = path.join(generatedRoot, 'server-guide-index.json')
-const server = await readJson(serverPath)
-const plugins = await readJson(pluginsPath)
-const guideModel = await readJson(guideIndexPath)
-if (!Array.isArray(guideModel['guides'])) {
-  throw new Error('server-guide-index.json has no guides array')
-}
+const guideIndexPath = path.join(GENERATED_ROOT, 'server-guide-index.json')
+const server = await readJson(serverPath, JSON_RECORD_SCHEMA)
+const plugins = await readJson(pluginsPath, JSON_RECORD_SCHEMA)
+const guideModel = await readJson(guideIndexPath, GUIDE_INDEX_SCHEMA)
 
 const inputDigests: Record<string, string> = {}
 for (const filePath of [packagePath, serverPath, pluginsPath, guideIndexPath]) {
-  inputDigests[path.relative(repositoryRoot, filePath)] = sha256(await readFile(filePath))
+  inputDigests[path.relative(REPOSITORY_ROOT, filePath)] = sha256(await readFile(filePath))
 }
 
 const guides = []
-for (const value of guideModel['guides']) {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) continue
-  const guide = value as GeneratedGuide
-  if (
-    typeof guide.file !== 'string' ||
-    (guide.locale !== 'en' && guide.locale !== 'ja') ||
-    typeof guide.slug !== 'string' ||
-    !guide.slug.startsWith('server/')
-  ) {
-    continue
-  }
-  const sourcePath = path.join(repositoryRoot, guide.file)
+for (const guide of guideModel.guides) {
+  const sourcePath = path.join(REPOSITORY_ROOT, guide.file)
   const contents = await readFile(sourcePath, 'utf8')
   inputDigests[guide.file] = sha256(contents)
   guides.push({ ...guide, body: guideBody(contents, guide.file) })
@@ -117,7 +118,7 @@ guides.sort((left, right) =>
   `${left.locale}/${left.slug}`.localeCompare(`${right.locale}/${right.slug}`),
 )
 
-const loadedPages = await loadRepositoryPages(repositoryRoot)
+const loadedPages = await loadRepositoryPages(REPOSITORY_ROOT)
 if (Result.isFailure(loadedPages)) throw loadedPages.error
 
 const pages = loadedPages.value
@@ -125,7 +126,7 @@ const pages = loadedPages.value
   .sort((left, right) => left.route.localeCompare(right.route))
 for (const page of pages) {
   for (const { file } of LocalizedSources.all(page.sources)) {
-    inputDigests[file] = sha256(await readFile(path.join(repositoryRoot, file)))
+    inputDigests[file] = sha256(await readFile(path.join(REPOSITORY_ROOT, file)))
   }
 }
 
@@ -185,11 +186,12 @@ const navigation = Object.fromEntries(
         })),
     ].filter(({ href }) => !linked.has(href))
     const serialized = groups.map((item) => DocsNavigationItem.toArtifactItem(item))
-    if (extra.length)
+    if (extra.length) {
       serialized.push({
         label: lang === 'ja' ? 'その他のドキュメント' : 'More documentation',
         links: extra,
       })
+    }
     return [lang, serialized]
   }),
 )
@@ -202,8 +204,8 @@ const integrity = {
   contentDigest: sha256(JSON.stringify(versionedContent)),
 }
 
-await mkdir(path.dirname(outputPath), { recursive: true })
-await writeFile(outputPath, `${JSON.stringify({ ...versionedContent, integrity }, null, 2)}\n`)
+await mkdir(path.dirname(OUTPUT_PATH), { recursive: true })
+await writeFile(OUTPUT_PATH, `${JSON.stringify({ ...versionedContent, integrity }, null, 2)}\n`)
 console.log(
-  `[docs] generated ${path.relative(repositoryRoot, outputPath)} (${version}, ${guides.length} localized Server guides)`,
+  `[docs] generated ${path.relative(REPOSITORY_ROOT, OUTPUT_PATH)} (${version}, ${guides.length} localized Server guides)`,
 )

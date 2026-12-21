@@ -1,12 +1,13 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
-import { Val } from 'valof'
+import { type Dyn, Val } from 'valof'
 import {
   serverApiIndexContent,
   serverApiIndexLabels,
 } from '#lib/features/reference/server-api/server-api.js'
 import { langs } from '#lib/server/docs.js'
 import {
+  type DocsError,
   DocsPage,
   DocsPath,
   DocsServerMeta,
@@ -59,12 +60,11 @@ export const ServerApiIndexPageSource = Val.companion<ServerApiIndexPageSource>(
       if (Result.isFailure(versions)) return versions
 
       return Result.sequence(
-        versions.value.versions.flatMap((artifact) => {
+        versions.value.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
           const version = artifact.release.version
-          const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
-            artifact,
-            versions.value,
-          )
+          const scope = ServerVersionScope.fromArtifact(artifact, versions.value)
+          if (Result.isFailure(scope)) return [scope]
+          const { server, searchScope, llmsScope } = scope.value
           return langs.map((lang) => {
             const labels = serverApiIndexLabels(lang, artifact.references.api.operations.length)
             const title = PageTitle.seal(labels.title)

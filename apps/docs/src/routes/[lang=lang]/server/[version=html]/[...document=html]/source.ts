@@ -1,10 +1,11 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
-import { Val } from 'valof'
+import { type Dyn, Val } from 'valof'
 import { localizedPage } from '#lib/features/article/article.js'
 import { langs } from '#lib/server/docs.js'
 import {
+  type DocsError,
   DocsPage,
   DocsPath,
   DocsResourceNotFoundError,
@@ -83,12 +84,11 @@ export const ServerDocumentPageSource = Val.companion<ServerDocumentPageSource>(
       if (Result.isFailure(versions)) return versions
 
       return Result.sequence(
-        versions.value.versions.flatMap((artifact) => {
+        versions.value.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
           const version = artifact.release.version
-          const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
-            artifact,
-            versions.value,
-          )
+          const scope = ServerVersionScope.fromArtifact(artifact, versions.value)
+          if (Result.isFailure(scope)) return [scope]
+          const { server, searchScope, llmsScope } = scope.value
           return artifact.pages
             .filter(({ route, publication }) => publishedServerPage(route, publication))
             .flatMap((page) =>

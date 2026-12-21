@@ -1,6 +1,6 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
-import { Val } from 'valof'
+import { type Dyn, Val } from 'valof'
 import { siteUrl } from '#lib/domain/site.js'
 import {
   joinBlocks,
@@ -16,6 +16,7 @@ import {
 } from '#lib/features/versioning/server-version.js'
 import { langs } from '#lib/server/docs.js'
 import {
+  type DocsError,
   DocsPage,
   DocsPath,
   DocsResourceNotFoundError,
@@ -131,12 +132,11 @@ export const ServerOverviewPageSource = Val.companion<ServerOverviewPageSource>(
       if (Result.isFailure(versions)) return versions
 
       return Result.sequence(
-        versions.value.versions.flatMap((artifact) => {
+        versions.value.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
           const version = artifact.release.version
-          const { server, searchScope, llmsScope } = ServerVersionScope.fromArtifact(
-            artifact,
-            versions.value,
-          )
+          const scope = ServerVersionScope.fromArtifact(artifact, versions.value)
+          if (Result.isFailure(scope)) return [scope]
+          const { server, searchScope, llmsScope } = scope.value
           return langs.map((lang) => {
             const guides = localizedGuides(artifact, lang)
             const overview = guides.find(({ id }) => id === 'server.overview')

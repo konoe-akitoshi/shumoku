@@ -15,5 +15,5 @@ export async function serverArtifact(version: string) {
   const artifact = model.versions.find(({ release }) => release.version === version)
   if (!artifact) error(404)
 
-  return { model, artifact, server: versionContext(artifact, model) }
+  return { model, artifact, server: unwrapResult(versionContext(artifact, model)) }
 }
