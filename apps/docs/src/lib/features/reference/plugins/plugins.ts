@@ -5,7 +5,7 @@ import type {
   ServerDocsChannel,
 } from '#lib/domain/model.js'
 import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
-import { joinBlocks, mdTable, PageContent, singleSection, versionNoticeText } from '../format'
+import { joinBlocks, mdTable, PageContent, versionNoticeText } from '../format'
 
 /** Plugin index labels; shared with `PluginIndex.svelte`. */
 export function pluginIndexLabels(lang: Lang, count: number) {
@@ -29,8 +29,10 @@ export function pluginIndexContent(
 ): PageContent {
   const labels = pluginIndexLabels(lang, model.plugins.length)
   const notice = versionNoticeText(lang, channel)
-  return PageContent.create(
-    joinBlocks([
+  return PageContent.single({
+    url,
+    title: labels.title,
+    blocks: [
       notice,
       'Data source plugins',
       labels.description,
@@ -41,8 +43,8 @@ export function pluginIndexContent(
           return `- [**${plugin.displayName}**](${SiteUrl.resolve(siteUrl, pluginHref(plugin.type))}) — ${capabilities}`
         })
         .join('\n'),
-    ]),
-    singleSection(url, labels.title, [
+    ],
+    text: [
       notice,
       'Data source plugins',
       labels.description,
@@ -50,8 +52,8 @@ export function pluginIndexContent(
         plugin.displayName,
         plugin.capabilities.length > 0 ? plugin.capabilities.join(' · ') : 'manual',
       ]),
-    ]),
-  )
+    ],
+  })
 }
 
 /** Plugin detail labels; shared with `PluginDetail.svelte`. */
@@ -130,8 +132,10 @@ export function pluginDetailContent(
           ),
     ]),
   )
-  return PageContent.create(
-    joinBlocks([
+  return PageContent.single({
+    url,
+    title: plugin.displayName,
+    blocks: [
       notice,
       eyebrow,
       `[${labels.source}](${plugin.source.url})`,
@@ -140,8 +144,8 @@ export function pluginDetailContent(
       `## ${labels.capabilities}`,
       capabilities,
       ...groupBlocks,
-    ]),
-    singleSection(url, plugin.displayName, [
+    ],
+    text: [
       notice,
       eyebrow,
       labels.source,
@@ -168,6 +172,6 @@ export function pluginDetailContent(
               ]),
             ]),
       ]),
-    ]),
-  )
+    ],
+  })
 }

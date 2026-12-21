@@ -1,6 +1,6 @@
 import type { ServerDocsArtifact } from '#lib/domain/model.js'
 import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
-import { joinBlocks, PageContent, singleSection } from './format'
+import { PageContent } from './format'
 
 /** Home page copy (`/[lang=lang]`). */
 export function homeText(lang: Lang) {
@@ -57,8 +57,10 @@ export function homeContent(
     { label: text.server, description: text.serverDescription, href: paths.server },
     { label: text.project, description: text.projectDescription, href: paths.overview },
   ]
-  return PageContent.create(
-    joinBlocks([
+  return PageContent.single({
+    url,
+    title: text.title,
+    blocks: [
       'Shumoku documentation',
       text.title,
       text.description,
@@ -68,13 +70,13 @@ export function homeContent(
             `- [**${card.label}**](${SiteUrl.resolve(siteUrl, card.href)}) — ${card.description}`,
         )
         .join('\n'),
-    ]),
-    singleSection(url, text.title, [
+    ],
+    text: [
       'Shumoku documentation',
       text.description,
       ...cards.flatMap((card) => [card.label, card.description]),
-    ]),
-  )
+    ],
+  })
 }
 
 /** Getting-started page copy (`/[lang=lang]/getting-started`). */
@@ -133,8 +135,10 @@ export function gettingStartedContent(
       href: 'https://www.shumoku.dev/',
     },
   ]
-  return PageContent.create(
-    joinBlocks([
+  return PageContent.single({
+    url,
+    title: labels.title,
+    blocks: [
       labels.intro,
       cards
         .map(
@@ -142,12 +146,9 @@ export function gettingStartedContent(
             `- [**${card.label}**](${SiteUrl.resolve(siteUrl, card.href)}) — ${card.description}`,
         )
         .join('\n'),
-    ]),
-    singleSection(url, labels.title, [
-      labels.intro,
-      ...cards.flatMap((card) => [card.label, card.description]),
-    ]),
-  )
+    ],
+    text: [labels.intro, ...cards.flatMap((card) => [card.label, card.description])],
+  })
 }
 
 /** CLI landing page copy (`/[lang=lang]/cli`). */

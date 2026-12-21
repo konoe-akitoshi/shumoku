@@ -1,6 +1,6 @@
 import { type CliCommand, CliOption, type CliReferenceModel } from '#lib/domain/model.js'
 import type { Lang } from '#lib/domain/site.js'
-import { joinBlocks, mdTable, PageContent, singleSection } from '../format'
+import { mdTable, PageContent } from '../format'
 
 /** CLI command reference labels; shared with `CliCommand.svelte`. */
 export function cliCommandLabels(lang: Lang) {
@@ -48,8 +48,10 @@ export function cliCommandContent(
       `\`${defaultValue}\``,
     ]
   })
-  return PageContent.create(
-    joinBlocks([
+  return PageContent.single({
+    url,
+    title: command.usage,
+    blocks: [
       eyebrow,
       `[${labels.source}](${model.source.url})`,
       labels.fallback,
@@ -61,8 +63,8 @@ export function cliCommandContent(
       `## ${labels.examples}`,
       `\`\`\`bash\n${command.examples.join('\n')}\n\`\`\``,
       `[\`${model.source.file}\`](${model.source.url})`,
-    ]),
-    singleSection(url, command.usage, [
+    ],
+    text: [
       eyebrow,
       labels.source,
       labels.fallback,
@@ -85,6 +87,6 @@ export function cliCommandContent(
       labels.examples,
       ...command.examples,
       model.source.file,
-    ]),
-  )
+    ],
+  })
 }

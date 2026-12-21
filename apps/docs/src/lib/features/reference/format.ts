@@ -18,6 +18,18 @@ export const PageContent = Val.companion<PageContent>()
     markdown: MarkdownBody.seal(markdown),
     sections: [...sections],
   }))
+  .implAssoc(({ create }) => ({
+    /** A page that search finds as a whole: one section holding all of `text`. */
+    single: (page: {
+      url: string
+      title: string
+      blocks: ReadonlyArray<string | undefined | false>
+      text: ReadonlyArray<string | undefined | false>
+    }): PageContent =>
+      create(joinBlocks(page.blocks), [
+        SearchSection.create(page.url, page.title, joinText(page.text)),
+      ]),
+  }))
   .build()
 
 function escapeCell(value: string): string {
@@ -46,14 +58,6 @@ export function joinText(parts: ReadonlyArray<string | undefined | false>): stri
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim()
-}
-
-export function singleSection(
-  url: string,
-  title: string,
-  parts: ReadonlyArray<string | undefined | false>,
-): SearchSection[] {
-  return [SearchSection.create(url, title, joinText(parts))]
 }
 
 /** Notice shown on non-stable Server version pages; shared with `VersionNotice.svelte`. */

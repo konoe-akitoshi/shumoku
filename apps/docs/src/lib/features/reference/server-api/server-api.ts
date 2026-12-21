@@ -1,6 +1,6 @@
 import type { ApiOperation, ServerDocsChannel, ServerReferenceModel } from '#lib/domain/model.js'
 import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
-import { joinBlocks, mdTable, PageContent, singleSection, versionNoticeText } from '../format'
+import { joinBlocks, mdTable, PageContent, versionNoticeText } from '../format'
 
 /** Groups operations by their first tag while keeping first-seen tag order (ES2022-compatible). */
 export function groupOperationsByTag<T extends { tags: readonly string[] }>(
@@ -48,9 +48,11 @@ export function serverApiIndexContent(
         .join('\n'),
     ]),
   )
-  return PageContent.create(
-    joinBlocks([notice, eyebrow, labels.description, ...groupBlocks]),
-    singleSection(url, labels.title, [
+  return PageContent.single({
+    url,
+    title: labels.title,
+    blocks: [notice, eyebrow, labels.description, ...groupBlocks],
+    text: [
       notice,
       eyebrow,
       labels.description,
@@ -58,8 +60,8 @@ export function serverApiIndexContent(
         tag,
         ...items.flatMap((operation) => [operation.method, operation.path, operation.summary]),
       ]),
-    ]),
-  )
+    ],
+  })
 }
 
 /** Server API operation labels; shared with `ServerApiOperation.svelte`. */
@@ -114,8 +116,10 @@ export function serverApiOperationContent(
     response.description,
     `\`${response.schema ?? '—'}\``,
   ])
-  return PageContent.create(
-    joinBlocks([
+  return PageContent.single({
+    url,
+    title: operation.summary,
+    blocks: [
       notice,
       eyebrow,
       `[${labels.source}](${operation.source.url})`,
@@ -127,8 +131,8 @@ export function serverApiOperationContent(
       `## ${labels.responses}`,
       mdTable([labels.status, labels.description, labels.schema], responseRows),
       `[\`${operation.source.file}\`](${operation.source.url})`,
-    ]),
-    singleSection(url, operation.summary, [
+    ],
+    text: [
       notice,
       eyebrow,
       labels.source,
@@ -148,6 +152,6 @@ export function serverApiOperationContent(
         response.schema ?? '—',
       ]),
       operation.source.file,
-    ]),
-  )
+    ],
+  })
 }

@@ -1,6 +1,6 @@
 import type { YamlReferenceModel } from '#lib/domain/model.js'
 import type { Lang } from '#lib/domain/site.js'
-import { joinBlocks, mdTable, PageContent, singleSection } from '../format'
+import { joinBlocks, mdTable, PageContent } from '../format'
 
 /** YAML reference labels; shared with `routes/[lang=lang]/library/yaml`. */
 export function yamlReferenceLabels(lang: Lang) {
@@ -55,8 +55,10 @@ export function yamlReferenceContent(
       ),
     ]),
   )
-  return PageContent.create(
-    joinBlocks([
+  return PageContent.single({
+    url,
+    title: labels.title,
+    blocks: [
       eyebrow,
       `[${labels.source}](${model.source.url})`,
       labels.fallback,
@@ -65,8 +67,8 @@ export function yamlReferenceContent(
       `## ${labels.example}`,
       `\`\`\`yaml\n${model.example.contents}\n\`\`\``,
       `\`${model.example.file}\``,
-    ]),
-    singleSection(url, labels.title, [
+    ],
+    text: [
       eyebrow,
       labels.source,
       labels.fallback,
@@ -88,6 +90,6 @@ export function yamlReferenceContent(
       labels.example,
       model.example.contents,
       model.example.file,
-    ]),
-  )
+    ],
+  })
 }
