@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { LocaleSchema, parseModel, sealSchema } from '../../src/lib/domain/model'
+import { LocaleSchema, parseModel } from '../../src/lib/domain/model'
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')
@@ -31,7 +31,13 @@ const GuideMetadataSchema = v.object({
 })
 type GuideMetadata = Val<'GuideMetadata', v.InferOutput<typeof GuideMetadataSchema>>
 const GuideMetadata = Val.companion<GuideMetadata>()
-  .implAssoc(({ seal }) => ({ schema: () => sealSchema(GuideMetadataSchema, seal.nocopy) }))
+  .implAssoc(({ seal }) => ({
+    schema: () =>
+      v.pipe(
+        GuideMetadataSchema,
+        v.transform((value) => seal.nocopy(value)),
+      ),
+  }))
   .build()
 
 const JourneyStepSchema = v.object({
@@ -41,7 +47,13 @@ const JourneyStepSchema = v.object({
 })
 type JourneyStep = Val<'JourneyStep', v.InferOutput<typeof JourneyStepSchema>>
 const JourneyStep = Val.companion<JourneyStep>()
-  .implAssoc(({ seal }) => ({ schema: () => sealSchema(JourneyStepSchema, seal.nocopy) }))
+  .implAssoc(({ seal }) => ({
+    schema: () =>
+      v.pipe(
+        JourneyStepSchema,
+        v.transform((value) => seal.nocopy(value)),
+      ),
+  }))
   .build()
 
 const JourneySchema = v.object({
@@ -51,7 +63,13 @@ const JourneySchema = v.object({
 })
 type Journey = Val<'Journey', v.InferOutput<typeof JourneySchema>>
 const Journey = Val.companion<Journey>()
-  .implAssoc(({ seal }) => ({ schema: () => sealSchema(JourneySchema, seal.nocopy) }))
+  .implAssoc(({ seal }) => ({
+    schema: () =>
+      v.pipe(
+        JourneySchema,
+        v.transform((value) => seal.nocopy(value)),
+      ),
+  }))
   .build()
 
 interface GuideSource {

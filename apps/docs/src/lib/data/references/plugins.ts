@@ -11,7 +11,6 @@ import {
   PluginField,
   PluginReference,
   PluginsReferenceModel,
-  sealSchema,
   SourceLocation,
 } from '#lib/domain/model.js'
 
@@ -28,12 +27,12 @@ type ConfigChoice = Val<'ConfigChoice', { value: string; title: string | undefin
 const ConfigChoice = Val.companion<ConfigChoice>()
   .implAssoc(({ seal }) => ({
     schema: () =>
-      sealSchema(
+      v.pipe(
         v.object({
           const: v.optional(v.unknown(), () => undefined),
           title: v.optional(v.string(), () => undefined),
         }),
-        ({ const: value, title }) => seal({ value: renderValue(value) ?? '', title }),
+        v.transform(({ const: value, title }) => seal({ value: renderValue(value) ?? '', title })),
       ),
   }))
   .build()
@@ -57,7 +56,7 @@ type ConfigProperty = Val<
 const ConfigProperty = Val.companion<ConfigProperty>()
   .implAssoc(({ seal }) => ({
     schema: (): v.GenericSchema<unknown, ConfigProperty> =>
-      sealSchema(
+      v.pipe(
         v.object({
           type: v.optional(v.string(), 'unknown'),
           title: v.optional(v.string(), () => undefined),
@@ -77,13 +76,15 @@ const ConfigProperty = Val.companion<ConfigProperty>()
             () => ({}),
           ),
         }),
-        ({ default: defaultValue, enum: enumValues, properties, required, ...property }) =>
-          seal({
-            ...property,
-            defaultValue: renderValue(defaultValue),
-            enumValues: enumValues.map((value) => renderValue(value) ?? ''),
-            nested: property.type === 'object' ? describeProperties(properties, required) : [],
-          }),
+        v.transform(
+          ({ default: defaultValue, enum: enumValues, properties, required, ...property }) =>
+            seal({
+              ...property,
+              defaultValue: renderValue(defaultValue),
+              enumValues: enumValues.map((value) => renderValue(value) ?? ''),
+              nested: property.type === 'object' ? describeProperties(properties, required) : [],
+            }),
+        ),
       ),
   }))
   .build()
