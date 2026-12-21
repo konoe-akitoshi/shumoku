@@ -42,26 +42,22 @@ async function exists(filePath: string): Promise<boolean> {
 
 async function indexedUrls(indexFile: string): Promise<Set<string>> {
   const parsed: unknown = JSON.parse(await readFile(indexFile, 'utf8'))
-  const index = parseModel(MINI_SEARCH_INDEX_SCHEMA, parsed, indexFile)
-  if (Result.isFailure(index)) throw index.error
+  const index = Result.unwrap(parseModel(MINI_SEARCH_INDEX_SCHEMA, parsed, indexFile))
 
   return new Set(
-    Object.values(index.value.storedFields)
+    Object.values(index.storedFields)
       .map((entry) => entry.url)
       .filter((url): url is string => typeof url === 'string'),
   )
 }
 
 const rawValue: unknown = JSON.parse(await readFile(MODEL_PATH, 'utf8'))
-const modelResult = ServerVersionsModel.fromRaw(rawValue, MODEL_PATH)
-if (Result.isFailure(modelResult)) throw modelResult.error
-const model = modelResult.value
+const model = Result.unwrap(ServerVersionsModel.fromRaw(rawValue, MODEL_PATH))
 
-const rawEnvelope = parseModel(RAW_VERSIONS_ENVELOPE_SCHEMA, rawValue, MODEL_PATH)
-if (Result.isFailure(rawEnvelope)) throw rawEnvelope.error
+const rawEnvelope = Result.unwrap(parseModel(RAW_VERSIONS_ENVELOPE_SCHEMA, rawValue, MODEL_PATH))
 
 // Verify each raw artifact's contentDigest before Valibot strips unknown legacy keys.
-const artifacts = rawEnvelope.value.versions.map((artifact, index) =>
+const artifacts = rawEnvelope.versions.map((artifact, index) =>
   Result.unwrap(ServerDocsArtifact.fromRaw(artifact, `server-versions.json versions[${index}]`)),
 )
 const byVersion = new Map(artifacts.map((artifact) => [artifact.release.version, artifact]))

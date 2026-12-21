@@ -12,13 +12,11 @@ import { fixtureVersions } from '../generate/sync-server-versions'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const docs = path.join(root, 'apps/docs')
 const modelPath = path.join(docs, '.generated/server-versions.json')
-const parsedModel = ServerVersionsModel.fromRaw(
-  JSON.parse(await readFile(modelPath, 'utf8')),
-  modelPath,
+const parsedModel = Result.unwrap(
+  ServerVersionsModel.fromRaw(JSON.parse(await readFile(modelPath, 'utf8')), modelPath),
 )
-if (Result.isFailure(parsedModel)) throw parsedModel.error
 
-const built = parsedModel.value.versions.map((artifact) => artifact.release.version)
+const built = parsedModel.versions.map((artifact) => artifact.release.version)
 if (!fixtureVersions.every((version) => built.includes(version))) {
   throw new Error(
     'The site was not built with the fixture versions. Run `SHUMOKU_DOCS_SERVER_RELEASES=fixtures pnpm run docs:check` first.',
