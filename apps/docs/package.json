@@ -7,13 +7,10 @@
     "#lib/*": "./src/lib/*"
   },
   "scripts": {
-    "generate:references": "tsx scripts/generate/normalize-core.ts && pnpm run generate:openapi && tsx scripts/generate/normalize-cli.ts && tsx scripts/generate/normalize-yaml.ts && tsx scripts/generate/normalize-plugins.ts",
     "generate": "tsx scripts/generate/normalize-server-guides.ts && tsx scripts/generate/generate-server-artifact.ts && tsx scripts/generate/sync-server-versions.ts",
-    "generate:openapi": "pnpm --dir ../server run openapi:check && tsx scripts/generate/normalize-openapi.ts",
-    "check": "vp run -t @shumoku/docs#references && vp run -t @shumoku/docs#build && tsx scripts/check/check.ts && tsx scripts/check/check-server-versions.ts",
-    "check:references": "vp run -t @shumoku/docs#references && tsx scripts/check/check-references.ts",
+    "check": "vp run -t @shumoku/docs#build && tsx scripts/check/check.ts && tsx scripts/check/check-server-versions.ts",
     "check:versions": "tsx scripts/check/check-multiple-versions.ts",
-    "dev": "pnpm run generate && vite dev",
+    "dev": "vp run -t @shumoku/docs#server-docs && vite dev",
     "preview": "vite preview",
     "sync": "svelte-kit sync",
     "test": "vitest run"

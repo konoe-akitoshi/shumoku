@@ -38,7 +38,6 @@
     "version:editor:check": "tsx scripts/product-version.ts editor --check",
     "version:products:check": "pnpm run version:server:check && pnpm run version:editor:check",
     "check:brand-assets": "tsx scripts/check-brand-assets.ts",
-    "docs:generate": "vp run -t @shumoku/docs#references",
     "docs:check": "pnpm --dir apps/docs run check",
     "release": "pnpm run build:packages && changeset publish",
     "test:scripts": "vitest run --dir scripts",

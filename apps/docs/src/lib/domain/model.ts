@@ -51,24 +51,18 @@ export type LineSourceLocation = Val<
   { file: string; line: number; url: string }
 >
 export const LineSourceLocation = Val.companion<LineSourceLocation>().build()
-const lineSourceLocationSchema = sealSchema(
-  v.object({ file: v.string(), line: v.number(), url: v.string() }),
-  LineSourceLocation.seal.nocopy,
-)
 
 export type PackageInfo = Val<'PackageInfo', { name: string; version: string }>
-export const PackageInfo = Val.companion<PackageInfo>().build()
-function packageInfoSchema(versionOverride: string | undefined) {
-  return v.pipe(
-    v.object({
-      name: v.string(),
-      version: versionOverride === undefined ? v.string() : v.optional(v.string(), versionOverride),
-    }),
-    v.transform(({ name, version }) =>
-      PackageInfo.seal.nocopy({ name, version: versionOverride ?? version }),
-    ),
-  )
-}
+export const PackageInfo = Val.companion<PackageInfo>()
+  .implAssoc(({ seal }) => ({
+    fromRaw: (value: unknown, context: string): Result.Result<PackageInfo, ModelParseError> =>
+      parseModel(
+        sealSchema(v.object({ name: v.string(), version: v.string() }), seal.nocopy),
+        value,
+        context,
+      ),
+  }))
+  .build()
 
 export type ReferenceParameter = Val<
   'ReferenceParameter',
@@ -81,16 +75,6 @@ export type ReferenceParameter = Val<
   }
 >
 export const ReferenceParameter = Val.companion<ReferenceParameter>().build()
-const referenceParameterSchema = sealSchema(
-  v.object({
-    name: v.string(),
-    type: v.string(),
-    description: v.string(),
-    optional: v.boolean(),
-    defaultValue: optionalField(v.string()),
-  }),
-  ReferenceParameter.seal.nocopy,
-)
 
 export type ReferenceSymbol = Val<
   'ReferenceSymbol',
@@ -106,45 +90,15 @@ export type ReferenceSymbol = Val<
   }
 >
 export const ReferenceSymbol = Val.companion<ReferenceSymbol>().build()
-const referenceSymbolSchema = sealSchema(
-  v.object({
-    id: v.string(),
-    name: v.string(),
-    kind: v.literal('function'),
-    summary: v.string(),
-    signature: v.string(),
-    parameters: v.array(referenceParameterSchema),
-    returns: v.string(),
-    source: lineSourceLocationSchema,
-  }),
-  ReferenceSymbol.seal.nocopy,
-)
 
 export type PackageReferenceModel = Val<
   'PackageReferenceModel',
   {
-    schemaVersion: 1
     package: PackageInfo
     symbols: ReferenceSymbol[]
   }
 >
-export const PackageReferenceModel = Val.companion<PackageReferenceModel>()
-  .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string, versionOverride: string | undefined) =>
-      parseModel(
-        sealSchema(
-          v.object({
-            schemaVersion: v.literal(1),
-            package: packageInfoSchema(versionOverride),
-            symbols: v.array(referenceSymbolSchema),
-          }),
-          seal.nocopy,
-        ),
-        value,
-        context,
-      ),
-  }))
-  .build()
+export const PackageReferenceModel = Val.companion<PackageReferenceModel>().build()
 
 export type ApiRequestBody = Val<
   'ApiRequestBody',
@@ -267,29 +221,9 @@ export type CliOption = Val<
   }
 >
 export const CliOption = Val.companion<CliOption>().build()
-const cliOptionSchema = sealSchema(
-  v.object({
-    name: v.string(),
-    short: optionalField(v.string()),
-    type: v.picklist(['string', 'boolean']),
-    valueName: optionalField(v.string()),
-    description: v.string(),
-    defaultValue: optionalField(v.union([v.string(), v.boolean()])),
-    choices: optionalField(v.array(v.string())),
-    group: v.picklist(['output', 'other']),
-  }),
-  CliOption.seal.nocopy,
-)
 
 export type CliCommandInput = Val<'CliCommandInput', { name: string; description: string[] }>
 export const CliCommandInput = Val.companion<CliCommandInput>().build()
-const cliCommandInputSchema = sealSchema(
-  v.object({
-    name: v.string(),
-    description: v.array(v.string()),
-  }),
-  CliCommandInput.seal.nocopy,
-)
 
 export type CliCommand = Val<
   'CliCommand',
@@ -303,45 +237,16 @@ export type CliCommand = Val<
   }
 >
 export const CliCommand = Val.companion<CliCommand>().build()
-const cliCommandSchema = sealSchema(
-  v.object({
-    name: v.string(),
-    summary: v.string(),
-    usage: v.string(),
-    input: cliCommandInputSchema,
-    options: v.array(cliOptionSchema),
-    examples: v.array(v.string()),
-  }),
-  CliCommand.seal.nocopy,
-)
 
 export type CliReferenceModel = Val<
   'CliReferenceModel',
   {
-    schemaVersion: 1
     package: PackageInfo
     commands: CliCommand[]
     source: SourceLocation
   }
 >
-export const CliReferenceModel = Val.companion<CliReferenceModel>()
-  .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string, versionOverride: string | undefined) =>
-      parseModel(
-        sealSchema(
-          v.object({
-            schemaVersion: v.literal(1),
-            package: packageInfoSchema(versionOverride),
-            commands: v.array(cliCommandSchema),
-            source: sourceLocationSchema,
-          }),
-          seal.nocopy,
-        ),
-        value,
-        context,
-      ),
-  }))
-  .build()
+export const CliReferenceModel = Val.companion<CliReferenceModel>().build()
 
 export type YamlReferenceField = Val<
   'YamlReferenceField',
@@ -354,16 +259,6 @@ export type YamlReferenceField = Val<
   }
 >
 export const YamlReferenceField = Val.companion<YamlReferenceField>().build()
-const yamlReferenceFieldSchema = sealSchema(
-  v.object({
-    name: v.string(),
-    type: v.string(),
-    description: v.string(),
-    required: v.boolean(),
-    values: optionalField(v.array(v.string())),
-  }),
-  YamlReferenceField.seal.nocopy,
-)
 
 export type YamlReferenceSection = Val<
   'YamlReferenceSection',
@@ -375,30 +270,13 @@ export type YamlReferenceSection = Val<
   }
 >
 export const YamlReferenceSection = Val.companion<YamlReferenceSection>().build()
-const yamlReferenceSectionSchema = sealSchema(
-  v.object({
-    id: v.string(),
-    title: v.string(),
-    description: v.string(),
-    fields: v.array(yamlReferenceFieldSchema),
-  }),
-  YamlReferenceSection.seal.nocopy,
-)
 
 export type YamlReferenceExample = Val<'YamlReferenceExample', { file: string; contents: string }>
 export const YamlReferenceExample = Val.companion<YamlReferenceExample>().build()
-const yamlReferenceExampleSchema = sealSchema(
-  v.object({
-    file: v.string(),
-    contents: v.string(),
-  }),
-  YamlReferenceExample.seal.nocopy,
-)
 
 export type YamlReferenceModel = Val<
   'YamlReferenceModel',
   {
-    schemaVersion: 2
     title: string
     /** What the YAML says, from the input model's own description. */
     description: string
@@ -407,27 +285,7 @@ export type YamlReferenceModel = Val<
     source: SourceLocation
   }
 >
-export const YamlReferenceModel = Val.companion<YamlReferenceModel>()
-  .implAssoc(() => ({
-    fromRaw: (
-      value: unknown,
-      context: string,
-    ): Result.Result<YamlReferenceModel, ModelParseError> =>
-      parseModel(yamlReferenceModelSchema, value, context),
-  }))
-  .build()
-
-const yamlReferenceModelSchema: v.GenericSchema<unknown, YamlReferenceModel> = sealSchema(
-  v.object({
-    schemaVersion: v.literal(2),
-    title: v.string(),
-    description: v.string(),
-    sections: v.array(yamlReferenceSectionSchema),
-    example: yamlReferenceExampleSchema,
-    source: sourceLocationSchema,
-  }),
-  YamlReferenceModel.seal.nocopy,
-)
+export const YamlReferenceModel = Val.companion<YamlReferenceModel>().build()
 
 export type PluginField = Val<
   'PluginField',

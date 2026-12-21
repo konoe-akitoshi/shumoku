@@ -28,7 +28,7 @@ SvelteKit then prerenders the HTML pages, the Markdown mirrors (`<page>.md`), `l
 `source.ts` beside `+page.server.ts` declaring its entries, URLs and source-based Markdown/search
 content, and `src/lib/server/pages.ts` imports them statically into one list: document
 pages come from their Markdown sources (split at `h2` and `h3` with the same `rehype-slug` heading
-ids as the HTML) and reference pages come from their JSON models (`src/lib/reference/`). Search
+ids as the HTML) and reference pages come from the reference models (`src/lib/features/reference/`). Search
 shows an availability notice during `vite dev`; use `pnpm exec vp run -t @shumoku/docs#build`
 followed by `pnpm run preview` to test search. Search loads the page language's index on the first
 query. Global search covers shared documents and the current public Server release; versioned Server
@@ -37,12 +37,12 @@ pages search only their selected version.
 Prose lives in `content/`, one directory per owner (`project`, `editor`, `server`), with each
 page's id, title, description and route in its frontmatter. Files that GitHub or npm show, such
 as the READMEs, stay where they are and are listed in `docs.manifest.json`.
-`src/lib/repository-sources.ts` reads both, once per build (`src/lib/server/model.ts`); the pages
+`src/lib/data/repository-sources.ts` reads both, once per build (`src/lib/server/model.ts`); the pages
 without Server versions render from them. Server pages render from the Server artifact, which the same module
 fills from `content/server/` and the manifest's Server entries.
 
-Reference generation is intentionally outside SvelteKit: the scripts in `scripts/` write plain
-JSON that the pages read (see [Reference generation](#reference-generation)). Shared
+References are built from the code during the build; none is committed (see
+[Reference generation](#reference-generation)). Shared
 contracts and navigation live in `src/lib/`. The `server-docs` task runs `pnpm run generate`
 uncached, because the GitHub release mode reads the network. `vp run` caches `typecheck` and
 `build`; the cache key of `build` includes the files `server-docs` writes, `SHUMOKU_DOCS_COMMIT`
@@ -61,12 +61,12 @@ non-indexed compatibility redirects.
 Each canonical route's `+page.server.ts` reads its prerender entries from its colocated `source.ts`,
 while `src/lib/server/pages.ts` gathers all `source.ts` modules for search, `.md` mirrors,
 `llms.txt` and `sitemap.xml`; the layout data comes from `src/lib/server/layout.ts`. Markdown becomes
-HTML in `src/lib/markdown.ts`: GitHub Flavored Markdown with remark, typographic quotes, GitHub's
+HTML in `src/lib/shared/markdown/markdown.ts`: GitHub Flavored Markdown with remark, typographic quotes, GitHub's
 heading ids, and Shiki for the code blocks in the languages it loads. Old URLs and Server version
 aliases are emitted as HTTP redirect rules by `src/routes/_redirects/+server.ts`.
 
 Navigation is an ordered list of standalone links (`{ label, href }`) and topic
-groups (`{ label, links }`) defined in `src/lib/navigation.ts`.
+groups (`{ label, links }`) defined in `src/lib/features/navigation/navigation.ts`.
 The sidebar renders that structure directly; it must not extract landing pages
 by URL or invent labels and groups. The Start here section uses the same model
 as Library, CLI, and Server. Released Server artifacts retain their own navigation
@@ -100,25 +100,28 @@ when the canonical text changes. Concept and operations guides do not need to
 invent a journey when no UI flow exists.
 
 From the repository root, `pnpm run docs:check` builds the production site (SvelteKit's
-prerenderer validates all internal links), confirms the generated sources, regenerates references a
+prerenderer validates all internal links), confirms the generated sources, generates the Server artifact a
 second time to catch nondeterministic output, and renders the executable YAML example.
 
 ## Reference generation
 
-`pnpm run generate:references` (`pnpm run docs:generate` from the repository root, which builds
-the workspace packages first) writes the references generated from the code to `references/`.
-They are committed: CI regenerates them and fails when they differ from the commit
-(`pnpm run check:references`). They leave out the package versions, which the release pull
-request bumps; the site reads those from `package.json`.
+Each reference has a function in `src/lib/features/reference/` that builds its model from the code.
 
-- `core.json`: every function `libs/@shumoku/renderer/src/static.ts` exports, read with the
-  JavaScript API of TypeScript 7.1 (`typescript7/sync`); a function it re-exports from core is
-  read from core's source;
-- `server.json`: every operation in the Server OpenAPI contract, after checking that the
-  checked-in `openapi.json` is current;
-- `cli.json`: the typed CLI command model;
-- `yaml.json`: the YAML input types as JSON Schema, with the getting-started example;
-- `plugins.json`: the bundled plugin descriptors and the Manual source descriptor.
+`src/lib/server/model.ts` calls these while SvelteKit prerenders, once per build. Restart
+`pnpm run dev` to see a change to the code they describe:
+
+- `core/build-core.ts`: every function `libs/@shumoku/renderer/src/static.ts` exports, read
+  with the JavaScript API of TypeScript 7.1 (`typescript7/sync`); a function it re-exports from core
+  is read from core's source;
+- `cli/build-cli.ts`: the typed CLI command model;
+- `yaml/build-yaml.ts`: the YAML input types, with the getting-started example.
+
+`scripts/generate/generate-server-artifact.ts` calls these, because a Server release carries its
+references in its artifact:
+
+- `server-api/build-server-api.ts`: every operation in the checked-in `openapi.json`, which the
+  Server's `typecheck` compares with the code;
+- `plugins/build-plugins.ts`: the bundled plugin descriptors and the Manual source descriptor.
 
 `pnpm run generate`, which the `server-docs` task runs before `build`, writes these files to `.generated/`, which is not
 committed:

@@ -15,43 +15,17 @@ interface GeneratedSource {
 
 const generatedSources: readonly GeneratedSource[] = [
   {
-    id: 'core-api',
-    source: 'libs/@shumoku/renderer/src/static.ts',
-    generated: 'apps/docs/references/core.json',
-  },
-  {
-    id: 'server-api',
-    source: 'apps/server/api/openapi.json',
-    generated: 'apps/docs/references/server.json',
-  },
-  {
-    id: 'cli',
-    source: 'apps/cli/src/command.ts',
-    generated: 'apps/docs/references/cli.json',
-  },
-  {
-    id: 'yaml-schema',
-    source: 'libs/@shumoku/core/src/input/model.ts',
-    inputs: ['libs/@shumoku/core/examples/getting-started.yaml'],
-    generated: 'apps/docs/references/yaml.json',
-  },
-  {
     id: 'server-guide-index',
     source: 'apps/docs/content/server',
     generated: 'apps/docs/.generated/server-guide-index.json',
   },
   {
-    id: 'plugins',
-    source: 'libs/plugins',
-    inputs: ['apps/server/api/src/plugins/manual-plugin.ts'],
-    generated: 'apps/docs/references/plugins.json',
-  },
-  {
     id: 'server-release-artifact',
     source: 'apps/server/package.json',
     inputs: [
-      'apps/docs/references/server.json',
-      'apps/docs/references/plugins.json',
+      'apps/server/api/openapi.json',
+      'libs/plugins',
+      'apps/server/api/src/plugins/manual-plugin.ts',
       'apps/docs/.generated/server-guide-index.json',
       'apps/docs/content/server',
       'apps/docs/docs.manifest.json',
@@ -119,15 +93,13 @@ for (const entry of generatedSources) {
   before.set(entry.generated, await digest(path.join(repositoryRoot, entry.generated)))
 }
 
-for (const script of ['generate:references', 'generate']) {
-  const generation = spawnSync('pnpm', ['run', script], {
-    cwd: docsRoot,
-    stdio: 'inherit',
-    // pnpm is a .cmd shim on Windows, which only a shell runs.
-    shell: process.platform === 'win32',
-  })
-  if (generation.status !== 0) throw new Error(`Second documentation generation failed (${script})`)
-}
+const generation = spawnSync('pnpm', ['run', 'generate'], {
+  cwd: docsRoot,
+  stdio: 'inherit',
+  // pnpm is a .cmd shim on Windows, which only a shell runs.
+  shell: process.platform === 'win32',
+})
+if (generation.status !== 0) throw new Error('Second documentation generation failed')
 
 for (const entry of generatedSources) {
   const after = await digest(path.join(repositoryRoot, entry.generated))
