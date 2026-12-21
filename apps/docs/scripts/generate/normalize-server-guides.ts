@@ -5,7 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { LocaleSchema, parseModel } from '../../src/lib/domain/parse'
+import { LocaleSchema } from '../../src/lib/domain/site'
+import { parseWithContext } from '../../src/lib/shared/valibot'
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '../../../..')
@@ -141,7 +142,7 @@ function parseFrontmatter(
     ...Object.fromEntries(values),
     ...(lists.has('related') ? { related: lists.get('related') } : {}),
   }
-  const metadata = Result.unwrap(parseModel(GuideMetadata.schema(), rawMetadata, file))
+  const metadata = Result.unwrap(parseWithContext(GuideMetadata.schema(), rawMetadata, file))
 
   return { metadata, body }
 }
@@ -203,7 +204,7 @@ for (const [key, group] of groups) {
         unknown
       >
       const journey = Result.unwrap(
-        parseModel(Journey.schema(), journeyModule[guide.metadata.journey], guide.file),
+        parseWithContext(Journey.schema(), journeyModule[guide.metadata.journey], guide.file),
       )
 
       if (journey.id !== guide.metadata.id) {

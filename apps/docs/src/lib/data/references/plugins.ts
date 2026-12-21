@@ -6,13 +6,13 @@ import { ErrorFactory } from '@praha/error-factory'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import { loadPackageInfo, type ModelLoadError, ModelReadError } from '#lib/data/loaders.js'
-import { parseModel } from '#lib/domain/parse.js'
 import {
   PluginField,
   PluginReference,
   PluginsReferenceModel,
   SourceLocation,
 } from '#lib/domain/reference.js'
+import { parseWithContext } from '#lib/shared/valibot.js'
 
 const PLUGINS_DIRECTORY = 'libs/plugins'
 const MANUAL_PLUGIN_FILE = 'apps/server/api/src/plugins/manual-plugin.ts'
@@ -157,7 +157,7 @@ async function describePlugin(
   const raw = await readDescriptor(repoRoot, file)
   if (Result.isFailure(raw)) return raw
 
-  const parsed = parseModel(DescriptorSchema, raw.value, `${file} descriptor`)
+  const parsed = parseWithContext(DescriptorSchema, raw.value, `${file} descriptor`)
   if (Result.isFailure(parsed)) return parsed
 
   const info = packageDirectory

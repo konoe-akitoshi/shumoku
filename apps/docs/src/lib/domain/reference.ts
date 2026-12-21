@@ -1,7 +1,7 @@
 import type { Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { type ModelParseError, optionalField, parseModel } from '#lib/domain/parse.js'
+import { type SchemaParseError, optionalField, parseWithContext } from '#lib/shared/valibot.js'
 
 const SourceLocationSchema = v.object({ file: v.string(), url: v.string() })
 export type SourceLocation = Val<'SourceLocation', v.InferOutput<typeof SourceLocationSchema>>
@@ -30,8 +30,8 @@ export const PackageInfo = Val.companion<PackageInfo>()
         PackageInfoSchema,
         v.transform((value) => seal.nocopy(value)),
       ),
-    fromRaw: (value: unknown, context: string): Result.Result<PackageInfo, ModelParseError> =>
-      parseModel(PackageInfo.schema(), value, context),
+    fromRaw: (value: unknown, context: string): Result.Result<PackageInfo, SchemaParseError> =>
+      parseWithContext(PackageInfo.schema(), value, context),
   }))
   .build()
 
@@ -160,8 +160,8 @@ export const ServerReferenceModel = Val.companion<ServerReferenceModel>()
     fromRaw: (
       value: unknown,
       context: string,
-    ): Result.Result<ServerReferenceModel, ModelParseError> =>
-      parseModel(ServerReferenceModel.schema(), value, context),
+    ): Result.Result<ServerReferenceModel, SchemaParseError> =>
+      parseWithContext(ServerReferenceModel.schema(), value, context),
   }))
   .build()
 
@@ -315,7 +315,7 @@ export const PluginsReferenceModel = Val.companion<PluginsReferenceModel>()
     fromRaw: (
       value: unknown,
       context: string,
-    ): Result.Result<PluginsReferenceModel, ModelParseError> =>
-      parseModel(PluginsReferenceModel.schema(), value, context),
+    ): Result.Result<PluginsReferenceModel, SchemaParseError> =>
+      parseWithContext(PluginsReferenceModel.schema(), value, context),
   }))
   .build()

@@ -2,7 +2,6 @@ import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.js'
-import { parseModel } from '#lib/domain/parse.js'
 import {
   ApiOperation,
   ApiRequestBody,
@@ -11,6 +10,7 @@ import {
   ServerReferenceModel,
   SourceLocation,
 } from '#lib/domain/reference.js'
+import { parseWithContext } from '#lib/shared/valibot.js'
 
 /** The contract the Server serves; `openapi:check` in the Server's typecheck keeps it current. */
 export const OPENAPI_FILE = 'apps/server/api/openapi.json'
@@ -85,7 +85,7 @@ export async function loadServerApiReference(
   const raw = await readJsonFile(path.join(repoRoot, OPENAPI_FILE))
   if (Result.isFailure(raw)) return raw
 
-  const document = parseModel(OpenapiDocumentSchema, raw.value, OPENAPI_FILE)
+  const document = parseWithContext(OpenapiDocumentSchema, raw.value, OPENAPI_FILE)
   if (Result.isFailure(document)) return document
 
   const { info, servers, paths } = document.value

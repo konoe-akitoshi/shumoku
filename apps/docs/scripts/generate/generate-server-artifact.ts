@@ -10,11 +10,12 @@ import {
   documentationSourceCommit,
   loadRepositoryPages,
 } from '../../src/lib/data/repository-sources'
-import { LocaleSchema, parseModel } from '../../src/lib/domain/parse'
 import { LocalizedSources, RepositoryDocsModel } from '../../src/lib/domain/repository'
 import type { ServerDocsArtifact } from '../../src/lib/domain/server-docs'
+import { LocaleSchema } from '../../src/lib/domain/site'
 import { DocsNavigationItem } from '../../src/lib/features/navigation/navigation'
 import { ProductVersion } from '../../src/lib/features/versioning/server-version'
+import { parseWithContext } from '../../src/lib/shared/valibot'
 
 type Channel = 'development' | 'beta' | 'stable'
 
@@ -45,7 +46,7 @@ function sha256(value: string | Uint8Array): string {
 async function readJson<T>(filePath: string, schema: v.GenericSchema<unknown, T>): Promise<T> {
   const value: unknown = JSON.parse(await readFile(filePath, 'utf8'))
 
-  return Result.unwrap(parseModel(schema, value, filePath))
+  return Result.unwrap(parseWithContext(schema, value, filePath))
 }
 
 function withSourceRef<T>(value: T, sourceRef: string): T {

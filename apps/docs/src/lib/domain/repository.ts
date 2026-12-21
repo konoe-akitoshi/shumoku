@@ -2,7 +2,8 @@ import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { LocaleSchema, type ModelParseError, optionalField, parseModel } from '#lib/domain/parse.js'
+import { LocaleSchema } from '#lib/domain/site.js'
+import { type SchemaParseError, optionalField, parseWithContext } from '#lib/shared/valibot.js'
 
 export class MissingRepositorySourceError extends ErrorFactory({
   name: 'MissingRepositorySourceError',
@@ -184,8 +185,8 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
         RepositoryPageSchema,
         v.transform((value) => seal.nocopy(value)),
       ),
-    fromRaw: (value: unknown, context: string): Result.Result<RepositoryPage, ModelParseError> =>
-      parseModel(RepositoryPage.schema(), value, context),
+    fromRaw: (value: unknown, context: string): Result.Result<RepositoryPage, SchemaParseError> =>
+      parseWithContext(RepositoryPage.schema(), value, context),
   }))
   .build()
 

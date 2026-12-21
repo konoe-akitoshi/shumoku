@@ -3,9 +3,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Result } from '@praha/byethrow'
 import * as v from 'valibot'
-import { parseModel } from '../../src/lib/domain/parse'
 import { ServerVersionsModel } from '../../src/lib/domain/server-docs'
 import { SearchIndexPath } from '../../src/lib/features/search/search'
+import { parseWithContext } from '../../src/lib/shared/valibot'
 import { ServerDocsArtifact } from '../generate/sync-server-versions'
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
@@ -43,7 +43,7 @@ async function exists(filePath: string): Promise<boolean> {
 
 async function indexedUrls(indexFile: string): Promise<Set<string>> {
   const parsed: unknown = JSON.parse(await readFile(indexFile, 'utf8'))
-  const index = Result.unwrap(parseModel(MiniSearchIndexSchema, parsed, indexFile))
+  const index = Result.unwrap(parseWithContext(MiniSearchIndexSchema, parsed, indexFile))
 
   return new Set(
     Object.values(index.storedFields)
@@ -55,7 +55,7 @@ async function indexedUrls(indexFile: string): Promise<Set<string>> {
 const rawValue: unknown = JSON.parse(await readFile(MODEL_PATH, 'utf8'))
 const model = Result.unwrap(ServerVersionsModel.fromRaw(rawValue, MODEL_PATH))
 
-const rawEnvelope = Result.unwrap(parseModel(RawVersionsEnvelopeSchema, rawValue, MODEL_PATH))
+const rawEnvelope = Result.unwrap(parseWithContext(RawVersionsEnvelopeSchema, rawValue, MODEL_PATH))
 
 // Verify each raw artifact's contentDigest before Valibot strips unknown legacy keys.
 const artifacts = rawEnvelope.versions.map((artifact, index) =>

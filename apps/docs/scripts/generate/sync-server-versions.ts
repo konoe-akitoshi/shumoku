@@ -10,8 +10,8 @@ import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { type ModelParseError, parseModel } from '../../src/lib/domain/parse'
 import { ArtifactIntegrity, ServerDocsRelease } from '../../src/lib/domain/server-docs'
+import { type SchemaParseError, parseWithContext } from '../../src/lib/shared/valibot'
 
 type JsonRecord = Record<string, unknown>
 
@@ -67,8 +67,8 @@ export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
     fromRaw: (
       value: unknown,
       context: string,
-    ): Result.Result<ServerDocsArtifact, ModelParseError | ArtifactDigestMismatchError> => {
-      const parsed = parseModel(ArtifactSchema, value, context)
+    ): Result.Result<ServerDocsArtifact, SchemaParseError | ArtifactDigestMismatchError> => {
+      const parsed = parseWithContext(ArtifactSchema, value, context)
       if (Result.isFailure(parsed)) return parsed
 
       return pipe(
@@ -109,7 +109,7 @@ function fixtureArtifacts(source: JsonRecord): ServerDocsArtifact[] {
   return fixtureVersions.map((version) => {
     // A release links to its tag, as `generate-server-artifact.ts` writes one.
     const raw = Result.unwrap(
-      parseModel(
+      parseWithContext(
         v.record(v.string(), v.unknown()),
         JSON.parse(
           JSON.stringify(source)
@@ -122,7 +122,7 @@ function fixtureArtifacts(source: JsonRecord): ServerDocsArtifact[] {
 
     const content = artifactContent(raw)
     const release = Result.unwrap(
-      parseModel(ServerDocsRelease.schema(), content['release'], `fixture ${version}`),
+      parseWithContext(ServerDocsRelease.schema(), content['release'], `fixture ${version}`),
     )
 
     content['release'] = {
