@@ -4,18 +4,13 @@ import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { pluginIndexContent, pluginIndexLabels } from '#lib/features/reference/plugins/plugins.js'
 import { serverVersions } from '#lib/server/content.js'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
 import { langs } from '#lib/server/docs.js'
-import {
-  type DocsError,
-  DocsPage,
-  DocsPath,
-  DocsServerMeta,
-  PageSource,
-  PageTitle,
-  SearchIndexing,
-  ServerVersionScope,
-} from '#lib/server/page-source.js'
+import { type DocsError, DocsPage, PageSource } from '#lib/server/page-source.js'
+import { SearchIndexing } from '#lib/server/search-indexing.js'
 import { versionEntries } from '#lib/server/server-docs.js'
+import { DocsServerMeta } from '#lib/server/server-meta.js'
+import { ServerVersionScope } from '#lib/server/server-version-scope.js'
 
 export const entries = versionEntries
 

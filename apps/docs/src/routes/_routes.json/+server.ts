@@ -1,5 +1,5 @@
 import { ErrorFactory } from '@praha/error-factory'
-import { DocsPath } from '#lib/server/page-source.js'
+import { DocsPath } from '#lib/server/docs-path.js'
 import { docsPages } from '#lib/server/pages.js'
 import type { RequestHandler } from './$types'
 

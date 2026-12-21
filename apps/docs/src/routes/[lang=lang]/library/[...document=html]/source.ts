@@ -4,20 +4,12 @@ import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.js'
 import { repositoryDocs } from '#lib/server/content.js'
-import { langs } from '#lib/server/docs.js'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
+import { langs, repositoryPageContent, RepositoryPageId } from '#lib/server/docs.js'
+import { LlmsScope } from '#lib/server/llms.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
-import {
-  DocsPage,
-  DocsPath,
-  DocsResourceNotFoundError,
-  LlmsScope,
-  PageSource,
-  PageTitle,
-  repositoryPageContent,
-  RepositoryPageId,
-  SearchIndexing,
-  SearchScope,
-} from '#lib/server/page-source.js'
+import { DocsPage, DocsResourceNotFoundError, PageSource } from '#lib/server/page-source.js'
+import { SearchIndexing, SearchScope } from '#lib/server/search-indexing.js'
 
 const libraryPages = () =>
   repositoryDocs.pages.filter(

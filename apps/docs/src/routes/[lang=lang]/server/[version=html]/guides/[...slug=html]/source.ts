@@ -11,18 +11,17 @@ import {
   versionNoticeText,
 } from '#lib/features/reference/format.js'
 import { serverVersions } from '#lib/server/content.js'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
 import { markdownRenderer } from '#lib/server/markdown-renderer.js'
 import {
   type DocsError,
   DocsPage,
-  DocsPath,
   DocsResourceNotFoundError,
-  DocsServerMeta,
   PageSource,
-  PageTitle,
-  SearchIndexing,
-  ServerVersionScope,
 } from '#lib/server/page-source.js'
+import { SearchIndexing } from '#lib/server/search-indexing.js'
+import { DocsServerMeta } from '#lib/server/server-meta.js'
+import { ServerVersionScope } from '#lib/server/server-version-scope.js'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
 
 export const entries = () =>
