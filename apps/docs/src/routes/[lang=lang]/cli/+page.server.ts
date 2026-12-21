@@ -1,18 +1,18 @@
 import { resolve } from '$app/paths'
+import { Result } from '@praha/byethrow'
 import { cliOverviewText } from '#lib/features/reference/site.js'
 import { cliReference, repositoryDocs } from '#lib/server/content.js'
 import { repositoryDocument } from '#lib/server/docs.js'
 import { layoutContext } from '#lib/server/layout.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { cliOverviewPage, entries as sourceEntries } from './source'
 
 export const entries: EntryGenerator = sourceEntries
 
 export const load: PageServerLoad = async ({ params: { lang } }) => {
-  const overview = unwrapResult(cliOverviewPage())
+  const overview = Result.unwrap(cliOverviewPage())
   const text = cliOverviewText(lang)
-  const doc = unwrapResult(
+  const doc = Result.unwrap(
     await repositoryDocument(overview, repositoryDocs.pages, lang, repositoryDocs.sourceCommit),
   )
   return {

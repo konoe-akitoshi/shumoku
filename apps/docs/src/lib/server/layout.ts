@@ -21,7 +21,6 @@ import {
 import { repositoryDocs, serverVersions } from '#lib/server/content.js'
 import { DocumentDescription } from '#lib/server/docs.js'
 import { DocsPath, selectedServerUrl } from '#lib/server/page-source.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
 
 export type AbsoluteUrl = Val<'AbsoluteUrl', string>
 export const AbsoluteUrl = Val.companion<AbsoluteUrl>().build()
@@ -81,15 +80,15 @@ export function layoutContext(input: {
   sourceUrl?: string
 }): DocsLayoutData {
   const { title, description, lang, server, canonicalPath } = input
-  const pathname = unwrapResult(DocsPath.seal(input.pathname))
+  const pathname = Result.unwrap(DocsPath.seal(input.pathname))
   const documentTitle = pageTitle(title, pathname === `/${lang}`)
-  const resolvedCanonicalPath = unwrapResult(DocsPath.seal(canonicalPath ?? pathname))
-  const alternatePath = unwrapResult(
+  const resolvedCanonicalPath = Result.unwrap(DocsPath.seal(canonicalPath ?? pathname))
+  const alternatePath = Result.unwrap(
     DocsPath.seal(pathname.replace(/^\/(en|ja)(?=\/|$)/, `/${Lang.alternate(lang)}`)),
   )
   const serverEntry = server
     ? resolve('/[lang=lang]/server/[version=html]', { lang, version: server.routeVersion })
-    : unwrapResult(selectedServerUrl(serverVersions, lang))
+    : Result.unwrap(selectedServerUrl(serverVersions, lang))
   const serverArtifact = server
     ? ServerVersionsModel.find(serverVersions, server.routeVersion)
     : undefined
@@ -97,7 +96,7 @@ export function layoutContext(input: {
     (page) => repositoryPagePath(page, lang, server?.routeVersion) === pathname,
   )
   const sourceFile = sourcePage
-    ? unwrapResult(localizedPage(sourcePage, lang)).source.file
+    ? Result.unwrap(localizedPage(sourcePage, lang)).source.file
     : undefined
   const sourceRef = serverArtifact?.release.sourceCommit ?? repositoryDocs.sourceCommit
   const sourceUrl =
@@ -108,8 +107,8 @@ export function layoutContext(input: {
   const sections = docsSections(lang, serverEntry)
   const activeSection =
     sections.find((section) => DocsSection.matchesPath(section, pathname)) ?? sections[0]
-  const navigation = unwrapResult(docsNavigation(pathname, lang, repositoryDocs, serverArtifact))
-  const policies = unwrapResult(
+  const navigation = Result.unwrap(docsNavigation(pathname, lang, repositoryDocs, serverArtifact))
+  const policies = Result.unwrap(
     Result.sequence(
       repositoryDocs.pages
         .filter(({ kind, publication }) => kind === 'policy' && publication !== 'private')

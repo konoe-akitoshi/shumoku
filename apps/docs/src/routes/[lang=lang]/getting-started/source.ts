@@ -14,7 +14,6 @@ import {
   SearchIndexing,
   selectedServerUrl,
 } from '#lib/server/page-source.js'
-import { unwrapResult } from '#lib/server/unwrap-result.js'
 
 export const entries = langEntries
 
@@ -24,7 +23,7 @@ export function pageData(lang: Lang) {
   return {
     url: resolve('/[lang=lang]/getting-started', { lang }),
     labels,
-    serverPath: unwrapResult(selectedServerUrl(serverVersions, lang)),
+    serverPath: Result.unwrap(selectedServerUrl(serverVersions, lang)),
   }
 }
 
