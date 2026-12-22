@@ -44,5 +44,24 @@ export const ServerVersion = Val.companion<ServerVersion>()
   )
   .impl(() => ({
     isNext: (version): boolean => version === 'next',
+    /** Orders `version` before `other` when negative: a beta before its release, all before `next`. */
+    compare: (version, other: ServerVersion): number => {
+      const left = orderKey(version)
+      const right = orderKey(other)
+      const index = left.findIndex((part, position) => part !== right[position])
+
+      return index === -1 ? 0 : (left[index] ?? 0) - (right[index] ?? 0)
+    },
   }))
   .build()
+
+function orderKey(version: string): number[] {
+  if (version === 'next') return [Number.POSITIVE_INFINITY]
+
+  const [release = '', beta] = version.split('-beta.')
+
+  return [
+    ...release.split('.').map(Number),
+    beta === undefined ? Number.POSITIVE_INFINITY : Number(beta),
+  ]
+}

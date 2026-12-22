@@ -480,7 +480,7 @@ jobs:
         run: |
           # The checkout keeps no credentials, so git asks gh for the token.
           gh auth setup-git
-          bash apps/docs/scripts/publish-server-docs.sh \
+          bash scripts/publish-server-docs.sh \
             "release-assets/server-docs-${VERSION}.json" "$VERSION" "$REPOSITORY_URL"
 
       - name: Rebuild documentation after publication

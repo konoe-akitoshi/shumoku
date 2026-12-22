@@ -7,9 +7,9 @@
     "#lib/*": "./src/lib/*"
   },
   "scripts": {
-    "generate": "tsx scripts/generate/normalize-server-guides.ts && tsx scripts/generate/generate-server-artifact.ts && tsx scripts/generate/sync-server-versions.ts",
-    "check": "vp run -t @shumoku/docs#build && tsx scripts/check/check.ts && tsx scripts/check/check-server-versions.ts",
-    "check:versions": "tsx scripts/check/check-multiple-versions.ts",
+    "generate": "tsx scripts/generate.ts",
+    "check": "vp run -t @shumoku/docs#build && tsx scripts/check.ts",
+    "check:versions": "tsx scripts/check.ts versions",
     "dev": "vp run -t @shumoku/docs#server-docs && vite dev",
     "preview": "vite preview",
     "sync": "svelte-kit sync",

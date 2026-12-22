@@ -190,14 +190,6 @@ export const lint = {
       },
     },
     {
-      files: ['apps/docs/scripts/**/*.ts'],
-      rules: {
-        // Valof pairs each type with a same-named companion object (`type X = ...; const X = ...`).
-        // TypeScript itself checks illegal redeclarations within the type or value namespace.
-        'eslint/no-redeclare': 'off',
-      },
-    },
-    {
       // `i18n.ts` is imported by Cloudflare Pages Functions (`functions/[[path]].ts`), where
       // `process.env.NODE_ENV` is not replaced by Vite, so it stays free of `valof` imports.
       files: ['apps/docs/src/lib/features/i18n/i18n.ts', 'apps/docs/src/**/*.test.ts'],

@@ -103,8 +103,7 @@ export default defineConfig({
   ],
   run: {
     tasks: {
-      // Writes `.generated/`: the Server guide index, the working tree's Server artifact and the
-      // Server versions to build. Not cached: with `SHUMOKU_DOCS_SERVER_RELEASES=github`, the
+      // Writes `.generated/` (`scripts/generate.ts`). Not cached: with `SHUMOKU_DOCS_SERVER_RELEASES=github`, the
       // versions come from the `server-docs` branch on GitHub, which no file or variable in the
       // cache key tracks.
       // The tasks below read its output, so a new release misses their cache.
@@ -117,13 +116,13 @@ export default defineConfig({
       // SHUMOKU_DOCS_COMMIT and CF_PAGES_COMMIT_SHA name the commit the pages link to
       // (`documentationSourceCommit`).
       build: {
-        command: 'vite build && tsx scripts/check/check-site-identity.ts',
+        command: 'vite build && tsx scripts/check.ts site',
         dependsOn: ['server-docs'],
         cache: { env: ['SHUMOKU_DOCS_COMMIT', 'CF_PAGES_COMMIT_SHA'] },
       },
       typecheck: {
-        command: 'svelte-kit sync && rsvelte typecheck && tsc -p scripts',
-        // `tsc -p scripts` reads the plugins' types, which need the plugin SDK's build.
+        command: 'svelte-kit sync && rsvelte typecheck',
+        // `src/lib/data/references/plugins.ts` reads the plugins' types, which need the plugin SDK's build.
         dependsOn: ['@shumoku/plugin-sdk#build'],
       },
     },

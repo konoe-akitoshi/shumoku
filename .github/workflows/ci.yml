@@ -188,6 +188,9 @@ jobs:
       - name: Test Server release intent
         run: pnpm exec vitest run scripts/server-release-intent.test.ts
 
+      - name: Test Server docs publication
+        run: pnpm exec vitest run scripts/publish-server-docs.test.ts
+
   knip:
     needs: build
     runs-on: ubuntu-latest
