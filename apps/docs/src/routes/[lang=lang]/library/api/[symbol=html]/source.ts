@@ -2,12 +2,13 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
+import type { ReferenceSymbol } from '#lib/domain/reference.ts'
 import { coreSymbolContent } from '#lib/features/reference/core/core.ts'
 import { coreReference } from '#lib/server/content.ts'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
-import { DocsPage, DocsResourceNotFoundError, PageSource } from '#lib/server/page-source.ts'
+import { DocsPage, PageSource } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
 
 export const entries = () =>
@@ -17,19 +18,11 @@ export function findSymbol(name: string) {
   return coreReference.symbols.find((candidate) => candidate.name === name)
 }
 
-type CoreSymbolPage = Val<'CoreSymbolPage', { symbolName: string }, DocsPage>
+type CoreSymbolPage = Val<'CoreSymbolPage', { symbol: ReferenceSymbol }, DocsPage>
 const CoreSymbolPage = Val.companion<CoreSymbolPage>()
   .implTrait(DocsPage, () => ({
-    content: async (page) => {
-      const symbol = coreReference.symbols.find(({ name }) => name === page.symbolName)
-      if (!symbol) {
-        return Result.fail(
-          new DocsResourceNotFoundError({ kind: 'Core API symbol', id: page.symbolName }),
-        )
-      }
-
-      return Result.succeed(coreSymbolContent(page.lang, page.url, coreReference, symbol))
-    },
+    content: async (page) =>
+      Result.succeed(coreSymbolContent(page.lang, page.url, coreReference, page.symbol)),
   }))
   .build()
 
@@ -56,7 +49,7 @@ export const CoreSymbolPageSource = Val.companion<CoreSymbolPageSource>()
                     llmsScope: LlmsScope.Library.create({}),
                     search: SearchIndexing.defaultIndexed(title),
                     server: undefined,
-                    symbolName: symbol.name,
+                    symbol,
                   }),
                 ),
               ),

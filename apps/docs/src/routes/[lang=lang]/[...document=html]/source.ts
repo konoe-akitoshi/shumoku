@@ -8,7 +8,7 @@ import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs, repositoryPageContent } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
-import { DocsPage, DocsResourceNotFoundError, PageSource } from '#lib/server/page-source.ts'
+import { DocsPage, PageSource } from '#lib/server/page-source.ts'
 import { SearchIndexing, SearchScope } from '#lib/server/search-indexing.ts'
 
 const projectPages = () =>
@@ -21,30 +21,19 @@ export function findDocument(document: string) {
   return projectPages().find(({ route }) => route === document)
 }
 
-type ProjectDocumentPage = Val<'ProjectDocumentPage', { pageId: string }, DocsPage>
+type ProjectDocumentPage = Val<'ProjectDocumentPage', { page: RepositoryPage }, DocsPage>
 const ProjectDocumentPage = Val.companion<ProjectDocumentPage>()
   .implTrait(DocsPage, () => ({
-    content: async (self) => {
-      const page = repositoryDocs.pages.find(({ id }) => id === self.pageId)
-      if (!page) {
-        return Result.fail(
-          new DocsResourceNotFoundError({
-            kind: 'Project repository document',
-            id: self.pageId,
-          }),
-        )
-      }
-
-      return repositoryPageContent({
-        page,
+    content: (self) =>
+      repositoryPageContent({
+        page: self.page,
         pages: repositoryDocs.pages,
         lang: self.lang,
         url: self.url,
         sourceRef: repositoryDocs.sourceCommit,
         renderer: markdownRenderer,
         fallbackNote: 'document',
-      })
-    },
+      }),
   }))
   .build()
 
@@ -78,7 +67,7 @@ export const ProjectDocumentPageSource = Val.companion<ProjectDocumentPageSource
                           title,
                         ),
                         server: undefined,
-                        pageId: page.id,
+                        page,
                       }),
                     ),
                   ),

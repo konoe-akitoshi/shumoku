@@ -34,14 +34,11 @@ export function libraryOverviewPage() {
   return Result.succeed(page)
 }
 
-type LibraryOverviewPage = Val<'LibraryOverviewPage', Record<never, never>, DocsPage>
+type LibraryOverviewPage = Val<'LibraryOverviewPage', { overview: RepositoryPage }, DocsPage>
 const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const overviewResult = libraryOverviewPage()
-      if (Result.isFailure(overviewResult)) return overviewResult
-      const overview = overviewResult.value
-
+      const { overview } = page
       const labels = libraryOverviewText(
         page.lang,
         yamlReference.sections.length,
@@ -102,8 +99,11 @@ const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
 type LibraryOverviewPageSource = Val<'LibraryOverviewPageSource', Record<never, never>, PageSource>
 export const LibraryOverviewPageSource = Val.companion<LibraryOverviewPageSource>()
   .implTrait(PageSource, () => ({
-    pages: (_self) =>
-      Result.sequence(langs, (lang) => {
+    pages: (_self) => {
+      const overview = libraryOverviewPage()
+      if (Result.isFailure(overview)) return overview
+
+      return Result.sequence(langs, (lang) => {
         const labels = libraryOverviewText(
           lang,
           yamlReference.sections.length,
@@ -123,10 +123,12 @@ export const LibraryOverviewPageSource = Val.companion<LibraryOverviewPageSource
                 llmsScope: LlmsScope.Library.create({}),
                 search: SearchIndexing.defaultIndexed(title),
                 server: undefined,
+                overview: overview.value,
               }),
             ),
           ),
         )
-      }),
+      })
+    },
   }))
   .build()

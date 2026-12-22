@@ -3,18 +3,13 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
+import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
 import { repositoryDocs, serverVersions } from '#lib/server/content.ts'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs, repositoryPageContent } from '#lib/server/docs.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
-import {
-  type DocsError,
-  DocsPage,
-  DocsResourceNotFoundError,
-  PageSource,
-} from '#lib/server/page-source.ts'
+import { type DocsError, DocsPage, PageSource } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
-import { DocsServerMeta } from '#lib/server/server-meta.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
 export const publishedServerPage = (page: RepositoryPage) =>
@@ -29,38 +24,28 @@ export const entries = () =>
       ),
   )
 
-type ServerDocumentPage = Val<'ServerDocumentPage', { pageId: string }, DocsPage>
+type ServerDocumentPage = Val<
+  'ServerDocumentPage',
+  { artifact: ServerDocsArtifact; page: RepositoryPage },
+  DocsPage
+>
 const ServerDocumentPage = Val.companion<ServerDocumentPage>()
   .implTrait(DocsPage, () => ({
-    content: async (self) => {
-      const artifactResult = DocsServerMeta.requireArtifact(self.server, serverVersions)
-      if (Result.isFailure(artifactResult)) return artifactResult
-      const artifact = artifactResult.value
-
-      const page = artifact.pages.find(({ id }) => id === self.pageId)
-      if (!page) {
-        return Result.fail(
-          new DocsResourceNotFoundError({
-            kind: `Server ${artifact.release.version} repository document`,
-            id: self.pageId,
-          }),
-        )
-      }
-
+    content: (self) => {
+      const { artifact } = self
       const nonServerPages = repositoryDocs.pages.filter(({ owner }) => owner !== 'server')
       const combinedPages = [...nonServerPages, ...artifact.pages]
       const sourceRef = artifact.release.tag ?? artifact.release.sourceCommit
 
       return repositoryPageContent({
-        page,
+        page: self.page,
         pages: combinedPages,
         lang: self.lang,
         url: self.url,
         sourceRef,
         renderer: markdownRenderer,
-        ...(self.server
-          ? { serverVersion: self.server.version, channel: self.server.channel }
-          : {}),
+        serverVersion: artifact.release.version,
+        channel: artifact.release.channel,
         fallbackNote: 'document',
       })
     },
@@ -102,7 +87,8 @@ export const ServerDocumentPageSource = Val.companion<ServerDocumentPageSource>(
                           llmsScope,
                           search: SearchIndexing.forPage(page.searchable, searchScope, title),
                           server,
-                          pageId: page.id,
+                          artifact,
+                          page,
                         }),
                       ),
                     ),

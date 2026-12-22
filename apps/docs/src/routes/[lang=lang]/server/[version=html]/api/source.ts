@@ -2,6 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
+import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
 import {
   serverApiIndexContent,
   serverApiIndexLabels,
@@ -12,19 +13,15 @@ import { langs } from '#lib/server/docs.ts'
 import { type DocsError, DocsPage, PageSource } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { versionEntries } from '#lib/server/server-docs.ts'
-import { DocsServerMeta } from '#lib/server/server-meta.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
 export const entries = versionEntries
 
-type ServerApiIndexPage = Val<'ServerApiIndexPage', Record<never, never>, DocsPage>
+type ServerApiIndexPage = Val<'ServerApiIndexPage', { artifact: ServerDocsArtifact }, DocsPage>
 const ServerApiIndexPage = Val.companion<ServerApiIndexPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const artifactResult = DocsServerMeta.requireArtifact(page.server, serverVersions)
-      if (Result.isFailure(artifactResult)) return artifactResult
-      const artifact = artifactResult.value
-
+      const { artifact } = page
       const version = artifact.release.version
 
       return Result.succeed(
@@ -76,6 +73,7 @@ export const ServerApiIndexPageSource = Val.companion<ServerApiIndexPageSource>(
                       heading: title,
                     }),
                     server,
+                    artifact,
                   }),
                 ),
               ),

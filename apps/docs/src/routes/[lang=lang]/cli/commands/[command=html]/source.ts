@@ -2,12 +2,13 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
+import type { CliCommand } from '#lib/domain/reference.ts'
 import { cliCommandContent } from '#lib/features/reference/cli/cli.ts'
 import { cliReference } from '#lib/server/content.ts'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
-import { DocsPage, DocsResourceNotFoundError, PageSource } from '#lib/server/page-source.ts'
+import { DocsPage, PageSource } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
 
 export const entries = () =>
@@ -17,19 +18,11 @@ export function findCommand(name: string) {
   return cliReference.commands.find((candidate) => candidate.name === name)
 }
 
-type CliCommandPage = Val<'CliCommandPage', { commandName: string }, DocsPage>
+type CliCommandPage = Val<'CliCommandPage', { command: CliCommand }, DocsPage>
 const CliCommandPage = Val.companion<CliCommandPage>()
   .implTrait(DocsPage, () => ({
-    content: async (page) => {
-      const command = cliReference.commands.find(({ name }) => name === page.commandName)
-      if (!command) {
-        return Result.fail(
-          new DocsResourceNotFoundError({ kind: 'CLI command', id: page.commandName }),
-        )
-      }
-
-      return Result.succeed(cliCommandContent(page.lang, page.url, cliReference, command))
-    },
+    content: async (page) =>
+      Result.succeed(cliCommandContent(page.lang, page.url, cliReference, page.command)),
   }))
   .build()
 
@@ -59,7 +52,7 @@ export const CliCommandsPageSource = Val.companion<CliCommandsPageSource>()
                     llmsScope: LlmsScope.Cli.create({}),
                     search: SearchIndexing.defaultIndexed(title),
                     server: undefined,
-                    commandName: command.name,
+                    command,
                   }),
                 ),
               ),

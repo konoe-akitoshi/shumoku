@@ -16,11 +16,7 @@ import {
 } from '#lib/server/docs-path.ts'
 import type { LlmsScope } from '#lib/server/llms.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
-import type {
-  DocsServerMeta,
-  MissingServerMetaError,
-  ServerArtifactNotFoundError,
-} from '#lib/server/server-meta.ts'
+import type { DocsServerMeta } from '#lib/server/server-meta.ts'
 
 export class DocsResourceNotFoundError extends ErrorFactory({
   name: 'DocsResourceNotFoundError',
@@ -34,8 +30,6 @@ export type DocsError =
   | InvalidDocsPathError
   | EmptyPageTitleError
   | InvalidProductVersionError
-  | MissingServerMetaError
-  | ServerArtifactNotFoundError
   | DocsResourceNotFoundError
 
 /** One canonical documentation page contributed by a route's colocated `source.ts`. */
