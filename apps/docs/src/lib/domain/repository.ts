@@ -111,6 +111,9 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
         fallback: source.locale !== lang,
       })
     },
+    /** The page's `[...document]` parameter in its owner's route. */
+    routeParam: (page): string =>
+      page.owner !== 'project' && RepositoryPage.isOverview(page) ? '' : page.route,
     path: (page, lang: 'en' | 'ja', serverVersion: ServerVersion | undefined): string => {
       const { owner, route } = page
       if (owner === 'project') return `/${lang}/${route}`
