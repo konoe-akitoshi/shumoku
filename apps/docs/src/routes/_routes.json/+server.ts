@@ -1,6 +1,6 @@
 import { ErrorFactory } from '@praha/error-factory'
-import { DocsPath } from '#lib/server/docs-path.js'
-import { docsPages } from '#lib/server/pages.js'
+import { DocsPath } from '#lib/server/docs-path.ts'
+import { docsPages } from '#lib/server/pages.ts'
 import type { RequestHandler } from './$types'
 
 // Cloudflare Pages' `_routes.json`: only the home page and the unprefixed form of each top-level

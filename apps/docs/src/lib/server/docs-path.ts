@@ -2,8 +2,8 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { Val } from 'valof'
-import { ServerVersionsModel } from '#lib/domain/server-docs.js'
-import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
+import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
+import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.ts'
 
 export class InvalidDocsPathError extends ErrorFactory({
   name: 'InvalidDocsPathError',

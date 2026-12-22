@@ -1,7 +1,7 @@
 import { Result } from '@praha/byethrow'
 import { flow } from '@shumoku/utils'
-import { loadPackageInfo, type ModelLoadError } from '#lib/data/loaders.js'
-import { CliReferenceModel } from '#lib/domain/reference.js'
+import { loadPackageInfo, type ModelLoadError } from '#lib/data/loaders.ts'
+import { CliReferenceModel } from '#lib/domain/reference.ts'
 import { renderCommand } from '../../../../../cli/src/command.js'
 
 const COMMAND_FILE = 'apps/cli/src/command.ts'

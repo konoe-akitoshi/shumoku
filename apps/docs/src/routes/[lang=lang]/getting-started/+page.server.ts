@@ -1,4 +1,4 @@
-import { DocsLayoutData } from '#lib/server/layout.js'
+import { DocsLayoutData } from '#lib/server/layout.ts'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries, pageData } from './source'
 

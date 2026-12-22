@@ -8,7 +8,7 @@ import {
   schemaFrom,
   type SealInput,
   type SchemaParseError,
-} from '#lib/shared/valibot.js'
+} from '#lib/shared/valibot.ts'
 
 const PackageInfoSchema = v.object({ name: v.string(), version: v.string() })
 export type PackageInfo = Val<'PackageInfo', v.InferOutput<typeof PackageInfoSchema>>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Lang } from '#lib/domain/site.js'
+  import type { Lang } from '#lib/domain/site.ts'
   import symbol from '../../../../../../assets/logos/logo-symbol.svg?url'
   import '../../../../../../assets/logos/header-logo.css'
   import wordmark from '../../../../../../assets/logos/logo-wordmark.svg?url'

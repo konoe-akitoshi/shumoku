@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { Lang } from '#lib/domain/site.js'
+  import type { Lang } from '#lib/domain/site.ts'
   import {
     groupOperationsByTag,
     serverApiIndexLabels,
-  } from '#lib/features/reference/server-api/server-api.js'
+  } from '#lib/features/reference/server-api/server-api.ts'
 
   interface Operation {
     readonly id: string

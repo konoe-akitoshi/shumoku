@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { ReferenceSymbol } from '#lib/domain/reference.js'
-  import type { Lang } from '#lib/domain/site.js'
-  import { coreSymbolLabels } from '#lib/features/reference/core/core.js'
+  import type { ReferenceSymbol } from '#lib/domain/reference.ts'
+  import type { Lang } from '#lib/domain/site.ts'
+  import { coreSymbolLabels } from '#lib/features/reference/core/core.ts'
 
   let {
     lang,

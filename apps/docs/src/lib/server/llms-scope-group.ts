@@ -1,8 +1,8 @@
 import { type Dyn, Val } from 'valof'
-import type { Lang } from '#lib/domain/site.js'
-import type { DocsPath, PageTitle } from '#lib/server/docs-path.js'
-import { LlmsScope } from '#lib/server/llms.js'
-import type { DocsPage } from '#lib/server/page-source.js'
+import type { Lang } from '#lib/domain/site.ts'
+import type { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
+import { LlmsScope } from '#lib/server/llms.ts'
+import type { DocsPage } from '#lib/server/page-source.ts'
 
 export type LlmsPageEntry = Val<'LlmsPageEntry', { url: DocsPath; title: PageTitle }>
 export const LlmsPageEntry = Val.companion<LlmsPageEntry>().build()

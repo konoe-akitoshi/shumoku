@@ -2,8 +2,8 @@
   import { goto } from '$app/navigation'
   import { page } from '$app/state'
   import { onMount } from 'svelte'
-  import { siteName } from '#lib/domain/site.js'
-  import { preferredLanguage } from '#lib/features/i18n/i18n.js'
+  import { siteName } from '#lib/domain/site.ts'
+  import { preferredLanguage } from '#lib/features/i18n/i18n.ts'
 
   // Static-only previews/fail-open fallback. Production negotiates before HTML is served.
   onMount(() => {

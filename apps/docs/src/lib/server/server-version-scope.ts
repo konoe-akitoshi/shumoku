@@ -1,11 +1,11 @@
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
-import type { ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/server-docs.js'
-import type { InvalidProductVersionError } from '#lib/domain/server-version.js'
-import { LlmsScope } from '#lib/server/llms.js'
-import { SearchScope } from '#lib/server/search-indexing.js'
-import { DocsServerMeta } from '#lib/server/server-meta.js'
+import type { ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/server-docs.ts'
+import type { InvalidProductVersionError } from '#lib/domain/server-version.ts'
+import { LlmsScope } from '#lib/server/llms.ts'
+import { SearchScope } from '#lib/server/search-indexing.ts'
+import { DocsServerMeta } from '#lib/server/server-meta.ts'
 
 export type ServerVersionScope = Val<
   'ServerVersionScope',

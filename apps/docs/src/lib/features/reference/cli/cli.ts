@@ -1,5 +1,5 @@
-import { type CliCommand, CliOption, type CliReferenceModel } from '#lib/domain/reference.js'
-import type { Lang } from '#lib/domain/site.js'
+import { type CliCommand, CliOption, type CliReferenceModel } from '#lib/domain/reference.ts'
+import type { Lang } from '#lib/domain/site.ts'
 import { mdTable, PageContent } from '../format'
 
 /** CLI command reference labels; shared with `CliCommand.svelte`. */

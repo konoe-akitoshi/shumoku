@@ -2,27 +2,27 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
-import { ServerGuideArtifact } from '#lib/domain/server-docs.js'
-import { Lang, siteUrl } from '#lib/domain/site.js'
+import { ServerGuideArtifact } from '#lib/domain/server-docs.ts'
+import { Lang, siteUrl } from '#lib/domain/site.ts'
 import {
   joinBlocks,
   joinText,
   PageContent,
   versionNoticeText,
-} from '#lib/features/reference/format.js'
-import { serverVersions } from '#lib/server/content.js'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
-import { markdownRenderer } from '#lib/server/markdown-renderer.js'
+} from '#lib/features/reference/format.ts'
+import { serverVersions } from '#lib/server/content.ts'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
+import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import {
   type DocsError,
   DocsPage,
   DocsResourceNotFoundError,
   PageSource,
-} from '#lib/server/page-source.js'
-import { SearchIndexing } from '#lib/server/search-indexing.js'
-import { DocsServerMeta } from '#lib/server/server-meta.js'
-import { ServerVersionScope } from '#lib/server/server-version-scope.js'
-import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
+} from '#lib/server/page-source.ts'
+import { SearchIndexing } from '#lib/server/search-indexing.ts'
+import { DocsServerMeta } from '#lib/server/server-meta.ts'
+import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
+import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = () =>
   serverVersions.versions.flatMap((artifact) =>

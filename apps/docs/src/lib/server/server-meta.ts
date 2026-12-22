@@ -6,12 +6,12 @@ import {
   type ServerDocsArtifact,
   type ServerDocsChannel,
   ServerVersionsModel,
-} from '#lib/domain/server-docs.js'
+} from '#lib/domain/server-docs.ts'
 import {
   type InvalidProductVersionError,
   ProductVersion,
   type ServerVersion,
-} from '#lib/domain/server-version.js'
+} from '#lib/domain/server-version.ts'
 
 export class MissingServerMetaError extends ErrorFactory({
   name: 'MissingServerMetaError',

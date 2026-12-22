@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
-import { LlmsScopeGroup } from '#lib/server/llms-scope-group.js'
-import { LlmsScope } from '#lib/server/llms.js'
-import { docsPages } from '#lib/server/pages.js'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
+import { LlmsScopeGroup } from '#lib/server/llms-scope-group.ts'
+import { LlmsScope } from '#lib/server/llms.ts'
+import { docsPages } from '#lib/server/pages.ts'
 import type { EntryGenerator, RequestHandler } from './$types'
 
 export const prerender = true

@@ -1,6 +1,6 @@
-import type { ApiOperation, ServerReferenceModel } from '#lib/domain/reference.js'
-import type { ServerDocsChannel } from '#lib/domain/server-docs.js'
-import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
+import type { ApiOperation, ServerReferenceModel } from '#lib/domain/reference.ts'
+import type { ServerDocsChannel } from '#lib/domain/server-docs.ts'
+import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.ts'
 import { joinBlocks, mdTable, PageContent, versionNoticeText } from '../format'
 
 /** Groups operations by their first tag while keeping first-seen tag order. */

@@ -1,5 +1,5 @@
-import type { YamlReferenceModel } from '#lib/domain/reference.js'
-import type { Lang } from '#lib/domain/site.js'
+import type { YamlReferenceModel } from '#lib/domain/reference.ts'
+import type { Lang } from '#lib/domain/site.ts'
 import { joinBlocks, mdTable, PageContent } from '../format'
 
 /** YAML reference labels; shared with `routes/[lang=lang]/library/yaml`. */

@@ -2,24 +2,24 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
-import { RepositoryPage } from '#lib/domain/repository.js'
-import { siteUrl, SiteUrl } from '#lib/domain/site.js'
-import { prepareRepositoryMarkdown } from '#lib/features/article/article.js'
+import { RepositoryPage } from '#lib/domain/repository.ts'
+import { siteUrl, SiteUrl } from '#lib/domain/site.ts'
+import { prepareRepositoryMarkdown } from '#lib/features/article/article.ts'
 import {
   fallbackNoteText,
   joinBlocks,
   joinText,
   PageContent,
-} from '#lib/features/reference/format.js'
-import { cliOverviewText } from '#lib/features/reference/site.js'
-import { cliReference, repositoryDocs } from '#lib/server/content.js'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
-import { langEntries, langs } from '#lib/server/docs.js'
-import { LlmsScope } from '#lib/server/llms.js'
-import { markdownRenderer } from '#lib/server/markdown-renderer.js'
-import { DocsPage, DocsResourceNotFoundError, PageSource } from '#lib/server/page-source.js'
-import { SearchIndexing } from '#lib/server/search-indexing.js'
-import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
+} from '#lib/features/reference/format.ts'
+import { cliOverviewText } from '#lib/features/reference/site.ts'
+import { cliReference, repositoryDocs } from '#lib/server/content.ts'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
+import { langEntries, langs } from '#lib/server/docs.ts'
+import { LlmsScope } from '#lib/server/llms.ts'
+import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
+import { DocsPage, DocsResourceNotFoundError, PageSource } from '#lib/server/page-source.ts'
+import { SearchIndexing } from '#lib/server/search-indexing.ts'
+import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = langEntries
 

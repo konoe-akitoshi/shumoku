@@ -1,5 +1,5 @@
-import type { ServerDocsArtifact } from '#lib/domain/server-docs.js'
-import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
+import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
+import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.ts'
 import { PageContent } from './format'
 
 /** Home page copy (`/[lang=lang]`). */

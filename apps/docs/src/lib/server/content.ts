@@ -1,10 +1,10 @@
 import path from 'node:path'
 import { Result } from '@praha/byethrow'
-import { loadServerVersions } from '#lib/data/loaders.js'
-import { loadCliReference } from '#lib/data/references/cli.js'
-import { loadCoreReference } from '#lib/data/references/core.js'
-import { loadYamlReference } from '#lib/data/references/yaml.js'
-import { loadRepositoryDocs } from '#lib/data/repository-sources.js'
+import { loadServerVersions } from '#lib/data/loaders.ts'
+import { loadCliReference } from '#lib/data/references/cli.ts'
+import { loadCoreReference } from '#lib/data/references/core.ts'
+import { loadYamlReference } from '#lib/data/references/yaml.ts'
+import { loadRepositoryDocs } from '#lib/data/repository-sources.ts'
 
 // What the site is built from, read once, when this module loads. `pnpm run dev` has to restart to
 // read a change.

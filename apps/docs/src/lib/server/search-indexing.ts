@@ -1,6 +1,6 @@
 import { Enum, Val } from 'valof'
-import type { ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/server-docs.js'
-import type { PageTitle } from '#lib/server/docs-path.js'
+import type { ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/server-docs.ts'
+import type { PageTitle } from '#lib/server/docs-path.ts'
 
 export type SearchScope = Val<'SearchScope', 'default' | 'archive' | 'prerelease'>
 export const SearchScope = Val.companion<SearchScope>()

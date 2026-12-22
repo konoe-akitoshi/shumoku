@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { MediaQuery } from 'svelte/reactivity'
-  import type { Lang } from '#lib/domain/site.js'
+  import type { Lang } from '#lib/domain/site.ts'
   import Icon from '#lib/shared/ui/Icon.svelte'
   import '#lib/shared/ui/control.css'
 

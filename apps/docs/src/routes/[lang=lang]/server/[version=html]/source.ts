@@ -2,30 +2,30 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
-import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/server-docs.js'
-import { siteUrl, SiteUrl } from '#lib/domain/site.js'
+import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/server-docs.ts'
+import { siteUrl, SiteUrl } from '#lib/domain/site.ts'
 import {
   joinBlocks,
   joinText,
   PageContent,
   versionNoticeText,
-} from '#lib/features/reference/format.js'
-import { serverEyebrow, serverOverviewText } from '#lib/features/reference/site.js'
-import { serverVersions } from '#lib/server/content.js'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
-import { langs } from '#lib/server/docs.js'
-import { markdownRenderer } from '#lib/server/markdown-renderer.js'
+} from '#lib/features/reference/format.ts'
+import { serverEyebrow, serverOverviewText } from '#lib/features/reference/site.ts'
+import { serverVersions } from '#lib/server/content.ts'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
+import { langs } from '#lib/server/docs.ts'
+import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import {
   type DocsError,
   DocsPage,
   DocsResourceNotFoundError,
   PageSource,
-} from '#lib/server/page-source.js'
-import { SearchIndexing } from '#lib/server/search-indexing.js'
-import { versionEntries } from '#lib/server/server-docs.js'
-import { DocsServerMeta } from '#lib/server/server-meta.js'
-import { ServerVersionScope } from '#lib/server/server-version-scope.js'
-import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
+} from '#lib/server/page-source.ts'
+import { SearchIndexing } from '#lib/server/search-indexing.ts'
+import { versionEntries } from '#lib/server/server-docs.ts'
+import { DocsServerMeta } from '#lib/server/server-meta.ts'
+import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
+import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = versionEntries
 

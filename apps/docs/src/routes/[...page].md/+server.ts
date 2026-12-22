@@ -1,8 +1,8 @@
 import { Result } from '@praha/byethrow'
 import { error } from '@sveltejs/kit'
-import { DocsPage } from '#lib/server/page-source.js'
-import { DocsPath } from '#lib/server/docs-path.js'
-import { docsPages } from '#lib/server/pages.js'
+import { DocsPage } from '#lib/server/page-source.ts'
+import { DocsPath } from '#lib/server/docs-path.ts'
+import { docsPages } from '#lib/server/pages.ts'
 import type { EntryGenerator, RequestHandler } from './$types'
 
 export const prerender = true

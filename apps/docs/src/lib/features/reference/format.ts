@@ -1,7 +1,7 @@
 import { Val } from 'valof'
-import { SearchSection } from '#lib/domain/search-section.js'
-import type { ServerDocsChannel } from '#lib/domain/server-docs.js'
-import type { Lang } from '#lib/domain/site.js'
+import { SearchSection } from '#lib/domain/search-section.ts'
+import type { ServerDocsChannel } from '#lib/domain/server-docs.ts'
+import type { Lang } from '#lib/domain/site.ts'
 
 export type PageContent = Val<
   'PageContent',

@@ -1,6 +1,6 @@
-import type { PluginReference, PluginsReferenceModel } from '#lib/domain/reference.js'
-import type { ServerDocsChannel } from '#lib/domain/server-docs.js'
-import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
+import type { PluginReference, PluginsReferenceModel } from '#lib/domain/reference.ts'
+import type { ServerDocsChannel } from '#lib/domain/server-docs.ts'
+import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.ts'
 import { joinBlocks, mdTable, PageContent, versionNoticeText } from '../format'
 
 /** Plugin index labels; shared with `PluginIndex.svelte`. */

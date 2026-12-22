@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { Result } from '@praha/byethrow'
 import { describe, test } from 'vitest'
-import { RepositoryPage } from '#lib/domain/repository.js'
-import { fromRaw } from '#lib/shared/testing-utils.js'
+import { RepositoryPage } from '#lib/domain/repository.ts'
+import { fromRaw } from '#lib/shared/testing-utils.ts'
 import { prepareRepositoryMarkdown } from './article'
 
 const overviewPage = Result.unwrap(

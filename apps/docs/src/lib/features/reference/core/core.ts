@@ -1,5 +1,5 @@
-import type { PackageReferenceModel, ReferenceSymbol } from '#lib/domain/reference.js'
-import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
+import type { PackageReferenceModel, ReferenceSymbol } from '#lib/domain/reference.ts'
+import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.ts'
 import { mdTable, PageContent } from '../format'
 
 /** Core API index labels; shared with `CoreIndex.svelte`. */
