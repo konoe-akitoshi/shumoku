@@ -3,7 +3,7 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
-import { siteUrl, SiteUrl } from '#lib/domain/site.ts'
+import { type Lang, siteUrl, SiteUrl } from '#lib/domain/site.ts'
 import { prepareRepositoryMarkdown } from '#lib/features/article/article.ts'
 import {
   fallbackNoteText,
@@ -14,23 +14,20 @@ import {
 import { libraryOverviewText } from '#lib/features/reference/site.ts'
 import { coreReference, repositoryDocs, yamlReference } from '#lib/server/content.ts'
 import { DocsPath } from '#lib/server/docs-path.ts'
-import { langEntries, langs } from '#lib/server/docs.ts'
+import { langEntries, langs, requireRepositoryPage } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
-import { type DocsError, DocsPage, DocsResourceNotFoundError } from '#lib/server/page-source.ts'
+import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = langEntries
 
 export function libraryOverviewPage() {
-  const page = repositoryDocs.pages.find(({ id }) => id === 'library-overview')
-  if (!page) {
-    return Result.fail(
-      new DocsResourceNotFoundError({ kind: 'Repository document', id: 'library-overview' }),
-    )
-  }
+  return requireRepositoryPage('library-overview')
+}
 
-  return Result.succeed(page)
+export function libraryOverviewLabels(lang: Lang) {
+  return libraryOverviewText(lang, yamlReference.sections.length, coreReference.symbols.length)
 }
 
 type LibraryOverviewPage = Val<'LibraryOverviewPage', { overview: RepositoryPage }, DocsPage>
@@ -38,11 +35,7 @@ const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
       const { overview } = page
-      const labels = libraryOverviewText(
-        page.lang,
-        yamlReference.sections.length,
-        coreReference.symbols.length,
-      )
+      const labels = libraryOverviewLabels(page.lang)
       const localizedResult = RepositoryPage.localized(overview, page.lang)
       if (Result.isFailure(localizedResult)) return localizedResult
       const localized = localizedResult.value
@@ -104,11 +97,7 @@ export function libraryOverviewPages(): Result.Result<readonly Dyn<DocsPage>[], 
       DocsPage.fields({
         lang,
         path: resolve('/[lang=lang]/library', { lang }),
-        title: libraryOverviewText(
-          lang,
-          yamlReference.sections.length,
-          coreReference.symbols.length,
-        ).title,
+        title: libraryOverviewLabels(lang).title,
         llmsScope: LlmsScope.Library.create({}),
       }),
       Result.map((fields) =>
