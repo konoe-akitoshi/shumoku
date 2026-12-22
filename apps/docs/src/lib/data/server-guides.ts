@@ -11,8 +11,8 @@ import { LocaleSchema } from '#lib/domain/site.ts'
 import {
   parseWithContext,
   schemaFrom,
-  type SealInput,
   type SchemaParseError,
+  sealWith,
 } from '#lib/shared/valibot.ts'
 
 const GUIDES_DIRECTORY = 'apps/docs/content/server'
@@ -46,13 +46,7 @@ const GuideMetadataSchema = v.object({
 
 type GuideMetadata = Val<'GuideMetadata', v.InferOutput<typeof GuideMetadataSchema>>
 const GuideMetadata = Val.companion<GuideMetadata>()
-  .implSeal(
-    (
-      value: SealInput<typeof GuideMetadataSchema>,
-      seal,
-    ): Result.Result<GuideMetadata, SchemaParseError> =>
-      pipe(parseWithContext(GuideMetadataSchema, value, 'GuideMetadata'), Result.map(seal)),
-  )
+  .implSeal(sealWith(GuideMetadataSchema, 'GuideMetadata'))
   .implAssoc(({ seal }) => ({
     fromRaw: (value: unknown, context: string): Result.Result<GuideMetadata, SchemaParseError> =>
       parseWithContext(schemaFrom(seal), value, context),
@@ -73,10 +67,7 @@ const JourneySchema = v.object({
 
 type Journey = Val<'Journey', v.InferOutput<typeof JourneySchema>>
 const Journey = Val.companion<Journey>()
-  .implSeal(
-    (value: SealInput<typeof JourneySchema>, seal): Result.Result<Journey, SchemaParseError> =>
-      pipe(parseWithContext(JourneySchema, value, 'Journey'), Result.map(seal)),
-  )
+  .implSeal(sealWith(JourneySchema, 'Journey'))
   .implAssoc(({ seal }) => ({
     fromRaw: (value: unknown, context: string): Result.Result<Journey, SchemaParseError> =>
       parseWithContext(schemaFrom(seal), value, context),

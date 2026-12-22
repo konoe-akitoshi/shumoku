@@ -1,5 +1,4 @@
-import { Result } from '@praha/byethrow'
-import { pipe } from '@shumoku/utils'
+import { type Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { Enum, Val } from 'valof'
 import { PluginsReferenceModel, ServerReferenceModel } from '#lib/domain/reference.ts'
@@ -10,8 +9,8 @@ import {
   optionalField,
   parseWithContext,
   schemaFrom,
-  type SealInput,
   type SchemaParseError,
+  sealWith,
 } from '#lib/shared/valibot.ts'
 
 const ServerDocsChannelSchema = v.picklist(['development', 'beta', 'stable'])
@@ -20,13 +19,7 @@ export type ServerDocsChannel = Val<
   v.InferOutput<typeof ServerDocsChannelSchema>
 >
 export const ServerDocsChannel = Val.companion<ServerDocsChannel>()
-  .implSeal(
-    (
-      value: SealInput<typeof ServerDocsChannelSchema>,
-      seal,
-    ): Result.Result<ServerDocsChannel, SchemaParseError> =>
-      pipe(parseWithContext(ServerDocsChannelSchema, value, 'ServerDocsChannel'), Result.map(seal)),
-  )
+  .implSeal(sealWith(ServerDocsChannelSchema, 'ServerDocsChannel'))
   .build()
 
 const ServerGuideArtifactSchema = v.object({
@@ -48,16 +41,7 @@ export type ServerGuideArtifact = Val<
   v.InferOutput<typeof ServerGuideArtifactSchema>
 >
 export const ServerGuideArtifact = Val.companion<ServerGuideArtifact>()
-  .implSeal(
-    (
-      value: SealInput<typeof ServerGuideArtifactSchema>,
-      seal,
-    ): Result.Result<ServerGuideArtifact, SchemaParseError> =>
-      pipe(
-        parseWithContext(ServerGuideArtifactSchema, value, 'ServerGuideArtifact'),
-        Result.map(seal),
-      ),
-  )
+  .implSeal(sealWith(ServerGuideArtifactSchema, 'ServerGuideArtifact'))
   .impl(() => ({
     routeSlug: (guide): string => guide.slug.replace(/^server\/?/, ''),
     /** The Markdown body with its links pointing at the docs of `version`. */
@@ -111,16 +95,7 @@ export type ArtifactNavigation = Val<
   v.InferOutput<typeof ArtifactNavigationSchema>
 >
 export const ArtifactNavigation = Val.companion<ArtifactNavigation>()
-  .implSeal(
-    (
-      value: SealInput<typeof ArtifactNavigationSchema>,
-      seal,
-    ): Result.Result<ArtifactNavigation, SchemaParseError> =>
-      pipe(
-        parseWithContext(ArtifactNavigationSchema, value, 'ArtifactNavigation'),
-        Result.map(seal),
-      ),
-  )
+  .implSeal(sealWith(ArtifactNavigationSchema, 'ArtifactNavigation'))
   .build()
 
 const ServerDocsReleaseSchema = v.object({
@@ -135,13 +110,7 @@ export type ServerDocsRelease = Val<
   v.InferOutput<typeof ServerDocsReleaseSchema>
 >
 export const ServerDocsRelease = Val.companion<ServerDocsRelease>()
-  .implSeal(
-    (
-      value: SealInput<typeof ServerDocsReleaseSchema>,
-      seal,
-    ): Result.Result<ServerDocsRelease, SchemaParseError> =>
-      pipe(parseWithContext(ServerDocsReleaseSchema, value, 'ServerDocsRelease'), Result.map(seal)),
-  )
+  .implSeal(sealWith(ServerDocsReleaseSchema, 'ServerDocsRelease'))
   .build()
 
 export type ArtifactIntegrityInputs = Val.Record<'ArtifactIntegrityInputs', string, string>
@@ -162,13 +131,7 @@ export type ArtifactIntegrity = Val<
   v.InferOutput<typeof ArtifactIntegritySchema>
 >
 export const ArtifactIntegrity = Val.companion<ArtifactIntegrity>()
-  .implSeal(
-    (
-      value: SealInput<typeof ArtifactIntegritySchema>,
-      seal,
-    ): Result.Result<ArtifactIntegrity, SchemaParseError> =>
-      pipe(parseWithContext(ArtifactIntegritySchema, value, 'ArtifactIntegrity'), Result.map(seal)),
-  )
+  .implSeal(sealWith(ArtifactIntegritySchema, 'ArtifactIntegrity'))
   .build()
 
 const ServerDocsArtifactSchema = v.object({
@@ -189,16 +152,7 @@ export type ServerDocsArtifact = Val<
   v.InferOutput<typeof ServerDocsArtifactSchema>
 >
 export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
-  .implSeal(
-    (
-      value: SealInput<typeof ServerDocsArtifactSchema>,
-      seal,
-    ): Result.Result<ServerDocsArtifact, SchemaParseError> =>
-      pipe(
-        parseWithContext(ServerDocsArtifactSchema, value, 'ServerDocsArtifact'),
-        Result.map(seal),
-      ),
-  )
+  .implSeal(sealWith(ServerDocsArtifactSchema, 'ServerDocsArtifact'))
   .impl(() => ({
     /** The guides in `lang`, sorted by title. */
     localizedGuides: (artifact, lang: Lang): ServerGuideArtifact[] =>
@@ -262,16 +216,7 @@ export type ServerVersionsModel = Val<
   v.InferOutput<typeof ServerVersionsModelSchema>
 >
 export const ServerVersionsModel = Val.companion<ServerVersionsModel>()
-  .implSeal(
-    (
-      value: SealInput<typeof ServerVersionsModelSchema>,
-      seal,
-    ): Result.Result<ServerVersionsModel, SchemaParseError> =>
-      pipe(
-        parseWithContext(ServerVersionsModelSchema, value, 'ServerVersionsModel'),
-        Result.map(seal),
-      ),
-  )
+  .implSeal(sealWith(ServerVersionsModelSchema, 'ServerVersionsModel'))
   .impl(() => ({
     find: (model, version: ServerVersion) =>
       model.versions.find((artifact) => artifact.release.version === version),
