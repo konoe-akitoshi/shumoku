@@ -15,7 +15,7 @@ import {
   ProductVersion,
   ServerVersion,
 } from '#lib/domain/server-version.ts'
-import { parseWithContext, type SchemaParseError, schemaFrom } from '#lib/shared/valibot.ts'
+import { parse, type SchemaParseError, schemaFrom } from '#lib/shared/valibot.ts'
 
 const RELEASES_BRANCH = 'server-docs'
 
@@ -89,10 +89,10 @@ export const VerifiedArtifact = Val.companion<VerifiedArtifact>()
   .implAssoc(({ seal }) => ({
     fromRaw: (
       value: unknown,
-      context: string,
+      context: string | undefined,
     ): Result.Result<VerifiedArtifact, SchemaParseError | ArtifactDigestMismatchError> =>
       pipe(
-        parseWithContext(VerifiedArtifactSchema, value, context),
+        parse(VerifiedArtifactSchema, value, context),
         Result.andThen(({ release, integrity }) =>
           seal({
             schemaVersion: 2,
@@ -245,7 +245,7 @@ function fixtureArtifact(
         contentDigest: sha256(JSON.stringify(content)),
       },
     },
-    `fixture ${version}`,
+    undefined,
   )
 }
 

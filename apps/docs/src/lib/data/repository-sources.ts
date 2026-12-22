@@ -24,7 +24,7 @@ import {
 import { LocaleSchema } from '#lib/domain/site.ts'
 import {
   optionalField,
-  parseWithContext,
+  parse,
   schemaFrom,
   type SchemaParseError,
   sealWith,
@@ -96,7 +96,7 @@ const DocumentDeclaration = Val.companion<DocumentDeclaration>()
       value: unknown,
       context: string,
     ): Result.Result<DocumentDeclaration, SchemaParseError> =>
-      parseWithContext(schemaFrom(seal), value, context),
+      parse(schemaFrom(seal), value, context),
   }))
   .build()
 
@@ -284,7 +284,7 @@ async function readManifestDocuments(
   const manifestJson = await readJsonFile(path.join(repositoryRoot, MANIFEST_FILE))
   if (Result.isFailure(manifestJson)) return manifestJson
 
-  const manifest = parseWithContext(ManifestSchema, manifestJson.value, MANIFEST_FILE)
+  const manifest = parse(ManifestSchema, manifestJson.value, MANIFEST_FILE)
   if (Result.isFailure(manifest)) return manifest
 
   return Result.sequence(

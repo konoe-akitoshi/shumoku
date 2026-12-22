@@ -20,7 +20,7 @@ import { ServerDocsRelease, ServerGuideArtifact } from '#lib/domain/server-docs.
 import { ProductVersion, type ServerVersion } from '#lib/domain/server-version.ts'
 import { Lang, LocaleSchema } from '#lib/domain/site.ts'
 import { DocsNavigationItem } from '#lib/features/navigation/navigation.ts'
-import { parseWithContext, schemaFrom, type SchemaParseError } from '#lib/shared/valibot.ts'
+import { parse, schemaFrom, type SchemaParseError } from '#lib/shared/valibot.ts'
 
 const SERVER_PACKAGE_FILE = 'apps/server/package.json'
 
@@ -199,7 +199,7 @@ function navigationOf(
   pages: RepositoryPage[],
 ) {
   const guides = Result.sequence(rawGuides, (guide) =>
-    parseWithContext(schemaFrom(ServerGuideArtifact.seal), guide, guide.file),
+    parse(schemaFrom(ServerGuideArtifact.seal), guide, guide.file),
   )
   if (Result.isFailure(guides)) return guides
 
@@ -266,7 +266,7 @@ function readJson<T>(
 ): Result.ResultAsync<T, ModelLoadError> {
   return flow(
     readJsonFile(filePath),
-    Result.andThen((value) => parseWithContext(schema, value, filePath)),
+    Result.andThen((value) => parse(schema, value, filePath)),
   )
 }
 

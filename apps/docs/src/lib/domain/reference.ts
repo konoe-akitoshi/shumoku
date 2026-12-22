@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { Val } from 'valof'
 import {
   optionalField,
-  parseWithContext,
+  parse,
   schemaFrom,
   type SchemaParseError,
   sealWith,
@@ -15,7 +15,7 @@ export const PackageInfo = Val.companion<PackageInfo>()
   .implSeal(sealWith(PackageInfoSchema, 'PackageInfo'))
   .implAssoc(({ seal }) => ({
     fromRaw: (value: unknown, context: string): Result.Result<PackageInfo, SchemaParseError> =>
-      parseWithContext(schemaFrom(seal), value, context),
+      parse(schemaFrom(seal), value, context),
   }))
   .build()
 

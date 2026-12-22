@@ -142,26 +142,22 @@ describe('reference content generators', () => {
     assert.match(yaml.sections[0]?.text ?? '', /nodes Node\[\] Devices yes/)
 
     const serverModel = Result.unwrap(
-      fromRaw(
-        ServerReferenceModel.seal,
-        {
-          schemaVersion: 1,
-          api: { title: 'Server API', version: '0.1.0', description: '' },
-          operations: [
-            {
-              id: 'getSystem',
-              method: 'GET',
-              path: '/api/system',
-              summary: 'System info',
-              tags: ['System'],
-              authentication: ['bearerAuth'],
-              responses: [{ status: '200', description: 'OK', schema: 'SystemInfo' }],
-              source: { file: 'openapi.json', url: 'https://example.com/openapi.json' },
-            },
-          ],
-        },
-        'server',
-      ),
+      fromRaw(ServerReferenceModel.seal, {
+        schemaVersion: 1,
+        api: { title: 'Server API', version: '0.1.0', description: '' },
+        operations: [
+          {
+            id: 'getSystem',
+            method: 'GET',
+            path: '/api/system',
+            summary: 'System info',
+            tags: ['System'],
+            authentication: ['bearerAuth'],
+            responses: [{ status: '200', description: 'OK', schema: 'SystemInfo' }],
+            source: { file: 'openapi.json', url: 'https://example.com/openapi.json' },
+          },
+        ],
+      }),
     )
     assert.deepEqual(
       groupOperationsByTag(serverModel.operations).map(([tag]) => tag),
@@ -193,34 +189,30 @@ describe('reference content generators', () => {
     assert.match(opContent.sections[0]?.text ?? '', /GET \/api\/system.*bearerAuth/)
 
     const pluginsModel = Result.unwrap(
-      fromRaw(
-        PluginsReferenceModel.seal,
-        {
-          schemaVersion: 1,
-          plugins: [
-            {
-              type: 'prometheus',
-              displayName: 'Prometheus',
-              description: 'Metrics',
-              capabilities: ['metrics', 'alerts'],
-              webhook: false,
-              config: [
-                {
-                  name: 'url',
-                  type: 'string',
-                  title: 'URL',
-                  required: true,
-                  secret: false,
-                  help: 'Base URL',
-                },
-              ],
-              options: [],
-              source: { file: 'index.ts', url: 'https://example.com/index.ts' },
-            },
-          ],
-        },
-        'plugins',
-      ),
+      fromRaw(PluginsReferenceModel.seal, {
+        schemaVersion: 1,
+        plugins: [
+          {
+            type: 'prometheus',
+            displayName: 'Prometheus',
+            description: 'Metrics',
+            capabilities: ['metrics', 'alerts'],
+            webhook: false,
+            config: [
+              {
+                name: 'url',
+                type: 'string',
+                title: 'URL',
+                required: true,
+                secret: false,
+                help: 'Base URL',
+              },
+            ],
+            options: [],
+            source: { file: 'index.ts', url: 'https://example.com/index.ts' },
+          },
+        ],
+      }),
     )
     const plugin = pluginsModel.plugins[0]
     assert.ok(plugin)
@@ -243,11 +235,10 @@ describe('reference content generators', () => {
   })
 
   test('returns SchemaParseError on invalid model input', () => {
-    const result = fromRaw(ServerReferenceModel.seal, { schemaVersion: 999 }, 'server')
+    const result = fromRaw(ServerReferenceModel.seal, { schemaVersion: 999 })
     assert.equal(Result.isFailure(result), true)
     if (Result.isFailure(result)) {
       assert.equal(result.error.name, 'SchemaParseError')
-      assert.equal(result.error.context, 'server')
     }
   })
 })

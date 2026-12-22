@@ -12,7 +12,7 @@ import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
 import { ProductVersion, ServerVersion } from '#lib/domain/server-version.ts'
 import { Lang } from '#lib/domain/site.ts'
 import { SearchIndexPath } from '#lib/features/search/search.ts'
-import { parseWithContext } from '#lib/shared/valibot.ts'
+import { parse } from '#lib/shared/valibot.ts'
 
 // Checks the built site in `dist/`. `tsx scripts/check.ts <check>` runs one check:
 //
@@ -148,9 +148,7 @@ async function checkGeneration() {
 async function checkServerVersions() {
   const rawValue: unknown = JSON.parse(await readFile(VERSIONS_FILE, 'utf8'))
   const model = Result.unwrap(ServerVersionsModel.fromRaw(rawValue, VERSIONS_FILE))
-  const rawEnvelope = Result.unwrap(
-    parseWithContext(RawVersionsEnvelopeSchema, rawValue, VERSIONS_FILE),
-  )
+  const rawEnvelope = Result.unwrap(parse(RawVersionsEnvelopeSchema, rawValue, VERSIONS_FILE))
 
   // Verify each raw artifact's contentDigest before Valibot strips unknown legacy keys.
   const artifacts = rawEnvelope.versions.map((artifact, index) =>
@@ -334,7 +332,7 @@ async function htmlFiles(): Promise<string[]> {
 
 async function indexedUrls(indexFile: string): Promise<Set<string>> {
   const parsed: unknown = JSON.parse(await readFile(indexFile, 'utf8'))
-  const index = Result.unwrap(parseWithContext(MiniSearchIndexSchema, parsed, indexFile))
+  const index = Result.unwrap(parse(MiniSearchIndexSchema, parsed, indexFile))
 
   return new Set(
     Object.values(index.storedFields)

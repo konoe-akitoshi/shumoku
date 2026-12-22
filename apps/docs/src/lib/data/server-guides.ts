@@ -8,12 +8,7 @@ import { Val } from 'valof'
 import { listFiles, type ModelReadError, readText, sha256 } from '#lib/data/files.ts'
 import { splitFrontmatter } from '#lib/data/frontmatter.ts'
 import { LocaleSchema } from '#lib/domain/site.ts'
-import {
-  parseWithContext,
-  schemaFrom,
-  type SchemaParseError,
-  sealWith,
-} from '#lib/shared/valibot.ts'
+import { parse, schemaFrom, type SchemaParseError, sealWith } from '#lib/shared/valibot.ts'
 
 const GUIDES_DIRECTORY = 'apps/docs/content/server'
 export const GUIDE_FILE_PATTERN = /\.guide\.(en|ja)\.md$/
@@ -49,7 +44,7 @@ const GuideMetadata = Val.companion<GuideMetadata>()
   .implSeal(sealWith(GuideMetadataSchema, 'GuideMetadata'))
   .implAssoc(({ seal }) => ({
     fromRaw: (value: unknown, context: string): Result.Result<GuideMetadata, SchemaParseError> =>
-      parseWithContext(schemaFrom(seal), value, context),
+      parse(schemaFrom(seal), value, context),
   }))
   .build()
 
@@ -70,7 +65,7 @@ const Journey = Val.companion<Journey>()
   .implSeal(sealWith(JourneySchema, 'Journey'))
   .implAssoc(({ seal }) => ({
     fromRaw: (value: unknown, context: string): Result.Result<Journey, SchemaParseError> =>
-      parseWithContext(schemaFrom(seal), value, context),
+      parse(schemaFrom(seal), value, context),
   }))
   .build()
 

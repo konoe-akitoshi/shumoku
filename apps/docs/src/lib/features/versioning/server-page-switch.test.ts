@@ -27,9 +27,7 @@ test('released navigation remains authoritative even for IDs unknown to the curr
   ]
   const artifact = {
     ...fixture('1.0.0', 'server/setup'),
-    navigation: Result.unwrap(
-      fromRaw(ArtifactNavigation.seal, { en: groups, ja: groups }, 'navigation'),
-    ),
+    navigation: Result.unwrap(fromRaw(ArtifactNavigation.seal, { en: groups, ja: groups })),
   } as unknown as ServerDocsArtifact
   expect(
     Result.unwrap(

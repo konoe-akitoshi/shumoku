@@ -6,9 +6,10 @@ import type { Val } from 'valof'
 
 export class SchemaParseError extends ErrorFactory({
   name: 'SchemaParseError',
-  message: ({ context, issues }) => `${context}: ${v.summarize(issues)}`,
+  message: ({ context, issues }) =>
+    context ? `${context}: ${v.summarize(issues)}` : v.summarize(issues),
   fields: ErrorFactory.fields<{
-    context: string
+    context: string | undefined
     issues: [v.BaseIssue<unknown>, ...v.BaseIssue<unknown>[]]
   }>(),
 }) {}
@@ -28,10 +29,11 @@ export function optionalField<const T extends v.GenericSchema>(schema: T) {
   return v.optional(schema, () => undefined)
 }
 
-export function parseWithContext<T>(
+/** Parses `value`. `context` is what the stack trace cannot tell, such as the file it came from. */
+export function parse<T>(
   schema: v.GenericSchema<unknown, T>,
   value: unknown,
-  context: string,
+  context?: string,
 ): Result.Result<T, SchemaParseError> {
   const result = v.safeParse(schema, value)
   if (!result.success) {
@@ -62,15 +64,15 @@ export function schemaFrom<TInput, TVal>(
 
 /**
  * The seal of a Val that `schema` alone validates: `.implSeal(sealWith(UserSchema, 'User'))`.
- * `name` is the brand of the Val, and the context of its parse errors.
+ * `_name` is the brand of the Val, and only gives the seal its type.
  */
 export function sealWith<const TName extends string, TInput, TOutput>(
   schema: v.GenericSchema<TInput, TOutput>,
-  name: TName,
+  _name: TName,
 ) {
   return (
     value: DeepReadonly<TInput>,
     seal: (value: TOutput) => GenericVal<TName, TOutput>,
   ): Result.Result<GenericVal<TName, TOutput>, SchemaParseError> =>
-    pipe(parseWithContext(schema, value, name), Result.map(seal))
+    pipe(parse(schema, value), Result.map(seal))
 }
