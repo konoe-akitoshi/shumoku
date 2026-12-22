@@ -32,7 +32,7 @@ export type DocsError =
   | InvalidProductVersionError
   | DocsResourceNotFoundError
 
-/** One canonical documentation page contributed by a route's colocated `source.ts`. */
+/** One canonical documentation page listed by a route's colocated `source.ts`. */
 export type DocsPage = Trait<
   'DocsPage',
   {
@@ -86,13 +86,3 @@ export const DocsPage = Trait.companion<DocsPage>()
       DocsPath.compare(left.value.url, right.value.url),
   }))
   .build()
-
-/** Contract implemented by each canonical route's colocated `source.ts`. */
-export type PageSource = Trait<
-  'PageSource',
-  Record<never, never>,
-  {
-    pages: (self: Self) => Result.Result<readonly Dyn<DocsPage>[], DocsError>
-  }
->
-export const PageSource = Trait.companion<PageSource>().build()

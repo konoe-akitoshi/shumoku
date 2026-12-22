@@ -48,7 +48,7 @@ describe('pages.ts source registration', () => {
     assert.equal(
       /^import \* as /m.test(contents),
       false,
-      'pages.ts must use named imports for PageSource values rather than namespace imports',
+      'pages.ts must use named imports for the page lists rather than namespace imports',
     )
     const imports = Array.from(
       contents.matchAll(/^import \{ (\w+) \} from '\.\.\/\.\.\/routes\/(.+)\/source'$/gm),
@@ -59,18 +59,16 @@ describe('pages.ts source registration', () => {
     const importedPaths = imports.map(({ relative }) => relative).sort()
     assert.deepEqual(importedPaths, diskSources)
 
-    const arrayMatch = contents.match(/const sources:[^=]+=\s*\[([\s\S]*?)\]/)
-    assert.ok(arrayMatch?.[1], 'pages.ts must define a static `sources` array')
+    const arrayMatch = contents.match(/Result\.sequence\(\[([\s\S]*?)\]\)/)
+    assert.ok(arrayMatch?.[1], 'pages.ts must list the pages in a static array')
     const listedNames = new Set(
-      Array.from(arrayMatch[1].matchAll(/(\w+)\.dyn<PageSource>\(/g)).map(
-        (match) => match[1] ?? '',
-      ),
+      Array.from(arrayMatch[1].matchAll(/(\w+)\(\)/g)).map((match) => match[1] ?? ''),
     )
     const unlisted = imports.map(({ name }) => name).filter((name) => !listedNames.has(name))
     assert.deepEqual(
       unlisted,
       [],
-      `Imported sources missing from sources array: ${unlisted.join(', ')}`,
+      `Imported page lists missing from the array: ${unlisted.join(', ')}`,
     )
   })
 })

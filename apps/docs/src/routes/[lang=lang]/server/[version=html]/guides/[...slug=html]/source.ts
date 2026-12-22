@@ -13,7 +13,7 @@ import {
 import { serverVersions } from '#lib/server/content.ts'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
-import { type DocsError, DocsPage, PageSource } from '#lib/server/page-source.ts'
+import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
@@ -57,50 +57,42 @@ const ServerGuidePage = Val.companion<ServerGuidePage>()
   }))
   .build()
 
-type ServerGuidesPageSource = Val<'ServerGuidesPageSource', Record<never, never>, PageSource>
-export const ServerGuidesPageSource = Val.companion<ServerGuidesPageSource>()
-  .implTrait(PageSource, () => ({
-    pages: (_self) =>
-      Result.sequence(
-        serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
-          const version = artifact.release.version
-          const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
-          if (Result.isFailure(scope)) return [scope]
-          const { server, searchScope, llmsScope } = scope.value
-          return artifact.guides.map((guide) => {
-            const lang = Lang.seal(guide.locale)
-            return pipe(
-              Result.sequence({
-                title: PageTitle.seal(guide.title),
-                url: DocsPath.seal(
-                  resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
-                    lang,
-                    version,
-                    slug: ServerGuideArtifact.routeSlug(guide),
-                  }),
-                ),
+export function serverGuidePages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
+  return Result.sequence(
+    serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
+      const version = artifact.release.version
+      const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
+      if (Result.isFailure(scope)) return [scope]
+      const { server, searchScope, llmsScope } = scope.value
+      return artifact.guides.map((guide) => {
+        const lang = Lang.seal(guide.locale)
+        return pipe(
+          Result.sequence({
+            title: PageTitle.seal(guide.title),
+            url: DocsPath.seal(
+              resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
+                lang,
+                version,
+                slug: ServerGuideArtifact.routeSlug(guide),
               }),
-              Result.map(({ title, url }) =>
-                ServerGuidePage.dyn<DocsPage>(
-                  ServerGuidePage.seal({
-                    url,
-                    lang,
-                    title,
-                    llmsScope,
-                    search: SearchIndexing.forPage(
-                      guide.id !== 'server.overview',
-                      searchScope,
-                      title,
-                    ),
-                    server,
-                    artifact,
-                    guide,
-                  }),
-                ),
-              ),
-            )
-          })
-        }),
-      ),
-  }))
-  .build()
+            ),
+          }),
+          Result.map(({ title, url }) =>
+            ServerGuidePage.dyn<DocsPage>(
+              ServerGuidePage.seal({
+                url,
+                lang,
+                title,
+                llmsScope,
+                search: SearchIndexing.forPage(guide.id !== 'server.overview', searchScope, title),
+                server,
+                artifact,
+                guide,
+              }),
+            ),
+          ),
+        )
+      })
+    }),
+  )
+}
