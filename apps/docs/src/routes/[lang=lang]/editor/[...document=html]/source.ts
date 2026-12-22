@@ -1,14 +1,14 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
-import { Val } from 'valof'
+import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import { repositoryDocs } from '#lib/server/content.ts'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs, repositoryPageContent } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
-import { DocsPage, PageSource } from '#lib/server/page-source.ts'
+import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { SearchIndexing, SearchScope } from '#lib/server/search-indexing.ts'
 
 const editorPages = () =>
@@ -39,48 +39,44 @@ const EditorDocumentPage = Val.companion<EditorDocumentPage>()
   }))
   .build()
 
-type EditorDocumentPageSource = Val<'EditorDocumentPageSource', Record<never, never>, PageSource>
-export const EditorDocumentPageSource = Val.companion<EditorDocumentPageSource>()
-  .implTrait(PageSource, () => ({
-    pages: (_self) =>
-      Result.sequence(
-        editorPages().flatMap((page) =>
-          langs.map((lang) =>
-            pipe(
-              RepositoryPage.localized(page, lang),
-              Result.andThen((localized) => {
-                return pipe(
-                  Result.sequence({
-                    title: PageTitle.seal(localized.title),
-                    url: DocsPath.seal(
-                      resolve('/[lang=lang]/editor/[...document=html]', {
-                        lang,
-                        document: routeParam(page),
-                      }),
-                    ),
+export function editorDocumentPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
+  return Result.sequence(
+    editorPages().flatMap((page) =>
+      langs.map((lang) =>
+        pipe(
+          RepositoryPage.localized(page, lang),
+          Result.andThen((localized) => {
+            return pipe(
+              Result.sequence({
+                title: PageTitle.seal(localized.title),
+                url: DocsPath.seal(
+                  resolve('/[lang=lang]/editor/[...document=html]', {
+                    lang,
+                    document: routeParam(page),
                   }),
-                  Result.map(({ title, url }) =>
-                    EditorDocumentPage.dyn<DocsPage>(
-                      EditorDocumentPage.seal({
-                        url,
-                        lang,
-                        title,
-                        llmsScope: LlmsScope.Overview.create({}),
-                        search: SearchIndexing.forPage(
-                          page.searchable,
-                          SearchScope.defaultScope(),
-                          title,
-                        ),
-                        server: undefined,
-                        page,
-                      }),
-                    ),
-                  ),
-                )
+                ),
               }),
-            ),
-          ),
+              Result.map(({ title, url }) =>
+                EditorDocumentPage.dyn<DocsPage>(
+                  EditorDocumentPage.seal({
+                    url,
+                    lang,
+                    title,
+                    llmsScope: LlmsScope.Overview.create({}),
+                    search: SearchIndexing.forPage(
+                      page.searchable,
+                      SearchScope.defaultScope(),
+                      title,
+                    ),
+                    server: undefined,
+                    page,
+                  }),
+                ),
+              ),
+            )
+          }),
         ),
       ),
-  }))
-  .build()
+    ),
+  )
+}

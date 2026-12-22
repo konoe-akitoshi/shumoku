@@ -1,14 +1,14 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
-import { Val } from 'valof'
+import { type Dyn, Val } from 'valof'
 import { Lang } from '#lib/domain/site.ts'
 import { gettingStartedContent, gettingStartedText } from '#lib/features/reference/site.ts'
 import { serverVersions } from '#lib/server/content.ts'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langEntries } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
-import { DocsPage, PageSource } from '#lib/server/page-source.ts'
+import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
 
 export const entries = langEntries
@@ -41,30 +41,26 @@ const GettingStartedPage = Val.companion<GettingStartedPage>()
   }))
   .build()
 
-type GettingStartedPageSource = Val<'GettingStartedPageSource', Record<never, never>, PageSource>
-export const GettingStartedPageSource = Val.companion<GettingStartedPageSource>()
-  .implTrait(PageSource, () => ({
-    pages: (_self) =>
-      Result.sequence(Lang.all(), (lang) => {
-        const labels = gettingStartedText(lang)
-        return pipe(
-          Result.sequence({
-            title: PageTitle.seal(labels.title),
-            url: DocsPath.seal(resolve('/[lang=lang]/getting-started', { lang })),
-          }),
-          Result.map(({ title, url }) =>
-            GettingStartedPage.dyn<DocsPage>(
-              GettingStartedPage.seal({
-                url,
-                lang,
-                title,
-                llmsScope: LlmsScope.Overview.create({}),
-                search: SearchIndexing.defaultIndexed(title),
-                server: undefined,
-              }),
-            ),
-          ),
-        )
+export function gettingStartedPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
+  return Result.sequence(Lang.all(), (lang) => {
+    const labels = gettingStartedText(lang)
+    return pipe(
+      Result.sequence({
+        title: PageTitle.seal(labels.title),
+        url: DocsPath.seal(resolve('/[lang=lang]/getting-started', { lang })),
       }),
-  }))
-  .build()
+      Result.map(({ title, url }) =>
+        GettingStartedPage.dyn<DocsPage>(
+          GettingStartedPage.seal({
+            url,
+            lang,
+            title,
+            llmsScope: LlmsScope.Overview.create({}),
+            search: SearchIndexing.defaultIndexed(title),
+            server: undefined,
+          }),
+        ),
+      ),
+    )
+  })
+}

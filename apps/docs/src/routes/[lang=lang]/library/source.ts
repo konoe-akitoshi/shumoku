@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
-import { Val } from 'valof'
+import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import { siteUrl, SiteUrl } from '#lib/domain/site.ts'
 import { prepareRepositoryMarkdown } from '#lib/features/article/article.ts'
@@ -17,7 +17,7 @@ import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langEntries, langs } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
-import { DocsPage, DocsResourceNotFoundError, PageSource } from '#lib/server/page-source.ts'
+import { type DocsError, DocsPage, DocsResourceNotFoundError } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
@@ -96,39 +96,34 @@ const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
   }))
   .build()
 
-type LibraryOverviewPageSource = Val<'LibraryOverviewPageSource', Record<never, never>, PageSource>
-export const LibraryOverviewPageSource = Val.companion<LibraryOverviewPageSource>()
-  .implTrait(PageSource, () => ({
-    pages: (_self) => {
-      const overview = libraryOverviewPage()
-      if (Result.isFailure(overview)) return overview
+export function libraryOverviewPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
+  const overview = libraryOverviewPage()
+  if (Result.isFailure(overview)) return overview
 
-      return Result.sequence(langs, (lang) => {
-        const labels = libraryOverviewText(
-          lang,
-          yamlReference.sections.length,
-          coreReference.symbols.length,
-        )
-        return pipe(
-          Result.sequence({
-            title: PageTitle.seal(labels.title),
-            url: DocsPath.seal(resolve('/[lang=lang]/library', { lang })),
+  return Result.sequence(langs, (lang) => {
+    const labels = libraryOverviewText(
+      lang,
+      yamlReference.sections.length,
+      coreReference.symbols.length,
+    )
+    return pipe(
+      Result.sequence({
+        title: PageTitle.seal(labels.title),
+        url: DocsPath.seal(resolve('/[lang=lang]/library', { lang })),
+      }),
+      Result.map(({ title, url }) =>
+        LibraryOverviewPage.dyn<DocsPage>(
+          LibraryOverviewPage.seal({
+            url,
+            lang,
+            title,
+            llmsScope: LlmsScope.Library.create({}),
+            search: SearchIndexing.defaultIndexed(title),
+            server: undefined,
+            overview: overview.value,
           }),
-          Result.map(({ title, url }) =>
-            LibraryOverviewPage.dyn<DocsPage>(
-              LibraryOverviewPage.seal({
-                url,
-                lang,
-                title,
-                llmsScope: LlmsScope.Library.create({}),
-                search: SearchIndexing.defaultIndexed(title),
-                server: undefined,
-                overview: overview.value,
-              }),
-            ),
-          ),
-        )
-      })
-    },
-  }))
-  .build()
+        ),
+      ),
+    )
+  })
+}

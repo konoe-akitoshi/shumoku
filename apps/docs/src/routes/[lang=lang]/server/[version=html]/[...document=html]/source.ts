@@ -8,7 +8,7 @@ import { repositoryDocs, serverVersions } from '#lib/server/content.ts'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs, repositoryPageContent } from '#lib/server/docs.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
-import { type DocsError, DocsPage, PageSource } from '#lib/server/page-source.ts'
+import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
@@ -52,52 +52,48 @@ const ServerDocumentPage = Val.companion<ServerDocumentPage>()
   }))
   .build()
 
-type ServerDocumentPageSource = Val<'ServerDocumentPageSource', Record<never, never>, PageSource>
-export const ServerDocumentPageSource = Val.companion<ServerDocumentPageSource>()
-  .implTrait(PageSource, () => ({
-    pages: (_self) =>
-      Result.sequence(
-        serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
-          const version = artifact.release.version
-          const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
-          if (Result.isFailure(scope)) return [scope]
-          const { server, searchScope, llmsScope } = scope.value
-          return artifact.pages.filter(publishedServerPage).flatMap((page) =>
-            langs.map((lang) =>
-              pipe(
-                RepositoryPage.localized(page, lang),
-                Result.andThen((localized) => {
-                  return pipe(
-                    Result.sequence({
-                      title: PageTitle.seal(localized.title),
-                      url: DocsPath.seal(
-                        resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
-                          lang,
-                          version,
-                          document: page.route,
-                        }),
-                      ),
+export function serverDocumentPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
+  return Result.sequence(
+    serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
+      const version = artifact.release.version
+      const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
+      if (Result.isFailure(scope)) return [scope]
+      const { server, searchScope, llmsScope } = scope.value
+      return artifact.pages.filter(publishedServerPage).flatMap((page) =>
+        langs.map((lang) =>
+          pipe(
+            RepositoryPage.localized(page, lang),
+            Result.andThen((localized) => {
+              return pipe(
+                Result.sequence({
+                  title: PageTitle.seal(localized.title),
+                  url: DocsPath.seal(
+                    resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
+                      lang,
+                      version,
+                      document: page.route,
                     }),
-                    Result.map(({ title, url }) =>
-                      ServerDocumentPage.dyn<DocsPage>(
-                        ServerDocumentPage.seal({
-                          url,
-                          lang,
-                          title,
-                          llmsScope,
-                          search: SearchIndexing.forPage(page.searchable, searchScope, title),
-                          server,
-                          artifact,
-                          page,
-                        }),
-                      ),
-                    ),
-                  )
+                  ),
                 }),
-              ),
-            ),
-          )
-        }),
-      ),
-  }))
-  .build()
+                Result.map(({ title, url }) =>
+                  ServerDocumentPage.dyn<DocsPage>(
+                    ServerDocumentPage.seal({
+                      url,
+                      lang,
+                      title,
+                      llmsScope,
+                      search: SearchIndexing.forPage(page.searchable, searchScope, title),
+                      server,
+                      artifact,
+                      page,
+                    }),
+                  ),
+                ),
+              )
+            }),
+          ),
+        ),
+      )
+    }),
+  )
+}

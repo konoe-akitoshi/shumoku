@@ -8,7 +8,7 @@ import { serverApiOperationContent } from '#lib/features/reference/server-api/se
 import { serverVersions } from '#lib/server/content.ts'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs } from '#lib/server/docs.ts'
-import { type DocsError, DocsPage, PageSource } from '#lib/server/page-source.ts'
+import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
@@ -39,54 +39,46 @@ const ServerApiOperationPage = Val.companion<ServerApiOperationPage>()
   }))
   .build()
 
-type ServerApiOperationPageSource = Val<
-  'ServerApiOperationPageSource',
-  Record<never, never>,
-  PageSource
->
-export const ServerApiOperationPageSource = Val.companion<ServerApiOperationPageSource>()
-  .implTrait(PageSource, () => ({
-    pages: (_self) =>
-      Result.sequence(
-        serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
-          const version = artifact.release.version
-          const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
-          if (Result.isFailure(scope)) return [scope]
-          const { server, searchScope, llmsScope } = scope.value
-          return artifact.references.api.operations.flatMap((operation) =>
-            langs.map((lang) => {
-              return pipe(
-                Result.sequence({
-                  title: PageTitle.seal(operation.summary),
-                  url: DocsPath.seal(
-                    resolve('/[lang=lang]/server/[version=html]/api/[operation=html]', {
-                      lang,
-                      version,
-                      operation: operation.id,
-                    }),
-                  ),
+export function serverApiOperationPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
+  return Result.sequence(
+    serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
+      const version = artifact.release.version
+      const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
+      if (Result.isFailure(scope)) return [scope]
+      const { server, searchScope, llmsScope } = scope.value
+      return artifact.references.api.operations.flatMap((operation) =>
+        langs.map((lang) => {
+          return pipe(
+            Result.sequence({
+              title: PageTitle.seal(operation.summary),
+              url: DocsPath.seal(
+                resolve('/[lang=lang]/server/[version=html]/api/[operation=html]', {
+                  lang,
+                  version,
+                  operation: operation.id,
                 }),
-                Result.map(({ title, url }) =>
-                  ServerApiOperationPage.dyn<DocsPage>(
-                    ServerApiOperationPage.seal({
-                      url,
-                      lang,
-                      title,
-                      llmsScope,
-                      search: SearchIndexing.Indexed.create({
-                        scope: searchScope,
-                        heading: title,
-                      }),
-                      server,
-                      artifact,
-                      operation,
-                    }),
-                  ),
-                ),
-              )
+              ),
             }),
+            Result.map(({ title, url }) =>
+              ServerApiOperationPage.dyn<DocsPage>(
+                ServerApiOperationPage.seal({
+                  url,
+                  lang,
+                  title,
+                  llmsScope,
+                  search: SearchIndexing.Indexed.create({
+                    scope: searchScope,
+                    heading: title,
+                  }),
+                  server,
+                  artifact,
+                  operation,
+                }),
+              ),
+            ),
           )
         }),
-      ),
-  }))
-  .build()
+      )
+    }),
+  )
+}

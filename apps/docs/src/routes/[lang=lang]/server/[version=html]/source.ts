@@ -15,12 +15,7 @@ import { serverVersions } from '#lib/server/content.ts'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs } from '#lib/server/docs.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
-import {
-  type DocsError,
-  DocsPage,
-  DocsResourceNotFoundError,
-  PageSource,
-} from '#lib/server/page-source.ts'
+import { type DocsError, DocsPage, DocsResourceNotFoundError } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { versionEntries } from '#lib/server/server-docs.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
@@ -107,56 +102,50 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
   }))
   .build()
 
-type ServerOverviewPageSource = Val<'ServerOverviewPageSource', Record<never, never>, PageSource>
-export const ServerOverviewPageSource = Val.companion<ServerOverviewPageSource>()
-  .implTrait(PageSource, () => ({
-    pages: (_self) =>
-      Result.sequence(
-        serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
-          const version = artifact.release.version
-          const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
-          if (Result.isFailure(scope)) return [scope]
-          const { server, searchScope, llmsScope } = scope.value
-          return langs.map((lang) => {
-            const guides = ServerDocsArtifact.localizedGuides(artifact, lang)
-            const overview = guides.find(({ id }) => id === 'server.overview')
-            if (!overview) {
-              return Result.fail(
-                new DocsResourceNotFoundError({
-                  kind: 'Server overview guide',
-                  id: `${version} (${lang})`,
-                }),
-              )
-            }
+export function serverOverviewPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
+  return Result.sequence(
+    serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
+      const version = artifact.release.version
+      const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
+      if (Result.isFailure(scope)) return [scope]
+      const { server, searchScope, llmsScope } = scope.value
+      return langs.map((lang) => {
+        const guides = ServerDocsArtifact.localizedGuides(artifact, lang)
+        const overview = guides.find(({ id }) => id === 'server.overview')
+        if (!overview) {
+          return Result.fail(
+            new DocsResourceNotFoundError({
+              kind: 'Server overview guide',
+              id: `${version} (${lang})`,
+            }),
+          )
+        }
 
-            const text = serverOverviewText(lang, artifact.release.productVersion)
-            return pipe(
-              Result.sequence({
-                title: PageTitle.seal(text.title),
-                url: DocsPath.seal(
-                  resolve('/[lang=lang]/server/[version=html]', { lang, version }),
-                ),
+        const text = serverOverviewText(lang, artifact.release.productVersion)
+        return pipe(
+          Result.sequence({
+            title: PageTitle.seal(text.title),
+            url: DocsPath.seal(resolve('/[lang=lang]/server/[version=html]', { lang, version })),
+          }),
+          Result.map(({ title, url }) =>
+            ServerOverviewPage.dyn<DocsPage>(
+              ServerOverviewPage.seal({
+                url,
+                lang,
+                title,
+                llmsScope,
+                search: SearchIndexing.Indexed.create({
+                  scope: searchScope,
+                  heading: title,
+                }),
+                server,
+                artifact,
+                overview,
               }),
-              Result.map(({ title, url }) =>
-                ServerOverviewPage.dyn<DocsPage>(
-                  ServerOverviewPage.seal({
-                    url,
-                    lang,
-                    title,
-                    llmsScope,
-                    search: SearchIndexing.Indexed.create({
-                      scope: searchScope,
-                      heading: title,
-                    }),
-                    server,
-                    artifact,
-                    overview,
-                  }),
-                ),
-              ),
-            )
-          })
-        }),
-      ),
-  }))
-  .build()
+            ),
+          ),
+        )
+      })
+    }),
+  )
+}
