@@ -1,4 +1,3 @@
-import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Result } from '@praha/byethrow'
@@ -6,7 +5,8 @@ import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { ModelReadError, readText, sha256 } from '#lib/data/files.ts'
+import { listFiles, type ModelReadError, readText, sha256 } from '#lib/data/files.ts'
+import { splitFrontmatter } from '#lib/data/frontmatter.ts'
 import { LocaleSchema } from '#lib/domain/site.ts'
 import {
   parseWithContext,
@@ -16,6 +16,7 @@ import {
 } from '#lib/shared/valibot.ts'
 
 const GUIDES_DIRECTORY = 'apps/docs/content/server'
+export const GUIDE_FILE_PATTERN = /\.guide\.(en|ja)\.md$/
 
 export class ServerGuideError extends ErrorFactory({
   name: 'ServerGuideError',
@@ -88,10 +89,11 @@ const Journey = Val.companion<Journey>()
  * its canonical guide's digest and that each journey's anchors exist in the UI it names.
  */
 export async function buildServerGuideIndex(repositoryRoot: string) {
-  const files = await collectGuides(path.join(repositoryRoot, GUIDES_DIRECTORY))
+  const files = await listFiles(path.join(repositoryRoot, GUIDES_DIRECTORY))
   if (Result.isFailure(files)) return files
 
-  const parsedGuides = await Result.sequence(files.value.sort(), async (file) => {
+  const guideFiles = files.value.filter((file) => GUIDE_FILE_PATTERN.test(file))
+  const parsedGuides = await Result.sequence(guideFiles, async (file) => {
     const relative = path.relative(repositoryRoot, file)
 
     return flow(
@@ -158,37 +160,12 @@ export async function buildServerGuideIndex(repositoryRoot: string) {
   return Result.succeed({ schemaVersion: 1, guides })
 }
 
-async function collectGuides(directory: string): Result.ResultAsync<string[], ModelReadError> {
-  const entries = await Result.try({
-    try: () => readdir(directory, { withFileTypes: true }),
-    catch: (cause) => new ModelReadError({ filePath: directory, cause }),
-  })
-  if (Result.isFailure(entries)) return entries
-
-  return pipe(
-    await Result.sequence(
-      entries.value.filter((entry) => entry.name !== 'node_modules' && !entry.name.startsWith('.')),
-      (entry) => {
-        const entryPath = path.join(directory, entry.name)
-        if (entry.isDirectory()) return collectGuides(entryPath)
-
-        return Result.succeed(
-          entry.isFile() && /\.guide\.(en|ja)\.md$/.test(entry.name) ? [entryPath] : [],
-        )
-      },
-    ),
-    Result.map((nested) => nested.flat()),
-  )
-}
-
 function parseFrontmatter(
   contents: string,
   file: string,
 ): Result.Result<{ metadata: GuideMetadata; body: string }, ServerGuideError | SchemaParseError> {
-  const match = contents.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)
-  const frontmatter = match?.[1]
-  const body = match?.[2]
-  if (frontmatter === undefined || body === undefined) {
+  const split = splitFrontmatter(contents)
+  if (!split) {
     return Result.fail(
       new ServerGuideError({ file, details: 'guide must contain YAML frontmatter' }),
     )
@@ -197,7 +174,7 @@ function parseFrontmatter(
   const values = new Map<string, string>()
   const lists = new Map<string, string[]>()
   let activeList: string | undefined
-  for (const line of frontmatter.split('\n')) {
+  for (const line of split.lines) {
     const listItem = line.match(/^\s+-\s+(.+)$/)
     if (listItem && activeList) {
       lists.get(activeList)?.push(listItem[1] ?? '')
@@ -229,7 +206,7 @@ function parseFrontmatter(
       },
       file,
     ),
-    Result.map((metadata) => ({ metadata, body })),
+    Result.map((metadata) => ({ metadata, body: split.body })),
   )
 }
 

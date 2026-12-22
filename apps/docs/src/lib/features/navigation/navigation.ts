@@ -5,15 +5,61 @@ import { pipe } from '@shumoku/utils'
 import { Enum, Val } from 'valof'
 import {
   type MissingRepositorySourceError,
-  RepositoryDocsModel,
+  type RepositoryDocsModel,
   RepositoryPage,
 } from '#lib/domain/repository.ts'
 import {
   ArtifactNavigationItem,
-  ServerDocsArtifact,
+  type ServerDocsArtifact,
   ServerGuideArtifact,
 } from '#lib/domain/server-docs.ts'
 import type { ServerVersion } from '#lib/domain/server-version.ts'
+import { Lang } from '#lib/domain/site.ts'
+
+const EDITOR_PAGES = [
+  'editor-overview',
+  'editor-projects',
+  'editor-diagram',
+  'editor-scene',
+  'editor-connections',
+  'editor-materials',
+  'editor-bom',
+]
+
+const SERVER_REPOSITORY_PAGES = [
+  'server-overview',
+  'server-database',
+  'server-authentication',
+  'server-helm',
+  'server-grafana',
+  'server-zabbix',
+  'server-topology-rendering',
+]
+
+const PROJECT_GROUPS = [
+  {
+    label: { en: 'About', ja: 'Shumokuについて' },
+    ids: ['project-philosophy', 'project-origin'],
+  },
+  {
+    label: { en: 'Developers', ja: '開発者向け' },
+    ids: ['project-architecture', 'project-plugin-authoring'],
+  },
+  {
+    label: { en: 'Community', ja: 'コミュニティ' },
+    ids: ['project-contributing', 'project-support', 'project-commercial-support'],
+  },
+]
+
+const NAVIGATED_REPOSITORY_PAGES = new Set([
+  ...EDITOR_PAGES,
+  'project-overview',
+  'library-overview',
+  'library-examples',
+  'cli-overview',
+  ...PROJECT_GROUPS.flatMap(({ ids }) => ids),
+  ...SERVER_REPOSITORY_PAGES,
+])
 
 export class UnplacedRepositoryPageError extends ErrorFactory({
   name: 'UnplacedRepositoryPageError',
@@ -82,111 +128,67 @@ export const DocsNavigationItem = Enum.companion<DocsNavigationItem>()
     /** The sidebar of the section `pathname` belongs to. */
     forPath: (
       pathname: string,
-      lang: 'en' | 'ja',
+      lang: Lang,
       repository: RepositoryDocsModel,
       serverArtifact: ServerDocsArtifact | undefined,
     ): Result.Result<
       DocsNavigationItem[],
       UnplacedRepositoryPageError | MissingRepositorySourceError
     > => {
-      for (const page of repository.pages) {
-        if (page.publication === 'public' && !navigatedRepositoryPages.has(page.id)) {
-          return Result.fail(new UnplacedRepositoryPageError({ pageId: page.id }))
-        }
-      }
+      const unplaced = repository.pages.find(
+        ({ id, publication }) => publication === 'public' && !NAVIGATED_REPOSITORY_PAGES.has(id),
+      )
+      if (unplaced) return Result.fail(new UnplacedRepositoryPageError({ pageId: unplaced.id }))
 
-      const text = labels(lang)
-      if (pathname.startsWith(`/${lang}/editor`)) {
-        return pipe(
-          repositoryLinks(repository, editorPages, lang),
-          Result.map((links) =>
-            links.map((link) => DocsNavigationItem.link(link.label, link.href)),
-          ),
-        )
-      }
-
-      if (pathname.startsWith(`/${lang}/library`)) {
-        return pipe(
-          repositoryLinks(repository, ['library-examples'], lang),
-          Result.map((exampleLinks) => [
-            DocsNavigationItem.link(text.library, `/${lang}/library`),
-            DocsNavigationItem.link('Topology YAML', `/${lang}/library/yaml`),
-            ...exampleLinks.map((link) => DocsNavigationItem.link(link.label, link.href)),
-            DocsNavigationItem.group(text.reference, [
-              DocsNavigationLink.create('TypeScript API', `/${lang}/library/api`),
-            ]),
-          ]),
-        )
-      }
-
-      if (pathname.startsWith(`/${lang}/cli`)) {
-        return Result.succeed([
-          DocsNavigationItem.link('Shumoku CLI', `/${lang}/cli`),
-          DocsNavigationItem.link(
-            lang === 'en' ? 'Command reference' : 'コマンドリファレンス',
-            `/${lang}/cli/commands/render`,
-          ),
-        ])
-      }
-
+      if (pathname.startsWith(`/${lang}/editor`)) return editorItems(repository, lang)
+      if (pathname.startsWith(`/${lang}/library`)) return libraryItems(repository, lang)
+      if (pathname.startsWith(`/${lang}/cli`)) return Result.succeed(cliItems(lang))
       if (pathname.startsWith(`/${lang}/server`) && serverArtifact) {
-        if (serverArtifact.navigation) {
-          return Result.succeed(
-            serverArtifact.navigation[lang].map(DocsNavigationItem.fromArtifactItem),
-          )
-        }
+        return serverArtifact.navigation
+          ? Result.succeed(
+              Lang.pick(lang, serverArtifact.navigation).map(DocsNavigationItem.fromArtifactItem),
+            )
+          : DocsNavigationItem.forServer(serverArtifact.release.version, lang, serverArtifact)
+      }
 
-        const base = `/${lang}/server/${serverArtifact.release.version}`
-        const versionedRepository = RepositoryDocsModel.seal({
-          sourceCommit: repository.sourceCommit,
-          pages: [
-            ...repository.pages.filter(({ owner }) => owner !== 'server'),
-            ...serverArtifact.pages,
-          ],
-        })
-        const guides = ServerDocsArtifact.localizedGuides(serverArtifact, lang)
-        const guideLinks = (ids: string[]) =>
-          ids.flatMap((id) => {
-            const guide = guides.find((candidate) => candidate.id === id)
-            return guide
-              ? [
-                  DocsNavigationLink.create(
-                    guide.title,
-                    `${base}/guides/${ServerGuideArtifact.routeSlug(guide)}`,
-                  ),
-                ]
-              : []
-          })
-
-        const installRepoLinks = repositoryLinks(
-          versionedRepository,
-          ['server-helm'],
-          lang,
-          serverArtifact.release.version,
+      return overviewItems(repository, lang)
+    },
+    /** The sidebar of a Server version, made from its guides and pages. */
+    forServer: (
+      version: ServerVersion,
+      lang: Lang,
+      { guides, pages }: Pick<ServerDocsArtifact, 'guides' | 'pages'>,
+    ): Result.Result<DocsNavigationItem[], MissingRepositorySourceError> => {
+      const text = labels(lang)
+      const base = `/${lang}/server/${version}`
+      const guideLinks = (ids: readonly string[]) =>
+        ids.flatMap((id) =>
+          guides
+            .filter((guide) => guide.id === id && guide.locale === lang)
+            .map((guide) =>
+              DocsNavigationLink.create(
+                guide.title,
+                `${base}/guides/${ServerGuideArtifact.routeSlug(guide)}`,
+              ),
+            ),
         )
-        if (Result.isFailure(installRepoLinks)) return installRepoLinks
 
-        const integrationRepoLinks = repositoryLinks(
-          versionedRepository,
-          ['server-grafana', 'server-zabbix'],
-          lang,
-          serverArtifact.release.version,
-        )
-        if (Result.isFailure(integrationRepoLinks)) return integrationRepoLinks
-
-        const referenceRepoLinks = repositoryLinks(
-          versionedRepository,
-          ['server-authentication', 'server-database', 'server-topology-rendering'],
-          lang,
-          serverArtifact.release.version,
-        )
-        if (Result.isFailure(referenceRepoLinks)) return referenceRepoLinks
-
-        return Result.succeed([
+      return pipe(
+        Result.sequence({
+          install: repositoryLinks(pages, ['server-helm'], lang, version),
+          integrations: repositoryLinks(pages, ['server-grafana', 'server-zabbix'], lang, version),
+          reference: repositoryLinks(
+            pages,
+            ['server-authentication', 'server-database', 'server-topology-rendering'],
+            lang,
+            version,
+          ),
+        }),
+        Result.map(({ install, integrations, reference }) => [
           DocsNavigationItem.link(lang === 'ja' ? 'Serverの概要' : 'Server overview', base),
           DocsNavigationItem.group(text.install, [
             ...guideLinks(['server.installation']),
-            ...installRepoLinks.value,
+            ...install,
           ]),
           DocsNavigationItem.group(
             text.use,
@@ -197,39 +199,16 @@ export const DocsNavigationItem = Enum.companion<DocsNavigationItem>()
             ]),
           ),
           DocsNavigationItem.group(text.integrations, [
-            ...integrationRepoLinks.value,
+            ...integrations,
             ...guideLinks(['server.api-access']),
           ]),
           DocsNavigationItem.group(text.reference, [
             DocsNavigationLink.create('Server API', `${base}/api`),
             DocsNavigationLink.create('Data sources', `${base}/plugins`),
-            ...referenceRepoLinks.value,
+            ...reference,
           ]),
-        ])
-      }
-
-      const overviewLinks = repositoryLinks(repository, ['project-overview'], lang)
-      if (Result.isFailure(overviewLinks)) return overviewLinks
-
-      const groupedLinks = Result.sequence(projectGroups, (group) =>
-        pipe(
-          repositoryLinks(repository, group.ids, lang),
-          Result.map((links) => DocsNavigationItem.group(group.label[lang], links)),
-        ),
+        ]),
       )
-      if (Result.isFailure(groupedLinks)) return groupedLinks
-
-      return Result.succeed([
-        DocsNavigationItem.link(lang === 'ja' ? 'Docsホーム' : 'Docs home', `/${lang}`),
-        ...overviewLinks.value.map((link) =>
-          DocsNavigationItem.link(lang === 'ja' ? 'Shumokuとは' : 'What is Shumoku?', link.href),
-        ),
-        DocsNavigationItem.link(
-          lang === 'ja' ? 'クイックスタート' : 'Quick start',
-          `/${lang}/getting-started`,
-        ),
-        ...groupedLinks.value,
-      ])
     },
   }))
   .build()
@@ -258,7 +237,7 @@ export const DocsSection = Val.companion<DocsSection>()
     }),
   )
   .implAssoc(() => ({
-    all: (lang: 'en' | 'ja', serverEntry: string): DocsSection[] => {
+    all: (lang: Lang, serverEntry: string): DocsSection[] => {
       const text = labels(lang)
       return [
         DocsSection.create(
@@ -289,80 +268,95 @@ export const DocsSection = Val.companion<DocsSection>()
   }))
   .build()
 
-const editorPages = [
-  'editor-overview',
-  'editor-projects',
-  'editor-diagram',
-  'editor-scene',
-  'editor-connections',
-  'editor-materials',
-  'editor-bom',
-]
-
-const serverRepositoryPages = [
-  'server-overview',
-  'server-database',
-  'server-authentication',
-  'server-helm',
-  'server-grafana',
-  'server-zabbix',
-  'server-topology-rendering',
-]
-
-const projectGroups = [
-  {
-    label: { en: 'About', ja: 'Shumokuについて' },
-    ids: ['project-philosophy', 'project-origin'],
-  },
-  {
-    label: { en: 'Developers', ja: '開発者向け' },
-    ids: ['project-architecture', 'project-plugin-authoring'],
-  },
-  {
-    label: { en: 'Community', ja: 'コミュニティ' },
-    ids: ['project-contributing', 'project-support', 'project-commercial-support'],
-  },
-]
-
-const navigatedRepositoryPages = new Set([
-  ...editorPages,
-  'project-overview',
-  'library-overview',
-  'library-examples',
-  'cli-overview',
-  ...projectGroups.flatMap(({ ids }) => ids),
-  ...serverRepositoryPages,
-])
-
-function repositoryLinks(
-  model: RepositoryDocsModel,
-  ids: string[],
-  lang: 'en' | 'ja',
-  serverVersion?: ServerVersion,
-): Result.Result<DocsNavigationLink[], MissingRepositorySourceError> {
-  const links: DocsNavigationLink[] = []
-  for (const id of ids) {
-    const page = model.pages.find((candidate) => candidate.id === id)
-    if (!page || page.publication !== 'public') continue
-
-    const localized = RepositoryPage.localized(page, lang)
-    if (Result.isFailure(localized)) return localized
-
-    links.push(
-      DocsNavigationLink.create(
-        localized.value.title,
-        RepositoryPage.path(page, lang, serverVersion),
-      ),
-    )
-  }
-
-  return Result.succeed(links)
+function editorItems(
+  repository: RepositoryDocsModel,
+  lang: Lang,
+): Result.Result<DocsNavigationItem[], MissingRepositorySourceError> {
+  return pipe(
+    repositoryLinks(repository.pages, EDITOR_PAGES, lang),
+    Result.map((links) => links.map(({ label, href }) => DocsNavigationItem.link(label, href))),
+  )
 }
 
-function labels(lang: 'en' | 'ja') {
+function libraryItems(
+  repository: RepositoryDocsModel,
+  lang: Lang,
+): Result.Result<DocsNavigationItem[], MissingRepositorySourceError> {
+  const text = labels(lang)
+
+  return pipe(
+    repositoryLinks(repository.pages, ['library-examples'], lang),
+    Result.map((examples) => [
+      DocsNavigationItem.link(text.library, `/${lang}/library`),
+      DocsNavigationItem.link('Topology YAML', `/${lang}/library/yaml`),
+      ...examples.map(({ label, href }) => DocsNavigationItem.link(label, href)),
+      DocsNavigationItem.group(text.reference, [
+        DocsNavigationLink.create('TypeScript API', `/${lang}/library/api`),
+      ]),
+    ]),
+  )
+}
+
+function cliItems(lang: Lang) {
+  return [
+    DocsNavigationItem.link('Shumoku CLI', `/${lang}/cli`),
+    DocsNavigationItem.link(
+      lang === 'en' ? 'Command reference' : 'コマンドリファレンス',
+      `/${lang}/cli/commands/render`,
+    ),
+  ]
+}
+
+function overviewItems(
+  repository: RepositoryDocsModel,
+  lang: Lang,
+): Result.Result<DocsNavigationItem[], MissingRepositorySourceError> {
+  return pipe(
+    Result.sequence({
+      overview: repositoryLinks(repository.pages, ['project-overview'], lang),
+      groups: Result.sequence(PROJECT_GROUPS, ({ label, ids }) =>
+        pipe(
+          repositoryLinks(repository.pages, ids, lang),
+          Result.map((links) => DocsNavigationItem.group(Lang.pick(lang, label), links)),
+        ),
+      ),
+    }),
+    Result.map(({ overview, groups }) => [
+      DocsNavigationItem.link(lang === 'ja' ? 'Docsホーム' : 'Docs home', `/${lang}`),
+      ...overview.map(({ href }) =>
+        DocsNavigationItem.link(lang === 'ja' ? 'Shumokuとは' : 'What is Shumoku?', href),
+      ),
+      DocsNavigationItem.link(
+        lang === 'ja' ? 'クイックスタート' : 'Quick start',
+        `/${lang}/getting-started`,
+      ),
+      ...groups,
+    ]),
+  )
+}
+
+/** Links to the public pages among `ids`, in that order. */
+function repositoryLinks(
+  pages: readonly RepositoryPage[],
+  ids: readonly string[],
+  lang: Lang,
+  serverVersion?: ServerVersion,
+): Result.Result<DocsNavigationLink[], MissingRepositorySourceError> {
+  return Result.sequence(
+    ids.flatMap((id) => pages.filter((page) => page.id === id && page.publication === 'public')),
+    (page) =>
+      pipe(
+        RepositoryPage.localized(page, lang),
+        Result.map(({ title }) =>
+          DocsNavigationLink.create(title, RepositoryPage.path(page, lang, serverVersion)),
+        ),
+      ),
+  )
+}
+
+function labels(lang: Lang) {
   return lang === 'en'
     ? {
-        start: 'Start here',
         library: 'Library',
         reference: 'Reference',
         cli: 'CLI',
@@ -372,7 +366,6 @@ function labels(lang: 'en' | 'ja') {
         integrations: 'Integrations',
       }
     : {
-        start: 'はじめに',
         library: 'ライブラリ',
         reference: 'リファレンス',
         cli: 'CLI',

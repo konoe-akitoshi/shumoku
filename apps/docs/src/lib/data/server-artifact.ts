@@ -3,16 +3,24 @@ import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
-import { type ModelLoadError, readBytes, readJsonFile, readText, sha256 } from '#lib/data/files.ts'
+import {
+  type ModelLoadError,
+  type ModelReadError,
+  readBytes,
+  readJsonFile,
+  readText,
+  sha256,
+} from '#lib/data/files.ts'
+import { splitFrontmatter } from '#lib/data/frontmatter.ts'
 import { loadPluginsReference } from '#lib/data/references/plugins.ts'
 import { loadServerApiReference, OPENAPI_FILE } from '#lib/data/references/server-api.ts'
 import { documentationSourceCommit, loadRepositoryPages } from '#lib/data/repository-sources.ts'
-import { RepositoryDocsModel, RepositoryPage } from '#lib/domain/repository.ts'
-import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
-import { ProductVersion } from '#lib/domain/server-version.ts'
-import { LocaleSchema } from '#lib/domain/site.ts'
+import { RepositoryPage } from '#lib/domain/repository.ts'
+import { ServerDocsRelease, ServerGuideArtifact } from '#lib/domain/server-docs.ts'
+import { ProductVersion, type ServerVersion } from '#lib/domain/server-version.ts'
+import { Lang, LocaleSchema } from '#lib/domain/site.ts'
 import { DocsNavigationItem } from '#lib/features/navigation/navigation.ts'
-import { parseWithContext } from '#lib/shared/valibot.ts'
+import { parseWithContext, schemaFrom, type SchemaParseError } from '#lib/shared/valibot.ts'
 
 const SERVER_PACKAGE_FILE = 'apps/server/package.json'
 
@@ -54,9 +62,8 @@ export async function buildServerArtifact(
     guideIndexFile: string
   },
 ) {
-  const packagePath = path.join(repositoryRoot, SERVER_PACKAGE_FILE)
   const productVersion = await flow(
-    readJson(packagePath, PackageManifestSchema),
+    readJson(path.join(repositoryRoot, SERVER_PACKAGE_FILE), PackageManifestSchema),
     Result.andThen(({ version }) => ProductVersion.seal(version)),
   )
   if (Result.isFailure(productVersion)) return productVersion
@@ -64,111 +71,69 @@ export async function buildServerArtifact(
   const release = releaseOf(productVersion.value, options)
   if (Result.isFailure(release)) return release
 
-  const { version, channel, tag, commit } = release.value
-  const guideIndexPath = path.join(repositoryRoot, options.guideIndexFile)
   const sources = await Result.sequence({
     serverApi: loadServerApiReference(repositoryRoot),
     plugins: loadPluginsReference(repositoryRoot),
-    guideIndex: readJson(guideIndexPath, GuideIndexSchema),
+    guides: readGuides(repositoryRoot, options.guideIndexFile),
     pages: loadRepositoryPages(repositoryRoot),
   })
   if (Result.isFailure(sources)) return sources
 
-  const { serverApi, plugins, guideIndex } = sources.value
-  const guides = await Result.sequence(guideIndex.guides, (guide) =>
-    flow(
-      readText(path.join(repositoryRoot, guide.file)),
-      Result.andThen((contents) =>
-        pipe(
-          guideBody(contents, guide.file),
-          Result.map((body) => ({ guide: { ...guide, body }, contents })),
-        ),
-      ),
-    ),
-  )
-  if (Result.isFailure(guides)) return guides
-
+  const { serverApi, plugins, guides } = sources.value
   const pages = sources.value.pages
     .filter(({ owner }) => owner === 'server')
     .sort((left, right) => left.route.localeCompare(right.route))
-  const fileDigests = await Result.sequence(
-    [
-      packagePath,
-      path.join(repositoryRoot, OPENAPI_FILE),
-      ...plugins.plugins.map(({ source }) => path.join(repositoryRoot, source.file)),
-      guideIndexPath,
-      ...pages.flatMap((page) =>
-        RepositoryPage.allSources(page).map(({ file }) => path.join(repositoryRoot, file)),
-      ),
-    ],
-    (filePath) =>
-      flow(
-        readBytes(filePath),
-        Result.map((bytes) => [path.relative(repositoryRoot, filePath), sha256(bytes)] as const),
-      ),
-  )
-  if (Result.isFailure(fileDigests)) return fileDigests
-
-  const inputDigests = [
-    ...fileDigests.value,
-    ...guides.value.map(({ guide, contents }) => [guide.file, sha256(contents)] as const),
-  ]
-  const content = withSourceRef(
-    {
-      schemaVersion: 2,
-      product: 'server',
-      release: {
-        version,
-        productVersion: productVersion.value,
-        channel,
-        tag,
-        sourceCommit: commit,
-      },
-      references: {
-        api: { ...serverApi, api: { ...serverApi.api, version: productVersion.value } },
-        plugins,
-      },
-      guides: guides.value
-        .map(({ guide }) => guide)
-        .sort((left, right) =>
-          `${left.locale}/${left.slug}`.localeCompare(`${right.locale}/${right.slug}`),
-        ),
-      pages,
-    },
-    tag ?? commit,
-  )
-  const navigation = navigationOf(content as unknown as ServerDocsArtifact, version, commit)
+  const navigation = navigationOf(release.value.version, guides, pages)
   if (Result.isFailure(navigation)) return navigation
 
-  const versionedContent = { ...content, navigation: navigation.value }
-  const integrity = {
-    algorithm: 'sha256',
-    inputs: Object.fromEntries(
-      [...inputDigests].sort(([left], [right]) => left.localeCompare(right)),
+  const inputs = await digestsOf(repositoryRoot, [
+    SERVER_PACKAGE_FILE,
+    OPENAPI_FILE,
+    ...plugins.plugins.map(({ source }) => source.file),
+    options.guideIndexFile,
+    ...pages.flatMap((page) => RepositoryPage.allSources(page).map(({ file }) => file)),
+    ...guides.map(({ file }) => file),
+  ])
+  if (Result.isFailure(inputs)) return inputs
+
+  const content = {
+    ...withSourceRef(
+      {
+        schemaVersion: 2,
+        product: 'server',
+        release: release.value,
+        references: {
+          api: { ...serverApi, api: { ...serverApi.api, version: productVersion.value } },
+          plugins,
+        },
+        guides,
+        pages,
+      },
+      release.value.tag ?? release.value.sourceCommit,
     ),
-    contentDigest: sha256(JSON.stringify(versionedContent)),
+    navigation: navigation.value,
   }
 
-  return Result.succeed({ ...versionedContent, integrity })
+  return Result.succeed({
+    ...content,
+    integrity: {
+      algorithm: 'sha256',
+      inputs: inputs.value,
+      contentDigest: sha256(JSON.stringify(content)),
+    },
+  })
 }
 
 /**
- * The version, channel, tag and commit of the artifact. Without a configured commit, the
- * working-tree artifact links to `main`.
+ * The release the artifact documents. Without a configured commit, the working-tree artifact links
+ * to `main`.
  */
 function releaseOf(
   productVersion: ProductVersion,
   options: { release: boolean; channel: string | undefined; tag: string | undefined },
-): Result.Result<
-  { version: string; channel: string; tag: string | null; commit: string },
-  ServerArtifactError
-> {
-  const channel = options.release
-    ? productVersion.includes('-beta.')
-      ? 'beta'
-      : 'stable'
-    : 'development'
-  const tag = options.release ? `server-v${productVersion}` : null
+): Result.Result<ServerDocsRelease, ServerArtifactError | SchemaParseError> {
+  const channel = options.release ? ProductVersion.channel(productVersion) : 'development'
+  const tag = options.release ? ProductVersion.tag(productVersion) : null
   const configuredCommit = documentationSourceCommit()
   if (options.channel && options.channel !== channel) {
     return Result.fail(
@@ -190,56 +155,108 @@ function releaseOf(
     )
   }
 
-  return Result.succeed({
+  return ServerDocsRelease.seal({
     version: options.release ? productVersion : 'next',
+    productVersion,
     channel,
     tag,
-    commit: configuredCommit ?? 'main',
+    sourceCommit: configuredCommit ?? 'main',
   })
 }
 
-/** The navigation of each language, with a group linking the guides and pages it leaves out. */
-function navigationOf(snapshot: ServerDocsArtifact, version: string, commit: string) {
-  return pipe(
-    Result.sequence(['en', 'ja'] as const, (lang) => {
-      const base = `/${lang}/server/${version}`
+/** The guides the index lists, with their Markdown, by language and slug. */
+function readGuides(repositoryRoot: string, guideIndexFile: string) {
+  return flow(
+    readJson(path.join(repositoryRoot, guideIndexFile), GuideIndexSchema),
+    Result.andThen(({ guides }) =>
+      Result.sequence(guides, (guide) =>
+        flow(
+          readText(path.join(repositoryRoot, guide.file)),
+          Result.andThen((contents) => {
+            const split = splitFrontmatter(contents)
 
-      return pipe(
-        DocsNavigationItem.forPath(
-          base,
-          lang,
-          RepositoryDocsModel.seal({ sourceCommit: commit, pages: [] }),
-          snapshot,
+            return split
+              ? Result.succeed({ ...guide, body: split.body })
+              : Result.fail(
+                  new ServerArtifactError({ details: `${guide.file}: invalid guide frontmatter` }),
+                )
+          }),
         ),
-        Result.map((groups) => {
+      ),
+    ),
+    Result.map((guides) =>
+      guides.sort((left, right) =>
+        `${left.locale}/${left.slug}`.localeCompare(`${right.locale}/${right.slug}`),
+      ),
+    ),
+  )
+}
+
+/** The navigation of each language, with a group linking the guides and pages it leaves out. */
+function navigationOf(
+  version: ServerVersion,
+  rawGuides: readonly unknown[],
+  pages: RepositoryPage[],
+) {
+  const guides = Result.sequence(rawGuides, (guide) =>
+    parseWithContext(schemaFrom(ServerGuideArtifact.seal), guide, 'Server guide'),
+  )
+  if (Result.isFailure(guides)) return guides
+
+  return pipe(
+    Result.sequence(Lang.all(), (lang) =>
+      pipe(
+        DocsNavigationItem.forServer(version, lang, { guides: guides.value, pages }),
+        Result.map((items) => {
+          const base = `/${lang}/server/${version}`
           const linked = new Set<string>(
-            groups.flatMap((item) => DocsNavigationItem.links(item).map(({ href }) => href)),
+            items.flatMap((item) => DocsNavigationItem.links(item).map(({ href }) => href)),
           )
-          const extra = [
-            ...snapshot.guides
+          const links = [
+            ...guides.value
               .filter((guide) => guide.locale === lang && guide.id !== 'server.overview')
               .map((guide) => ({
                 label: guide.title,
-                href: `${base}/guides/${guide.slug.replace(/^server\//, '')}`,
+                href: `${base}/guides/${ServerGuideArtifact.routeSlug(guide)}`,
               })),
-            ...snapshot.pages
+            ...pages
               .filter((page) => page.publication === 'public' && !RepositoryPage.isOverview(page))
               .map((page) => ({
-                label: page.title[lang] ?? page.title[page.canonicalLocale] ?? page.id,
-                href: `${base}/${page.route}`,
+                label: Lang.pick(lang, page.title) ?? page.title[page.canonicalLocale] ?? page.id,
+                href: RepositoryPage.path(page, lang, version),
               })),
           ].filter(({ href }) => !linked.has(href))
-          const serialized = groups.map((item) => DocsNavigationItem.toArtifactItem(item))
           const more = {
             label: lang === 'ja' ? 'その他のドキュメント' : 'More documentation',
-            links: extra,
+            links,
           }
 
-          return [lang, extra.length ? [...serialized, more] : serialized] as const
+          return [
+            lang,
+            [...items.map(DocsNavigationItem.toArtifactItem), ...(links.length > 0 ? [more] : [])],
+          ] as const
         }),
-      )
-    }),
+      ),
+    ),
     Result.map((entries) => Object.fromEntries(entries)),
+  )
+}
+
+/** The digest of each of `files`, by path. */
+function digestsOf(
+  repositoryRoot: string,
+  files: readonly string[],
+): Result.ResultAsync<Record<string, string>, ModelReadError> {
+  return flow(
+    Result.sequence(files, (file) =>
+      flow(
+        readBytes(path.join(repositoryRoot, file)),
+        Result.map((bytes) => [file, sha256(bytes)] as const),
+      ),
+    ),
+    Result.map((entries) =>
+      Object.fromEntries([...entries].sort(([left], [right]) => left.localeCompare(right))),
+    ),
   )
 }
 
@@ -255,13 +272,4 @@ function readJson<T>(
 
 function withSourceRef<T>(value: T, sourceRef: string): T {
   return JSON.parse(JSON.stringify(value).replaceAll('/blob/main/', `/blob/${sourceRef}/`)) as T
-}
-
-function guideBody(contents: string, file: string): Result.Result<string, ServerArtifactError> {
-  const body = contents.match(/^---\n[\s\S]*?\n---\n([\s\S]*)$/)?.[1]
-  if (body === undefined) {
-    return Result.fail(new ServerArtifactError({ details: `${file}: invalid guide frontmatter` }))
-  }
-
-  return Result.succeed(body)
 }

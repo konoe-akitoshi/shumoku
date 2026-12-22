@@ -8,7 +8,6 @@ import { repositoryDocs } from '#lib/server/content.ts'
 import { RepositoryDocument, repositoryPageContent } from '#lib/server/docs.ts'
 import { DocsLayoutData } from '#lib/server/layout.ts'
 import type { LlmsScope } from '#lib/server/llms.ts'
-import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 
 type RepositoryDocumentPage = Val<
@@ -21,11 +20,8 @@ const RepositoryDocumentPage = Val.companion<RepositoryDocumentPage>()
     content: (self) =>
       repositoryPageContent({
         page: self.page,
-        pages: repositoryDocs.pages,
         lang: self.lang,
         url: self.url,
-        sourceRef: repositoryDocs.sourceCommit,
-        renderer: markdownRenderer,
         fallbackNote: self.fallbackNote,
       }),
   }))
@@ -82,13 +78,7 @@ export const RepositoryRoute = Val.companion<RepositoryRoute>()
       )
       if (!page) error(404)
 
-      const doc = Result.unwrap(
-        await RepositoryDocument.render(page, {
-          pages: repositoryDocs.pages,
-          lang,
-          sourceRef: repositoryDocs.sourceCommit,
-        }),
-      )
+      const doc = Result.unwrap(await RepositoryDocument.render(page, lang, undefined))
 
       return {
         layout: DocsLayoutData.forPage({

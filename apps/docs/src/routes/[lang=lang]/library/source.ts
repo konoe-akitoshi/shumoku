@@ -2,23 +2,18 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
-import { RepositoryPage } from '#lib/domain/repository.ts'
-import { Lang, siteUrl, SiteUrl } from '#lib/domain/site.ts'
-import { prepareRepositoryMarkdown } from '#lib/features/article/article.ts'
+import type { RepositoryPage } from '#lib/domain/repository.ts'
+import { Lang, SiteUrl } from '#lib/domain/site.ts'
+import { libraryOverviewText } from '#lib/features/landing/landing.ts'
+import { coreReference, yamlReference } from '#lib/server/content.ts'
 import {
-  fallbackNoteText,
-  joinBlocks,
-  joinText,
-  PageContent,
-} from '#lib/features/reference/format.ts'
-import { libraryOverviewText } from '#lib/features/reference/site.ts'
-import { coreReference, repositoryDocs, yamlReference } from '#lib/server/content.ts'
-import { DocsPath } from '#lib/server/docs-path.ts'
-import { langEntries, requireRepositoryPage } from '#lib/server/docs.ts'
+  langEntries,
+  PageOutro,
+  repositoryPageContent,
+  requireRepositoryPage,
+} from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
-import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
-import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = langEntries
 
@@ -33,57 +28,35 @@ export function libraryOverviewLabels(lang: Lang) {
 type LibraryOverviewPage = Val<'LibraryOverviewPage', { overview: RepositoryPage }, DocsPage>
 const LibraryOverviewPage = Val.companion<LibraryOverviewPage>()
   .implTrait(DocsPage, () => ({
-    content: async (page) => {
-      const { overview } = page
-      const labels = libraryOverviewLabels(page.lang)
-      const localizedResult = RepositoryPage.localized(overview, page.lang)
-      if (Result.isFailure(localizedResult)) return localizedResult
-      const localized = localizedResult.value
+    content: ({ overview, lang, url }) => {
+      const labels = libraryOverviewLabels(lang)
+      const yaml = SiteUrl.resolve(SiteUrl.docs(), resolve('/[lang=lang]/library/yaml', { lang }))
+      const api = SiteUrl.resolve(SiteUrl.docs(), resolve('/[lang=lang]/library/api', { lang }))
 
-      const preparedResult = prepareRepositoryMarkdown(
-        overview,
-        repositoryDocs.pages,
-        page.lang,
-        repositoryDocs.sourceCommit,
-        { stripTitle: true },
-      )
-      if (Result.isFailure(preparedResult)) return preparedResult
-      const prepared = preparedResult.value
-
-      const fallback = localized.fallback ? fallbackNoteText(page.lang, 'english') : undefined
-      const hrefs = Result.sequence({
-        yaml: DocsPath.seal(resolve('/[lang=lang]/library/yaml', { lang: page.lang })),
-        api: DocsPath.seal(resolve('/[lang=lang]/library/api', { lang: page.lang })),
-      })
-      if (Result.isFailure(hrefs)) return hrefs
-
-      const referenceList = [
-        `- [**${labels.yaml}**](${SiteUrl.resolve(siteUrl, hrefs.value.yaml)}) — ${labels.yamlDescription}`,
-        `- [**${labels.api}**](${SiteUrl.resolve(siteUrl, hrefs.value.api)}) — ${labels.apiDescription}`,
-      ].join('\n')
-
-      return Result.succeed(
-        PageContent.create(
-          joinBlocks([
-            '@shumoku packages',
-            labels.description,
-            fallback,
-            absolutizeMarkdownLinks(prepared, siteUrl),
+      return repositoryPageContent({
+        page: overview,
+        lang,
+        url,
+        fallbackNote: 'english',
+        title: labels.title,
+        lead: ['@shumoku packages', labels.description],
+        outro: PageOutro.seal({
+          blocks: [
             `## ${labels.reference}`,
-            referenceList,
-          ]),
-          await markdownRenderer.searchSections(prepared, page.url, labels.title, {
-            intro: joinText(['@shumoku packages', labels.description, fallback]),
-            outro: joinText([
-              labels.reference,
-              labels.yaml,
-              labels.yamlDescription,
-              labels.api,
-              labels.apiDescription,
-            ]),
-          }),
-        ),
-      )
+            [
+              `- [**${labels.yaml}**](${yaml}) — ${labels.yamlDescription}`,
+              `- [**${labels.api}**](${api}) — ${labels.apiDescription}`,
+            ].join('\n'),
+          ],
+          text: [
+            labels.reference,
+            labels.yaml,
+            labels.yamlDescription,
+            labels.api,
+            labels.apiDescription,
+          ],
+        }),
+      })
     },
   }))
   .build()

@@ -2,7 +2,7 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import MiniSearch from 'minisearch'
 import type { Dyn } from 'valof'
-import { indexOptions, type SearchDocument } from '#lib/features/search/search.ts'
+import { INDEX_OPTIONS, type SearchDocument } from '#lib/features/search/search.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { projectDocumentPages } from '../../routes/[lang=lang]/[...document=html]/source'
 import { cliCommandPages } from '../../routes/[lang=lang]/cli/commands/[command=html]/source'
@@ -35,7 +35,7 @@ export async function buildSearchIndex(
   )
   if (Result.isFailure(documents)) return documents
 
-  const index = new MiniSearch<SearchDocument>(indexOptions)
+  const index = new MiniSearch<SearchDocument>(INDEX_OPTIONS)
   index.addAll(documents.value)
 
   return Result.succeed(JSON.stringify(index))

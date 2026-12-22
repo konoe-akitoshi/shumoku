@@ -1,19 +1,9 @@
-export type Locale = 'en' | 'ja'
-export const languageCookie = 'shumoku_language'
-function isLocale(value: unknown): value is Locale {
-  return value === 'en' || value === 'ja'
-}
+import { Lang } from '#lib/domain/site.ts'
 
-function savedLanguage(cookies: string | null): Locale | null {
-  for (const part of (cookies ?? '').split(';')) {
-    const [name, value] = part.trim().split('=')
-    if (name === languageCookie && isLocale(value)) return value
-  }
-  return null
-}
+const LANGUAGE_COOKIE = 'shumoku_language'
 
 /** Negotiate only the unprefixed entry point; explicit localized URLs always win. */
-export function preferredLanguage(acceptLanguage: string | null, cookies: string | null): Locale {
+export function preferredLanguage(acceptLanguage: string | null, cookies: string | null): Lang {
   const saved = savedLanguage(cookies)
   if (saved) return saved
   const ranges = (acceptLanguage ?? '').split(',').flatMap((item, order) => {
@@ -23,7 +13,7 @@ export function preferredLanguage(acceptLanguage: string | null, cookies: string
     if (!match?.[1]) return []
     return [{ language: match[1].toLowerCase().split('-')[0], q: Number(match[2] ?? 1), order }]
   })
-  const candidates = (['en', 'ja'] as const)
+  const candidates = Lang.all()
     .map((locale) => {
       const specific = ranges.filter((range) => range.language === locale)
       const matches = specific.length ? specific : ranges.filter((range) => range.language === '*')
@@ -32,16 +22,16 @@ export function preferredLanguage(acceptLanguage: string | null, cookies: string
     })
     .filter((candidate) => candidate.q > 0)
     .sort((a, b) => b.q - a.q || a.order - b.order)
-  return candidates[0]?.locale ?? 'en'
+  return candidates[0]?.locale ?? Lang.seal('en')
 }
 
-export function languagePreferenceCookie(locale: Locale, url: URL): string {
+export function languagePreferenceCookie(locale: Lang, url: URL): string {
   const shared = url.hostname === 'shumoku.dev' || url.hostname.endsWith('.shumoku.dev')
-  return `${languageCookie}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${url.protocol === 'https:' ? '; Secure' : ''}${shared ? '; Domain=shumoku.dev' : ''}`
+  return `${LANGUAGE_COOKIE}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${url.protocol === 'https:' ? '; Secure' : ''}${shared ? '; Domain=shumoku.dev' : ''}`
 }
 
 /** Called only for explicit selection, never just because a localized URL was visited. */
-export function rememberLanguage(locale: Locale): void {
+export function rememberLanguage(locale: Lang): void {
   try {
     // oxlint-disable-next-line unicorn/no-document-cookie -- Save synchronously before the native link navigates, including browsers without Cookie Store.
     document.cookie = languagePreferenceCookie(locale, new URL(window.location.href))
@@ -69,7 +59,7 @@ export function languageRedirect(request: Request, path = ''): Response {
 
 /** Whether a path already names its language; such a URL is never redirected. */
 function hasLocalePrefix(pathname: string): boolean {
-  return /^\/(en|ja)(\/|$)/.test(pathname)
+  return Lang.parse(pathname.split('/')[1] ?? '') !== undefined
 }
 
 type Assets = { fetch(request: Request): Promise<Response> }
@@ -89,4 +79,11 @@ export async function unprefixedPage(request: Request, assets: Assets): Promise<
   const target = new URL(redirect.headers.get('location') ?? '/', url)
   const found = await assets.fetch(new Request(target, { method: 'HEAD' }))
   return found.ok || (found.status >= 300 && found.status < 400) ? redirect : direct
+}
+
+function savedLanguage(cookies: string | null): Lang | undefined {
+  return (cookies ?? '')
+    .split(';')
+    .map((part) => part.trim().split('='))
+    .flatMap(([name, value = '']) => (name === LANGUAGE_COOKIE ? (Lang.parse(value) ?? []) : []))[0]
 }

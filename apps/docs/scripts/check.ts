@@ -9,7 +9,7 @@ import * as v from 'valibot'
 import { sha256 } from '#lib/data/files.ts'
 import { FIXTURE_VERSIONS, VerifiedArtifact } from '#lib/data/server-versions.ts'
 import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
-import { ServerVersion } from '#lib/domain/server-version.ts'
+import { ProductVersion, ServerVersion } from '#lib/domain/server-version.ts'
 import { Lang } from '#lib/domain/site.ts'
 import { SearchIndexPath } from '#lib/features/search/search.ts'
 import { parseWithContext } from '#lib/shared/valibot.ts'
@@ -188,11 +188,12 @@ async function checkServerVersions() {
 
   for (const artifact of artifacts) {
     const { version, channel, tag } = artifact.release
+    const productVersion = Result.unwrap(ProductVersion.seal(artifact.release.productVersion))
     if (channel === 'development') {
       if (!ServerVersion.isNext(version) || tag !== null) {
         throw new Error('development docs must use next')
       }
-    } else if (tag !== `server-v${version}`) {
+    } else if (String(version) !== productVersion || tag !== ProductVersion.tag(productVersion)) {
       throw new Error(`${version}: tag and version do not match`)
     }
     // A release documents one commit. The working-tree artifact links to `main` when no commit is

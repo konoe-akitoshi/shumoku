@@ -4,7 +4,7 @@
   import type MiniSearch from 'minisearch'
   import {
     type Excerpt,
-    indexOptions,
+    INDEX_OPTIONS,
     type SearchDocument,
     SearchHit,
     SearchIndexPath,
@@ -66,7 +66,7 @@
       if (Result.isFailure(json)) return json
 
       return Result.try({
-        try: () => Index.loadJSON<SearchDocument>(json.value, indexOptions),
+        try: () => Index.loadJSON<SearchDocument>(json.value, INDEX_OPTIONS),
         catch: (cause) => new SearchIndexLoadError({ path, cause }),
       })
     }

@@ -4,7 +4,7 @@ import { sveltekit } from '@sveltejs/kit/vite'
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vite-plus'
 
-const brandAssets = [
+const BRAND_ASSETS = [
   'favicon.ico',
   'favicon.svg',
   'favicon-96x96.png',
@@ -32,7 +32,7 @@ export default defineConfig({
       // The icons live in the repository's `assets/`; `static/` gets a copy (gitignored).
       name: 'shumoku-brand-assets',
       async config() {
-        for (const name of brandAssets) {
+        for (const name of BRAND_ASSETS) {
           await copyFile(
             new URL(`../../assets/${name}`, import.meta.url),
             new URL(`./static/${name}`, import.meta.url),

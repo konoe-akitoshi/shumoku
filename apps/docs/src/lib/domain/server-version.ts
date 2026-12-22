@@ -23,6 +23,12 @@ export const ProductVersion = Val.companion<ProductVersion>()
 
     return Result.succeed(seal(value))
   })
+  .impl(() => ({
+    /** The channel a release of the version is published on. */
+    channel: (version): 'beta' | 'stable' => (version.includes('-beta.') ? 'beta' : 'stable'),
+    /** The git tag of the version's release. */
+    tag: (version): string => `server-v${version}`,
+  }))
   .build()
 
 const ServerVersionSchema = v.pipe(

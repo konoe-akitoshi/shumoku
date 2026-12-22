@@ -2,11 +2,11 @@ import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import { type Dyn, type Self, Trait } from 'valof'
+import type { PageContent } from '#lib/domain/page-content.ts'
 import type { MissingRepositorySourceError } from '#lib/domain/repository.ts'
 import type { InvalidProductVersionError } from '#lib/domain/server-version.ts'
-import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.ts'
+import { type Lang, SiteUrl } from '#lib/domain/site.ts'
 import type { UnplacedRepositoryPageError } from '#lib/features/navigation/navigation.ts'
-import type { PageContent } from '#lib/features/reference/format.ts'
 import { SearchDocument } from '#lib/features/search/search.ts'
 import {
   DocsPath,
@@ -88,7 +88,7 @@ export const DocsPage = Trait.companion<DocsPage>()
         page.content(),
         Result.map(({ markdown }) => {
           const { url, lang, title, server } = page.value
-          const canonicalUrl = SiteUrl.resolve(siteUrl, url)
+          const canonicalUrl = SiteUrl.resolve(SiteUrl.docs(), url)
           const meta = [
             `Canonical: ${canonicalUrl}`,
             `Language: ${lang}`,

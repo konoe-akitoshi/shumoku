@@ -6,8 +6,11 @@ import {
   ServerDocsArtifact,
   ServerVersionsModel,
 } from '#lib/domain/server-docs.ts'
+import { Lang } from '#lib/domain/site.ts'
 import { DocsNavigationItem } from '#lib/features/navigation/navigation.ts'
 import { fromRaw } from '#lib/shared/testing-utils.ts'
+
+const JA = Lang.seal('ja')
 
 function fixture(version: string, slug: string): ServerDocsArtifact {
   return {
@@ -32,7 +35,7 @@ test('released navigation remains authoritative even for IDs unknown to the curr
     Result.unwrap(
       DocsNavigationItem.forPath(
         '/ja/server/1.0.0',
-        'ja',
+        JA,
         RepositoryDocsModel.seal({ sourceCommit: 'test', pages: [] }),
         artifact,
       ),
@@ -44,13 +47,13 @@ test('switching follows guide identity across route changes and falls back for r
   const current = fixture('next', 'server/install')
   const target = fixture('1.0.0', 'server/setup')
   expect(
-    ServerDocsArtifact.correspondingPath(current, target, 'ja', '/ja/server/next/guides/install'),
+    ServerDocsArtifact.correspondingPath(current, target, JA, '/ja/server/next/guides/install'),
   ).toBe('/ja/server/1.0.0/guides/setup')
   expect(
-    ServerDocsArtifact.correspondingPath(current, target, 'ja', '/ja/server/next/api/getTopology'),
+    ServerDocsArtifact.correspondingPath(current, target, JA, '/ja/server/next/api/getTopology'),
   ).toBe('/ja/server/1.0.0/api/getTopology')
   expect(
-    ServerDocsArtifact.correspondingPath(current, target, 'ja', '/ja/server/next/api/removed'),
+    ServerDocsArtifact.correspondingPath(current, target, JA, '/ja/server/next/api/removed'),
   ).toBe('/ja/server/1.0.0')
 })
 

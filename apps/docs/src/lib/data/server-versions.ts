@@ -10,7 +10,11 @@ import * as v from 'valibot'
 import { Val } from 'valof'
 import { type ModelLoadError, ModelReadError, readJsonFile, sha256 } from '#lib/data/files.ts'
 import { ArtifactIntegrity, ServerDocsRelease } from '#lib/domain/server-docs.ts'
-import { ServerVersion } from '#lib/domain/server-version.ts'
+import {
+  type InvalidProductVersionError,
+  ProductVersion,
+  ServerVersion,
+} from '#lib/domain/server-version.ts'
 import { parseWithContext, type SchemaParseError, schemaFrom } from '#lib/shared/valibot.ts'
 
 const RELEASES_BRANCH = 'server-docs'
@@ -119,37 +123,16 @@ export function readArtifact(
 /** The {@link FIXTURE_VERSIONS} made from `source`, each linking to its own tag. */
 export function fixtureArtifacts(
   source: VerifiedArtifact,
-): Result.Result<VerifiedArtifact[], SchemaParseError | ArtifactDigestMismatchError> {
-  return Result.sequence(FIXTURE_VERSIONS, (version) => {
-    const content = pipe(
-      JSON.stringify(artifactContent(VerifiedArtifact.toRecord(source)))
-        .replaceAll('/server/next', `/server/${version}`)
-        .replaceAll('/blob/main/', `/blob/server-v${version}/`),
-      (json) => JSON.parse(json) as Record<string, unknown>,
-      (raw) => ({
-        ...raw,
-        release: {
-          ...source.release,
-          version,
-          productVersion: version,
-          channel: version.includes('-beta.') ? 'beta' : 'stable',
-          tag: `server-v${version}`,
-        },
-      }),
-    )
-
-    return VerifiedArtifact.fromRaw(
-      {
-        ...content,
-        integrity: {
-          algorithm: 'sha256',
-          inputs: {},
-          contentDigest: sha256(JSON.stringify(content)),
-        },
-      },
-      `fixture ${version}`,
-    )
-  })
+): Result.Result<
+  VerifiedArtifact[],
+  SchemaParseError | ArtifactDigestMismatchError | InvalidProductVersionError
+> {
+  return Result.sequence(FIXTURE_VERSIONS, (value) =>
+    pipe(
+      ProductVersion.seal(value),
+      Result.andThen((version) => fixtureArtifact(source, version)),
+    ),
+  )
 }
 
 /**
@@ -235,6 +218,41 @@ export function createVersionsModel(artifacts: readonly VerifiedArtifact[]) {
   })
 }
 
+function fixtureArtifact(
+  source: VerifiedArtifact,
+  version: ProductVersion,
+): Result.Result<VerifiedArtifact, SchemaParseError | ArtifactDigestMismatchError> {
+  const tag = ProductVersion.tag(version)
+  const content = pipe(
+    JSON.stringify(artifactContent(VerifiedArtifact.toRecord(source)))
+      .replaceAll('/server/next', `/server/${version}`)
+      .replaceAll('/blob/main/', `/blob/${tag}/`),
+    (json) => JSON.parse(json) as Record<string, unknown>,
+    (raw) => ({
+      ...raw,
+      release: {
+        ...source.release,
+        version,
+        productVersion: version,
+        channel: ProductVersion.channel(version),
+        tag,
+      },
+    }),
+  )
+
+  return VerifiedArtifact.fromRaw(
+    {
+      ...content,
+      integrity: {
+        algorithm: 'sha256',
+        inputs: {},
+        contentDigest: sha256(JSON.stringify(content)),
+      },
+    },
+    `fixture ${version}`,
+  )
+}
+
 function artifactContent(value: Record<string, unknown>): Record<string, unknown> {
   const { integrity: _integrity, ...content } = value
 
@@ -245,12 +263,12 @@ function releaseMatchesFile(
   release: ServerDocsRelease,
   file: string,
 ): Result.Result<void, ReleaseStorageError> {
-  const version = path.basename(file, '.json')
-  const channel = version.includes('-beta.') ? 'beta' : 'stable'
+  const version = ProductVersion.seal(path.basename(file, '.json'))
   if (
-    release.version !== version ||
-    release.tag !== `server-v${version}` ||
-    release.channel !== channel
+    Result.isFailure(version) ||
+    String(release.version) !== version.value ||
+    release.tag !== ProductVersion.tag(version.value) ||
+    release.channel !== ProductVersion.channel(version.value)
   ) {
     return Result.fail(
       new ReleaseStorageError({ details: `release metadata does not match ${file}` }),

@@ -2,13 +2,14 @@ import { Result } from '@praha/byethrow'
 import { expect, test } from 'vitest'
 import { RepositoryDocsModel, RepositoryPage } from '#lib/domain/repository.ts'
 import { ArtifactNavigation, type ServerDocsArtifact } from '#lib/domain/server-docs.ts'
+import { Lang } from '#lib/domain/site.ts'
 import { fromRaw } from '#lib/shared/testing-utils.ts'
 import { DocsNavigationItem, DocsSection } from './navigation'
 
 const repository = RepositoryDocsModel.seal({ sourceCommit: 'test', pages: [] })
 
 test('intro and product pages are standalone entries, not artificial groups', () => {
-  for (const lang of ['en', 'ja'] as const) {
+  for (const lang of Lang.all()) {
     expect(DocsSection.all(lang, `/${lang}/server/next`)[0]?.label).toBe(
       lang === 'ja' ? 'はじめに' : 'Start here',
     )
@@ -46,13 +47,13 @@ test('released mixed navigation preserves standalone links and historical groups
   } as ServerDocsArtifact
   expect(
     Result.unwrap(
-      DocsNavigationItem.forPath('/en/server/1.0.0', 'en', repository, artifact),
+      DocsNavigationItem.forPath('/en/server/1.0.0', Lang.seal('en'), repository, artifact),
     ).flatMap(DocsNavigationItem.links),
   ).toHaveLength(2)
   expect(
-    Result.unwrap(DocsNavigationItem.forPath('/en/server/1.0.0', 'en', repository, artifact)).map(
-      DocsNavigationItem.toArtifactItem,
-    ),
+    Result.unwrap(
+      DocsNavigationItem.forPath('/en/server/1.0.0', Lang.seal('en'), repository, artifact),
+    ).map(DocsNavigationItem.toArtifactItem),
   ).toEqual(navigation)
 })
 
@@ -87,7 +88,7 @@ test('editor guides have a dedicated section and localized routes', () => {
       ),
     ],
   })
-  for (const lang of ['en', 'ja'] as const) {
+  for (const lang of Lang.all()) {
     expect(
       DocsSection.all(lang, `/${lang}/server/next`).find((section) => section.id === 'editor'),
     ).toMatchObject({ href: `/${lang}/editor` })
@@ -128,7 +129,7 @@ test('fails with UnplacedRepositoryPageError when a public page is missing from 
       ),
     ],
   })
-  const result = DocsNavigationItem.forPath('/en/overview', 'en', model, undefined)
+  const result = DocsNavigationItem.forPath('/en/overview', Lang.seal('en'), model, undefined)
   expect(Result.isFailure(result)).toBe(true)
   if (Result.isFailure(result)) {
     expect(result.error.name).toBe('UnplacedRepositoryPageError')

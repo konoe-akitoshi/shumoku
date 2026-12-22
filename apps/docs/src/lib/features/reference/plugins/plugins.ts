@@ -1,7 +1,9 @@
+import { versionNoticeText } from '#lib/domain/notices.ts'
+import { PageContent } from '#lib/domain/page-content.ts'
 import type { PluginReference, PluginsReferenceModel } from '#lib/domain/reference.ts'
 import type { ServerDocsChannel } from '#lib/domain/server-docs.ts'
-import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.ts'
-import { joinBlocks, mdTable, PageContent, versionNoticeText } from '../format'
+import { type Lang, SiteUrl } from '#lib/domain/site.ts'
+import { joinBlocks, mdTable } from '#lib/shared/markdown/blocks.ts'
 
 /** Plugin index labels; shared with `PluginIndex.svelte`. */
 export function pluginIndexLabels(lang: Lang, count: number) {
@@ -36,7 +38,7 @@ export function pluginIndexContent(
         .map((plugin) => {
           const capabilities =
             plugin.capabilities.length > 0 ? plugin.capabilities.join(' · ') : 'manual'
-          return `- [**${plugin.displayName}**](${SiteUrl.resolve(siteUrl, pluginHref(plugin.type))}) — ${capabilities}`
+          return `- [**${plugin.displayName}**](${SiteUrl.resolve(SiteUrl.docs(), pluginHref(plugin.type))}) — ${capabilities}`
         })
         .join('\n'),
     ],

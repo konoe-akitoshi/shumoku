@@ -2,22 +2,15 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
+import { versionNoticeText } from '#lib/domain/notices.ts'
 import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/server-docs.ts'
-import { Lang, siteUrl, SiteUrl } from '#lib/domain/site.ts'
-import {
-  joinBlocks,
-  joinText,
-  PageContent,
-  versionNoticeText,
-} from '#lib/features/reference/format.ts'
-import { serverEyebrow, serverOverviewText } from '#lib/features/reference/site.ts'
+import { Lang, SiteUrl } from '#lib/domain/site.ts'
+import { serverEyebrow, serverOverviewText } from '#lib/features/landing/landing.ts'
 import { serverVersions } from '#lib/server/content.ts'
-import { DocsPath } from '#lib/server/docs-path.ts'
-import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
+import { markdownPageContent, PageOutro } from '#lib/server/docs.ts'
 import { type DocsError, DocsPage, DocsResourceNotFoundError } from '#lib/server/page-source.ts'
 import { versionEntries } from '#lib/server/server-docs.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
-import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = versionEntries
 
@@ -47,73 +40,50 @@ type ServerOverviewPage = Val<
 >
 const ServerOverviewPage = Val.companion<ServerOverviewPage>()
   .implTrait(DocsPage, () => ({
-    content: async (page) => {
-      const { artifact, overview } = page
-      const version = artifact.release.version
-      const otherGuides = ServerDocsArtifact.localizedGuides(artifact, page.lang).filter(
+    content: async ({ artifact, overview, lang, url }) => {
+      const { version, productVersion, channel } = artifact.release
+      const text = serverOverviewText(lang, productVersion)
+      const otherGuides = ServerDocsArtifact.localizedGuides(artifact, lang).filter(
         ({ id }) => id !== 'server.overview',
       )
-      const text = serverOverviewText(page.lang, artifact.release.productVersion)
-      const prepared = ServerGuideArtifact.versionedBody(overview, version)
-      const eyebrow = serverEyebrow(artifact)
-      const notice = versionNoticeText(page.lang, artifact.release.channel)
-      const hrefs = Result.sequence({
-        api: DocsPath.seal(
-          resolve('/[lang=lang]/server/[version=html]/api', { lang: page.lang, version }),
-        ),
-        plugins: DocsPath.seal(
-          resolve('/[lang=lang]/server/[version=html]/plugins', { lang: page.lang, version }),
-        ),
-      })
-      if (Result.isFailure(hrefs)) return hrefs
-
+      const base = SiteUrl.resolve(
+        SiteUrl.docs(),
+        resolve('/[lang=lang]/server/[version=html]', { lang, version }),
+      )
       const apiCount = artifact.references.api.operations.length
       const pluginCount = artifact.references.plugins.plugins.length
-      const docList = [
-        `- [**Server API**](${SiteUrl.resolve(siteUrl, hrefs.value.api)}) — OpenAPI · ${apiCount}`,
-        `- [**Plugins**](${SiteUrl.resolve(siteUrl, hrefs.value.plugins)}) — Descriptors · ${pluginCount}`,
-      ].join('\n')
-      const guideLinks = Result.sequence(otherGuides, (guide) =>
-        pipe(
-          resolve('/[lang=lang]/server/[version=html]/guides/[...slug=html]', {
-            lang: page.lang,
-            version,
-            slug: ServerGuideArtifact.routeSlug(guide),
-          }),
-          DocsPath.seal,
-          Result.map(
-            (href) =>
-              `- [**${guide.title}**](${SiteUrl.resolve(siteUrl, href)}) — ${guide.description}`,
-          ),
-        ),
-      )
-      if (Result.isFailure(guideLinks)) return guideLinks
-
-      const guideList = guideLinks.value.join('\n')
 
       return Result.succeed(
-        PageContent.create(
-          joinBlocks([
-            notice,
-            eyebrow,
-            text.description,
-            absolutizeMarkdownLinks(prepared, siteUrl),
-            `## ${text.documentation}`,
-            docList,
-            `## ${text.guides}`,
-            guideList,
-          ]),
-          await markdownRenderer.searchSections(prepared, page.url, text.title, {
-            intro: joinText([notice, eyebrow, text.description]),
-            outro: joinText([
+        await markdownPageContent({
+          url,
+          title: text.title,
+          intro: [versionNoticeText(lang, channel), serverEyebrow(artifact), text.description],
+          body: ServerGuideArtifact.versionedBody(overview, version),
+          outro: PageOutro.seal({
+            blocks: [
+              `## ${text.documentation}`,
+              [
+                `- [**Server API**](${base}/api) — OpenAPI · ${apiCount}`,
+                `- [**Plugins**](${base}/plugins) — Descriptors · ${pluginCount}`,
+              ].join('\n'),
+              `## ${text.guides}`,
+              otherGuides
+                .map((guide) => {
+                  const href = `${base}/guides/${ServerGuideArtifact.routeSlug(guide)}`
+
+                  return `- [**${guide.title}**](${href}) — ${guide.description}`
+                })
+                .join('\n'),
+            ],
+            text: [
               text.documentation,
               `Server API OpenAPI · ${apiCount}`,
               `Plugins Descriptors · ${pluginCount}`,
               text.guides,
               ...otherGuides.flatMap((guide) => [guide.title, guide.description]),
-            ]),
+            ],
           }),
-        ),
+        }),
       )
     },
   }))

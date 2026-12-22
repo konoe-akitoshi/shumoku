@@ -1,6 +1,6 @@
+import { PageContent } from '#lib/domain/page-content.ts'
 import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
-import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.ts'
-import { PageContent } from './format'
+import { type Lang, SiteUrl } from '#lib/domain/site.ts'
 
 /** Home page copy (`/[lang=lang]`). */
 export function homeText(lang: Lang) {
@@ -67,7 +67,7 @@ export function homeContent(
       cards
         .map(
           (card) =>
-            `- [**${card.label}**](${SiteUrl.resolve(siteUrl, card.href)}) — ${card.description}`,
+            `- [**${card.label}**](${SiteUrl.resolve(SiteUrl.docs(), card.href)}) — ${card.description}`,
         )
         .join('\n'),
     ],
@@ -143,7 +143,7 @@ export function gettingStartedContent(
       cards
         .map(
           (card) =>
-            `- [**${card.label}**](${SiteUrl.resolve(siteUrl, card.href)}) — ${card.description}`,
+            `- [**${card.label}**](${SiteUrl.resolve(SiteUrl.docs(), card.href)}) — ${card.description}`,
         )
         .join('\n'),
     ],

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { siteName } from '#lib/domain/site.ts'
+  import { SITE_NAME } from '#lib/domain/site.ts'
 </script>
 
 <svelte:head>
   <meta name="robots" content="noindex" />
-  <title>Page not found · {siteName}</title>
+  <title>Page not found · {SITE_NAME}</title>
 </svelte:head>
 
 <div class="not-found">

@@ -1,6 +1,7 @@
+import { PageContent } from '#lib/domain/page-content.ts'
 import { type CliCommand, CliOption, type CliReferenceModel } from '#lib/domain/reference.ts'
 import type { Lang } from '#lib/domain/site.ts'
-import { mdTable, PageContent } from '../format'
+import { mdTable } from '#lib/shared/markdown/blocks.ts'
 
 /** CLI command reference labels; shared with `CliCommand.svelte`. */
 export function cliCommandLabels(lang: Lang) {

@@ -5,9 +5,9 @@ import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
 import { Lang } from '#lib/domain/site.ts'
+import { RepositoryLinks } from '#lib/features/article/article.ts'
 import { repositoryDocs, serverVersions } from '#lib/server/content.ts'
 import { repositoryPageContent } from '#lib/server/docs.ts'
-import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
@@ -32,24 +32,15 @@ type ServerDocumentPage = Val<
 >
 const ServerDocumentPage = Val.companion<ServerDocumentPage>()
   .implTrait(DocsPage, () => ({
-    content: (self) => {
-      const { artifact } = self
-      const nonServerPages = repositoryDocs.pages.filter(({ owner }) => owner !== 'server')
-      const combinedPages = [...nonServerPages, ...artifact.pages]
-      const sourceRef = artifact.release.tag ?? artifact.release.sourceCommit
-
-      return repositoryPageContent({
-        page: self.page,
-        pages: combinedPages,
-        lang: self.lang,
-        url: self.url,
-        sourceRef,
-        renderer: markdownRenderer,
-        serverVersion: artifact.release.version,
+    content: ({ artifact, page, lang, url }) =>
+      repositoryPageContent({
+        page,
+        lang,
+        url,
+        links: RepositoryLinks.fromServerArtifact(repositoryDocs, artifact),
         channel: artifact.release.channel,
         fallbackNote: 'document',
-      })
-    },
+      }),
   }))
   .build()
 

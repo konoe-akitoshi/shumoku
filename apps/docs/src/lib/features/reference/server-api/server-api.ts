@@ -1,7 +1,9 @@
+import { versionNoticeText } from '#lib/domain/notices.ts'
+import { PageContent } from '#lib/domain/page-content.ts'
 import type { ApiOperation, ServerReferenceModel } from '#lib/domain/reference.ts'
 import type { ServerDocsChannel } from '#lib/domain/server-docs.ts'
-import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.ts'
-import { joinBlocks, mdTable, PageContent, versionNoticeText } from '../format'
+import { type Lang, SiteUrl } from '#lib/domain/site.ts'
+import { joinBlocks, mdTable } from '#lib/shared/markdown/blocks.ts'
 
 /** Groups operations by their first tag while keeping first-seen tag order. */
 export function groupOperationsByTag<T extends { tags: readonly string[] }>(
@@ -40,7 +42,7 @@ export function serverApiIndexContent(
       items
         .map(
           (operation) =>
-            `- [\`${operation.method} ${operation.path}\`](${SiteUrl.resolve(siteUrl, operationHref(operation.id))}) — ${operation.summary}`,
+            `- [\`${operation.method} ${operation.path}\`](${SiteUrl.resolve(SiteUrl.docs(), operationHref(operation.id))}) — ${operation.summary}`,
         )
         .join('\n'),
     ]),

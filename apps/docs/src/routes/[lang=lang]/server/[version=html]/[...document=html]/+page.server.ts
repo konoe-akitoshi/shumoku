@@ -1,6 +1,7 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { error } from '@sveltejs/kit'
+import { RepositoryLinks } from '#lib/features/article/article.ts'
 import { repositoryDocs } from '#lib/server/content.ts'
 import { RepositoryDocument } from '#lib/server/docs.ts'
 import { DocsLayoutData } from '#lib/server/layout.ts'
@@ -15,12 +16,11 @@ export const load: PageServerLoad = async ({ params: { lang, version, document }
   const page = artifact.pages.find((item) => item.route === document && publishedServerPage(item))
   if (!page) error(404)
   const doc = Result.unwrap(
-    await RepositoryDocument.render(page, {
-      pages: [...repositoryDocs.pages.filter(({ owner }) => owner !== 'server'), ...artifact.pages],
+    await RepositoryDocument.render(
+      page,
       lang,
-      sourceRef: artifact.release.tag ?? artifact.release.sourceCommit,
-      serverVersion: server.version,
-    }),
+      RepositoryLinks.fromServerArtifact(repositoryDocs, artifact),
+    ),
   )
   return {
     layout: DocsLayoutData.forPage({

@@ -4,7 +4,7 @@ import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import type { ServerVersion } from '#lib/domain/server-version.ts'
-import { LocaleSchema } from '#lib/domain/site.ts'
+import { Lang, LocaleSchema } from '#lib/domain/site.ts'
 import {
   optionalField,
   parseWithContext,
@@ -88,7 +88,7 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
     /** The page in `lang`, or in the language it has when `lang` is missing. */
     localized: (
       page,
-      lang: 'en' | 'ja',
+      lang: Lang,
     ): Result.Result<
       {
         source: RepositoryDocumentSource
@@ -99,22 +99,23 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
       MissingRepositorySourceError
     > => {
       const source =
-        page.sources[lang] ??
+        Lang.pick(lang, page.sources) ??
         page.sources[page.canonicalLocale] ??
         RepositoryPage.allSources(page)[0]
       if (!source) return Result.fail(new MissingRepositorySourceError({ pageId: page.id }))
 
       return Result.succeed({
         source,
-        title: page.title[lang] ?? page.title[page.canonicalLocale] ?? page.id,
-        description: page.description[lang] ?? page.description[page.canonicalLocale] ?? '',
+        title: Lang.pick(lang, page.title) ?? page.title[page.canonicalLocale] ?? page.id,
+        description:
+          Lang.pick(lang, page.description) ?? page.description[page.canonicalLocale] ?? '',
         fallback: source.locale !== lang,
       })
     },
     /** The page's `[...document]` parameter in its owner's route. */
     routeParam: (page): string =>
       page.owner !== 'project' && RepositoryPage.isOverview(page) ? '' : page.route,
-    path: (page, lang: 'en' | 'ja', serverVersion: ServerVersion | undefined): string => {
+    path: (page, lang: Lang, serverVersion: ServerVersion | undefined): string => {
       const { owner, route } = page
       if (owner === 'project') return `/${lang}/${route}`
 

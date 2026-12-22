@@ -1,11 +1,18 @@
-import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { type ModelLoadError, readJsonFile } from '#lib/data/files.ts'
+import {
+  listFiles,
+  type ModelLoadError,
+  type ModelReadError,
+  readJsonFile,
+  readText,
+} from '#lib/data/files.ts'
+import { splitFrontmatter } from '#lib/data/frontmatter.ts'
+import { GUIDE_FILE_PATTERN } from '#lib/data/server-guides.ts'
 import {
   DocumentAudienceSchema,
   DocumentKindSchema,
@@ -50,18 +57,11 @@ export class RepositoryPageConflictError extends ErrorFactory({
   fields: ErrorFactory.fields<{ file: string; details: string }>(),
 }) {}
 
-export class RepositoryFileReadError extends ErrorFactory({
-  name: 'RepositoryFileReadError',
-  message: ({ file }) => `Failed to read repository file: ${file}`,
-  fields: ErrorFactory.fields<{ file: string }>(),
-}) {}
-
 export type RepositorySourceError =
   | ModelLoadError
   | RepositoryFrontmatterError
   | RepositoryManifestError
   | RepositoryPageConflictError
-  | RepositoryFileReadError
 
 const NonBlankStringSchema = v.pipe(
   v.string(),
@@ -179,7 +179,7 @@ export async function loadRepositoryPages(
       )
     }
 
-    const locale: 'en' | 'ja' = document.locale
+    const { locale } = document
     if (existing?.sources[locale]) {
       return Result.fail(
         new RepositoryPageConflictError({
@@ -221,14 +221,12 @@ export function documentationSourceCommit(): string | undefined {
 }
 
 /** Splits `key: value` frontmatter from the body. `true` and `false` become booleans. */
-function splitFrontmatter(
+function parseFrontmatter(
   contents: string,
   file: string,
 ): Result.Result<{ metadata: Record<string, unknown>; body: string }, RepositoryFrontmatterError> {
-  const match = contents.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)
-  const frontmatter = match?.[1]
-  const body = match?.[2]
-  if (frontmatter === undefined || body === undefined) {
+  const split = splitFrontmatter(contents)
+  if (!split) {
     return Result.fail(
       new RepositoryFrontmatterError({
         file,
@@ -238,7 +236,7 @@ function splitFrontmatter(
   }
 
   const entries: Array<readonly [string, string | boolean]> = []
-  for (const line of frontmatter.split('\n')) {
+  for (const line of split.lines) {
     const field = line.match(/^([A-Za-z][A-Za-z0-9]*):\s*(.*)$/)
     const key = field?.[1]
     const value = field?.[2]
@@ -250,51 +248,29 @@ function splitFrontmatter(
     entries.push([key, value === 'true' ? true : value === 'false' ? false : value])
   }
 
-  return Result.succeed({ metadata: Object.fromEntries(entries), body })
-}
-
-async function collectMarkdown(
-  directory: string,
-): Result.ResultAsync<string[], RepositoryFileReadError> {
-  const entries = await Result.try({
-    try: () => readdir(directory, { withFileTypes: true }),
-    catch: (cause) => new RepositoryFileReadError({ file: directory, cause }),
-  })
-  if (Result.isFailure(entries)) return entries
-
-  return pipe(
-    Result.sequence(
-      entries.value.map(async (entry) => {
-        const entryPath = path.join(directory, entry.name)
-        if (entry.isDirectory()) return collectMarkdown(entryPath)
-        const isDocument =
-          entry.isFile() && entry.name.endsWith('.md') && !/\.guide\.(en|ja)\.md$/.test(entry.name)
-        return Result.succeed(isDocument ? [entryPath] : [])
-      }),
-    ),
-    Result.map((lists) => lists.flat()),
-  )
+  return Result.succeed({ metadata: Object.fromEntries(entries), body: split.body })
 }
 
 async function readContentDocuments(
   repositoryRoot: string,
 ): Result.ResultAsync<
   Array<{ declaration: DocumentDeclaration; file: string; body: string }>,
-  RepositoryFileReadError | RepositoryFrontmatterError | SchemaParseError
+  ModelReadError | RepositoryFrontmatterError | SchemaParseError
 > {
-  const files = await collectMarkdown(path.join(repositoryRoot, CONTENT_DIRECTORY))
+  const files = await listFiles(path.join(repositoryRoot, CONTENT_DIRECTORY))
   if (Result.isFailure(files)) return files
 
+  const documents = files.value.filter(
+    (file) => file.endsWith('.md') && !GUIDE_FILE_PATTERN.test(file),
+  )
+
   return Result.sequence(
-    files.value.sort().map(async (filePath) => {
+    documents.map(async (filePath) => {
       const file = path.relative(repositoryRoot, filePath).split(path.sep).join('/')
-      const raw = await Result.try({
-        try: () => readFile(filePath, 'utf8'),
-        catch: (cause) => new RepositoryFileReadError({ file, cause }),
-      })
+      const raw = await readText(filePath)
       if (Result.isFailure(raw)) return raw
 
-      const split = splitFrontmatter(raw.value, file)
+      const split = parseFrontmatter(raw.value, file)
       if (Result.isFailure(split)) return split
       const { metadata, body } = split.value
 
@@ -312,7 +288,7 @@ async function readManifestDocuments(
   repositoryRoot: string,
 ): Result.ResultAsync<
   Array<{ declaration: DocumentDeclaration; file: string; body: string }>,
-  RepositoryFileReadError | RepositoryManifestError | ModelLoadError
+  RepositoryManifestError | ModelLoadError
 > {
   const manifestJson = await readJsonFile(path.join(repositoryRoot, MANIFEST_FILE))
   if (Result.isFailure(manifestJson)) return manifestJson
@@ -333,10 +309,7 @@ async function readManifestDocuments(
         )
       }
 
-      const body = await Result.try({
-        try: () => readFile(path.join(repositoryRoot, file), 'utf8'),
-        catch: (cause) => new RepositoryFileReadError({ file, cause }),
-      })
+      const body = await readText(path.join(repositoryRoot, file))
       if (Result.isFailure(body)) return body
 
       return pipe(

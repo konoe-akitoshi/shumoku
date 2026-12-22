@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
-import { cliOverviewText } from '#lib/features/reference/site.ts'
-import { cliReference, repositoryDocs } from '#lib/server/content.ts'
+import { cliOverviewText } from '#lib/features/landing/landing.ts'
+import { cliReference } from '#lib/server/content.ts'
 import { RepositoryDocument } from '#lib/server/docs.ts'
 import { DocsLayoutData } from '#lib/server/layout.ts'
 import type { EntryGenerator, PageServerLoad } from './$types'
@@ -12,13 +12,7 @@ export const entries: EntryGenerator = sourceEntries
 export const load: PageServerLoad = async ({ params: { lang } }) => {
   const overview = Result.unwrap(cliOverviewPage())
   const text = cliOverviewText(lang)
-  const doc = Result.unwrap(
-    await RepositoryDocument.render(overview, {
-      pages: repositoryDocs.pages,
-      lang,
-      sourceRef: repositoryDocs.sourceCommit,
-    }),
-  )
+  const doc = Result.unwrap(await RepositoryDocument.render(overview, lang, undefined))
   return {
     layout: DocsLayoutData.forPage({
       lang,
