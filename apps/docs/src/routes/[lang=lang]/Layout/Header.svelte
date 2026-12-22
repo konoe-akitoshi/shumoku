@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ServerVersion } from '#lib/domain/server-version.ts'
-  import { Lang } from '#lib/domain/site.ts'
+  import { Lang, REPOSITORY_URL } from '#lib/domain/site.ts'
   import { rememberLanguage } from '#lib/features/i18n/i18n.ts'
   import Search from '#lib/features/search/Search.svelte'
   import ThemeToggle from '#lib/features/theme/ThemeToggle.svelte'
@@ -25,7 +25,7 @@
       href: `https://www.shumoku.dev/${lang}`,
       icon: 'external',
     },
-    { label: 'GitHub', href: 'https://github.com/konoe-akitoshi/shumoku', icon: 'github' },
+    { label: 'GitHub', href: REPOSITORY_URL, icon: 'github' },
   ] as const)
 </script>
 

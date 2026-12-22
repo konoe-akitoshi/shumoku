@@ -4,6 +4,7 @@ import { ErrorFactory } from '@praha/error-factory'
 import ts from 'typescript'
 import { type ModelReadError, readText } from '#lib/data/files.ts'
 import { YamlReferenceModel } from '#lib/domain/reference.ts'
+import { repositoryFileUrl } from '#lib/domain/site.ts'
 import type { SchemaParseError } from '#lib/shared/valibot.ts'
 
 const EXAMPLE_FILE = 'libs/@shumoku/core/examples/getting-started.yaml'
@@ -179,7 +180,7 @@ export async function loadYamlReference(
     example: { file: EXAMPLE_FILE, contents: example.value },
     source: {
       file: SCHEMA_FILE,
-      url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${SCHEMA_FILE}`,
+      url: repositoryFileUrl('main', SCHEMA_FILE),
     },
   })
 }

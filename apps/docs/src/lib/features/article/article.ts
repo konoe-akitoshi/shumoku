@@ -7,10 +7,8 @@ import {
   RepositoryPage,
 } from '#lib/domain/repository.ts'
 import type { ServerVersion } from '#lib/domain/server-version.ts'
+import { RAW_REPOSITORY_URL, repositoryFileUrl } from '#lib/domain/site.ts'
 import type { MarkdownRenderer } from '#lib/shared/markdown/markdown.ts'
-
-const REPOSITORY_URL = 'https://github.com/konoe-akitoshi/shumoku'
-const RAW_REPOSITORY_URL = 'https://raw.githubusercontent.com/konoe-akitoshi/shumoku'
 
 export function prepareRepositoryMarkdown(
   page: RepositoryPage,
@@ -157,5 +155,5 @@ function rewriteTarget(
     return `${RepositoryPage.path(registered, lang, version)}${suffix}`
   }
 
-  return `${REPOSITORY_URL}/blob/${sourceRef}/${sourcePath}${suffix}`
+  return `${repositoryFileUrl(sourceRef, sourcePath)}${suffix}`
 }

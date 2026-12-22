@@ -5,7 +5,7 @@ import { Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import { ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/server-docs.ts'
 import { ServerVersion } from '#lib/domain/server-version.ts'
-import { DocumentTitle, Lang, siteUrl, SiteUrl } from '#lib/domain/site.ts'
+import { DocumentTitle, Lang, repositoryFileUrl, siteUrl, SiteUrl } from '#lib/domain/site.ts'
 import {
   DocsNavigationItem,
   DocsNavigationLink,
@@ -87,10 +87,7 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
         : undefined
       const sourceRef = serverArtifact?.release.sourceCommit ?? repositoryDocs.sourceCommit
       const sourceUrl =
-        input.sourceUrl ??
-        (sourceFile
-          ? `https://github.com/konoe-akitoshi/shumoku/blob/${sourceRef}/${sourceFile}`
-          : undefined)
+        input.sourceUrl ?? (sourceFile ? repositoryFileUrl(sourceRef, sourceFile) : undefined)
       const sections = DocsSection.all(lang, serverEntry)
       const activeSection =
         sections.find((section) => DocsSection.matchesPath(section, pathname)) ?? sections[0]

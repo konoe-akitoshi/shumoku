@@ -10,6 +10,7 @@ import {
   readArtifact,
   releasedArtifacts,
 } from '#lib/data/server-versions.ts'
+import { REPOSITORY_URL } from '#lib/domain/site.ts'
 
 // Writes `.generated/`: the Server guide index, the working tree's Server artifact and the Server
 // versions to build.
@@ -25,7 +26,7 @@ const REPOSITORY_ROOT = path.resolve(import.meta.dirname, '../../..')
 const GUIDE_INDEX_FILE = 'apps/docs/.generated/server-guide-index.json'
 const ARTIFACT_FILE = 'apps/docs/.generated/server-artifact.json'
 const VERSIONS_FILE = 'apps/docs/.generated/server-versions.json'
-const RELEASES_REPOSITORY = 'https://github.com/konoe-akitoshi/shumoku.git'
+const RELEASES_REPOSITORY = `${REPOSITORY_URL}.git`
 
 await main()
 

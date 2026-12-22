@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Lang } from '#lib/domain/site.ts'
+  import { type Lang, REPOSITORY_URL } from '#lib/domain/site.ts'
 
   let {
     lang,
@@ -13,7 +13,7 @@
   aria-label={lang === 'ja' ? 'ページの取得と出典' : 'Page formats and source'}
 >
   <a href={`${pathname}.md`} data-sveltekit-reload data-sveltekit-preload-data="off">Markdown ↗</a>
-  <a href={sourceUrl ?? 'https://github.com/konoe-akitoshi/shumoku'}>
+  <a href={sourceUrl ?? REPOSITORY_URL}>
     {sourceUrl ? (lang === 'ja' ? 'GitHubで原文を見る' : 'View source on GitHub') : 'GitHub'}
     ↗
   </a>
