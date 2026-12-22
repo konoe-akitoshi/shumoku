@@ -26,8 +26,8 @@ import {
   optionalField,
   parseWithContext,
   schemaFrom,
-  type SealInput,
   type SchemaParseError,
+  sealWith,
 } from '#lib/shared/valibot.ts'
 
 // Reads the documents the site renders from the repository: the Markdown under `apps/docs/content/`
@@ -90,16 +90,7 @@ type DocumentDeclaration = Val<
   v.InferOutput<typeof DocumentDeclarationSchema>
 >
 const DocumentDeclaration = Val.companion<DocumentDeclaration>()
-  .implSeal(
-    (
-      value: SealInput<typeof DocumentDeclarationSchema>,
-      seal,
-    ): Result.Result<DocumentDeclaration, SchemaParseError> =>
-      pipe(
-        parseWithContext(DocumentDeclarationSchema, value, 'DocumentDeclaration'),
-        Result.map(seal),
-      ),
-  )
+  .implSeal(sealWith(DocumentDeclarationSchema, 'DocumentDeclaration'))
   .implAssoc(({ seal }) => ({
     fromRaw: (
       value: unknown,

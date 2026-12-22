@@ -1,9 +1,8 @@
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
-import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { parseWithContext, type SealInput, type SchemaParseError } from '#lib/shared/valibot.ts'
+import { sealWith } from '#lib/shared/valibot.ts'
 
 const PRODUCT_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/
 
@@ -41,13 +40,7 @@ const ServerVersionSchema = v.pipe(
 /** The version of the Server docs, as URLs name it: a product version, or `next`. */
 export type ServerVersion = Val<'ServerVersion', v.InferOutput<typeof ServerVersionSchema>>
 export const ServerVersion = Val.companion<ServerVersion>()
-  .implSeal(
-    (
-      value: SealInput<typeof ServerVersionSchema>,
-      seal,
-    ): Result.Result<ServerVersion, SchemaParseError> =>
-      pipe(parseWithContext(ServerVersionSchema, value, 'ServerVersion'), Result.map(seal)),
-  )
+  .implSeal(sealWith(ServerVersionSchema, 'ServerVersion'))
   .impl(() => ({
     isNext: (version): boolean => version === 'next',
     /** Orders `version` before `other` when negative: a beta before its release, all before `next`. */

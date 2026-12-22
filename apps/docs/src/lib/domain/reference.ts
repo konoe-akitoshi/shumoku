@@ -1,25 +1,18 @@
-import { Result } from '@praha/byethrow'
-import { pipe } from '@shumoku/utils'
+import { type Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import {
   optionalField,
   parseWithContext,
   schemaFrom,
-  type SealInput,
   type SchemaParseError,
+  sealWith,
 } from '#lib/shared/valibot.ts'
 
 const PackageInfoSchema = v.object({ name: v.string(), version: v.string() })
 export type PackageInfo = Val<'PackageInfo', v.InferOutput<typeof PackageInfoSchema>>
 export const PackageInfo = Val.companion<PackageInfo>()
-  .implSeal(
-    (
-      value: SealInput<typeof PackageInfoSchema>,
-      seal,
-    ): Result.Result<PackageInfo, SchemaParseError> =>
-      pipe(parseWithContext(PackageInfoSchema, value, 'PackageInfo'), Result.map(seal)),
-  )
+  .implSeal(sealWith(PackageInfoSchema, 'PackageInfo'))
   .implAssoc(({ seal }) => ({
     fromRaw: (value: unknown, context: string): Result.Result<PackageInfo, SchemaParseError> =>
       parseWithContext(schemaFrom(seal), value, context),
@@ -46,13 +39,7 @@ const ReferenceSymbolSchema = v.object({
 })
 export type ReferenceSymbol = Val<'ReferenceSymbol', v.InferOutput<typeof ReferenceSymbolSchema>>
 export const ReferenceSymbol = Val.companion<ReferenceSymbol>()
-  .implSeal(
-    (
-      value: SealInput<typeof ReferenceSymbolSchema>,
-      seal,
-    ): Result.Result<ReferenceSymbol, SchemaParseError> =>
-      pipe(parseWithContext(ReferenceSymbolSchema, value, 'ReferenceSymbol'), Result.map(seal)),
-  )
+  .implSeal(sealWith(ReferenceSymbolSchema, 'ReferenceSymbol'))
   .build()
 
 const PackageReferenceModelSchema = v.object({
@@ -64,16 +51,7 @@ export type PackageReferenceModel = Val<
   v.InferOutput<typeof PackageReferenceModelSchema>
 >
 export const PackageReferenceModel = Val.companion<PackageReferenceModel>()
-  .implSeal(
-    (
-      value: SealInput<typeof PackageReferenceModelSchema>,
-      seal,
-    ): Result.Result<PackageReferenceModel, SchemaParseError> =>
-      pipe(
-        parseWithContext(PackageReferenceModelSchema, value, 'PackageReferenceModel'),
-        Result.map(seal),
-      ),
-  )
+  .implSeal(sealWith(PackageReferenceModelSchema, 'PackageReferenceModel'))
   .build()
 
 const ApiOperationSchema = v.object({
@@ -93,13 +71,7 @@ const ApiOperationSchema = v.object({
 })
 export type ApiOperation = Val<'ApiOperation', v.InferOutput<typeof ApiOperationSchema>>
 export const ApiOperation = Val.companion<ApiOperation>()
-  .implSeal(
-    (
-      value: SealInput<typeof ApiOperationSchema>,
-      seal,
-    ): Result.Result<ApiOperation, SchemaParseError> =>
-      pipe(parseWithContext(ApiOperationSchema, value, 'ApiOperation'), Result.map(seal)),
-  )
+  .implSeal(sealWith(ApiOperationSchema, 'ApiOperation'))
   .build()
 
 const ServerReferenceModelSchema = v.object({
@@ -112,16 +84,7 @@ export type ServerReferenceModel = Val<
   v.InferOutput<typeof ServerReferenceModelSchema>
 >
 export const ServerReferenceModel = Val.companion<ServerReferenceModel>()
-  .implSeal(
-    (
-      value: SealInput<typeof ServerReferenceModelSchema>,
-      seal,
-    ): Result.Result<ServerReferenceModel, SchemaParseError> =>
-      pipe(
-        parseWithContext(ServerReferenceModelSchema, value, 'ServerReferenceModel'),
-        Result.map(seal),
-      ),
-  )
+  .implSeal(sealWith(ServerReferenceModelSchema, 'ServerReferenceModel'))
   .build()
 
 const CliOptionSchema = v.object({
@@ -136,10 +99,7 @@ const CliOptionSchema = v.object({
 })
 export type CliOption = Val<'CliOption', v.InferOutput<typeof CliOptionSchema>>
 export const CliOption = Val.companion<CliOption>()
-  .implSeal(
-    (value: SealInput<typeof CliOptionSchema>, seal): Result.Result<CliOption, SchemaParseError> =>
-      pipe(parseWithContext(CliOptionSchema, value, 'CliOption'), Result.map(seal)),
-  )
+  .implSeal(sealWith(CliOptionSchema, 'CliOption'))
   .impl(() => ({
     label: ({ name, short, valueName }): string => {
       const long = `--${name}${valueName ? ` <${valueName}>` : ''}`
@@ -159,13 +119,7 @@ const CliCommandSchema = v.object({
 })
 export type CliCommand = Val<'CliCommand', v.InferOutput<typeof CliCommandSchema>>
 export const CliCommand = Val.companion<CliCommand>()
-  .implSeal(
-    (
-      value: SealInput<typeof CliCommandSchema>,
-      seal,
-    ): Result.Result<CliCommand, SchemaParseError> =>
-      pipe(parseWithContext(CliCommandSchema, value, 'CliCommand'), Result.map(seal)),
-  )
+  .implSeal(sealWith(CliCommandSchema, 'CliCommand'))
   .build()
 
 const CliReferenceModelSchema = v.object({
@@ -178,13 +132,7 @@ export type CliReferenceModel = Val<
   v.InferOutput<typeof CliReferenceModelSchema>
 >
 export const CliReferenceModel = Val.companion<CliReferenceModel>()
-  .implSeal(
-    (
-      value: SealInput<typeof CliReferenceModelSchema>,
-      seal,
-    ): Result.Result<CliReferenceModel, SchemaParseError> =>
-      pipe(parseWithContext(CliReferenceModelSchema, value, 'CliReferenceModel'), Result.map(seal)),
-  )
+  .implSeal(sealWith(CliReferenceModelSchema, 'CliReferenceModel'))
   .build()
 
 const YamlReferenceModelSchema = v.object({
@@ -215,16 +163,7 @@ export type YamlReferenceModel = Val<
   v.InferOutput<typeof YamlReferenceModelSchema>
 >
 export const YamlReferenceModel = Val.companion<YamlReferenceModel>()
-  .implSeal(
-    (
-      value: SealInput<typeof YamlReferenceModelSchema>,
-      seal,
-    ): Result.Result<YamlReferenceModel, SchemaParseError> =>
-      pipe(
-        parseWithContext(YamlReferenceModelSchema, value, 'YamlReferenceModel'),
-        Result.map(seal),
-      ),
-  )
+  .implSeal(sealWith(YamlReferenceModelSchema, 'YamlReferenceModel'))
   .build()
 
 const PluginFieldSchema = v.object({
@@ -252,13 +191,7 @@ const PluginReferenceSchema = v.object({
 })
 export type PluginReference = Val<'PluginReference', v.InferOutput<typeof PluginReferenceSchema>>
 export const PluginReference = Val.companion<PluginReference>()
-  .implSeal(
-    (
-      value: SealInput<typeof PluginReferenceSchema>,
-      seal,
-    ): Result.Result<PluginReference, SchemaParseError> =>
-      pipe(parseWithContext(PluginReferenceSchema, value, 'PluginReference'), Result.map(seal)),
-  )
+  .implSeal(sealWith(PluginReferenceSchema, 'PluginReference'))
   .build()
 
 const PluginsReferenceModelSchema = v.object({
@@ -270,14 +203,5 @@ export type PluginsReferenceModel = Val<
   v.InferOutput<typeof PluginsReferenceModelSchema>
 >
 export const PluginsReferenceModel = Val.companion<PluginsReferenceModel>()
-  .implSeal(
-    (
-      value: SealInput<typeof PluginsReferenceModelSchema>,
-      seal,
-    ): Result.Result<PluginsReferenceModel, SchemaParseError> =>
-      pipe(
-        parseWithContext(PluginsReferenceModelSchema, value, 'PluginsReferenceModel'),
-        Result.map(seal),
-      ),
-  )
+  .implSeal(sealWith(PluginsReferenceModelSchema, 'PluginsReferenceModel'))
   .build()

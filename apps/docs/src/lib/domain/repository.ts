@@ -1,17 +1,10 @@
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
-import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import type { ServerVersion } from '#lib/domain/server-version.ts'
 import { Lang, LocaleSchema } from '#lib/domain/site.ts'
-import {
-  optionalField,
-  parseWithContext,
-  schemaFrom,
-  type SealInput,
-  type SchemaParseError,
-} from '#lib/shared/valibot.ts'
+import { optionalField, schemaFrom, sealWith } from '#lib/shared/valibot.ts'
 
 export class MissingRepositorySourceError extends ErrorFactory({
   name: 'MissingRepositorySourceError',
@@ -37,16 +30,7 @@ export type RepositoryDocumentSource = Val<
   v.InferOutput<typeof RepositoryDocumentSourceSchema>
 >
 export const RepositoryDocumentSource = Val.companion<RepositoryDocumentSource>()
-  .implSeal(
-    (
-      value: SealInput<typeof RepositoryDocumentSourceSchema>,
-      seal,
-    ): Result.Result<RepositoryDocumentSource, SchemaParseError> =>
-      pipe(
-        parseWithContext(RepositoryDocumentSourceSchema, value, 'RepositoryDocumentSource'),
-        Result.map(seal),
-      ),
-  )
+  .implSeal(sealWith(RepositoryDocumentSourceSchema, 'RepositoryDocumentSource'))
   .build()
 
 const LocalizedTextSchema = v.object({
@@ -72,13 +56,7 @@ const RepositoryPageSchema = v.object({
 })
 export type RepositoryPage = Val<'RepositoryPage', v.InferOutput<typeof RepositoryPageSchema>>
 export const RepositoryPage = Val.companion<RepositoryPage>()
-  .implSeal(
-    (
-      value: SealInput<typeof RepositoryPageSchema>,
-      seal,
-    ): Result.Result<RepositoryPage, SchemaParseError> =>
-      pipe(parseWithContext(RepositoryPageSchema, value, 'RepositoryPage'), Result.map(seal)),
-  )
+  .implSeal(sealWith(RepositoryPageSchema, 'RepositoryPage'))
   .impl(() => ({
     isPrivate: ({ publication }): boolean => publication === 'private',
     /** The overview page is served at its section's root. */
