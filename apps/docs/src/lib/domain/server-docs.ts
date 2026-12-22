@@ -121,13 +121,6 @@ export const ArtifactNavigation = Val.companion<ArtifactNavigation>()
         Result.map(seal),
       ),
   )
-  .implAssoc(({ seal }) => ({
-    fromRaw: (
-      value: unknown,
-      context: string,
-    ): Result.Result<ArtifactNavigation, SchemaParseError> =>
-      parseWithContext(schemaFrom(seal), value, context),
-  }))
   .build()
 
 const ServerDocsReleaseSchema = v.object({

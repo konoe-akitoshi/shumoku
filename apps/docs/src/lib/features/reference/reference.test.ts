@@ -10,6 +10,7 @@ import {
 } from '#lib/domain/reference.js'
 import { ServerDocsChannel } from '#lib/domain/server-docs.js'
 import { Lang } from '#lib/domain/site.js'
+import { fromRaw } from '#lib/shared/testing-utils.js'
 import { cliCommandContent } from './cli/cli'
 import { coreIndexContent, coreSymbolContent } from './core/core'
 import { pluginDetailContent, pluginIndexContent } from './plugins/plugins'
@@ -141,7 +142,8 @@ describe('reference content generators', () => {
     assert.match(yaml.sections[0]?.text ?? '', /nodes Node\[\] Devices yes/)
 
     const serverModel = Result.unwrap(
-      ServerReferenceModel.fromRaw(
+      fromRaw(
+        ServerReferenceModel.seal,
         {
           schemaVersion: 1,
           api: { title: 'Server API', version: '0.1.0', description: '' },
@@ -191,7 +193,8 @@ describe('reference content generators', () => {
     assert.match(opContent.sections[0]?.text ?? '', /GET \/api\/system.*bearerAuth/)
 
     const pluginsModel = Result.unwrap(
-      PluginsReferenceModel.fromRaw(
+      fromRaw(
+        PluginsReferenceModel.seal,
         {
           schemaVersion: 1,
           plugins: [
@@ -240,7 +243,7 @@ describe('reference content generators', () => {
   })
 
   test('returns SchemaParseError on invalid model input', () => {
-    const result = ServerReferenceModel.fromRaw({ schemaVersion: 999 }, 'server')
+    const result = fromRaw(ServerReferenceModel.seal, { schemaVersion: 999 }, 'server')
     assert.equal(Result.isFailure(result), true)
     if (Result.isFailure(result)) {
       assert.equal(result.error.name, 'SchemaParseError')

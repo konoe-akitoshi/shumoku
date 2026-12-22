@@ -2,6 +2,7 @@ import { Result } from '@praha/byethrow'
 import { expect, test } from 'vitest'
 import { RepositoryDocsModel, RepositoryPage } from '#lib/domain/repository.js'
 import { ArtifactNavigation, type ServerDocsArtifact } from '#lib/domain/server-docs.js'
+import { fromRaw } from '#lib/shared/testing-utils.js'
 import { DocsNavigationItem, DocsSection } from './navigation'
 
 const repository = RepositoryDocsModel.seal({ sourceCommit: 'test', pages: [] })
@@ -40,7 +41,7 @@ test('released mixed navigation preserves standalone links and historical groups
   ]
   const artifact = {
     navigation: Result.unwrap(
-      ArtifactNavigation.fromRaw({ en: navigation, ja: navigation }, 'navigation'),
+      fromRaw(ArtifactNavigation.seal, { en: navigation, ja: navigation }, 'navigation'),
     ),
   } as ServerDocsArtifact
   expect(
@@ -60,7 +61,8 @@ test('editor guides have a dedicated section and localized routes', () => {
     sourceCommit: 'test',
     pages: [
       Result.unwrap(
-        RepositoryPage.fromRaw(
+        fromRaw(
+          RepositoryPage.seal,
           {
             id: 'editor-overview',
             owner: 'editor',
@@ -100,7 +102,8 @@ test('fails with UnplacedRepositoryPageError when a public page is missing from 
     sourceCommit: 'test',
     pages: [
       Result.unwrap(
-        RepositoryPage.fromRaw(
+        fromRaw(
+          RepositoryPage.seal,
           {
             id: 'orphan-page',
             owner: 'project',
