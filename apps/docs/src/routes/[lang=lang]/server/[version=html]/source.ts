@@ -24,8 +24,7 @@ export function serverOverviewGuide(
   if (!overview) {
     return Result.fail(
       new DocsResourceNotFoundError({
-        kind: 'Server overview guide',
-        id: `${artifact.release.version} (${lang})`,
+        id: `server.overview (${artifact.release.version}, ${lang})`,
       }),
     )
   }

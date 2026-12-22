@@ -142,7 +142,7 @@ export async function loadRepositoryPages(
       return Result.fail(
         new RepositoryPageConflictError({
           file,
-          details: `localized page ${document.id} must keep owner and route`,
+          details: 'localized page must keep owner and route',
         }),
       )
     }
@@ -165,7 +165,7 @@ export async function loadRepositoryPages(
       return Result.fail(
         new RepositoryPageConflictError({
           file,
-          details: `localized page ${document.id} has inconsistent metadata`,
+          details: 'localized page has inconsistent metadata',
         }),
       )
     }
