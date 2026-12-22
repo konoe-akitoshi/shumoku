@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { Result } from '@praha/byethrow'
 import { describe, test } from 'vitest'
 import { RepositoryPage } from '#lib/domain/repository.ts'
+import { Lang } from '#lib/domain/site.ts'
 import { fromRaw } from '#lib/shared/testing-utils.ts'
-import { prepareRepositoryMarkdown } from './article'
+import { prepareRepositoryMarkdown, RepositoryLinks } from './article'
 
 const overviewPage = Result.unwrap(
   fromRaw(
@@ -38,9 +39,11 @@ const overviewPage = Result.unwrap(
 describe('prepareRepositoryMarkdown', () => {
   test('rewrites relative srcset candidates and src attributes to raw GitHub URLs', () => {
     const md = Result.unwrap(
-      prepareRepositoryMarkdown(overviewPage, [overviewPage], 'en', 'main', {
-        stripTitle: true,
-      }),
+      prepareRepositoryMarkdown(
+        overviewPage,
+        Lang.seal('en'),
+        RepositoryLinks.seal({ pages: [overviewPage], ref: 'main', serverVersion: undefined }),
+      ),
     )
     assert.equal(
       md,
@@ -68,7 +71,7 @@ describe('prepareRepositoryMarkdown', () => {
         'emptyPage',
       ),
     )
-    const result = RepositoryPage.localized(emptyPage, 'en')
+    const result = RepositoryPage.localized(emptyPage, Lang.seal('en'))
     assert.equal(Result.isFailure(result), true)
     if (Result.isFailure(result)) {
       assert.equal(result.error.name, 'MissingRepositorySourceError')

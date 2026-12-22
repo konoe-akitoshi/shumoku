@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { WebPage, WithContext } from 'schema-dts'
-  import { siteName, siteUrl, SiteUrl } from '#lib/domain/site.ts'
+  import { SITE_NAME, SiteUrl } from '#lib/domain/site.ts'
   import type { DocsLayoutData } from '#lib/server/layout.ts'
 
   let { layout }: { layout: DocsLayoutData } = $props()
@@ -20,9 +20,9 @@
     inLanguage: lang,
     isPartOf: {
       '@type': 'WebSite',
-      '@id': SiteUrl.resolve(siteUrl, '#website'),
-      name: siteName,
-      url: `${siteUrl}/`,
+      '@id': SiteUrl.resolve(SiteUrl.docs(), '#website'),
+      name: SITE_NAME,
+      url: `${SiteUrl.docs()}/`,
     },
     ...(layout.sourceUrl ? { isBasedOn: layout.sourceUrl } : {}),
   })
@@ -46,7 +46,7 @@
   />
   <title>{layout.title}</title>
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content={siteName} />
+  <meta property="og:site_name" content={SITE_NAME} />
   <meta property="og:title" content={layout.title} />
   <meta property="og:description" content={layout.description} />
   <meta property="og:url" content={layout.canonicalUrl} />

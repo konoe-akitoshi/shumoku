@@ -1,6 +1,7 @@
+import { PageContent } from '#lib/domain/page-content.ts'
 import type { YamlReferenceModel } from '#lib/domain/reference.ts'
 import type { Lang } from '#lib/domain/site.ts'
-import { joinBlocks, mdTable, PageContent } from '../format'
+import { joinBlocks, mdTable } from '#lib/shared/markdown/blocks.ts'
 
 /** YAML reference labels; shared with `routes/[lang=lang]/library/yaml`. */
 export function yamlReferenceLabels(lang: Lang) {

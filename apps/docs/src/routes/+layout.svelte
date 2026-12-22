@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { siteName } from '#lib/domain/site.ts'
+  import { SITE_NAME } from '#lib/domain/site.ts'
   import type { LayoutProps } from './$types'
 
   let { children }: LayoutProps = $props()
@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
   <link rel="manifest" href="/site.webmanifest" />
-  <meta name="application-name" content={siteName} />
+  <meta name="application-name" content={SITE_NAME} />
   {@html theme}
 </svelte:head>
 

@@ -2,19 +2,13 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
+import { versionNoticeText } from '#lib/domain/notices.ts'
 import { type ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/server-docs.ts'
-import { Lang, siteUrl } from '#lib/domain/site.ts'
-import {
-  joinBlocks,
-  joinText,
-  PageContent,
-  versionNoticeText,
-} from '#lib/features/reference/format.ts'
+import { Lang } from '#lib/domain/site.ts'
 import { serverVersions } from '#lib/server/content.ts'
-import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
+import { markdownPageContent } from '#lib/server/docs.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
-import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = () =>
   serverVersions.versions.flatMap((artifact) =>
@@ -32,26 +26,19 @@ type ServerGuidePage = Val<
 >
 const ServerGuidePage = Val.companion<ServerGuidePage>()
   .implTrait(DocsPage, () => ({
-    content: async (page) => {
-      const { artifact, guide } = page
-      const prepared = ServerGuideArtifact.versionedBody(guide, artifact.release.version)
-      const eyebrow = `${guide.owner} · ${guide.status}`
-      const notice = versionNoticeText(page.lang, artifact.release.channel)
-
-      return Result.succeed(
-        PageContent.create(
-          joinBlocks([
-            notice,
-            eyebrow,
+    content: async ({ artifact, guide, lang, url }) =>
+      Result.succeed(
+        await markdownPageContent({
+          url,
+          title: guide.title,
+          intro: [
+            versionNoticeText(lang, artifact.release.channel),
+            `${guide.owner} · ${guide.status}`,
             guide.description,
-            absolutizeMarkdownLinks(prepared, siteUrl),
-          ]),
-          await markdownRenderer.searchSections(prepared, page.url, guide.title, {
-            intro: joinText([notice, eyebrow, guide.description]),
-          }),
-        ),
-      )
-    },
+          ],
+          body: ServerGuideArtifact.versionedBody(guide, artifact.release.version),
+        }),
+      ),
   }))
   .build()
 

@@ -3,7 +3,7 @@ import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { Val } from 'valof'
 import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
-import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.ts'
+import { type Lang, SiteUrl } from '#lib/domain/site.ts'
 
 export class InvalidDocsPathError extends ErrorFactory({
   name: 'InvalidDocsPathError',
@@ -27,7 +27,7 @@ export const DocsPath = Val.companion<DocsPath>()
     return Result.succeed(seal(normalized))
   })
   .impl(() => ({
-    markdownUrl: (path) => SiteUrl.resolve(siteUrl, `${path}.md`),
+    markdownUrl: (path) => SiteUrl.resolve(SiteUrl.docs(), `${path}.md`),
     markdownParam: (path) => path.slice(1),
     topSection: (path) => path.split('/')[2],
   }))

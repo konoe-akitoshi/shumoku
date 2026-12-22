@@ -1,6 +1,7 @@
+import { PageContent } from '#lib/domain/page-content.ts'
 import type { PackageReferenceModel, ReferenceSymbol } from '#lib/domain/reference.ts'
-import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.ts'
-import { mdTable, PageContent } from '../format'
+import { type Lang, SiteUrl } from '#lib/domain/site.ts'
+import { mdTable } from '#lib/shared/markdown/blocks.ts'
 
 /** Core API index labels; shared with `CoreIndex.svelte`. */
 export function coreIndexLabels(lang: Lang, count: number) {
@@ -34,7 +35,7 @@ export function coreIndexContent(
       model.symbols
         .map(
           (symbol) =>
-            `- [\`${symbol.name}\`](${SiteUrl.resolve(siteUrl, symbolHref(symbol.name))}) — ${symbol.summary || labels.noSummary}`,
+            `- [\`${symbol.name}\`](${SiteUrl.resolve(SiteUrl.docs(), symbolHref(symbol.name))}) — ${symbol.summary || labels.noSummary}`,
         )
         .join('\n'),
     ],

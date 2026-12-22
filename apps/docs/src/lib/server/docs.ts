@@ -1,25 +1,24 @@
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
+import { fallbackNoteText, versionNoticeText } from '#lib/domain/notices.ts'
+import { PageContent } from '#lib/domain/page-content.ts'
 import { RepositoryPage, type MissingRepositorySourceError } from '#lib/domain/repository.ts'
 import type { ServerDocsChannel } from '#lib/domain/server-docs.ts'
-import type { ServerVersion } from '#lib/domain/server-version.ts'
-import { siteUrl, Lang } from '#lib/domain/site.ts'
-import { prepareRepositoryMarkdown, renderRepositoryPage } from '#lib/features/article/article.ts'
-import {
-  PageContent,
-  fallbackNoteText,
-  joinBlocks,
-  joinText,
-  versionNoticeText,
-} from '#lib/features/reference/format.ts'
+import { Lang, SiteUrl } from '#lib/domain/site.ts'
+import { prepareRepositoryMarkdown, RepositoryLinks } from '#lib/features/article/article.ts'
 import { repositoryDocs } from '#lib/server/content.ts'
 import { type DocsPath, type EmptyPageTitleError, PageTitle } from '#lib/server/docs-path.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { DocsResourceNotFoundError } from '#lib/server/page-source.ts'
-import { type MarkdownRenderer, absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
+import { joinBlocks, joinText } from '#lib/shared/markdown/blocks.ts'
+import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 /** One entry per language for routes whose only parameter is the language. */
 export const langEntries = () => Lang.all().map((lang) => ({ lang }))
+
+/** What a page shows after its Markdown: as Markdown blocks, and as the text search finds. */
+export type PageOutro = Val<'PageOutro', { blocks: string[]; text: string[] }>
+export const PageOutro = Val.companion<PageOutro>().build()
 
 export type RepositoryDocument = Val<
   'RepositoryDocument',
@@ -33,20 +32,15 @@ export type RepositoryDocument = Val<
 >
 export const RepositoryDocument = Val.companion<RepositoryDocument>()
   .implAssoc(({ seal }) => ({
-    /** A repository Markdown page as the page component shows it. */
+    /** A repository Markdown page as the page component shows it. `links` defaults to the repository's. */
     render: async (
       page: RepositoryPage,
-      options: {
-        pages: readonly RepositoryPage[]
-        lang: Lang
-        sourceRef: string
-        serverVersion?: ServerVersion
-      },
+      lang: Lang,
+      links: RepositoryLinks | undefined,
     ): Result.ResultAsync<
       RepositoryDocument,
       MissingRepositorySourceError | EmptyPageTitleError
     > => {
-      const { pages, lang, sourceRef, serverVersion } = options
       const localizedResult = RepositoryPage.localized(page, lang)
       if (Result.isFailure(localizedResult)) return localizedResult
       const localized = localizedResult.value
@@ -54,11 +48,12 @@ export const RepositoryDocument = Val.companion<RepositoryDocument>()
       const title = PageTitle.seal(localized.title)
       if (Result.isFailure(title)) return title
 
-      const html = await renderRepositoryPage(page, pages, lang, sourceRef, markdownRenderer, {
-        stripTitle: true,
-        ...(serverVersion ? { serverVersion } : {}),
-      })
-      if (Result.isFailure(html)) return html
+      const prepared = prepareRepositoryMarkdown(
+        page,
+        lang,
+        links ?? RepositoryLinks.fromRepository(repositoryDocs),
+      )
+      if (Result.isFailure(prepared)) return prepared
 
       return Result.succeed(
         seal({
@@ -66,7 +61,7 @@ export const RepositoryDocument = Val.companion<RepositoryDocument>()
           title: title.value,
           description: localized.description,
           fallback: localized.fallback,
-          html: html.value,
+          html: await markdownRenderer.render(prepared.value),
         }),
       )
     },
@@ -83,55 +78,59 @@ export function requireRepositoryPage(
   return Result.succeed(page)
 }
 
-/** Shared Markdown + search section builder for repository Markdown documents. */
+/**
+ * The content of a repository Markdown page. It opens with `lead` (default the source file and the
+ * description), and `title` (default the page's own) names its first search section.
+ */
 export async function repositoryPageContent(options: {
   page: RepositoryPage
-  pages: readonly RepositoryPage[]
   lang: Lang
   url: DocsPath
-  sourceRef: string
-  renderer: MarkdownRenderer
-  fallbackNote?: 'document' | 'english'
-  serverVersion?: ServerVersion
+  fallbackNote: 'document' | 'english'
+  links?: RepositoryLinks
   channel?: ServerDocsChannel
+  title?: string
+  lead?: readonly string[]
+  outro?: PageOutro
 }): Result.ResultAsync<PageContent, MissingRepositorySourceError> {
-  const {
-    page,
-    pages,
-    lang,
-    url,
-    sourceRef,
-    renderer,
-    fallbackNote = 'document',
-    serverVersion,
-    channel,
-  } = options
+  const { page, lang, url, links = RepositoryLinks.fromRepository(repositoryDocs) } = options
   const localizedResult = RepositoryPage.localized(page, lang)
   if (Result.isFailure(localizedResult)) return localizedResult
   const localized = localizedResult.value
 
-  const preparedResult = prepareRepositoryMarkdown(page, pages, lang, sourceRef, {
-    stripTitle: true,
-    ...(serverVersion ? { serverVersion } : {}),
+  const prepared = prepareRepositoryMarkdown(page, lang, links)
+  if (Result.isFailure(prepared)) return prepared
+
+  const content = await markdownPageContent({
+    url,
+    title: options.title ?? localized.title,
+    intro: [
+      options.channel && versionNoticeText(lang, options.channel),
+      ...(options.lead ?? [localized.source.file, localized.description]),
+      localized.fallback && fallbackNoteText(lang, options.fallbackNote),
+    ],
+    body: prepared.value,
+    outro: options.outro,
   })
-  if (Result.isFailure(preparedResult)) return preparedResult
-  const prepared = preparedResult.value
 
-  const notice = channel ? versionNoticeText(lang, channel) : undefined
-  const fallback = localized.fallback ? fallbackNoteText(lang, fallbackNote) : undefined
+  return Result.succeed(content)
+}
 
-  return Result.succeed(
-    PageContent.create(
-      joinBlocks([
-        notice,
-        localized.source.file,
-        localized.description,
-        fallback,
-        absolutizeMarkdownLinks(prepared, siteUrl),
-      ]),
-      await renderer.searchSections(prepared, url, localized.title, {
-        intro: joinText([notice, localized.source.file, localized.description, fallback]),
-      }),
-    ),
+/** The content of a page that shows the Markdown `body` between generated text. */
+export async function markdownPageContent(page: {
+  url: DocsPath
+  title: string
+  intro: ReadonlyArray<string | undefined | false>
+  body: string
+  outro?: PageOutro | undefined
+}): Promise<PageContent> {
+  const { url, title, intro, body, outro } = page
+
+  return PageContent.create(
+    joinBlocks([...intro, absolutizeMarkdownLinks(body, SiteUrl.docs()), ...(outro?.blocks ?? [])]),
+    await markdownRenderer.searchSections(body, url, title, {
+      intro: joinText(intro),
+      outro: joinText(outro?.text ?? []),
+    }),
   )
 }

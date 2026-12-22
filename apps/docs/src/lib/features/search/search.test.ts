@@ -4,7 +4,7 @@ import MiniSearch from 'minisearch'
 import { describe, test } from 'vitest'
 import { SearchSection } from '#lib/domain/search-section.ts'
 import { ServerVersion } from '#lib/domain/server-version.ts'
-import { Excerpt, indexOptions, SearchDocument, SearchHit, SearchIndexPath } from './search'
+import { Excerpt, INDEX_OPTIONS, SearchDocument, SearchHit, SearchIndexPath } from './search'
 
 const documents: SearchDocument[] = [
   SearchDocument.create(0, '/ja/server', 'Server', [
@@ -24,9 +24,9 @@ const documents: SearchDocument[] = [
 ]
 
 // Built and serialized as the build does, then loaded as the browser does.
-const built = new MiniSearch<SearchDocument>(indexOptions)
+const built = new MiniSearch<SearchDocument>(INDEX_OPTIONS)
 built.addAll(documents)
-const index = MiniSearch.loadJSON<SearchDocument>(JSON.stringify(built), indexOptions)
+const index = MiniSearch.loadJSON<SearchDocument>(JSON.stringify(built), INDEX_OPTIONS)
 const search = (term: string) => index.search(term).map((result) => SearchHit.fromResult(result))
 
 describe('search', () => {

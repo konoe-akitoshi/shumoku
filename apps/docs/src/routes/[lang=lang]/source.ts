@@ -2,8 +2,8 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
-import { Lang, siteName } from '#lib/domain/site.ts'
-import { homeContent, homeText } from '#lib/features/reference/site.ts'
+import { Lang, SITE_NAME } from '#lib/domain/site.ts'
+import { homeContent, homeText } from '#lib/features/landing/landing.ts'
 import { serverVersions } from '#lib/server/content.ts'
 import { DocsPath } from '#lib/server/docs-path.ts'
 import { langEntries } from '#lib/server/docs.ts'
@@ -51,7 +51,7 @@ export function homePages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> 
       DocsPage.fields({
         lang,
         path: resolve('/[lang=lang]', { lang }),
-        title: siteName,
+        title: SITE_NAME,
         heading: homeText(lang).title,
         llmsScope: LlmsScope.Overview.create({}),
       }),

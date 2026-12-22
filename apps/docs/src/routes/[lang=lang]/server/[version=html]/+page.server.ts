@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/server-docs.ts'
-import { serverEyebrow, serverOverviewText } from '#lib/features/reference/site.ts'
+import { serverEyebrow, serverOverviewText } from '#lib/features/landing/landing.ts'
 import { DocsLayoutData } from '#lib/server/layout.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { serverArtifact } from '#lib/server/server-docs.ts'

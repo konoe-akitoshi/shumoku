@@ -1,4 +1,4 @@
-import { siteUrl, SiteUrl } from '#lib/domain/site.ts'
+import { SiteUrl } from '#lib/domain/site.ts'
 import { LlmsScopeGroup } from '#lib/server/llms-scope-group.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { docsPages } from '#lib/server/pages.ts'
@@ -21,7 +21,7 @@ export const GET: RequestHandler = () => {
     '## Documentation indexes',
     '',
     ...groups.map(({ scope, fullScope, pages }) => {
-      const url = SiteUrl.resolve(siteUrl, `/${fullScope}/llms.txt`)
+      const url = SiteUrl.resolve(SiteUrl.docs(), `/${fullScope}/llms.txt`)
       const channel = LlmsScope.channel(scope)
       const description = channel ? ` (${channel})` : ''
       return `- [${fullScope}${description}](${url}): ${pages.length} pages`

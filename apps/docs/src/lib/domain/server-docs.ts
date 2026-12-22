@@ -5,7 +5,7 @@ import { Enum, Val } from 'valof'
 import { PluginsReferenceModel, ServerReferenceModel } from '#lib/domain/reference.ts'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import { ServerVersion } from '#lib/domain/server-version.ts'
-import { LocaleSchema } from '#lib/domain/site.ts'
+import { type Lang, LocaleSchema } from '#lib/domain/site.ts'
 import {
   optionalField,
   parseWithContext,
@@ -201,7 +201,7 @@ export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
   )
   .impl(() => ({
     /** The guides in `lang`, sorted by title. */
-    localizedGuides: (artifact, lang: 'en' | 'ja'): ServerGuideArtifact[] =>
+    localizedGuides: (artifact, lang: Lang): ServerGuideArtifact[] =>
       artifact.guides
         .filter((guide) => guide.locale === lang)
         .sort((left, right) => left.title.localeCompare(right.title)),
@@ -209,7 +209,7 @@ export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
     correspondingPath: (
       current,
       target: ServerDocsArtifact,
-      lang: 'en' | 'ja',
+      lang: Lang,
       pathname: string,
     ): string => {
       const suffix = pathname

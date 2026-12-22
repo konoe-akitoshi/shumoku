@@ -1,4 +1,4 @@
-import { siteName } from '#lib/domain/site.ts'
+import { SITE_NAME } from '#lib/domain/site.ts'
 import type { RequestHandler } from './$types'
 
 export const prerender = true
@@ -7,8 +7,8 @@ export const GET: RequestHandler = () =>
   new Response(
     JSON.stringify({
       id: '/',
-      name: siteName,
-      short_name: siteName,
+      name: SITE_NAME,
+      short_name: SITE_NAME,
       start_url: '/',
       scope: '/',
       display: 'browser',

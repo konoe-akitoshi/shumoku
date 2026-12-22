@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { Lang } from '#lib/domain/site.ts'
 import { onRequest } from '../../../../../../functions/[[path]]'
 import {
   languagePreferenceCookie,
@@ -24,13 +25,15 @@ describe('entry language negotiation', () => {
     expect(preferredLanguage('ja', 'shumoku_language=fr')).toBe('ja')
   })
   it('shares production preference without setting a domain on preview or localhost', () => {
-    expect(languagePreferenceCookie('ja', new URL('https://docs.shumoku.dev'))).toContain(
-      '; Secure; Domain=shumoku.dev',
-    )
-    expect(languagePreferenceCookie('en', new URL('https://preview.vercel.app'))).not.toContain(
-      'Domain=',
-    )
-    expect(languagePreferenceCookie('en', new URL('http://localhost:4340'))).not.toContain('Secure')
+    expect(
+      languagePreferenceCookie(Lang.seal('ja'), new URL('https://docs.shumoku.dev')),
+    ).toContain('; Secure; Domain=shumoku.dev')
+    expect(
+      languagePreferenceCookie(Lang.seal('en'), new URL('https://preview.vercel.app')),
+    ).not.toContain('Domain=')
+    expect(
+      languagePreferenceCookie(Lang.seal('en'), new URL('http://localhost:4340')),
+    ).not.toContain('Secure')
   })
   it('does not cache a personalized redirect or set an inferred preference', () => {
     const response = languageRedirect(

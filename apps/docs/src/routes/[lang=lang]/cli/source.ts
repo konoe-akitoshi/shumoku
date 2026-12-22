@@ -2,23 +2,18 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
-import { RepositoryPage } from '#lib/domain/repository.ts'
-import { siteUrl, SiteUrl, Lang } from '#lib/domain/site.ts'
-import { prepareRepositoryMarkdown } from '#lib/features/article/article.ts'
+import type { RepositoryPage } from '#lib/domain/repository.ts'
+import { Lang, SiteUrl } from '#lib/domain/site.ts'
+import { cliOverviewText } from '#lib/features/landing/landing.ts'
+import { cliReference } from '#lib/server/content.ts'
 import {
-  fallbackNoteText,
-  joinBlocks,
-  joinText,
-  PageContent,
-} from '#lib/features/reference/format.ts'
-import { cliOverviewText } from '#lib/features/reference/site.ts'
-import { cliReference, repositoryDocs } from '#lib/server/content.ts'
-import { DocsPath } from '#lib/server/docs-path.ts'
-import { langEntries, requireRepositoryPage } from '#lib/server/docs.ts'
+  langEntries,
+  PageOutro,
+  repositoryPageContent,
+  requireRepositoryPage,
+} from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
-import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
-import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = langEntries
 
@@ -29,61 +24,31 @@ export function cliOverviewPage() {
 type CliOverviewPage = Val<'CliOverviewPage', { overview: RepositoryPage }, DocsPage>
 const CliOverviewPage = Val.companion<CliOverviewPage>()
   .implTrait(DocsPage, () => ({
-    content: async (page) => {
-      const { overview } = page
-      const text = cliOverviewText(page.lang)
-      const localizedResult = RepositoryPage.localized(overview, page.lang)
-      if (Result.isFailure(localizedResult)) return localizedResult
-      const localized = localizedResult.value
+    content: ({ overview, lang, url }) => {
+      const text = cliOverviewText(lang)
+      const commandList = cliReference.commands
+        .map(({ name, usage, summary }) => {
+          const href = resolve('/[lang=lang]/cli/commands/[command=html]', { lang, command: name })
 
-      const preparedResult = prepareRepositoryMarkdown(
-        overview,
-        repositoryDocs.pages,
-        page.lang,
-        repositoryDocs.sourceCommit,
-        { stripTitle: true },
-      )
-      if (Result.isFailure(preparedResult)) return preparedResult
-      const prepared = preparedResult.value
+          return `- [\`${usage}\`](${SiteUrl.resolve(SiteUrl.docs(), href)}) — ${summary}`
+        })
+        .join('\n')
 
-      const eyebrow = `${cliReference.package.name} · ${cliReference.package.version}`
-      const fallback = localized.fallback ? fallbackNoteText(page.lang, 'english') : undefined
-      const commandLinks = Result.sequence(cliReference.commands, (command) =>
-        pipe(
-          resolve('/[lang=lang]/cli/commands/[command=html]', {
-            lang: page.lang,
-            command: command.name,
-          }),
-          DocsPath.seal,
-          Result.map(
-            (href) =>
-              `- [\`${command.usage}\`](${SiteUrl.resolve(siteUrl, href)}) — ${command.summary}`,
-          ),
-        ),
-      )
-      if (Result.isFailure(commandLinks)) return commandLinks
-
-      const commandList = commandLinks.value.join('\n')
-
-      return Result.succeed(
-        PageContent.create(
-          joinBlocks([
-            eyebrow,
-            text.description,
-            fallback,
-            absolutizeMarkdownLinks(prepared, siteUrl),
-            `## ${text.commandReference}`,
-            commandList,
-          ]),
-          await markdownRenderer.searchSections(prepared, page.url, text.title, {
-            intro: joinText([eyebrow, text.description, fallback]),
-            outro: joinText([
-              text.commandReference,
-              ...cliReference.commands.flatMap((command) => [command.usage, command.summary]),
-            ]),
-          }),
-        ),
-      )
+      return repositoryPageContent({
+        page: overview,
+        lang,
+        url,
+        fallbackNote: 'english',
+        title: text.title,
+        lead: [`${cliReference.package.name} · ${cliReference.package.version}`, text.description],
+        outro: PageOutro.seal({
+          blocks: [`## ${text.commandReference}`, commandList],
+          text: [
+            text.commandReference,
+            ...cliReference.commands.flatMap(({ usage, summary }) => [usage, summary]),
+          ],
+        }),
+      })
     },
   }))
   .build()

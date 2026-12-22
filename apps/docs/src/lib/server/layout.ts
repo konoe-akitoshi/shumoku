@@ -5,7 +5,7 @@ import { Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import { ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/server-docs.ts'
 import { ServerVersion } from '#lib/domain/server-version.ts'
-import { DocumentTitle, Lang, repositoryFileUrl, siteUrl, SiteUrl } from '#lib/domain/site.ts'
+import { DocumentTitle, Lang, repositoryFileUrl, SiteUrl } from '#lib/domain/site.ts'
 import {
   DocsNavigationItem,
   DocsNavigationLink,
@@ -86,9 +86,9 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
         title: DocumentTitle.forPage(title, pathname === `/${lang}`),
         description,
         pathname,
-        canonicalUrl: SiteUrl.resolve(siteUrl, pathname),
+        canonicalUrl: SiteUrl.resolve(SiteUrl.docs(), pathname),
         alternatePath,
-        alternateUrl: SiteUrl.resolve(siteUrl, alternatePath),
+        alternateUrl: SiteUrl.resolve(SiteUrl.docs(), alternatePath),
         sourceUrl: input.sourceUrl ?? repositorySourceUrl(pathname, lang, serverArtifact),
         server,
         navigation: Result.unwrap(

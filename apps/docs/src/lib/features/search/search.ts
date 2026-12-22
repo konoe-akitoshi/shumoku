@@ -3,6 +3,38 @@ import { Val } from 'valof'
 import { SearchSection } from '#lib/domain/search-section.ts'
 import type { ServerVersion } from '#lib/domain/server-version.ts'
 
+const EXCERPT_LENGTH = 180
+const SEGMENTER = new Intl.Segmenter('ja', { granularity: 'word' })
+
+// Tuned against the Pagefind ranking this search replaced: its BM25 constants (term saturation
+// 1.4, length normalization 0.75), a title above headings above text, and no typo tolerance.
+const SEARCH_OPTIONS: SearchOptions = {
+  boost: { page: 3, headings: 2, text: 1 },
+  bm25: { k: 1.4, b: 0.75, d: 0.5 },
+  combineWith: 'AND',
+  // The last word may be one the reader is still typing, or a plural.
+  prefix: (_term, index, terms) => index === terms.length - 1,
+  weights: { prefix: 0.9, fuzzy: 0 },
+}
+
+/** The index options: the build and the browser must agree on them. */
+export const INDEX_OPTIONS: Options<SearchDocument> = {
+  fields: ['page', 'headings', 'text'],
+  storeFields: ['url', 'page', 'sections'],
+  extractField: (document, field) => {
+    if (field === 'headings')
+      return document.sections
+        .slice(1)
+        .map((section) => section.title)
+        .join(' ')
+    if (field === 'text') return document.sections.map((section) => section.text).join(' ')
+    // The stored fields too are read through here.
+    return document[field as keyof SearchDocument]
+  },
+  tokenize,
+  searchOptions: SEARCH_OPTIONS,
+}
+
 /**
  * One searchable page. Prerendered into `/search/<lang>/<scope>.json` from `src/lib/server/pages.ts`;
  * a page is ranked as a whole, as Pagefind ranked it, and its sections give the excerpts and the
@@ -35,45 +67,6 @@ export const SearchIndexPath = Val.companion<SearchIndexPath>()
   }))
   .build()
 
-// Words as `Intl.Segmenter` finds them, so Japanese, which has no spaces, splits into words too.
-const segmenter = new Intl.Segmenter('ja', { granularity: 'word' })
-function tokenize(text: string): string[] {
-  return Array.from(segmenter.segment(text))
-    .filter((segment) => segment.isWordLike)
-    .map((segment) => segment.segment)
-}
-
-// Tuned against the Pagefind ranking this search replaced: its BM25 constants (term saturation
-// 1.4, length normalization 0.75), a title above headings above text, and no typo tolerance.
-const searchOptions: SearchOptions = {
-  boost: { page: 3, headings: 2, text: 1 },
-  bm25: { k: 1.4, b: 0.75, d: 0.5 },
-  combineWith: 'AND',
-  // The last word may be one the reader is still typing, or a plural.
-  prefix: (_term, index, terms) => index === terms.length - 1,
-  weights: { prefix: 0.9, fuzzy: 0 },
-}
-
-/** The index options: the build and the browser must agree on them. */
-export const indexOptions: Options<SearchDocument> = {
-  fields: ['page', 'headings', 'text'],
-  storeFields: ['url', 'page', 'sections'],
-  extractField: (document, field) => {
-    if (field === 'headings')
-      return document.sections
-        .slice(1)
-        .map((section) => section.title)
-        .join(' ')
-    if (field === 'text') return document.sections.map((section) => section.text).join(' ')
-    // The stored fields too are read through here.
-    return document[field as keyof SearchDocument]
-  },
-  tokenize,
-  searchOptions,
-}
-
-const excerptLength = 180
-
 export type ExcerptPart = Val<'ExcerptPart', { text: string; match: boolean }>
 export const ExcerptPart = Val.companion<ExcerptPart>()
   .implCreate((text: string, match: boolean) => ({
@@ -85,7 +78,7 @@ export const ExcerptPart = Val.companion<ExcerptPart>()
 export type Excerpt = Val<'Excerpt', ExcerptPart[]>
 export const Excerpt = Val.companion<Excerpt>()
   .implAssoc(({ seal }) => ({
-    /** About `excerptLength` characters of `text` around the first match, the matches marked. */
+    /** About `EXCERPT_LENGTH` characters of `text` around the first match, the matches marked. */
     around: (text: string, terms: readonly string[]): Excerpt => {
       const words = terms.filter((term) => term.length > 0)
       const pattern = words.length
@@ -98,10 +91,10 @@ export const Excerpt = Val.companion<Excerpt>()
           )
         : undefined
       const first = pattern ? text.search(pattern) : -1
-      const start = Math.max(0, Math.min(first - excerptLength / 3, text.length - excerptLength))
-      const window = text.slice(start, start + excerptLength)
+      const start = Math.max(0, Math.min(first - EXCERPT_LENGTH / 3, text.length - EXCERPT_LENGTH))
+      const window = text.slice(start, start + EXCERPT_LENGTH)
       const prefix = start > 0 ? '… ' : ''
-      const suffix = start + excerptLength < text.length ? ' …' : ''
+      const suffix = start + EXCERPT_LENGTH < text.length ? ' …' : ''
       if (!pattern) return seal([ExcerptPart.create(`${prefix}${window}${suffix}`, false)])
       const parts: ExcerptPart[] = []
       let at = 0
@@ -188,4 +181,11 @@ export const SearchHit = Val.companion<SearchHit>()
 
 function occurrences(section: SearchSection, pattern: RegExp): number {
   return (`${section.title} ${section.text}`.match(pattern) ?? []).length
+}
+
+/** Words as `Intl.Segmenter` finds them, so Japanese, which has no spaces, splits into words too. */
+function tokenize(text: string): string[] {
+  return Array.from(SEGMENTER.segment(text))
+    .filter((segment) => segment.isWordLike)
+    .map((segment) => segment.segment)
 }

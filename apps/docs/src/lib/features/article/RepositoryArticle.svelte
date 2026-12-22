@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { fallbackNoteText } from '#lib/domain/notices.ts'
   import type { Lang } from '#lib/domain/site.ts'
-  import { fallbackNoteText } from '#lib/features/reference/format.ts'
   import type { RepositoryDocument } from '#lib/server/docs.ts'
 
   let {
