@@ -1,15 +1,13 @@
-import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { fallbackNoteText, versionNoticeText } from '#lib/domain/notices.ts'
 import { PageContent } from '#lib/domain/page-content.ts'
-import { RepositoryPage, type MissingRepositorySourceError } from '#lib/domain/repository.ts'
+import { RepositoryPage } from '#lib/domain/repository.ts'
 import type { ServerDocsChannel } from '#lib/domain/server-docs.ts'
 import { Lang, SiteUrl } from '#lib/domain/site.ts'
 import { prepareRepositoryMarkdown, RepositoryLinks } from '#lib/features/article/article.ts'
 import { repositoryDocs } from '#lib/server/content.ts'
-import { type DocsPath, type EmptyPageTitleError, PageTitle } from '#lib/server/docs-path.ts'
+import { type DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
-import { DocsResourceNotFoundError } from '#lib/server/page-source.ts'
 import { joinBlocks, joinText } from '#lib/shared/markdown/blocks.ts'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
@@ -37,45 +35,31 @@ export const RepositoryDocument = Val.companion<RepositoryDocument>()
       page: RepositoryPage,
       lang: Lang,
       links: RepositoryLinks | undefined,
-    ): Result.ResultAsync<
-      RepositoryDocument,
-      MissingRepositorySourceError | EmptyPageTitleError
-    > => {
-      const localizedResult = RepositoryPage.localized(page, lang)
-      if (Result.isFailure(localizedResult)) return localizedResult
-      const localized = localizedResult.value
-
-      const title = PageTitle.seal(localized.title)
-      if (Result.isFailure(title)) return title
-
-      const prepared = prepareRepositoryMarkdown(
+    ): Promise<RepositoryDocument> => {
+      const localized = RepositoryPage.localized(page, lang)
+      const markdown = prepareRepositoryMarkdown(
         page,
         lang,
         links ?? RepositoryLinks.fromRepository(repositoryDocs),
       )
-      if (Result.isFailure(prepared)) return prepared
 
-      return Result.succeed(
-        seal({
-          file: localized.source.file,
-          title: title.value,
-          description: localized.description,
-          fallback: localized.fallback,
-          html: await markdownRenderer.render(prepared.value),
-        }),
-      )
+      return seal({
+        file: localized.source.file,
+        title: PageTitle.seal(localized.title),
+        description: localized.description,
+        fallback: localized.fallback,
+        html: await markdownRenderer.render(markdown),
+      })
     },
   }))
   .build()
 
 /** The repository page with `id`. */
-export function requireRepositoryPage(
-  id: string,
-): Result.Result<RepositoryPage, DocsResourceNotFoundError> {
+export function requireRepositoryPage(id: string): RepositoryPage {
   const page = repositoryDocs.pages.find((candidate) => candidate.id === id)
-  if (!page) return Result.fail(new DocsResourceNotFoundError({ id }))
+  if (!page) throw new Error(`Not found: ${id}`)
 
-  return Result.succeed(page)
+  return page
 }
 
 /**
@@ -92,16 +76,11 @@ export async function repositoryPageContent(options: {
   title?: string
   lead?: readonly string[]
   outro?: PageOutro
-}): Result.ResultAsync<PageContent, MissingRepositorySourceError> {
+}): Promise<PageContent> {
   const { page, lang, url, links = RepositoryLinks.fromRepository(repositoryDocs) } = options
-  const localizedResult = RepositoryPage.localized(page, lang)
-  if (Result.isFailure(localizedResult)) return localizedResult
-  const localized = localizedResult.value
+  const localized = RepositoryPage.localized(page, lang)
 
-  const prepared = prepareRepositoryMarkdown(page, lang, links)
-  if (Result.isFailure(prepared)) return prepared
-
-  const content = await markdownPageContent({
+  return markdownPageContent({
     url,
     title: options.title ?? localized.title,
     intro: [
@@ -109,11 +88,9 @@ export async function repositoryPageContent(options: {
       ...(options.lead ?? [localized.source.file, localized.description]),
       localized.fallback && fallbackNoteText(lang, options.fallbackNote),
     ],
-    body: prepared.value,
+    body: prepareRepositoryMarkdown(page, lang, links),
     outro: options.outro,
   })
-
-  return Result.succeed(content)
 }
 
 /** The content of a page that shows the Markdown `body` between generated text. */

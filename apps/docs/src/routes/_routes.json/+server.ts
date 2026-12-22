@@ -1,4 +1,3 @@
-import { ErrorFactory } from '@praha/error-factory'
 import { DocsPath } from '#lib/server/docs-path.ts'
 import { docsPages } from '#lib/server/pages.ts'
 import type { RequestHandler } from './$types'
@@ -11,12 +10,6 @@ export const prerender = true
 // Legacy redirect sections that have no canonical pages under `pages.ts`.
 const LEGACY_SECTIONS = ['guides', 'reference'] as const
 
-class RoutesLimitExceededError extends ErrorFactory({
-  name: 'RoutesLimitExceededError',
-  message: ({ count }) => `_routes.json: ${count} rules exceed Cloudflare Pages' limits`,
-  fields: ErrorFactory.fields<{ count: number }>(),
-}) {}
-
 export const GET: RequestHandler = () => {
   const pages = docsPages
   const canonicalSections = pages
@@ -27,7 +20,7 @@ export const GET: RequestHandler = () => {
   const include = ['/', ...sections.flatMap((section) => [`/${section}`, `/${section}/*`])]
   // Cloudflare's limits: at most 100 rules, each at most 100 characters.
   if (include.length > 100 || include.some((rule) => rule.length > 100)) {
-    throw new RoutesLimitExceededError({ count: include.length })
+    throw new Error(`_routes.json: ${include.length} rules exceed Cloudflare Pages' limits`)
   }
   return new Response(`${JSON.stringify({ version: 1, include, exclude: [] }, null, 2)}\n`, {
     headers: { 'Content-Type': 'application/json; charset=utf-8' },

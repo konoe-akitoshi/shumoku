@@ -1,6 +1,4 @@
 import { resolve } from '$app/paths'
-import { Result } from '@praha/byethrow'
-import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import type { RepositoryPage } from '#lib/domain/repository.ts'
 import { Lang, SiteUrl } from '#lib/domain/site.ts'
@@ -13,7 +11,7 @@ import {
   requireRepositoryPage,
 } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
-import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
+import { DocsPage } from '#lib/server/page-source.ts'
 
 export const entries = langEntries
 
@@ -53,23 +51,20 @@ const CliOverviewPage = Val.companion<CliOverviewPage>()
   }))
   .build()
 
-export function cliOverviewPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
+export function cliOverviewPages(): Dyn<DocsPage>[] {
   const overview = cliOverviewPage()
-  if (Result.isFailure(overview)) return overview
 
-  return Result.sequence(Lang.all(), (lang) =>
-    pipe(
-      DocsPage.fields({
-        lang,
-        path: resolve('/[lang=lang]/cli', { lang }),
-        title: cliOverviewText(lang).title,
-        llmsScope: LlmsScope.Cli.create({}),
+  return Lang.all().map((lang) =>
+    CliOverviewPage.dyn<DocsPage>(
+      CliOverviewPage.seal({
+        ...DocsPage.fields({
+          lang,
+          path: resolve('/[lang=lang]/cli', { lang }),
+          title: cliOverviewText(lang).title,
+          llmsScope: LlmsScope.Cli.create({}),
+        }),
+        overview,
       }),
-      Result.map((fields) =>
-        CliOverviewPage.dyn<DocsPage>(
-          CliOverviewPage.seal({ ...fields, overview: overview.value }),
-        ),
-      ),
     ),
   )
 }

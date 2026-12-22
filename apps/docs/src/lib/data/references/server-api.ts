@@ -1,8 +1,6 @@
 import path from 'node:path'
-import { Result } from '@praha/byethrow'
-import { flow } from '@shumoku/utils'
 import * as v from 'valibot'
-import { type ModelLoadError, readJsonFile } from '#lib/data/files.ts'
+import { readJsonFile } from '#lib/data/files.ts'
 import { ServerReferenceModel } from '#lib/domain/reference.ts'
 import { repositoryFileUrl } from '#lib/domain/site.ts'
 import { parse } from '#lib/shared/valibot.ts'
@@ -74,20 +72,18 @@ const OpenapiDocumentSchema = v.object({
 })
 
 /** Describes every operation with an `operationId` in the Server's OpenAPI contract. */
-export function loadServerApiReference(
-  repoRoot: string,
-): Result.ResultAsync<ServerReferenceModel, ModelLoadError> {
-  return flow(
-    readJsonFile(path.join(repoRoot, OPENAPI_FILE)),
-    Result.andThen((raw) => parse(OpenapiDocumentSchema, raw, OPENAPI_FILE)),
-    Result.andThen(({ info, servers, paths }) =>
-      ServerReferenceModel.seal({
-        schemaVersion: 1,
-        api: info,
-        operations: describeOperations(paths, (servers[0]?.url ?? '').replace(/\/$/, '')),
-      }),
-    ),
+export async function loadServerApiReference(repoRoot: string): Promise<ServerReferenceModel> {
+  const { info, servers, paths } = parse(
+    OpenapiDocumentSchema,
+    await readJsonFile(path.join(repoRoot, OPENAPI_FILE)),
+    OPENAPI_FILE,
   )
+
+  return ServerReferenceModel.seal({
+    schemaVersion: 1,
+    api: info,
+    operations: describeOperations(paths, (servers[0]?.url ?? '').replace(/\/$/, '')),
+  })
 }
 
 function describeOperations(

@@ -1,20 +1,13 @@
-import { type Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import {
-  optionalField,
-  parse,
-  schemaFrom,
-  type SchemaParseError,
-  sealWith,
-} from '#lib/shared/valibot.ts'
+import { optionalField, parse, schemaFrom, sealWith } from '#lib/shared/valibot.ts'
 
 const PackageInfoSchema = v.object({ name: v.string(), version: v.string() })
 export type PackageInfo = Val<'PackageInfo', v.InferOutput<typeof PackageInfoSchema>>
 export const PackageInfo = Val.companion<PackageInfo>()
   .implSeal(sealWith<PackageInfo>()(PackageInfoSchema))
   .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string): Result.Result<PackageInfo, SchemaParseError> =>
+    fromRaw: (value: unknown, context: string): PackageInfo =>
       parse(schemaFrom(seal), value, context),
   }))
   .build()

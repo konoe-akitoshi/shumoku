@@ -1,4 +1,3 @@
-import { Result } from '@praha/byethrow'
 import { error } from '@sveltejs/kit'
 import { DocsPage } from '#lib/server/page-source.ts'
 import { DocsPath } from '#lib/server/docs-path.ts'
@@ -13,11 +12,11 @@ export const entries: EntryGenerator = () =>
   }))
 
 export const GET: RequestHandler = async ({ params: { page } }) => {
-  const pathname = Result.unwrap(DocsPath.fromMarkdownParam(page))
+  const pathname = DocsPath.fromMarkdownParam(page)
   const doc = docsPages.find(({ value }) => value.url === pathname)
   if (!doc) error(404)
 
-  return new Response(Result.unwrap(await DocsPage.markdown(doc)), {
+  return new Response(await DocsPage.markdown(doc), {
     headers: { 'Content-Type': 'text/markdown; charset=utf-8' },
   })
 }

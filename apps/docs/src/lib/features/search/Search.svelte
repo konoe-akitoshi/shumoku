@@ -1,6 +1,4 @@
 <script lang="ts" module>
-  import { Result } from '@praha/byethrow'
-  import { ErrorFactory } from '@praha/error-factory'
   import type MiniSearch from 'minisearch'
   import {
     type Excerpt,
@@ -13,62 +11,26 @@
   const PAGE_SIZE = 5
   const DEBOUNCE_MS = 300
 
-  class SearchIndexFetchError extends ErrorFactory({
-    name: 'SearchIndexFetchError',
-    message: ({ path, status }) => `${path}: ${status}`,
-    fields: ErrorFactory.fields<{ path: string; status: number }>(),
-  }) {}
-
-  class SearchIndexLoadError extends ErrorFactory({
-    name: 'SearchIndexLoadError',
-    message: ({ path }) => `Failed to load search index: ${path}`,
-    fields: ErrorFactory.fields<{ path: string }>(),
-  }) {}
-
-  type SearchIndexError = SearchIndexFetchError | SearchIndexLoadError
-
   class SearchIndexStore {
-    #indexes = new Map<string, Result.ResultAsync<MiniSearch<SearchDocument>, SearchIndexError>>()
+    #indexes = new Map<string, Promise<MiniSearch<SearchDocument>>>()
 
-    load(path: string): Result.ResultAsync<MiniSearch<SearchDocument>, SearchIndexError> {
+    load(path: string): Promise<MiniSearch<SearchDocument>> {
       const existing = this.#indexes.get(path)
       if (existing) return existing
 
-      const loading = this.#fetchAndParse(path).then((result) => {
-        if (Result.isFailure(result)) {
-          this.#indexes.delete(path)
-        }
-        return result
-      })
+      const loading = this.#fetchAndParse(path)
+      // The next search fetches a failed index again.
+      loading.catch(() => this.#indexes.delete(path))
       this.#indexes.set(path, loading)
 
       return loading
     }
 
-    async #fetchAndParse(
-      path: string,
-    ): Result.ResultAsync<MiniSearch<SearchDocument>, SearchIndexError> {
-      const loaded = await Result.try({
-        try: () => Promise.all([import('minisearch'), fetch(path)]),
-        catch: (cause) => new SearchIndexLoadError({ path, cause }),
-      })
-      if (Result.isFailure(loaded)) return loaded
-      const [{ default: Index }, response] = loaded.value
+    async #fetchAndParse(path: string): Promise<MiniSearch<SearchDocument>> {
+      const [{ default: Index }, response] = await Promise.all([import('minisearch'), fetch(path)])
+      if (!response.ok) throw new Error(`${path}: ${response.status}`)
 
-      if (!response.ok) {
-        return Result.fail(new SearchIndexFetchError({ path, status: response.status }))
-      }
-
-      const json = await Result.try({
-        try: () => response.text(),
-        catch: (cause) => new SearchIndexLoadError({ path, cause }),
-      })
-      if (Result.isFailure(json)) return json
-
-      return Result.try({
-        try: () => Index.loadJSON<SearchDocument>(json.value, INDEX_OPTIONS),
-        catch: (cause) => new SearchIndexLoadError({ path, cause }),
-      })
+      return Index.loadJSON<SearchDocument>(await response.text(), INDEX_OPTIONS)
     }
   }
 </script>
@@ -114,16 +76,16 @@
     let stale = false
     searching = true
     const timer = setTimeout(async () => {
-      const result = await indexStore.load(path)
-      if (stale) return
-      if (Result.isFailure(result)) {
+      try {
+        const index = await indexStore.load(path)
+        if (stale) return
+        hits = index.search(term).map((result) => SearchHit.fromResult(result))
+        shown = PAGE_SIZE
+        searched = term
+      } catch {
+        if (stale) return
         failed = true
-        searching = false
-        return
       }
-      hits = result.value.search(term).map((result) => SearchHit.fromResult(result))
-      shown = PAGE_SIZE
-      searched = term
       searching = false
     }, DEBOUNCE_MS)
     return () => {

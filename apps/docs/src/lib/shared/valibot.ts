@@ -1,17 +1,5 @@
-import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
-
-export class SchemaParseError extends ErrorFactory({
-  name: 'SchemaParseError',
-  message: ({ context, issues }) =>
-    context ? `${context}: ${v.summarize(issues)}` : v.summarize(issues),
-  fields: ErrorFactory.fields<{
-    context: string | undefined
-    issues: [v.BaseIssue<unknown>, ...v.BaseIssue<unknown>[]]
-  }>(),
-}) {}
 
 /** What a seal takes: a nested Val, or the plain data it seals. */
 type DeepReadonly<T> = T extends string | number | boolean
@@ -25,35 +13,36 @@ export function optionalField<const T extends v.GenericSchema>(schema: T) {
   return v.optional(schema, () => undefined)
 }
 
-/** Parses `value`. `context` is what the stack trace cannot tell, such as the file it came from. */
-export function parse<T>(
-  schema: v.GenericSchema<unknown, T>,
-  value: unknown,
-  context?: string,
-): Result.Result<T, SchemaParseError> {
+/**
+ * Parses `value`, or throws an error whose cause is valibot's. `context` is what the stack trace
+ * cannot tell, such as the file `value` came from.
+ */
+export function parse<T>(schema: v.GenericSchema<unknown, T>, value: unknown, context?: string): T {
   const result = v.safeParse(schema, value)
-  if (!result.success) {
-    return Result.fail(new SchemaParseError({ context, issues: result.issues }))
-  }
+  if (result.success) return result.output
 
-  return Result.succeed(result.output)
+  const summary = v.summarize(result.issues)
+  throw new Error(context ? `${context}: ${summary}` : summary, {
+    cause: new v.ValiError(result.issues),
+  })
 }
 
 /** The schema of a Val: runs its `seal` and reports the seal's issues at their own paths. */
-export function schemaFrom<TInput, TVal>(
-  seal: (value: TInput) => Result.Result<TVal, SchemaParseError>,
-) {
+export function schemaFrom<TInput, TVal>(seal: (value: TInput) => TVal) {
   return v.pipe(
     v.custom<TInput>(() => true),
     v.rawTransform<TInput, TVal>(({ dataset, addIssue, NEVER }) => {
-      const sealed = seal(dataset.value)
-      if (Result.isSuccess(sealed)) return sealed.value
+      try {
+        return seal(dataset.value)
+      } catch (error) {
+        if (!(error instanceof Error && v.isValiError(error.cause))) throw error
 
-      for (const { message, input, expected, received, path } of sealed.error.issues) {
-        addIssue({ message, input, expected: expected ?? undefined, received, path })
+        for (const { message, input, expected, received, path } of error.cause.issues) {
+          addIssue({ message, input, expected: expected ?? undefined, received, path })
+        }
+
+        return NEVER
       }
-
-      return NEVER
     }),
   )
 }
@@ -64,9 +53,6 @@ export function schemaFrom<TInput, TVal>(
  */
 export function sealWith<TVal>() {
   return <TInput, TOutput>(schema: v.GenericSchema<TInput, TOutput>) =>
-    (
-      value: DeepReadonly<TInput>,
-      seal: (value: TOutput) => TVal,
-    ): Result.Result<TVal, SchemaParseError> =>
-      pipe(parse(schema, value), Result.map(seal))
+    (value: DeepReadonly<TInput>, seal: (value: TOutput) => TVal): TVal =>
+      pipe(parse(schema, value), seal)
 }

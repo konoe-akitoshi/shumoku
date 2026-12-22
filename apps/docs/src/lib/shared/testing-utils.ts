@@ -1,10 +1,6 @@
-import type { Result } from '@praha/byethrow'
-import { parse, type SchemaParseError, schemaFrom } from './valibot'
+import { parse, schemaFrom } from './valibot'
 
 /** Seals unchecked test data with `seal`. */
-export function fromRaw<TInput, TVal>(
-  seal: (value: TInput) => Result.Result<TVal, SchemaParseError>,
-  value: unknown,
-): Result.Result<TVal, SchemaParseError> {
+export function fromRaw<TInput, TVal>(seal: (value: TInput) => TVal, value: unknown): TVal {
   return parse(schemaFrom(seal), value)
 }

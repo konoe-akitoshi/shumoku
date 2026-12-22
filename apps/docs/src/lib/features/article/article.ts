@@ -1,9 +1,6 @@
 import path from 'node:path'
-import { Result } from '@praha/byethrow'
-import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import {
-  type MissingRepositorySourceError,
   type RepositoryDocsModel,
   type RepositoryDocumentSource,
   RepositoryPage,
@@ -43,39 +40,35 @@ export function prepareRepositoryMarkdown(
   page: RepositoryPage,
   lang: Lang,
   links: RepositoryLinks,
-): Result.Result<string, MissingRepositorySourceError> {
-  return pipe(
-    RepositoryPage.localized(page, lang),
-    Result.map(({ source }) => {
-      const rewrite = targetRewriter(source, lang, links)
+): string {
+  const { source } = RepositoryPage.localized(page, lang)
+  const rewrite = targetRewriter(source, lang, links)
 
-      return source.body
-        .replace(/^#\s+[^\n]+\n+/, '')
-        .replace(
-          /(\[!\[[^\]]*\]\([^)]+\)\])\(([^\s)]+)([^)]*)\)/g,
-          (_match, imageLink, target, rest) => `${imageLink}(${rewrite.link(target)}${rest})`,
-        )
-        .replace(/(!?)\[([^\]]*)\]\(([^\s)]+)([^)]*)\)/g, (_match, marker, label, target, rest) => {
-          const rewritten = marker === '!' ? rewrite.image(target) : rewrite.link(target)
+  return source.body
+    .replace(/^#\s+[^\n]+\n+/, '')
+    .replace(
+      /(\[!\[[^\]]*\]\([^)]+\)\])\(([^\s)]+)([^)]*)\)/g,
+      (_match, imageLink, target, rest) => `${imageLink}(${rewrite.link(target)}${rest})`,
+    )
+    .replace(/(!?)\[([^\]]*)\]\(([^\s)]+)([^)]*)\)/g, (_match, marker, label, target, rest) => {
+      const rewritten = marker === '!' ? rewrite.image(target) : rewrite.link(target)
 
-          return `${marker}[${label}](${rewritten}${rest})`
-        })
-        .replace(/\b(href|src)="([^"]+)"/g, (_match, attribute, target) => {
-          const rewritten = attribute === 'src' ? rewrite.image(target) : rewrite.link(target)
+      return `${marker}[${label}](${rewritten}${rest})`
+    })
+    .replace(/\b(href|src)="([^"]+)"/g, (_match, attribute, target) => {
+      const rewritten = attribute === 'src' ? rewrite.image(target) : rewrite.link(target)
 
-          return `${attribute}="${rewritten}"`
-        })
-        .replace(/\bsrcset="([^"]+)"/g, (_match, value: string) => {
-          const candidates = value.split(',').map((candidate) => {
-            const [target = '', ...descriptors] = candidate.trim().split(/\s+/)
+      return `${attribute}="${rewritten}"`
+    })
+    .replace(/\bsrcset="([^"]+)"/g, (_match, value: string) => {
+      const candidates = value.split(',').map((candidate) => {
+        const [target = '', ...descriptors] = candidate.trim().split(/\s+/)
 
-            return [rewrite.image(target), ...descriptors].join(' ')
-          })
+        return [rewrite.image(target), ...descriptors].join(' ')
+      })
 
-          return `srcset="${candidates.join(', ')}"`
-        })
-    }),
-  )
+      return `srcset="${candidates.join(', ')}"`
+    })
 }
 
 /** Rewrites the relative targets in `source`; absolute URLs, site paths and anchors stay. */

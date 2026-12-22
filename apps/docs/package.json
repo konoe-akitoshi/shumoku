@@ -16,8 +16,6 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@praha/byethrow": "^0.13.0",
-    "@praha/error-factory": "^1.4.1",
     "@shikijs/rehype": "^4.6.1",
     "@shumoku/core": "workspace:*",
     "@shumoku/renderer": "workspace:*",

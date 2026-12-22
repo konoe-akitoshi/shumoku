@@ -1,16 +1,8 @@
-import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import type { ServerVersion } from '#lib/domain/server-version.ts'
 import { Lang, LocaleSchema } from '#lib/domain/site.ts'
 import { optionalField, schemaFrom, sealWith } from '#lib/shared/valibot.ts'
-
-export class MissingRepositorySourceError extends ErrorFactory({
-  name: 'MissingRepositorySourceError',
-  message: ({ pageId }) => `Repository page ${pageId} has no source`,
-  fields: ErrorFactory.fields<{ pageId: string }>(),
-}) {}
 
 export const DocumentOwnerSchema = v.picklist(['project', 'library', 'cli', 'server', 'editor'])
 
@@ -67,28 +59,25 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
     localized: (
       page,
       lang: Lang,
-    ): Result.Result<
-      {
-        source: RepositoryDocumentSource
-        title: string
-        description: string
-        fallback: boolean
-      },
-      MissingRepositorySourceError
-    > => {
+    ): {
+      source: RepositoryDocumentSource
+      title: string
+      description: string
+      fallback: boolean
+    } => {
       const source =
         Lang.pick(lang, page.sources) ??
         page.sources[page.canonicalLocale] ??
         RepositoryPage.allSources(page)[0]
-      if (!source) return Result.fail(new MissingRepositorySourceError({ pageId: page.id }))
+      if (!source) throw new Error(`Repository page ${page.id} has no source`)
 
-      return Result.succeed({
+      return {
         source,
         title: Lang.pick(lang, page.title) ?? page.title[page.canonicalLocale] ?? page.id,
         description:
           Lang.pick(lang, page.description) ?? page.description[page.canonicalLocale] ?? '',
         fallback: source.locale !== lang,
-      })
+      }
     },
     /** The page's `[...document]` parameter in its owner's route. */
     routeParam: (page): string =>

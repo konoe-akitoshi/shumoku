@@ -1,15 +1,7 @@
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
-import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
-import {
-  type ModelLoadError,
-  type ModelReadError,
-  readBytes,
-  readJsonFile,
-  sha256,
-} from '#lib/data/files.ts'
+import { readJsonFile, sha256 } from '#lib/data/files.ts'
 import { loadPluginsReference } from '#lib/data/references/plugins.ts'
 import { loadServerApiReference, OPENAPI_FILE } from '#lib/data/references/server-api.ts'
 import { documentationSourceCommit, loadRepositoryPages } from '#lib/data/repository-sources.ts'
@@ -19,15 +11,9 @@ import { ServerDocsRelease, ServerGuideArtifact } from '#lib/domain/server-docs.
 import { ProductVersion, type ServerVersion } from '#lib/domain/server-version.ts'
 import { Lang } from '#lib/domain/site.ts'
 import { DocsNavigationItem } from '#lib/features/navigation/navigation.ts'
-import { parse, type SchemaParseError } from '#lib/shared/valibot.ts'
+import { parse } from '#lib/shared/valibot.ts'
 
 const SERVER_PACKAGE_FILE = 'apps/server/package.json'
-
-export class ServerArtifactError extends ErrorFactory({
-  name: 'ServerArtifactError',
-  message: ({ details }) => details,
-  fields: ErrorFactory.fields<{ details: string }>(),
-}) {}
 
 const PackageManifestSchema = v.object({
   version: v.string(),
@@ -49,65 +35,56 @@ export async function buildServerArtifact(
     tag: string | undefined
   },
 ) {
-  const productVersion = await flow(
-    readJson(path.join(repositoryRoot, SERVER_PACKAGE_FILE), PackageManifestSchema),
-    Result.andThen(({ version }) => ProductVersion.seal(version)),
+  const { version } = parse(
+    PackageManifestSchema,
+    await readJsonFile(path.join(repositoryRoot, SERVER_PACKAGE_FILE)),
+    SERVER_PACKAGE_FILE,
   )
-  if (Result.isFailure(productVersion)) return productVersion
+  const productVersion = ProductVersion.seal(version)
+  const release = releaseOf(productVersion, options)
 
-  const release = releaseOf(productVersion.value, options)
-  if (Result.isFailure(release)) return release
-
-  const sources = await Result.sequence({
-    serverApi: loadServerApiReference(repositoryRoot),
-    plugins: loadPluginsReference(repositoryRoot),
-    guides: loadServerGuides(repositoryRoot),
-    pages: loadRepositoryPages(repositoryRoot),
-  })
-  if (Result.isFailure(sources)) return sources
-
-  const { serverApi, plugins, guides } = sources.value
-  const pages = sources.value.pages
+  const [serverApi, plugins, guides, repositoryPages] = await Promise.all([
+    loadServerApiReference(repositoryRoot),
+    loadPluginsReference(repositoryRoot),
+    loadServerGuides(repositoryRoot),
+    loadRepositoryPages(repositoryRoot),
+  ])
+  const pages = repositoryPages
     .filter(({ owner }) => owner === 'server')
     .sort((left, right) => left.route.localeCompare(right.route))
-  const navigation = navigationOf(release.value.version, guides, pages)
-  if (Result.isFailure(navigation)) return navigation
-
-  const inputs = await digestsOf(repositoryRoot, [
-    SERVER_PACKAGE_FILE,
-    OPENAPI_FILE,
-    ...plugins.plugins.map(({ source }) => source.file),
-    ...pages.flatMap((page) => RepositoryPage.allSources(page).map(({ file }) => file)),
-    ...guides.map(({ file }) => file),
-  ])
-  if (Result.isFailure(inputs)) return inputs
 
   const content = {
     ...withSourceRef(
       {
         schemaVersion: 2,
         product: 'server',
-        release: release.value,
+        release,
         references: {
-          api: { ...serverApi, api: { ...serverApi.api, version: productVersion.value } },
+          api: { ...serverApi, api: { ...serverApi.api, version: productVersion } },
           plugins,
         },
         guides,
         pages,
       },
-      release.value.tag ?? release.value.sourceCommit,
+      release.tag ?? release.sourceCommit,
     ),
-    navigation: navigation.value,
+    navigation: navigationOf(release.version, guides, pages),
   }
 
-  return Result.succeed({
+  return {
     ...content,
     integrity: {
       algorithm: 'sha256',
-      inputs: inputs.value,
+      inputs: await digestsOf(repositoryRoot, [
+        SERVER_PACKAGE_FILE,
+        OPENAPI_FILE,
+        ...plugins.plugins.map(({ source }) => source.file),
+        ...pages.flatMap((page) => RepositoryPage.allSources(page).map(({ file }) => file)),
+        ...guides.map(({ file }) => file),
+      ]),
       contentDigest: sha256(JSON.stringify(content)),
     },
-  })
+  }
 }
 
 /**
@@ -117,28 +94,18 @@ export async function buildServerArtifact(
 function releaseOf(
   productVersion: ProductVersion,
   options: { release: boolean; channel: string | undefined; tag: string | undefined },
-): Result.Result<ServerDocsRelease, ServerArtifactError | SchemaParseError> {
+): ServerDocsRelease {
   const channel = options.release ? ProductVersion.channel(productVersion) : 'development'
   const tag = options.release ? ProductVersion.tag(productVersion) : null
   const configuredCommit = documentationSourceCommit()
   if (options.channel && options.channel !== channel) {
-    return Result.fail(
-      new ServerArtifactError({
-        details: `Server docs channel ${options.channel} does not match ${channel}`,
-      }),
-    )
+    throw new Error(`Server docs channel ${options.channel} does not match ${channel}`)
   }
   if (options.tag && options.tag !== tag) {
-    return Result.fail(
-      new ServerArtifactError({ details: `Server docs tag ${options.tag} does not match ${tag}` }),
-    )
+    throw new Error(`Server docs tag ${options.tag} does not match ${tag}`)
   }
   if (options.release && !configuredCommit) {
-    return Result.fail(
-      new ServerArtifactError({
-        details: 'Set SHUMOKU_DOCS_COMMIT to the commit a Server release documents',
-      }),
-    )
+    throw new Error('Set SHUMOKU_DOCS_COMMIT to the commit a Server release documents')
   }
 
   return ServerDocsRelease.seal({
@@ -156,74 +123,54 @@ function navigationOf(
   sources: readonly ServerGuideSource[],
   pages: RepositoryPage[],
 ) {
-  const guides = Result.sequence(sources, (guide) => ServerGuideArtifact.seal(guide))
-  if (Result.isFailure(guides)) return guides
+  const guides = sources.map((guide) => ServerGuideArtifact.seal(guide))
 
-  return pipe(
-    Result.sequence(Lang.all(), (lang) =>
-      pipe(
-        DocsNavigationItem.forServer(version, lang, { guides: guides.value, pages }),
-        Result.map((items) => {
-          const base = `/${lang}/server/${version}`
-          const linked = new Set<string>(
-            items.flatMap((item) => DocsNavigationItem.links(item).map(({ href }) => href)),
-          )
-          const links = [
-            ...guides.value
-              .filter((guide) => guide.locale === lang && guide.id !== 'server.overview')
-              .map((guide) => ({
-                label: guide.title,
-                href: `${base}/guides/${ServerGuideArtifact.routeSlug(guide)}`,
-              })),
-            ...pages
-              .filter((page) => page.publication === 'public' && !RepositoryPage.isOverview(page))
-              .map((page) => ({
-                label: Lang.pick(lang, page.title) ?? page.title[page.canonicalLocale] ?? page.id,
-                href: RepositoryPage.path(page, lang, version),
-              })),
-          ].filter(({ href }) => !linked.has(href))
-          const more = {
-            label: lang === 'ja' ? 'その他のドキュメント' : 'More documentation',
-            links,
-          }
+  return Object.fromEntries(
+    Lang.all().map((lang) => {
+      const items = DocsNavigationItem.forServer(version, lang, { guides, pages })
+      const base = `/${lang}/server/${version}`
+      const linked = new Set<string>(
+        items.flatMap((item) => DocsNavigationItem.links(item).map(({ href }) => href)),
+      )
+      const links = [
+        ...guides
+          .filter((guide) => guide.locale === lang && guide.id !== 'server.overview')
+          .map((guide) => ({
+            label: guide.title,
+            href: `${base}/guides/${ServerGuideArtifact.routeSlug(guide)}`,
+          })),
+        ...pages
+          .filter((page) => page.publication === 'public' && !RepositoryPage.isOverview(page))
+          .map((page) => ({
+            label: Lang.pick(lang, page.title) ?? page.title[page.canonicalLocale] ?? page.id,
+            href: RepositoryPage.path(page, lang, version),
+          })),
+      ].filter(({ href }) => !linked.has(href))
+      const more = {
+        label: lang === 'ja' ? 'その他のドキュメント' : 'More documentation',
+        links,
+      }
 
-          return [
-            lang,
-            [...items.map(DocsNavigationItem.toArtifactItem), ...(links.length > 0 ? [more] : [])],
-          ] as const
-        }),
-      ),
-    ),
-    Result.map((entries) => Object.fromEntries(entries)),
+      return [
+        lang,
+        [...items.map(DocsNavigationItem.toArtifactItem), ...(links.length > 0 ? [more] : [])],
+      ]
+    }),
   )
 }
 
 /** The digest of each of `files`, by path. */
-function digestsOf(
+async function digestsOf(
   repositoryRoot: string,
   files: readonly string[],
-): Result.ResultAsync<Record<string, string>, ModelReadError> {
-  return flow(
-    Result.sequence(files, (file) =>
-      flow(
-        readBytes(path.join(repositoryRoot, file)),
-        Result.map((bytes) => [file, sha256(bytes)] as const),
-      ),
-    ),
-    Result.map((entries) =>
-      Object.fromEntries([...entries].sort(([left], [right]) => left.localeCompare(right))),
+): Promise<Record<string, string>> {
+  const entries = await Promise.all(
+    files.map(
+      async (file) => [file, sha256(await readFile(path.join(repositoryRoot, file)))] as const,
     ),
   )
-}
 
-function readJson<T>(
-  filePath: string,
-  schema: v.GenericSchema<unknown, T>,
-): Result.ResultAsync<T, ModelLoadError> {
-  return flow(
-    readJsonFile(filePath),
-    Result.andThen((value) => parse(schema, value, filePath)),
-  )
+  return Object.fromEntries(entries.sort(([left], [right]) => left.localeCompare(right)))
 }
 
 function withSourceRef<T>(value: T, sourceRef: string): T {

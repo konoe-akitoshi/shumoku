@@ -1,7 +1,6 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { Result } from '@praha/byethrow'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { sha256 } from './files'
 import { loadServerGuides } from './server-guides'
@@ -31,10 +30,6 @@ async function writeGuide(
   await writeFile(path.join(directory, name), ['---', ...frontmatter, '---', body].join('\n'))
 }
 
-async function failure(): Promise<string> {
-  return Result.unwrapError(await loadServerGuides(root)).message
-}
-
 beforeEach(async () => {
   root = await mkdtemp(path.join(tmpdir(), 'server-guides-'))
 })
@@ -56,7 +51,7 @@ test('reads lists and gives every translation the digest of its canonical guide'
     extra: [`canonicalDigest: ${canonicalDigest}`],
   })
 
-  expect(Result.unwrap(await loadServerGuides(root))).toMatchObject([
+  expect(await loadServerGuides(root)).toMatchObject([
     { locale: 'en', body: '# Steps\n', related: [], canonicalDigest },
     { locale: 'ja', body: BODY, related: ['upgrade', 'backup'], canonicalDigest },
   ])
@@ -70,7 +65,7 @@ test('rejects a stale translation with the digest to set', async () => {
     extra: ['canonicalDigest: old'],
   })
 
-  expect(await failure()).toBe(
+  await expect(loadServerGuides(root)).rejects.toThrow(
     `apps/docs/content/server/guides/setup.guide.en.md: translation is stale; set canonicalDigest to ${sha256(BODY)} after review`,
   )
 })
@@ -78,14 +73,14 @@ test('rejects a stale translation with the digest to set', async () => {
 test('rejects a guide without its canonical language', async () => {
   await writeGuide('setup.guide.en.md', { locale: 'en', body: '# Steps\n' })
 
-  expect(await failure()).toContain('missing canonical ja guide')
+  await expect(loadServerGuides(root)).rejects.toThrow('missing canonical ja guide')
 })
 
 test('rejects two files for one language', async () => {
   await writeGuide('setup.guide.ja.md', { locale: 'ja', body: BODY })
   await writeGuide('again.guide.ja.md', { locale: 'ja', body: BODY })
 
-  expect(await failure()).toContain('duplicate ja guide for setup')
+  await expect(loadServerGuides(root)).rejects.toThrow('duplicate ja guide for setup')
 })
 
 test('rejects a list under a key that has a value', async () => {
@@ -95,5 +90,5 @@ test('rejects a list under a key that has a value', async () => {
     extra: ['related: upgrade', '  - backup'],
   })
 
-  expect(await failure()).toContain('unsupported frontmatter: related: upgrade')
+  await expect(loadServerGuides(root)).rejects.toThrow('unsupported frontmatter: related: upgrade')
 })

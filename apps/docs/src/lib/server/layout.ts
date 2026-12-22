@@ -1,6 +1,4 @@
 import { resolve } from '$app/paths'
-import { Result } from '@praha/byethrow'
-import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import { ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/server-docs.ts'
@@ -67,16 +65,14 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
       sourceUrl?: string
     }): DocsLayoutData => {
       const { title, description, lang, server } = input
-      const pathname = Result.unwrap(DocsPath.seal(input.pathname))
-      const alternatePath = Result.unwrap(
-        DocsPath.seal(pathname.replace(LANG_PREFIX, `/${Lang.alternate(lang)}`)),
-      )
+      const pathname = DocsPath.seal(input.pathname)
+      const alternatePath = DocsPath.seal(pathname.replace(LANG_PREFIX, `/${Lang.alternate(lang)}`))
       const serverArtifact = server
         ? ServerVersionsModel.find(serverVersions, server.version)
         : undefined
       const serverEntry = server
         ? resolve('/[lang=lang]/server/[version=html]', { lang, version: server.version })
-        : Result.unwrap(DocsPath.selectedServer(serverVersions, lang))
+        : DocsPath.selectedServer(serverVersions, lang)
       const sections = DocsSection.all(lang, serverEntry)
       const activeSection =
         sections.find((section) => DocsSection.matchesPath(section, pathname)) ?? sections[0]
@@ -91,9 +87,7 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
         alternateUrl: SiteUrl.resolve(SiteUrl.docs(), alternatePath),
         sourceUrl: input.sourceUrl ?? repositorySourceUrl(pathname, lang, serverArtifact),
         server,
-        navigation: Result.unwrap(
-          DocsNavigationItem.forPath(pathname, lang, repositoryDocs, serverArtifact),
-        ),
+        navigation: DocsNavigationItem.forPath(pathname, lang, repositoryDocs, serverArtifact),
         activeSection: activeSection
           ? DocsNavigationLink.create(activeSection.label, activeSection.href)
           : undefined,
@@ -121,7 +115,7 @@ function repositorySourceUrl(
 
   return repositoryFileUrl(
     serverArtifact?.release.sourceCommit ?? repositoryDocs.sourceCommit,
-    Result.unwrap(RepositoryPage.localized(page, lang)).source.file,
+    RepositoryPage.localized(page, lang).source.file,
   )
 }
 
@@ -150,18 +144,12 @@ function versionPicker(
 }
 
 function policyLinks(lang: Lang): DocsNavigationLink[] {
-  return Result.unwrap(
-    Result.sequence(
-      repositoryDocs.pages.filter(
-        (page) => page.kind === 'policy' && !RepositoryPage.isPrivate(page),
+  return repositoryDocs.pages
+    .filter((page) => page.kind === 'policy' && !RepositoryPage.isPrivate(page))
+    .map((page) =>
+      DocsNavigationLink.create(
+        RepositoryPage.localized(page, lang).title,
+        RepositoryPage.path(page, lang, undefined),
       ),
-      (page) =>
-        pipe(
-          RepositoryPage.localized(page, lang),
-          Result.map((localized) =>
-            DocsNavigationLink.create(localized.title, RepositoryPage.path(page, lang, undefined)),
-          ),
-        ),
-    ),
-  )
+    )
 }

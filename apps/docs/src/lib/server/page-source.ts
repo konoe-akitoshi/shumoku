@@ -1,36 +1,11 @@
-import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
-import { flow, pipe } from '@shumoku/utils'
 import { type Dyn, type Self, Trait } from 'valof'
 import type { PageContent } from '#lib/domain/page-content.ts'
-import type { MissingRepositorySourceError } from '#lib/domain/repository.ts'
-import type { InvalidProductVersionError } from '#lib/domain/server-version.ts'
 import { type Lang, SiteUrl } from '#lib/domain/site.ts'
-import type { UnplacedRepositoryPageError } from '#lib/features/navigation/navigation.ts'
 import { SearchDocument } from '#lib/features/search/search.ts'
-import {
-  DocsPath,
-  type EmptyPageTitleError,
-  type InvalidDocsPathError,
-  PageTitle,
-} from '#lib/server/docs-path.ts'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import type { LlmsScope } from '#lib/server/llms.ts'
 import { SearchIndexing, SearchScope } from '#lib/server/search-indexing.ts'
 import type { DocsServerMeta } from '#lib/server/server-meta.ts'
-
-export class DocsResourceNotFoundError extends ErrorFactory({
-  name: 'DocsResourceNotFoundError',
-  message: ({ id }) => `Not found: ${id}`,
-  fields: ErrorFactory.fields<{ id: string }>(),
-}) {}
-
-export type DocsError =
-  | MissingRepositorySourceError
-  | UnplacedRepositoryPageError
-  | InvalidDocsPathError
-  | EmptyPageTitleError
-  | InvalidProductVersionError
-  | DocsResourceNotFoundError
 
 /** One canonical documentation page listed by a route's colocated `source.ts`. */
 export type DocsPage = Trait<
@@ -44,7 +19,7 @@ export type DocsPage = Trait<
     server: DocsServerMeta | undefined
   },
   {
-    content: (self: Self) => Result.ResultAsync<PageContent, DocsError>
+    content: (self: Self) => Promise<PageContent>
   }
 >
 export const DocsPage = Trait.companion<DocsPage>()
@@ -63,59 +38,46 @@ export const DocsPage = Trait.companion<DocsPage>()
       searchScope?: SearchScope
       searchable?: boolean
       heading?: string
-    }) =>
-      pipe(
-        Result.sequence({
-          url: DocsPath.seal(input.path),
-          title: PageTitle.seal(input.title),
-          heading: PageTitle.seal(input.heading ?? input.title),
-        }),
-        Result.map(({ url, title, heading }) => ({
-          url,
-          lang: input.lang,
-          title,
-          llmsScope: input.llmsScope,
-          search: SearchIndexing.forPage(
-            input.searchable ?? true,
-            input.searchScope ?? SearchScope.defaultScope(),
-            heading,
-          ),
-          server: input.server,
-        })),
-      ),
-    markdown: (page: Dyn<DocsPage>): Result.ResultAsync<string, DocsError> =>
-      flow(
-        page.content(),
-        Result.map(({ markdown }) => {
-          const { url, lang, title, server } = page.value
-          const canonicalUrl = SiteUrl.resolve(SiteUrl.docs(), url)
-          const meta = [
-            `Canonical: ${canonicalUrl}`,
-            `Language: ${lang}`,
-            ...(server
-              ? [
-                  `Server documentation version: ${server.version}`,
-                  `Product version: ${server.productVersion}`,
-                  `Channel: ${server.channel}`,
-                ]
-              : []),
-          ].join('\n')
+    }) => {
+      const title = PageTitle.seal(input.title)
 
-          return `# ${title}\n\n${meta}\n\n${markdown}\n`
-        }),
-      ),
-    searchDocument: (
-      page: Dyn<DocsPage>,
-      id: number,
-    ): Result.ResultAsync<SearchDocument, DocsError> =>
-      flow(
-        page.content(),
-        Result.map(({ sections }) => {
-          const { url, title, search } = page.value
+      return {
+        url: DocsPath.seal(input.path),
+        lang: input.lang,
+        title,
+        llmsScope: input.llmsScope,
+        search: SearchIndexing.forPage(
+          input.searchable ?? true,
+          input.searchScope ?? SearchScope.defaultScope(),
+          input.heading === undefined ? title : PageTitle.seal(input.heading),
+        ),
+        server: input.server,
+      }
+    },
+    markdown: async (page: Dyn<DocsPage>): Promise<string> => {
+      const { markdown } = await page.content()
+      const { url, lang, title, server } = page.value
+      const canonicalUrl = SiteUrl.resolve(SiteUrl.docs(), url)
+      const meta = [
+        `Canonical: ${canonicalUrl}`,
+        `Language: ${lang}`,
+        ...(server
+          ? [
+              `Server documentation version: ${server.version}`,
+              `Product version: ${server.productVersion}`,
+              `Channel: ${server.channel}`,
+            ]
+          : []),
+      ].join('\n')
 
-          return SearchDocument.create(id, url, SearchIndexing.heading(search, title), sections)
-        }),
-      ),
+      return `# ${title}\n\n${meta}\n\n${markdown}\n`
+    },
+    searchDocument: async (page: Dyn<DocsPage>, id: number): Promise<SearchDocument> => {
+      const { sections } = await page.content()
+      const { url, title, search } = page.value
+
+      return SearchDocument.create(id, url, SearchIndexing.heading(search, title), sections)
+    },
     compareByUrl: (left: Dyn<DocsPage>, right: Dyn<DocsPage>): number =>
       DocsPath.compare(left.value.url, right.value.url),
   }))

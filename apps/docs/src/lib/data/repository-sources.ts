@@ -1,11 +1,10 @@
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { Result } from '@praha/byethrow'
-import { flow } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { DocumentError, parseFrontmatter } from '#lib/data/documents.ts'
-import { listFiles, type ModelLoadError, readJsonFile, readText } from '#lib/data/files.ts'
+import { parseFrontmatter } from '#lib/data/documents.ts'
+import { listFiles, readJsonFile } from '#lib/data/files.ts'
 import { GUIDE_FILE_PATTERN } from '#lib/data/server-guides.ts'
 import {
   DocumentAudienceSchema,
@@ -16,13 +15,7 @@ import {
   RepositoryPage,
 } from '#lib/domain/repository.ts'
 import { LocaleSchema } from '#lib/domain/site.ts'
-import {
-  optionalField,
-  parse,
-  schemaFrom,
-  type SchemaParseError,
-  sealWith,
-} from '#lib/shared/valibot.ts'
+import { optionalField, parse, schemaFrom, sealWith } from '#lib/shared/valibot.ts'
 
 // Reads the documents the site renders from the repository: the Markdown under `apps/docs/content/`
 // (metadata in frontmatter, owner from the first directory) and the files `apps/docs/docs.manifest.json`
@@ -32,8 +25,6 @@ import {
 
 const CONTENT_DIRECTORY = 'apps/docs/content'
 const MANIFEST_FILE = 'apps/docs/docs.manifest.json'
-
-export type RepositorySourceError = ModelLoadError | DocumentError
 
 const NonBlankStringSchema = v.pipe(
   v.string(),
@@ -75,7 +66,7 @@ const SourceDocument = Val.companion<SourceDocument>()
     }),
   }))
   .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string): Result.Result<SourceDocument, SchemaParseError> =>
+    fromRaw: (value: unknown, context: string): SourceDocument =>
       parse(schemaFrom(seal), value, context),
   }))
   .build()
@@ -86,39 +77,25 @@ const ManifestSchema = v.object({
 })
 
 /** The repository's documents, with the commit they link to. */
-export function loadRepositoryDocs(
-  repositoryRoot: string,
-): Result.ResultAsync<RepositoryDocsModel, RepositorySourceError> {
-  return flow(
-    loadRepositoryPages(repositoryRoot),
-    Result.map((pages) =>
-      RepositoryDocsModel.seal({ sourceCommit: documentationSourceCommit() ?? 'main', pages }),
-    ),
-  )
+export async function loadRepositoryDocs(repositoryRoot: string): Promise<RepositoryDocsModel> {
+  return RepositoryDocsModel.seal({
+    sourceCommit: documentationSourceCommit() ?? 'main',
+    pages: await loadRepositoryPages(repositoryRoot),
+  })
 }
 
 /** Every document the site renders, sorted by id, each locale of a page merged into one. */
-export function loadRepositoryPages(
-  repositoryRoot: string,
-): Result.ResultAsync<RepositoryPage[], RepositorySourceError> {
-  return flow(
-    Result.sequence([readManifestDocuments(repositoryRoot), readContentDocuments(repositoryRoot)]),
-    Result.map((lists) => lists.flat()),
-    Result.andThrough(checkRoutes),
-    Result.andThen((documents) =>
-      Result.sequence(
-        documents.filter(
-          ({ id }, index) => documents.findIndex((other) => other.id === id) === index,
-        ),
-        (first) =>
-          mergeLocales(
-            first,
-            documents.filter(({ id }) => id === first.id),
-          ),
-      ),
-    ),
-    Result.map((pages) => [...pages].sort((left, right) => left.id.localeCompare(right.id))),
-  )
+export async function loadRepositoryPages(repositoryRoot: string): Promise<RepositoryPage[]> {
+  const lists = await Promise.all([
+    readManifestDocuments(repositoryRoot),
+    readContentDocuments(repositoryRoot),
+  ])
+  const documents = lists.flat()
+  checkRoutes(documents)
+
+  return [...Map.groupBy(documents, ({ id }) => id).values()]
+    .flatMap((group) => (group[0] ? [mergeLocales(group[0], group)] : []))
+    .sort((left, right) => left.id.localeCompare(right.id))
 }
 
 /**
@@ -135,49 +112,31 @@ export function documentationSourceCommit(): string | undefined {
 }
 
 /** Checks that no two pages share a route. */
-function checkRoutes(documents: readonly SourceDocument[]): Result.Result<void, DocumentError> {
+function checkRoutes(documents: readonly SourceDocument[]): void {
   const duplicate = documents.find(({ id, owner, route }, index) =>
     documents
       .slice(0, index)
       .some((other) => other.id !== id && other.owner === owner && other.route === route),
   )
-  if (!duplicate) return Result.succeed()
-
-  return Result.fail(
-    new DocumentError({
-      source: duplicate.file,
-      details: `duplicate route ${duplicate.owner}/${duplicate.route}`,
-    }),
-  )
+  if (duplicate) {
+    throw new Error(`${duplicate.file}: duplicate route ${duplicate.owner}/${duplicate.route}`)
+  }
 }
 
 /** The page made of `documents`, one for each locale, of which `first` is the first. */
-function mergeLocales(
-  first: SourceDocument,
-  documents: readonly SourceDocument[],
-): Result.Result<RepositoryPage, DocumentError | SchemaParseError> {
+function mergeLocales(first: SourceDocument, documents: readonly SourceDocument[]): RepositoryPage {
   const metadata = SourceDocument.pageMetadata(first)
   const conflicting = documents.find(
     (document) => !isDeepStrictEqual(SourceDocument.pageMetadata(document), metadata),
   )
   if (conflicting) {
-    return Result.fail(
-      new DocumentError({
-        source: conflicting.file,
-        details: `owner, route and metadata must match ${first.file}`,
-      }),
-    )
+    throw new Error(`${conflicting.file}: owner, route and metadata must match ${first.file}`)
   }
   const duplicate = documents.find(({ locale }, index) =>
     documents.slice(0, index).some((other) => other.locale === locale),
   )
   if (duplicate) {
-    return Result.fail(
-      new DocumentError({
-        source: duplicate.file,
-        details: `duplicate ${duplicate.locale} source for ${duplicate.id}`,
-      }),
-    )
+    throw new Error(`${duplicate.file}: duplicate ${duplicate.locale} source for ${duplicate.id}`)
   }
 
   return RepositoryPage.seal({
@@ -193,53 +152,40 @@ function mergeLocales(
   })
 }
 
-async function readContentDocuments(
-  repositoryRoot: string,
-): Result.ResultAsync<SourceDocument[], RepositorySourceError> {
+async function readContentDocuments(repositoryRoot: string): Promise<SourceDocument[]> {
   const files = await listFiles(path.join(repositoryRoot, CONTENT_DIRECTORY))
-  if (Result.isFailure(files)) return files
 
-  const documents = files.value.filter(
-    (file) => file.endsWith('.md') && !GUIDE_FILE_PATTERN.test(file),
+  return Promise.all(
+    files
+      .filter((file) => file.endsWith('.md') && !GUIDE_FILE_PATTERN.test(file))
+      .map(async (filePath) => {
+        const file = path.relative(repositoryRoot, filePath).split(path.sep).join('/')
+        const owner = file.slice(CONTENT_DIRECTORY.length + 1).split('/')[0]
+        const { metadata, body } = parseFrontmatter(await readFile(filePath, 'utf8'), file)
+
+        return SourceDocument.fromRaw({ ...metadata, owner, file, body }, file)
+      }),
   )
-
-  return Result.sequence(documents, (filePath) => {
-    const file = path.relative(repositoryRoot, filePath).split(path.sep).join('/')
-    const owner = file.slice(CONTENT_DIRECTORY.length + 1).split('/')[0]
-
-    return flow(
-      readText(filePath),
-      Result.andThen((contents) => parseFrontmatter(contents, file)),
-      Result.andThen(({ metadata, body }) =>
-        SourceDocument.fromRaw({ ...metadata, owner, file, body }, file),
-      ),
-    )
-  })
 }
 
-async function readManifestDocuments(
-  repositoryRoot: string,
-): Result.ResultAsync<SourceDocument[], RepositorySourceError> {
-  const manifest = await flow(
-    readJsonFile(path.join(repositoryRoot, MANIFEST_FILE)),
-    Result.andThen((raw) => parse(ManifestSchema, raw, MANIFEST_FILE)),
+async function readManifestDocuments(repositoryRoot: string): Promise<SourceDocument[]> {
+  const { documents } = parse(
+    ManifestSchema,
+    await readJsonFile(path.join(repositoryRoot, MANIFEST_FILE)),
+    MANIFEST_FILE,
   )
-  if (Result.isFailure(manifest)) return manifest
 
-  return Result.sequence(
-    manifest.value.documents.map(async (entry, index) => {
+  return Promise.all(
+    documents.map(async (entry, index) => {
       const source = `${MANIFEST_FILE}: documents[${index}]`
       const file = path.posix.normalize(entry.source)
       if (file.startsWith('..') || path.posix.isAbsolute(file)) {
-        return Result.fail(
-          new DocumentError({ source, details: `source escapes the repository: ${file}` }),
-        )
+        throw new Error(`${source}: source escapes the repository: ${file}`)
       }
 
-      return flow(
-        readText(path.join(repositoryRoot, file)),
-        Result.andThen((body) => SourceDocument.fromRaw({ ...entry, file, body }, source)),
-      )
+      const body = await readFile(path.join(repositoryRoot, file), 'utf8')
+
+      return SourceDocument.fromRaw({ ...entry, file, body }, source)
     }),
   )
 }

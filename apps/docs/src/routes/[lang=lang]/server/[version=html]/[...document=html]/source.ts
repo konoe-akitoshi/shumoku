@@ -1,6 +1,4 @@
 import { resolve } from '$app/paths'
-import { Result } from '@praha/byethrow'
-import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
@@ -8,7 +6,7 @@ import { Lang } from '#lib/domain/site.ts'
 import { RepositoryLinks } from '#lib/features/article/article.ts'
 import { repositoryDocs, serverVersions } from '#lib/server/content.ts'
 import { repositoryPageContent } from '#lib/server/docs.ts'
-import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
+import { DocsPage } from '#lib/server/page-source.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
 export const publishedServerPage = (page: RepositoryPage) =>
@@ -44,32 +42,26 @@ const ServerDocumentPage = Val.companion<ServerDocumentPage>()
   }))
   .build()
 
-export function serverDocumentPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
+export function serverDocumentPages(): Dyn<DocsPage>[] {
   return ServerVersionScope.flatMapVersions(serverVersions, (artifact, scope) =>
     artifact.pages.filter(publishedServerPage).flatMap((page) =>
       Lang.all().map((lang) =>
-        pipe(
-          RepositoryPage.localized(page, lang),
-          Result.andThen((localized) =>
-            pipe(
-              DocsPage.fields({
-                ...scope,
+        ServerDocumentPage.dyn<DocsPage>(
+          ServerDocumentPage.seal({
+            ...DocsPage.fields({
+              ...scope,
+              lang,
+              path: resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
                 lang,
-                path: resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
-                  lang,
-                  version: artifact.release.version,
-                  document: page.route,
-                }),
-                title: localized.title,
-                searchable: page.searchable,
+                version: artifact.release.version,
+                document: page.route,
               }),
-              Result.map((fields) =>
-                ServerDocumentPage.dyn<DocsPage>(
-                  ServerDocumentPage.seal({ ...fields, artifact, page }),
-                ),
-              ),
-            ),
-          ),
+              title: RepositoryPage.localized(page, lang).title,
+              searchable: page.searchable,
+            }),
+            artifact,
+            page,
+          }),
         ),
       ),
     ),

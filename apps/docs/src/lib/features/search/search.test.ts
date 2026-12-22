@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { Result } from '@praha/byethrow'
 import MiniSearch from 'minisearch'
 import { describe, test } from 'vitest'
 import { SearchSection } from '#lib/domain/search-section.ts'
@@ -98,7 +97,7 @@ describe('Excerpt.around', () => {
 test('a Server version searches its own index', () => {
   assert.equal(SearchIndexPath.forScope('en', undefined), '/search/en/default.json')
   assert.equal(
-    SearchIndexPath.forScope('ja', Result.unwrap(ServerVersion.seal('0.0.2'))),
+    SearchIndexPath.forScope('ja', ServerVersion.seal('0.0.2')),
     '/search/ja/server/0.0.2.json',
   )
 })

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { access, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { Result } from '@praha/byethrow'
 import { type NetworkModel, readNetworkModel } from '@shumoku/core'
 import { renderNetworkSvg } from '@shumoku/renderer/static'
 import * as v from 'valibot'
@@ -147,11 +146,11 @@ async function checkGeneration() {
 
 async function checkServerVersions() {
   const rawValue: unknown = JSON.parse(await readFile(VERSIONS_FILE, 'utf8'))
-  const { aliases } = Result.unwrap(ServerVersionsModel.fromRaw(rawValue, VERSIONS_FILE))
-  const rawEnvelope = Result.unwrap(parse(RawVersionsEnvelopeSchema, rawValue, VERSIONS_FILE))
+  const { aliases } = ServerVersionsModel.fromRaw(rawValue, VERSIONS_FILE)
+  const rawEnvelope = parse(RawVersionsEnvelopeSchema, rawValue, VERSIONS_FILE)
   // Verify each raw artifact's contentDigest before Valibot strips unknown legacy keys.
   const artifacts = rawEnvelope.versions.map((artifact, index) =>
-    Result.unwrap(VerifiedArtifact.fromRaw(artifact, `server-versions.json versions[${index}]`)),
+    VerifiedArtifact.fromRaw(artifact, `server-versions.json versions[${index}]`),
   )
 
   checkAliases(aliases, artifacts)
@@ -195,7 +194,7 @@ function checkRelease(artifact: VerifiedArtifact) {
     return
   }
 
-  const productVersion = Result.unwrap(ProductVersion.seal(artifact.release.productVersion))
+  const productVersion = ProductVersion.seal(artifact.release.productVersion)
   if (String(version) !== productVersion || tag !== ProductVersion.tag(productVersion)) {
     throw new Error(`${version}: tag and version do not match`)
   }
@@ -279,10 +278,11 @@ async function checkSiteIdentity() {
 }
 
 async function checkFixtureVersions() {
-  const model = Result.unwrap(
-    ServerVersionsModel.fromRaw(JSON.parse(await readFile(VERSIONS_FILE, 'utf8')), VERSIONS_FILE),
+  const model = ServerVersionsModel.fromRaw(
+    JSON.parse(await readFile(VERSIONS_FILE, 'utf8')),
+    VERSIONS_FILE,
   )
-  const versions = Result.unwrap(Result.sequence(FIXTURE_VERSIONS, ServerVersion.seal))
+  const versions = FIXTURE_VERSIONS.map((version) => ServerVersion.seal(version))
   const built = model.versions.map((artifact) => artifact.release.version)
   if (!versions.every((version) => built.includes(version))) {
     throw new Error(
@@ -329,7 +329,7 @@ async function htmlFiles(): Promise<string[]> {
 async function indexedUrls(lang: Lang, version: ServerVersion | undefined): Promise<Set<string>> {
   const indexFile = path.join(DOCS_DIST, SearchIndexPath.forScope(lang, version))
   const parsed: unknown = JSON.parse(await readFile(indexFile, 'utf8'))
-  const index = Result.unwrap(parse(MiniSearchIndexSchema, parsed, indexFile))
+  const index = parse(MiniSearchIndexSchema, parsed, indexFile)
 
   return new Set(
     Object.values(index.storedFields)
