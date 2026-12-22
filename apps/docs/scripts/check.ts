@@ -50,6 +50,13 @@ const GENERATED_SOURCES = [
   },
 ]
 
+/** Each alias, and the channel of the version it points to. */
+const ALIAS_CHANNELS = [
+  ['latest', 'stable'],
+  ['beta', 'beta'],
+  ['next', 'development'],
+] as const
+
 const BRAND_ASSETS = [
   'favicon.svg',
   'favicon.ico',
@@ -140,23 +147,34 @@ async function checkGeneration() {
 
 async function checkServerVersions() {
   const rawValue: unknown = JSON.parse(await readFile(VERSIONS_FILE, 'utf8'))
-  const model = Result.unwrap(ServerVersionsModel.fromRaw(rawValue, VERSIONS_FILE))
+  const { aliases } = Result.unwrap(ServerVersionsModel.fromRaw(rawValue, VERSIONS_FILE))
   const rawEnvelope = Result.unwrap(parse(RawVersionsEnvelopeSchema, rawValue, VERSIONS_FILE))
-
   // Verify each raw artifact's contentDigest before Valibot strips unknown legacy keys.
   const artifacts = rawEnvelope.versions.map((artifact, index) =>
     Result.unwrap(VerifiedArtifact.fromRaw(artifact, `server-versions.json versions[${index}]`)),
   )
-  const byVersion = new Map(artifacts.map((artifact) => [artifact.release.version, artifact]))
 
-  for (const [alias, expectedChannel] of [
-    ['latest', 'stable'],
-    ['beta', 'beta'],
-    ['next', 'development'],
-  ] as const) {
-    const version = model.aliases[alias]
+  checkAliases(aliases, artifacts)
+  for (const artifact of artifacts) {
+    checkRelease(artifact)
+    await checkVersionPages(artifact.release.version, aliases.latest ?? aliases.beta)
+  }
+  await checkRedirects(aliases)
+
+  const presentAliases = ALIAS_CHANNELS.flatMap(([alias]) => (aliases[alias] ? [alias] : []))
+  console.log(
+    `[docs] Server versions check passed (${artifacts.length} artifacts; aliases ${presentAliases.join(', ') || 'none'})`,
+  )
+}
+
+function checkAliases(
+  aliases: ServerVersionsModel['aliases'],
+  artifacts: readonly VerifiedArtifact[],
+) {
+  for (const [alias, expectedChannel] of ALIAS_CHANNELS) {
+    const version = aliases[alias]
     if (version === undefined) continue
-    const artifact = byVersion.get(version)
+    const artifact = artifacts.find(({ release }) => release.version === version)
     if (!artifact) throw new Error(`${alias} alias points to missing Server docs ${version}`)
     if (artifact.release.channel !== expectedChannel) {
       throw new Error(
@@ -164,88 +182,72 @@ async function checkServerVersions() {
       )
     }
   }
+}
 
-  const defaultIndexes = new Map(
-    await Promise.all(
-      Lang.all().map(
-        async (lang) =>
-          [
-            lang,
-            await indexedUrls(path.join(DOCS_DIST, SearchIndexPath.forScope(lang, undefined))),
-          ] as const,
-      ),
-    ),
-  )
-
-  for (const artifact of artifacts) {
-    const { version, channel, tag } = artifact.release
-    const productVersion = Result.unwrap(ProductVersion.seal(artifact.release.productVersion))
-    if (channel === 'development') {
-      if (!ServerVersion.isNext(version) || tag !== null) {
-        throw new Error('development docs must use next')
-      }
-    } else if (String(version) !== productVersion || tag !== ProductVersion.tag(productVersion)) {
-      throw new Error(`${version}: tag and version do not match`)
+function checkRelease(artifact: VerifiedArtifact) {
+  const { version, channel, tag } = artifact.release
+  // The working-tree artifact links to `main` when no commit is configured
+  // (`documentationSourceCommit`).
+  if (channel === 'development') {
+    if (!ServerVersion.isNext(version) || tag !== null) {
+      throw new Error('development docs must use next')
     }
-    // A release documents one commit. The working-tree artifact links to `main` when no commit is
-    // configured (`documentationSourceCommit`).
-    if (
-      channel !== 'development' &&
-      collectStrings(VerifiedArtifact.toRecord(artifact)).some((item) =>
-        item.includes('/blob/main/'),
-      )
-    ) {
-      throw new Error(`${version}: source links must use an immutable tag or commit`)
-    }
-    const inDefaultSearch =
-      version === model.aliases.latest || (!model.aliases.latest && version === model.aliases.beta)
-    for (const lang of Lang.all()) {
-      const landing = path.join(DOCS_DIST, lang, 'server', `${version}.html`)
-      if (!(await exists(landing))) throw new Error(`${version}: missing ${lang} Server landing`)
-      const markdownPath = path.join(DOCS_DIST, lang, 'server', `${version}.md`)
-      if (!(await exists(markdownPath))) {
-        throw new Error(`${version}: missing ${lang} Server Markdown mirror`)
-      }
-      const markdown = await readFile(markdownPath, 'utf8')
-      if (!markdown.includes(`Server documentation version: ${version}`)) {
-        throw new Error(`${version}: ${lang} Markdown mirror does not name its version`)
-      }
-      const landingUrl = `/${lang}/server/${version}`
-      const versionUrls = await indexedUrls(
-        path.join(DOCS_DIST, SearchIndexPath.forScope(lang, version)),
-      )
-      if (!versionUrls.has(landingUrl)) {
-        throw new Error(`${version}: ${lang} version search index is missing ${landingUrl}`)
-      }
-      const defaultUrls = defaultIndexes.get(lang)
-      if (!defaultUrls || defaultUrls.has(landingUrl) !== inDefaultSearch) {
-        throw new Error(`${version}: ${lang} page has the wrong default search index membership`)
-      }
-    }
+    return
   }
 
+  const productVersion = Result.unwrap(ProductVersion.seal(artifact.release.productVersion))
+  if (String(version) !== productVersion || tag !== ProductVersion.tag(productVersion)) {
+    throw new Error(`${version}: tag and version do not match`)
+  }
+  if (
+    collectStrings(VerifiedArtifact.toRecord(artifact)).some((item) => item.includes('/blob/main/'))
+  ) {
+    throw new Error(`${version}: source links must use an immutable tag or commit`)
+  }
+}
+
+/** Checks the built pages of `version`. The default search covers `defaultVersion` alone. */
+async function checkVersionPages(
+  version: ServerVersion,
+  defaultVersion: ServerVersion | undefined,
+) {
+  for (const lang of Lang.all()) {
+    const landing = path.join(DOCS_DIST, lang, 'server', `${version}.html`)
+    if (!(await exists(landing))) throw new Error(`${version}: missing ${lang} Server landing`)
+    const markdownPath = path.join(DOCS_DIST, lang, 'server', `${version}.md`)
+    if (!(await exists(markdownPath))) {
+      throw new Error(`${version}: missing ${lang} Server Markdown mirror`)
+    }
+    const markdown = await readFile(markdownPath, 'utf8')
+    if (!markdown.includes(`Server documentation version: ${version}`)) {
+      throw new Error(`${version}: ${lang} Markdown mirror does not name its version`)
+    }
+
+    const landingUrl = `/${lang}/server/${version}`
+    const versionUrls = await indexedUrls(lang, version)
+    if (!versionUrls.has(landingUrl)) {
+      throw new Error(`${version}: ${lang} version search index is missing ${landingUrl}`)
+    }
+    const defaultUrls = await indexedUrls(lang, undefined)
+    if (defaultUrls.has(landingUrl) !== (version === defaultVersion)) {
+      throw new Error(`${version}: ${lang} page has the wrong default search index membership`)
+    }
+  }
+}
+
+async function checkRedirects(aliases: ServerVersionsModel['aliases']) {
   const redirects = await readFile(path.join(DOCS_DIST, '_redirects'), 'utf8')
-  const defaultServer = model.aliases.latest ?? model.aliases.beta ?? model.aliases.next
-  if (defaultServer !== undefined) {
+  const targets = [
+    ['server', aliases.latest ?? aliases.beta ?? aliases.next],
+    ['server/beta', aliases.beta],
+  ] as const
+  for (const [route, version] of targets) {
+    if (version === undefined) continue
     for (const lang of Lang.all()) {
-      const rule = `/${lang}/server /${lang}/server/${defaultServer} 302`
-      if (!redirects.includes(rule)) throw new Error(`Server: missing redirect rule "${rule}"`)
+      const rule = `/${lang}/${route} /${lang}/server/${version} 302`
+      if (!redirects.includes(rule)) throw new Error(`missing redirect rule "${rule}"`)
     }
   }
-
-  if (model.aliases.beta !== undefined) {
-    for (const lang of Lang.all()) {
-      const rule = `/${lang}/server/beta /${lang}/server/${model.aliases.beta} 302`
-      if (!redirects.includes(rule)) throw new Error(`beta: missing redirect rule "${rule}"`)
-    }
-  }
-
-  const presentAliases = (['latest', 'beta', 'next'] as const).filter(
-    (alias) => model.aliases[alias] !== undefined,
-  )
-  console.log(
-    `[docs] Server versions check passed (${artifacts.length} artifacts; aliases ${presentAliases.join(', ') || 'none'})`,
-  )
 }
 
 async function checkSiteIdentity() {
@@ -323,7 +325,9 @@ async function htmlFiles(): Promise<string[]> {
   return (await readdir(DOCS_DIST, { recursive: true })).filter((file) => file.endsWith('.html'))
 }
 
-async function indexedUrls(indexFile: string): Promise<Set<string>> {
+/** The URLs in the search index of `lang`, for `version` or the default search. */
+async function indexedUrls(lang: Lang, version: ServerVersion | undefined): Promise<Set<string>> {
+  const indexFile = path.join(DOCS_DIST, SearchIndexPath.forScope(lang, version))
   const parsed: unknown = JSON.parse(await readFile(indexFile, 'utf8'))
   const index = Result.unwrap(parse(MiniSearchIndexSchema, parsed, indexFile))
 
