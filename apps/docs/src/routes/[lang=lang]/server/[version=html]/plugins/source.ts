@@ -5,10 +5,8 @@ import { type Dyn, Val } from 'valof'
 import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
 import { pluginIndexContent, pluginIndexLabels } from '#lib/features/reference/plugins/plugins.ts'
 import { serverVersions } from '#lib/server/content.ts'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs } from '#lib/server/docs.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
-import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { versionEntries } from '#lib/server/server-docs.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
@@ -44,39 +42,22 @@ const ServerPluginIndexPage = Val.companion<ServerPluginIndexPage>()
   .build()
 
 export function serverPluginIndexPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
-  return Result.sequence(
-    serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
-      const version = artifact.release.version
-      const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
-      if (Result.isFailure(scope)) return [scope]
-      const { server, searchScope, llmsScope } = scope.value
-      return langs.map((lang) => {
-        const labels = pluginIndexLabels(lang, artifact.references.plugins.plugins.length)
-        return pipe(
-          Result.sequence({
-            title: PageTitle.seal(labels.title),
-            url: DocsPath.seal(
-              resolve('/[lang=lang]/server/[version=html]/plugins', { lang, version }),
-            ),
+  return ServerVersionScope.flatMapVersions(serverVersions, (artifact, scope) =>
+    langs.map((lang) =>
+      pipe(
+        DocsPage.fields({
+          ...scope,
+          lang,
+          path: resolve('/[lang=lang]/server/[version=html]/plugins', {
+            lang,
+            version: artifact.release.version,
           }),
-          Result.map(({ title, url }) =>
-            ServerPluginIndexPage.dyn<DocsPage>(
-              ServerPluginIndexPage.seal({
-                url,
-                lang,
-                title,
-                llmsScope,
-                search: SearchIndexing.Indexed.create({
-                  scope: searchScope,
-                  heading: title,
-                }),
-                server,
-                artifact,
-              }),
-            ),
-          ),
-        )
-      })
-    }),
+          title: pluginIndexLabels(lang, artifact.references.plugins.plugins.length).title,
+        }),
+        Result.map((fields) =>
+          ServerPluginIndexPage.dyn<DocsPage>(ServerPluginIndexPage.seal({ ...fields, artifact })),
+        ),
+      ),
+    ),
   )
 }

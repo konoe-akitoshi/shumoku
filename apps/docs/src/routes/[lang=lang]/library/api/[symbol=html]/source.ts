@@ -5,11 +5,9 @@ import { type Dyn, Val } from 'valof'
 import type { ReferenceSymbol } from '#lib/domain/reference.ts'
 import { coreSymbolContent } from '#lib/features/reference/core/core.ts'
 import { coreReference } from '#lib/server/content.ts'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
-import { SearchIndexing } from '#lib/server/search-indexing.ts'
 
 export const entries = () =>
   coreReference.symbols.flatMap(({ name }) => langs.map((lang) => ({ lang, symbol: name })))
@@ -29,29 +27,19 @@ const CoreSymbolPage = Val.companion<CoreSymbolPage>()
 export function coreSymbolPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
   return Result.sequence(
     coreReference.symbols.flatMap((symbol) =>
-      langs.map((lang) => {
-        return pipe(
-          Result.sequence({
-            title: PageTitle.seal(symbol.name),
-            url: DocsPath.seal(
-              resolve('/[lang=lang]/library/api/[symbol=html]', { lang, symbol: symbol.name }),
-            ),
+      langs.map((lang) =>
+        pipe(
+          DocsPage.fields({
+            lang,
+            path: resolve('/[lang=lang]/library/api/[symbol=html]', { lang, symbol: symbol.name }),
+            title: symbol.name,
+            llmsScope: LlmsScope.Library.create({}),
           }),
-          Result.map(({ title, url }) =>
-            CoreSymbolPage.dyn<DocsPage>(
-              CoreSymbolPage.seal({
-                url,
-                lang,
-                title,
-                llmsScope: LlmsScope.Library.create({}),
-                search: SearchIndexing.defaultIndexed(title),
-                server: undefined,
-                symbol,
-              }),
-            ),
+          Result.map((fields) =>
+            CoreSymbolPage.dyn<DocsPage>(CoreSymbolPage.seal({ ...fields, symbol })),
           ),
-        )
-      }),
+        ),
+      ),
     ),
   )
 }

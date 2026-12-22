@@ -12,11 +12,10 @@ import {
 } from '#lib/features/reference/format.ts'
 import { serverEyebrow, serverOverviewText } from '#lib/features/reference/site.ts'
 import { serverVersions } from '#lib/server/content.ts'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
+import { DocsPath } from '#lib/server/docs-path.ts'
 import { langs } from '#lib/server/docs.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { type DocsError, DocsPage, DocsResourceNotFoundError } from '#lib/server/page-source.ts'
-import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { versionEntries } from '#lib/server/server-docs.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
@@ -103,15 +102,14 @@ const ServerOverviewPage = Val.companion<ServerOverviewPage>()
   .build()
 
 export function serverOverviewPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
-  return Result.sequence(
-    serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
-      const version = artifact.release.version
-      const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
-      if (Result.isFailure(scope)) return [scope]
-      const { server, searchScope, llmsScope } = scope.value
-      return langs.map((lang) => {
-        const guides = ServerDocsArtifact.localizedGuides(artifact, lang)
-        const overview = guides.find(({ id }) => id === 'server.overview')
+  return ServerVersionScope.flatMapVersions<Dyn<DocsPage>, DocsError>(
+    serverVersions,
+    (artifact, scope) =>
+      langs.map((lang) => {
+        const version = artifact.release.version
+        const overview = ServerDocsArtifact.localizedGuides(artifact, lang).find(
+          ({ id }) => id === 'server.overview',
+        )
         if (!overview) {
           return Result.fail(
             new DocsResourceNotFoundError({
@@ -121,31 +119,19 @@ export function serverOverviewPages(): Result.Result<readonly Dyn<DocsPage>[], D
           )
         }
 
-        const text = serverOverviewText(lang, artifact.release.productVersion)
         return pipe(
-          Result.sequence({
-            title: PageTitle.seal(text.title),
-            url: DocsPath.seal(resolve('/[lang=lang]/server/[version=html]', { lang, version })),
+          DocsPage.fields({
+            ...scope,
+            lang,
+            path: resolve('/[lang=lang]/server/[version=html]', { lang, version }),
+            title: serverOverviewText(lang, artifact.release.productVersion).title,
           }),
-          Result.map(({ title, url }) =>
+          Result.map((fields) =>
             ServerOverviewPage.dyn<DocsPage>(
-              ServerOverviewPage.seal({
-                url,
-                lang,
-                title,
-                llmsScope,
-                search: SearchIndexing.Indexed.create({
-                  scope: searchScope,
-                  heading: title,
-                }),
-                server,
-                artifact,
-                overview,
-              }),
+              ServerOverviewPage.seal({ ...fields, artifact, overview }),
             ),
           ),
         )
-      })
-    }),
+      }),
   )
 }

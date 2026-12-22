@@ -31,5 +31,23 @@ export const ServerVersionScope = Val.companion<ServerVersionScope>()
           }),
         ),
       ),
+    /** Calls `pages` with each Server version and the scope its pages share, and joins the results. */
+    flatMapVersions: <T, E>(
+      versions: ServerVersionsModel,
+      pages: (
+        artifact: ServerDocsArtifact,
+        scope: ServerVersionScope,
+      ) => ReadonlyArray<Result.Result<T, E>>,
+    ): Result.Result<T[], E | InvalidProductVersionError> =>
+      Result.sequence(
+        versions.versions.flatMap(
+          (artifact): ReadonlyArray<Result.Result<T, E | InvalidProductVersionError>> => {
+            const scope = ServerVersionScope.fromArtifact(artifact, versions)
+            if (Result.isFailure(scope)) return [scope]
+
+            return pages(artifact, scope.value)
+          },
+        ),
+      ),
   }))
   .build()

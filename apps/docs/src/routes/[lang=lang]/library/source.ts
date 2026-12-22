@@ -13,12 +13,11 @@ import {
 } from '#lib/features/reference/format.ts'
 import { libraryOverviewText } from '#lib/features/reference/site.ts'
 import { coreReference, repositoryDocs, yamlReference } from '#lib/server/content.ts'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
+import { DocsPath } from '#lib/server/docs-path.ts'
 import { langEntries, langs } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { type DocsError, DocsPage, DocsResourceNotFoundError } from '#lib/server/page-source.ts'
-import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = langEntries
@@ -100,30 +99,23 @@ export function libraryOverviewPages(): Result.Result<readonly Dyn<DocsPage>[], 
   const overview = libraryOverviewPage()
   if (Result.isFailure(overview)) return overview
 
-  return Result.sequence(langs, (lang) => {
-    const labels = libraryOverviewText(
-      lang,
-      yamlReference.sections.length,
-      coreReference.symbols.length,
-    )
-    return pipe(
-      Result.sequence({
-        title: PageTitle.seal(labels.title),
-        url: DocsPath.seal(resolve('/[lang=lang]/library', { lang })),
+  return Result.sequence(langs, (lang) =>
+    pipe(
+      DocsPage.fields({
+        lang,
+        path: resolve('/[lang=lang]/library', { lang }),
+        title: libraryOverviewText(
+          lang,
+          yamlReference.sections.length,
+          coreReference.symbols.length,
+        ).title,
+        llmsScope: LlmsScope.Library.create({}),
       }),
-      Result.map(({ title, url }) =>
+      Result.map((fields) =>
         LibraryOverviewPage.dyn<DocsPage>(
-          LibraryOverviewPage.seal({
-            url,
-            lang,
-            title,
-            llmsScope: LlmsScope.Library.create({}),
-            search: SearchIndexing.defaultIndexed(title),
-            server: undefined,
-            overview: overview.value,
-          }),
+          LibraryOverviewPage.seal({ ...fields, overview: overview.value }),
         ),
       ),
-    )
-  })
+    ),
+  )
 }

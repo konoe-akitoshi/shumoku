@@ -5,11 +5,10 @@ import { type Dyn, Val } from 'valof'
 import { Lang, siteName } from '#lib/domain/site.ts'
 import { homeContent, homeText } from '#lib/features/reference/site.ts'
 import { serverVersions } from '#lib/server/content.ts'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
+import { DocsPath } from '#lib/server/docs-path.ts'
 import { langEntries } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
-import { SearchIndexing } from '#lib/server/search-indexing.ts'
 
 export const entries = langEntries
 
@@ -47,26 +46,16 @@ const HomePage = Val.companion<HomePage>()
   .build()
 
 export function homePages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
-  return Result.sequence(Lang.all(), (lang) => {
-    const text = homeText(lang)
-    return pipe(
-      Result.sequence({
-        url: DocsPath.seal(resolve('/[lang=lang]', { lang })),
-        title: PageTitle.seal(siteName),
-        heading: PageTitle.seal(text.title),
+  return Result.sequence(Lang.all(), (lang) =>
+    pipe(
+      DocsPage.fields({
+        lang,
+        path: resolve('/[lang=lang]', { lang }),
+        title: siteName,
+        heading: homeText(lang).title,
+        llmsScope: LlmsScope.Overview.create({}),
       }),
-      Result.map(({ url, title, heading }) =>
-        HomePage.dyn<DocsPage>(
-          HomePage.seal({
-            url,
-            lang,
-            title,
-            llmsScope: LlmsScope.Overview.create({}),
-            search: SearchIndexing.defaultIndexed(heading),
-            server: undefined,
-          }),
-        ),
-      ),
-    )
-  })
+      Result.map((fields) => HomePage.dyn<DocsPage>(HomePage.seal(fields))),
+    ),
+  )
 }

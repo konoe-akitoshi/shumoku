@@ -13,12 +13,11 @@ import {
 } from '#lib/features/reference/format.ts'
 import { cliOverviewText } from '#lib/features/reference/site.ts'
 import { cliReference, repositoryDocs } from '#lib/server/content.ts'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
+import { DocsPath } from '#lib/server/docs-path.ts'
 import { langEntries, langs } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { type DocsError, DocsPage, DocsResourceNotFoundError } from '#lib/server/page-source.ts'
-import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = langEntries
@@ -100,26 +99,19 @@ export function cliOverviewPages(): Result.Result<readonly Dyn<DocsPage>[], Docs
   const overview = cliOverviewPage()
   if (Result.isFailure(overview)) return overview
 
-  return Result.sequence(langs, (lang) => {
-    const text = cliOverviewText(lang)
-    return pipe(
-      Result.sequence({
-        title: PageTitle.seal(text.title),
-        url: DocsPath.seal(resolve('/[lang=lang]/cli', { lang })),
+  return Result.sequence(langs, (lang) =>
+    pipe(
+      DocsPage.fields({
+        lang,
+        path: resolve('/[lang=lang]/cli', { lang }),
+        title: cliOverviewText(lang).title,
+        llmsScope: LlmsScope.Cli.create({}),
       }),
-      Result.map(({ title, url }) =>
+      Result.map((fields) =>
         CliOverviewPage.dyn<DocsPage>(
-          CliOverviewPage.seal({
-            url,
-            lang,
-            title,
-            llmsScope: LlmsScope.Cli.create({}),
-            search: SearchIndexing.defaultIndexed(title),
-            server: undefined,
-            overview: overview.value,
-          }),
+          CliOverviewPage.seal({ ...fields, overview: overview.value }),
         ),
       ),
-    )
-  })
+    ),
+  )
 }
