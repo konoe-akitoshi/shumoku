@@ -31,19 +31,12 @@ const VERSIONS_FILE = path.join(DOCS_ROOT, '.generated/server-versions.json')
 
 const GENERATED_SOURCES = [
   {
-    id: 'server-guide-index',
-    source: 'apps/docs/content/server',
-    inputs: [],
-    generated: 'apps/docs/.generated/server-guide-index.json',
-  },
-  {
     id: 'server-release-artifact',
     source: 'apps/server/package.json',
     inputs: [
       'apps/server/api/openapi.json',
       'libs/plugins',
       'apps/server/api/src/plugins/manual-plugin.ts',
-      'apps/docs/.generated/server-guide-index.json',
       'apps/docs/content/server',
       'apps/docs/docs.manifest.json',
     ],

@@ -8,19 +8,18 @@ import {
   type ModelReadError,
   readBytes,
   readJsonFile,
-  readText,
   sha256,
 } from '#lib/data/files.ts'
-import { splitFrontmatter } from '#lib/data/frontmatter.ts'
 import { loadPluginsReference } from '#lib/data/references/plugins.ts'
 import { loadServerApiReference, OPENAPI_FILE } from '#lib/data/references/server-api.ts'
 import { documentationSourceCommit, loadRepositoryPages } from '#lib/data/repository-sources.ts'
+import { loadServerGuides, type ServerGuideSource } from '#lib/data/server-guides.ts'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import { ServerDocsRelease, ServerGuideArtifact } from '#lib/domain/server-docs.ts'
 import { ProductVersion, type ServerVersion } from '#lib/domain/server-version.ts'
-import { Lang, LocaleSchema } from '#lib/domain/site.ts'
+import { Lang } from '#lib/domain/site.ts'
 import { DocsNavigationItem } from '#lib/features/navigation/navigation.ts'
-import { parse, schemaFrom, type SchemaParseError } from '#lib/shared/valibot.ts'
+import { parse, type SchemaParseError } from '#lib/shared/valibot.ts'
 
 const SERVER_PACKAGE_FILE = 'apps/server/package.json'
 
@@ -34,20 +33,9 @@ const PackageManifestSchema = v.object({
   version: v.string(),
 })
 
-const GuideIndexSchema = v.object({
-  guides: v.array(
-    v.looseObject({
-      file: v.string(),
-      locale: LocaleSchema,
-      slug: v.pipe(v.string(), v.startsWith('server/')),
-    }),
-  ),
-})
-
 /**
  * The JSON of the Server docs artifact for the working tree: its references, guides and pages, with
- * the digests of the files they were read from. `guideIndexFile` is the guide index
- * `buildServerGuideIndex` wrote.
+ * the digests of the files they were read from.
  *
  * With `release`, the artifact documents the Server's `package.json` version at
  * `SHUMOKU_DOCS_COMMIT`, and links to its tag; otherwise it is `next`. `channel` and `tag`, when
@@ -59,7 +47,6 @@ export async function buildServerArtifact(
     release: boolean
     channel: string | undefined
     tag: string | undefined
-    guideIndexFile: string
   },
 ) {
   const productVersion = await flow(
@@ -74,7 +61,7 @@ export async function buildServerArtifact(
   const sources = await Result.sequence({
     serverApi: loadServerApiReference(repositoryRoot),
     plugins: loadPluginsReference(repositoryRoot),
-    guides: readGuides(repositoryRoot, options.guideIndexFile),
+    guides: loadServerGuides(repositoryRoot),
     pages: loadRepositoryPages(repositoryRoot),
   })
   if (Result.isFailure(sources)) return sources
@@ -90,7 +77,6 @@ export async function buildServerArtifact(
     SERVER_PACKAGE_FILE,
     OPENAPI_FILE,
     ...plugins.plugins.map(({ source }) => source.file),
-    options.guideIndexFile,
     ...pages.flatMap((page) => RepositoryPage.allSources(page).map(({ file }) => file)),
     ...guides.map(({ file }) => file),
   ])
@@ -164,43 +150,13 @@ function releaseOf(
   })
 }
 
-/** The guides the index lists, with their Markdown, by language and slug. */
-function readGuides(repositoryRoot: string, guideIndexFile: string) {
-  return flow(
-    readJson(path.join(repositoryRoot, guideIndexFile), GuideIndexSchema),
-    Result.andThen(({ guides }) =>
-      Result.sequence(guides, (guide) =>
-        flow(
-          readText(path.join(repositoryRoot, guide.file)),
-          Result.andThen((contents) => {
-            const split = splitFrontmatter(contents)
-
-            return split
-              ? Result.succeed({ ...guide, body: split.body })
-              : Result.fail(
-                  new ServerArtifactError({ details: `${guide.file}: invalid guide frontmatter` }),
-                )
-          }),
-        ),
-      ),
-    ),
-    Result.map((guides) =>
-      guides.sort((left, right) =>
-        `${left.locale}/${left.slug}`.localeCompare(`${right.locale}/${right.slug}`),
-      ),
-    ),
-  )
-}
-
 /** The navigation of each language, with a group linking the guides and pages it leaves out. */
 function navigationOf(
   version: ServerVersion,
-  rawGuides: ReadonlyArray<{ file: string }>,
+  sources: readonly ServerGuideSource[],
   pages: RepositoryPage[],
 ) {
-  const guides = Result.sequence(rawGuides, (guide) =>
-    parse(schemaFrom(ServerGuideArtifact.seal), guide, guide.file),
-  )
+  const guides = Result.sequence(sources, (guide) => ServerGuideArtifact.seal(guide))
   if (Result.isFailure(guides)) return guides
 
   return pipe(
