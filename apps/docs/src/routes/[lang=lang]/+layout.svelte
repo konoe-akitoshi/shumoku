@@ -37,11 +37,7 @@
       version={layout.versionPicker}
     />
     <main id="main-content" tabindex="-1">
-      <PageActions
-        lang={layout.lang}
-        pathname={layout.canonicalPath}
-        sourceUrl={layout.sourceUrl}
-      />
+      <PageActions lang={layout.lang} pathname={layout.pathname} sourceUrl={layout.sourceUrl} />
       {#if layout.server}<VersionNotice lang={layout.lang} channel={layout.server.channel} />{/if}
       {@render children()}
     </main>

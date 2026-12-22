@@ -35,7 +35,7 @@
 <svelte:head>
   <meta name="description" content={layout.description} />
   <link rel="canonical" href={layout.canonicalUrl} />
-  <link rel="alternate" type="text/markdown" href={`${layout.canonicalPath}.md`} />
+  <link rel="alternate" type="text/markdown" href={`${layout.pathname}.md`} />
   <link rel="describedby" type="text/plain" href="/llms.txt" />
   <link rel="alternate" hreflang={lang === 'en' ? 'ja' : 'en'} href={layout.alternateUrl} />
   <link rel="alternate" hreflang={lang} href={layout.canonicalUrl} />
