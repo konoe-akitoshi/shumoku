@@ -1,28 +1,12 @@
 import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
-import {
-  type ServerDocsArtifact,
-  type ServerDocsChannel,
-  ServerVersionsModel,
-} from '#lib/domain/server-docs.ts'
+import type { ServerDocsArtifact, ServerDocsChannel } from '#lib/domain/server-docs.ts'
 import {
   type InvalidProductVersionError,
   ProductVersion,
   type ServerVersion,
 } from '#lib/domain/server-version.ts'
-
-export class MissingServerMetaError extends ErrorFactory({
-  name: 'MissingServerMetaError',
-  message: 'Server page is missing server metadata',
-}) {}
-
-export class ServerArtifactNotFoundError extends ErrorFactory({
-  name: 'ServerArtifactNotFoundError',
-  message: ({ version }) => `Server artifact not found: ${version}`,
-  fields: ErrorFactory.fields<{ version: ServerVersion }>(),
-}) {}
 
 export type DocsServerMeta = Val<
   'DocsServerMeta',
@@ -47,16 +31,5 @@ export const DocsServerMeta = Val.companion<DocsServerMeta>()
           }),
         ),
       ),
-    requireArtifact: (
-      server: DocsServerMeta | undefined,
-      versions: ServerVersionsModel,
-    ): Result.Result<ServerDocsArtifact, MissingServerMetaError | ServerArtifactNotFoundError> => {
-      if (!server) return Result.fail(new MissingServerMetaError())
-      const artifact = ServerVersionsModel.find(versions, server.version)
-      if (!artifact)
-        return Result.fail(new ServerArtifactNotFoundError({ version: server.version }))
-
-      return Result.succeed(artifact)
-    },
   }))
   .build()

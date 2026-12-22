@@ -34,14 +34,11 @@ export function cliOverviewPage() {
   return Result.succeed(page)
 }
 
-type CliOverviewPage = Val<'CliOverviewPage', Record<never, never>, DocsPage>
+type CliOverviewPage = Val<'CliOverviewPage', { overview: RepositoryPage }, DocsPage>
 const CliOverviewPage = Val.companion<CliOverviewPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const overviewResult = cliOverviewPage()
-      if (Result.isFailure(overviewResult)) return overviewResult
-      const overview = overviewResult.value
-
+      const { overview } = page
       const text = cliOverviewText(page.lang)
       const localizedResult = RepositoryPage.localized(overview, page.lang)
       if (Result.isFailure(localizedResult)) return localizedResult
@@ -102,8 +99,11 @@ const CliOverviewPage = Val.companion<CliOverviewPage>()
 type CliOverviewPageSource = Val<'CliOverviewPageSource', Record<never, never>, PageSource>
 export const CliOverviewPageSource = Val.companion<CliOverviewPageSource>()
   .implTrait(PageSource, () => ({
-    pages: (_self) =>
-      Result.sequence(langs, (lang) => {
+    pages: (_self) => {
+      const overview = cliOverviewPage()
+      if (Result.isFailure(overview)) return overview
+
+      return Result.sequence(langs, (lang) => {
         const text = cliOverviewText(lang)
         return pipe(
           Result.sequence({
@@ -119,10 +119,12 @@ export const CliOverviewPageSource = Val.companion<CliOverviewPageSource>()
                 llmsScope: LlmsScope.Cli.create({}),
                 search: SearchIndexing.defaultIndexed(title),
                 server: undefined,
+                overview: overview.value,
               }),
             ),
           ),
         )
-      }),
+      })
+    },
   }))
   .build()

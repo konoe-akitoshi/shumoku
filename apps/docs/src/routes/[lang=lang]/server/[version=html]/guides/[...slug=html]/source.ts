@@ -2,7 +2,7 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
-import { ServerGuideArtifact } from '#lib/domain/server-docs.ts'
+import { type ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/server-docs.ts'
 import { Lang, siteUrl } from '#lib/domain/site.ts'
 import {
   joinBlocks,
@@ -13,14 +13,8 @@ import {
 import { serverVersions } from '#lib/server/content.ts'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
-import {
-  type DocsError,
-  DocsPage,
-  DocsResourceNotFoundError,
-  PageSource,
-} from '#lib/server/page-source.ts'
+import { type DocsError, DocsPage, PageSource } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
-import { DocsServerMeta } from '#lib/server/server-meta.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
@@ -33,26 +27,15 @@ export const entries = () =>
     })),
   )
 
-type ServerGuidePage = Val<'ServerGuidePage', { guideId: string }, DocsPage>
+type ServerGuidePage = Val<
+  'ServerGuidePage',
+  { artifact: ServerDocsArtifact; guide: ServerGuideArtifact },
+  DocsPage
+>
 const ServerGuidePage = Val.companion<ServerGuidePage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const artifactResult = DocsServerMeta.requireArtifact(page.server, serverVersions)
-      if (Result.isFailure(artifactResult)) return artifactResult
-      const artifact = artifactResult.value
-
-      const guide = artifact.guides.find(
-        (candidate) => candidate.id === page.guideId && candidate.locale === page.lang,
-      )
-      if (!guide) {
-        return Result.fail(
-          new DocsResourceNotFoundError({
-            kind: `Server ${artifact.release.version} guide`,
-            id: `${page.guideId} (${page.lang})`,
-          }),
-        )
-      }
-
+      const { artifact, guide } = page
       const prepared = ServerGuideArtifact.versionedBody(guide, artifact.release.version)
       const eyebrow = `${guide.owner} · ${guide.status}`
       const notice = versionNoticeText(page.lang, artifact.release.channel)
@@ -110,7 +93,8 @@ export const ServerGuidesPageSource = Val.companion<ServerGuidesPageSource>()
                       title,
                     ),
                     server,
-                    guideId: guide.id,
+                    artifact,
+                    guide,
                   }),
                 ),
               ),

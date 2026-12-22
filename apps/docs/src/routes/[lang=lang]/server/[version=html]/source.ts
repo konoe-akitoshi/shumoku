@@ -23,33 +23,24 @@ import {
 } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { versionEntries } from '#lib/server/server-docs.ts'
-import { DocsServerMeta } from '#lib/server/server-meta.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = versionEntries
 
-type ServerOverviewPage = Val<'ServerOverviewPage', Record<never, never>, DocsPage>
+type ServerOverviewPage = Val<
+  'ServerOverviewPage',
+  { artifact: ServerDocsArtifact; overview: ServerGuideArtifact },
+  DocsPage
+>
 const ServerOverviewPage = Val.companion<ServerOverviewPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) => {
-      const artifactResult = DocsServerMeta.requireArtifact(page.server, serverVersions)
-      if (Result.isFailure(artifactResult)) return artifactResult
-      const artifact = artifactResult.value
-
+      const { artifact, overview } = page
       const version = artifact.release.version
-      const guides = ServerDocsArtifact.localizedGuides(artifact, page.lang)
-      const overview = guides.find(({ id }) => id === 'server.overview')
-      if (!overview) {
-        return Result.fail(
-          new DocsResourceNotFoundError({
-            kind: 'Server overview guide',
-            id: `${version} (${page.lang})`,
-          }),
-        )
-      }
-
-      const otherGuides = guides.filter(({ id }) => id !== 'server.overview')
+      const otherGuides = ServerDocsArtifact.localizedGuides(artifact, page.lang).filter(
+        ({ id }) => id !== 'server.overview',
+      )
       const text = serverOverviewText(page.lang, artifact.release.productVersion)
       const prepared = ServerGuideArtifact.versionedBody(overview, version)
       const eyebrow = serverEyebrow(artifact)
@@ -158,6 +149,8 @@ export const ServerOverviewPageSource = Val.companion<ServerOverviewPageSource>(
                       heading: title,
                     }),
                     server,
+                    artifact,
+                    overview,
                   }),
                 ),
               ),

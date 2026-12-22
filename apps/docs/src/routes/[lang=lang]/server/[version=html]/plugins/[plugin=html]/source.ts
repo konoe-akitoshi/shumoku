@@ -2,18 +2,14 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
+import type { PluginReference } from '#lib/domain/reference.ts'
+import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
 import { pluginDetailContent } from '#lib/features/reference/plugins/plugins.ts'
 import { serverVersions } from '#lib/server/content.ts'
 import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs } from '#lib/server/docs.ts'
-import {
-  type DocsError,
-  DocsPage,
-  DocsResourceNotFoundError,
-  PageSource,
-} from '#lib/server/page-source.ts'
+import { type DocsError, DocsPage, PageSource } from '#lib/server/page-source.ts'
 import { SearchIndexing } from '#lib/server/search-indexing.ts'
-import { DocsServerMeta } from '#lib/server/server-meta.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
 export const entries = () =>
@@ -23,30 +19,17 @@ export const entries = () =>
     ),
   )
 
-type ServerPluginDetailPage = Val<'ServerPluginDetailPage', { pluginType: string }, DocsPage>
+type ServerPluginDetailPage = Val<
+  'ServerPluginDetailPage',
+  { artifact: ServerDocsArtifact; plugin: PluginReference },
+  DocsPage
+>
 const ServerPluginDetailPage = Val.companion<ServerPluginDetailPage>()
   .implTrait(DocsPage, () => ({
-    content: async (page) => {
-      const artifactResult = DocsServerMeta.requireArtifact(page.server, serverVersions)
-      if (Result.isFailure(artifactResult)) return artifactResult
-      const artifact = artifactResult.value
-
-      const plugin = artifact.references.plugins.plugins.find(
-        ({ type }) => type === page.pluginType,
-      )
-      if (!plugin) {
-        return Result.fail(
-          new DocsResourceNotFoundError({
-            kind: `Server ${artifact.release.version} plugin`,
-            id: page.pluginType,
-          }),
-        )
-      }
-
-      return Result.succeed(
-        pluginDetailContent(page.lang, page.url, plugin, artifact.release.channel),
-      )
-    },
+    content: async (page) =>
+      Result.succeed(
+        pluginDetailContent(page.lang, page.url, page.plugin, page.artifact.release.channel),
+      ),
   }))
   .build()
 
@@ -89,7 +72,8 @@ export const ServerPluginDetailPageSource = Val.companion<ServerPluginDetailPage
                         heading: title,
                       }),
                       server,
-                      pluginType: plugin.type,
+                      artifact,
+                      plugin,
                     }),
                   ),
                 ),
