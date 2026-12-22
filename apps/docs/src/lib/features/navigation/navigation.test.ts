@@ -1,8 +1,8 @@
 import { Result } from '@praha/byethrow'
 import { expect, test } from 'vitest'
-import { RepositoryDocsModel, RepositoryPage } from '#lib/domain/repository.js'
-import { ArtifactNavigation, type ServerDocsArtifact } from '#lib/domain/server-docs.js'
-import { fromRaw } from '#lib/shared/testing-utils.js'
+import { RepositoryDocsModel, RepositoryPage } from '#lib/domain/repository.ts'
+import { ArtifactNavigation, type ServerDocsArtifact } from '#lib/domain/server-docs.ts'
+import { fromRaw } from '#lib/shared/testing-utils.ts'
 import { DocsNavigationItem, DocsSection } from './navigation'
 
 const repository = RepositoryDocsModel.seal({ sourceCommit: 'test', pages: [] })

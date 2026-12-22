@@ -3,7 +3,7 @@ import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { parseWithContext, type SealInput, type SchemaParseError } from '#lib/shared/valibot.js'
+import { parseWithContext, type SealInput, type SchemaParseError } from '#lib/shared/valibot.ts'
 
 const PRODUCT_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/
 

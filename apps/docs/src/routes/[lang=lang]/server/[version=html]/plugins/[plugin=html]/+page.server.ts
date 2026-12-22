@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
-import { DocsLayoutData } from '#lib/server/layout.js'
-import { serverArtifact } from '#lib/server/server-docs.js'
+import { DocsLayoutData } from '#lib/server/layout.ts'
+import { serverArtifact } from '#lib/server/server-docs.ts'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries } from './source'
 

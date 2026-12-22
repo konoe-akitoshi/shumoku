@@ -2,9 +2,9 @@ import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { flow } from '@shumoku/utils'
 import * as v from 'valibot'
-import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.js'
-import { ServerReferenceModel } from '#lib/domain/reference.js'
-import { parseWithContext } from '#lib/shared/valibot.js'
+import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.ts'
+import { ServerReferenceModel } from '#lib/domain/reference.ts'
+import { parseWithContext } from '#lib/shared/valibot.ts'
 
 /** The contract the Server serves; `openapi:check` in the Server's typecheck keeps it current. */
 export const OPENAPI_FILE = 'apps/server/api/openapi.json'

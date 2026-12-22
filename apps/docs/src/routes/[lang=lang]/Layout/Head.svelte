@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { WebPage, WithContext } from 'schema-dts'
-  import { siteName, siteUrl, SiteUrl } from '#lib/domain/site.js'
-  import type { DocsLayoutData } from '#lib/server/layout.js'
+  import { siteName, siteUrl, SiteUrl } from '#lib/domain/site.ts'
+  import type { DocsLayoutData } from '#lib/server/layout.ts'
 
   let { layout }: { layout: DocsLayoutData } = $props()
 

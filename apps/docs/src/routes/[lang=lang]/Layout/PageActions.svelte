@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Lang } from '#lib/domain/site.js'
+  import type { Lang } from '#lib/domain/site.ts'
 
   let {
     lang,

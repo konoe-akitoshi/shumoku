@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Lang } from '#lib/domain/site.js'
-  import { pluginIndexLabels } from '#lib/features/reference/plugins/plugins.js'
+  import type { Lang } from '#lib/domain/site.ts'
+  import { pluginIndexLabels } from '#lib/features/reference/plugins/plugins.ts'
 
   let {
     lang,

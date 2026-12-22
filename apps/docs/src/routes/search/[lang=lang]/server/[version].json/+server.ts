@@ -1,8 +1,8 @@
 import { Result } from '@praha/byethrow'
 import { error } from '@sveltejs/kit'
-import { docsPages, buildSearchIndex } from '#lib/server/pages.js'
-import { SearchIndexing } from '#lib/server/search-indexing.js'
-import { versionEntries } from '#lib/server/server-docs.js'
+import { docsPages, buildSearchIndex } from '#lib/server/pages.ts'
+import { SearchIndexing } from '#lib/server/search-indexing.ts'
+import { versionEntries } from '#lib/server/server-docs.ts'
 import type { EntryGenerator, RequestHandler } from './$types'
 
 export const prerender = true

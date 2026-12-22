@@ -1,4 +1,4 @@
-import type { DocsLayoutData } from '#lib/server/layout.js'
+import type { DocsLayoutData } from '#lib/server/layout.ts'
 
 declare global {
   namespace App {

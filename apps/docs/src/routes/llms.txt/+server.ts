@@ -1,7 +1,7 @@
-import { siteUrl, SiteUrl } from '#lib/domain/site.js'
-import { LlmsScopeGroup } from '#lib/server/llms-scope-group.js'
-import { LlmsScope } from '#lib/server/llms.js'
-import { docsPages } from '#lib/server/pages.js'
+import { siteUrl, SiteUrl } from '#lib/domain/site.ts'
+import { LlmsScopeGroup } from '#lib/server/llms-scope-group.ts'
+import { LlmsScope } from '#lib/server/llms.ts'
+import { docsPages } from '#lib/server/pages.ts'
 import type { RequestHandler } from './$types'
 
 export const prerender = true

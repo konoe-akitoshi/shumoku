@@ -5,15 +5,15 @@ import { type Dyn, Val } from 'valof'
 import {
   serverApiIndexContent,
   serverApiIndexLabels,
-} from '#lib/features/reference/server-api/server-api.js'
-import { serverVersions } from '#lib/server/content.js'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
-import { langs } from '#lib/server/docs.js'
-import { type DocsError, DocsPage, PageSource } from '#lib/server/page-source.js'
-import { SearchIndexing } from '#lib/server/search-indexing.js'
-import { versionEntries } from '#lib/server/server-docs.js'
-import { DocsServerMeta } from '#lib/server/server-meta.js'
-import { ServerVersionScope } from '#lib/server/server-version-scope.js'
+} from '#lib/features/reference/server-api/server-api.ts'
+import { serverVersions } from '#lib/server/content.ts'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
+import { langs } from '#lib/server/docs.ts'
+import { type DocsError, DocsPage, PageSource } from '#lib/server/page-source.ts'
+import { SearchIndexing } from '#lib/server/search-indexing.ts'
+import { versionEntries } from '#lib/server/server-docs.ts'
+import { DocsServerMeta } from '#lib/server/server-meta.ts'
+import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
 export const entries = versionEntries
 

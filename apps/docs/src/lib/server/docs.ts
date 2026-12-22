@@ -1,20 +1,20 @@
 import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
-import { RepositoryPage, type MissingRepositorySourceError } from '#lib/domain/repository.js'
-import type { ServerDocsChannel } from '#lib/domain/server-docs.js'
-import type { ServerVersion } from '#lib/domain/server-version.js'
-import { siteUrl, Lang } from '#lib/domain/site.js'
-import { prepareRepositoryMarkdown, renderRepositoryPage } from '#lib/features/article/article.js'
+import { RepositoryPage, type MissingRepositorySourceError } from '#lib/domain/repository.ts'
+import type { ServerDocsChannel } from '#lib/domain/server-docs.ts'
+import type { ServerVersion } from '#lib/domain/server-version.ts'
+import { siteUrl, Lang } from '#lib/domain/site.ts'
+import { prepareRepositoryMarkdown, renderRepositoryPage } from '#lib/features/article/article.ts'
 import {
   PageContent,
   fallbackNoteText,
   joinBlocks,
   joinText,
   versionNoticeText,
-} from '#lib/features/reference/format.js'
-import { type DocsPath, type EmptyPageTitleError, PageTitle } from '#lib/server/docs-path.js'
-import { markdownRenderer } from '#lib/server/markdown-renderer.js'
-import { type MarkdownRenderer, absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.js'
+} from '#lib/features/reference/format.ts'
+import { type DocsPath, type EmptyPageTitleError, PageTitle } from '#lib/server/docs-path.ts'
+import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
+import { type MarkdownRenderer, absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const langs = Lang.all()
 

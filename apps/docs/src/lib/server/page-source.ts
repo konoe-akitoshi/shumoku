@@ -2,25 +2,25 @@ import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { flow } from '@shumoku/utils'
 import { type Dyn, type Self, Trait } from 'valof'
-import type { MissingRepositorySourceError } from '#lib/domain/repository.js'
-import type { InvalidProductVersionError } from '#lib/domain/server-version.js'
-import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.js'
-import type { UnplacedRepositoryPageError } from '#lib/features/navigation/navigation.js'
-import type { PageContent } from '#lib/features/reference/format.js'
-import { SearchDocument } from '#lib/features/search/search.js'
+import type { MissingRepositorySourceError } from '#lib/domain/repository.ts'
+import type { InvalidProductVersionError } from '#lib/domain/server-version.ts'
+import { type Lang, SiteUrl, siteUrl } from '#lib/domain/site.ts'
+import type { UnplacedRepositoryPageError } from '#lib/features/navigation/navigation.ts'
+import type { PageContent } from '#lib/features/reference/format.ts'
+import { SearchDocument } from '#lib/features/search/search.ts'
 import {
   DocsPath,
   type EmptyPageTitleError,
   type InvalidDocsPathError,
   type PageTitle,
-} from '#lib/server/docs-path.js'
-import type { LlmsScope } from '#lib/server/llms.js'
-import { SearchIndexing } from '#lib/server/search-indexing.js'
+} from '#lib/server/docs-path.ts'
+import type { LlmsScope } from '#lib/server/llms.ts'
+import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import type {
   DocsServerMeta,
   MissingServerMetaError,
   ServerArtifactNotFoundError,
-} from '#lib/server/server-meta.js'
+} from '#lib/server/server-meta.ts'
 
 export class DocsResourceNotFoundError extends ErrorFactory({
   name: 'DocsResourceNotFoundError',

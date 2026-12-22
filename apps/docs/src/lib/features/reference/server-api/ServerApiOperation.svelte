@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { ApiOperation } from '#lib/domain/reference.js'
-  import type { Lang } from '#lib/domain/site.js'
-  import { serverApiOperationLabels } from '#lib/features/reference/server-api/server-api.js'
+  import type { ApiOperation } from '#lib/domain/reference.ts'
+  import type { Lang } from '#lib/domain/site.ts'
+  import { serverApiOperationLabels } from '#lib/features/reference/server-api/server-api.ts'
 
   let {
     lang,

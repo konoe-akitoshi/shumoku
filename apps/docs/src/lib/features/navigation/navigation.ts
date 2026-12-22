@@ -7,13 +7,13 @@ import {
   type MissingRepositorySourceError,
   RepositoryDocsModel,
   RepositoryPage,
-} from '#lib/domain/repository.js'
+} from '#lib/domain/repository.ts'
 import {
   ArtifactNavigationItem,
   ServerDocsArtifact,
   ServerGuideArtifact,
-} from '#lib/domain/server-docs.js'
-import type { ServerVersion } from '#lib/domain/server-version.js'
+} from '#lib/domain/server-docs.ts'
+import type { ServerVersion } from '#lib/domain/server-version.ts'
 
 export class UnplacedRepositoryPageError extends ErrorFactory({
   name: 'UnplacedRepositoryPageError',

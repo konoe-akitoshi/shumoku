@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { siteName } from '#lib/domain/site.js'
+  import { siteName } from '#lib/domain/site.ts'
 </script>
 
 <svelte:head>

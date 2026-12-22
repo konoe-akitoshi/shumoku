@@ -5,7 +5,7 @@ import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.js'
+import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.ts'
 import {
   DocumentAudienceSchema,
   DocumentKindSchema,
@@ -13,15 +13,15 @@ import {
   DocumentPublicationSchema,
   RepositoryDocsModel,
   RepositoryPage,
-} from '#lib/domain/repository.js'
-import { LocaleSchema } from '#lib/domain/site.js'
+} from '#lib/domain/repository.ts'
+import { LocaleSchema } from '#lib/domain/site.ts'
 import {
   optionalField,
   parseWithContext,
   schemaFrom,
   type SealInput,
   type SchemaParseError,
-} from '#lib/shared/valibot.js'
+} from '#lib/shared/valibot.ts'
 
 // Reads the documents the site renders from the repository: the Markdown under `apps/docs/content/`
 // (metadata in frontmatter, owner from the first directory) and the files `apps/docs/docs.manifest.json`

@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { error } from '@sveltejs/kit'
-import { coreReference } from '#lib/server/content.js'
-import { DocsLayoutData } from '#lib/server/layout.js'
+import { coreReference } from '#lib/server/content.ts'
+import { DocsLayoutData } from '#lib/server/layout.ts'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries, findSymbol } from './source'
 

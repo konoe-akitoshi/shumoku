@@ -8,7 +8,7 @@
     type SearchDocument,
     SearchHit,
     SearchIndexPath,
-  } from '#lib/features/search/search.js'
+  } from '#lib/features/search/search.ts'
 
   const PAGE_SIZE = 5
   const DEBOUNCE_MS = 300
@@ -75,8 +75,8 @@
 
 <script lang="ts">
   import { onMount } from 'svelte'
-  import type { ServerVersion } from '#lib/domain/server-version.js'
-  import type { Lang } from '#lib/domain/site.js'
+  import type { ServerVersion } from '#lib/domain/server-version.ts'
+  import type { Lang } from '#lib/domain/site.ts'
   import Icon from '#lib/shared/ui/Icon.svelte'
   import '#lib/shared/ui/control.css'
 

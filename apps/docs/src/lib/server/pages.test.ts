@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, test, vi } from 'vitest'
 
 // Reading the real content needs `.generated/`, which a test run does not write.
-vi.mock('#lib/server/content.js', () => ({
+vi.mock('#lib/server/content.ts', () => ({
   repositoryDocs: undefined,
   serverVersions: undefined,
   coreReference: undefined,

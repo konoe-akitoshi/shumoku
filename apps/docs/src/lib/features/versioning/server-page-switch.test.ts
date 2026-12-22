@@ -1,13 +1,13 @@
 import { Result } from '@praha/byethrow'
 import { expect, test } from 'vitest'
-import { RepositoryDocsModel } from '#lib/domain/repository.js'
+import { RepositoryDocsModel } from '#lib/domain/repository.ts'
 import {
   ArtifactNavigation,
   ServerDocsArtifact,
   ServerVersionsModel,
-} from '#lib/domain/server-docs.js'
-import { DocsNavigationItem } from '#lib/features/navigation/navigation.js'
-import { fromRaw } from '#lib/shared/testing-utils.js'
+} from '#lib/domain/server-docs.ts'
+import { DocsNavigationItem } from '#lib/features/navigation/navigation.ts'
+import { fromRaw } from '#lib/shared/testing-utils.ts'
 
 function fixture(version: string, slug: string): ServerDocsArtifact {
   return {

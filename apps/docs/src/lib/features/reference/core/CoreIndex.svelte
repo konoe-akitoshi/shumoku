@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { PackageReferenceModel } from '#lib/domain/reference.js'
-  import type { Lang } from '#lib/domain/site.js'
-  import { coreIndexLabels } from '#lib/features/reference/core/core.js'
+  import type { PackageReferenceModel } from '#lib/domain/reference.ts'
+  import type { Lang } from '#lib/domain/site.ts'
+  import { coreIndexLabels } from '#lib/features/reference/core/core.ts'
 
   let {
     lang,

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import type { PluginReference } from '#lib/domain/reference.js'
-  import type { Lang } from '#lib/domain/site.js'
+  import type { PluginReference } from '#lib/domain/reference.ts'
+  import type { Lang } from '#lib/domain/site.ts'
   import {
     pluginDetailLabels,
     pluginFieldDescription,
-  } from '#lib/features/reference/plugins/plugins.js'
+  } from '#lib/features/reference/plugins/plugins.ts'
 
   let { lang, plugin }: { lang: Lang; plugin: PluginReference } = $props()
   const labels = $derived(pluginDetailLabels(lang))

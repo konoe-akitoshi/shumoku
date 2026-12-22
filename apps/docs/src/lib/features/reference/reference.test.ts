@@ -7,10 +7,10 @@ import {
   PluginsReferenceModel,
   ServerReferenceModel,
   YamlReferenceModel,
-} from '#lib/domain/reference.js'
-import { ServerDocsChannel } from '#lib/domain/server-docs.js'
-import { Lang } from '#lib/domain/site.js'
-import { fromRaw } from '#lib/shared/testing-utils.js'
+} from '#lib/domain/reference.ts'
+import { ServerDocsChannel } from '#lib/domain/server-docs.ts'
+import { Lang } from '#lib/domain/site.ts'
+import { fromRaw } from '#lib/shared/testing-utils.ts'
 import { cliCommandContent } from './cli/cli'
 import { coreIndexContent, coreSymbolContent } from './core/core'
 import { pluginDetailContent, pluginIndexContent } from './plugins/plugins'

@@ -1,9 +1,9 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
-import { cliOverviewText } from '#lib/features/reference/site.js'
-import { cliReference, repositoryDocs } from '#lib/server/content.js'
-import { RepositoryDocument } from '#lib/server/docs.js'
-import { DocsLayoutData } from '#lib/server/layout.js'
+import { cliOverviewText } from '#lib/features/reference/site.ts'
+import { cliReference, repositoryDocs } from '#lib/server/content.ts'
+import { RepositoryDocument } from '#lib/server/docs.ts'
+import { DocsLayoutData } from '#lib/server/layout.ts'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { cliOverviewPage, entries as sourceEntries } from './source'
 

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { afterNavigate } from '$app/navigation'
   import { MediaQuery } from 'svelte/reactivity'
-  import type { Lang } from '#lib/domain/site.js'
-  import { DocsNavigationItem } from '#lib/features/navigation/navigation.js'
+  import type { Lang } from '#lib/domain/site.ts'
+  import { DocsNavigationItem } from '#lib/features/navigation/navigation.ts'
   import LinkDropdown from '#lib/shared/ui/LinkDropdown.svelte'
   import NavLink from './NavLink.svelte'
 

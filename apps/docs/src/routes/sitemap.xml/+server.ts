@@ -1,5 +1,5 @@
-import { SiteUrl, siteUrl } from '#lib/domain/site.js'
-import { docsPages } from '#lib/server/pages.js'
+import { SiteUrl, siteUrl } from '#lib/domain/site.ts'
+import { docsPages } from '#lib/server/pages.ts'
 import type { RequestHandler } from './$types'
 
 export const prerender = true

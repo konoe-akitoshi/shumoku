@@ -6,12 +6,12 @@ import type {
   ServerDocsArtifact,
   ServerDocsChannel,
   ServerVersionsModel,
-} from '#lib/domain/server-docs.js'
+} from '#lib/domain/server-docs.ts'
 import {
   type InvalidProductVersionError,
   ProductVersion,
   type ServerVersion,
-} from '#lib/domain/server-version.js'
+} from '#lib/domain/server-version.ts'
 
 export type ServerVersionEntry = Val<
   'ServerVersionEntry',

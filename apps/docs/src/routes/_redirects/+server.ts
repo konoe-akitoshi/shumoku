@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
-import { ServerVersionsModel } from '#lib/domain/server-docs.js'
-import { serverVersions } from '#lib/server/content.js'
-import { langs } from '#lib/server/docs.js'
+import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
+import { serverVersions } from '#lib/server/content.ts'
+import { langs } from '#lib/server/docs.ts'
 import type { RequestHandler } from './$types'
 
 // Cloudflare Pages `_redirects`: replaces legacy meta-refresh HTML pages and Server version

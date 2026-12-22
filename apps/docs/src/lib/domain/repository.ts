@@ -3,15 +3,15 @@ import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import type { ServerVersion } from '#lib/domain/server-version.js'
-import { LocaleSchema } from '#lib/domain/site.js'
+import type { ServerVersion } from '#lib/domain/server-version.ts'
+import { LocaleSchema } from '#lib/domain/site.ts'
 import {
   optionalField,
   parseWithContext,
   schemaFrom,
   type SealInput,
   type SchemaParseError,
-} from '#lib/shared/valibot.js'
+} from '#lib/shared/valibot.ts'
 
 export class MissingRepositorySourceError extends ErrorFactory({
   name: 'MissingRepositorySourceError',

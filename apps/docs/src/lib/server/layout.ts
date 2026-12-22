@@ -2,18 +2,18 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
-import { RepositoryPage } from '#lib/domain/repository.js'
-import { ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/server-docs.js'
-import { ServerVersion } from '#lib/domain/server-version.js'
-import { DocumentTitle, Lang, siteUrl, SiteUrl } from '#lib/domain/site.js'
+import { RepositoryPage } from '#lib/domain/repository.ts'
+import { ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/server-docs.ts'
+import { ServerVersion } from '#lib/domain/server-version.ts'
+import { DocumentTitle, Lang, siteUrl, SiteUrl } from '#lib/domain/site.ts'
 import {
   DocsNavigationItem,
   DocsNavigationLink,
   DocsSection,
-} from '#lib/features/navigation/navigation.js'
-import type { ServerVersionContext } from '#lib/features/versioning/server-version.js'
-import { repositoryDocs, serverVersions } from '#lib/server/content.js'
-import { DocsPath } from '#lib/server/docs-path.js'
+} from '#lib/features/navigation/navigation.ts'
+import type { ServerVersionContext } from '#lib/features/versioning/server-version.ts'
+import { repositoryDocs, serverVersions } from '#lib/server/content.ts'
+import { DocsPath } from '#lib/server/docs-path.ts'
 
 export type LayoutSectionLink = Val<
   'LayoutSectionLink',

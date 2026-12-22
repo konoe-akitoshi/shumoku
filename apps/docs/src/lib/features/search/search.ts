@@ -1,7 +1,7 @@
 import type { Options, SearchOptions, SearchResult } from 'minisearch'
 import { Val } from 'valof'
-import { SearchSection } from '#lib/domain/search-section.js'
-import type { ServerVersion } from '#lib/domain/server-version.js'
+import { SearchSection } from '#lib/domain/search-section.ts'
+import type { ServerVersion } from '#lib/domain/server-version.ts'
 
 /**
  * One searchable page. Prerendered into `/search/<lang>/<scope>.json` from `src/lib/server/pages.ts`;

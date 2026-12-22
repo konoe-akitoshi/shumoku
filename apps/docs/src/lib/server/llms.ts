@@ -1,7 +1,7 @@
 import { Enum } from 'valof'
-import type { ServerDocsChannel } from '#lib/domain/server-docs.js'
-import type { Lang } from '#lib/domain/site.js'
-import type { DocsServerMeta } from '#lib/server/server-meta.js'
+import type { ServerDocsChannel } from '#lib/domain/server-docs.ts'
+import type { Lang } from '#lib/domain/site.ts'
+import type { DocsServerMeta } from '#lib/server/server-meta.ts'
 
 export type LlmsScope = Enum<
   'LlmsScope',

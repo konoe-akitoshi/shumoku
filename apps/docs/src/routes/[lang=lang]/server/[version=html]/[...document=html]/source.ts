@@ -2,20 +2,20 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
-import { RepositoryPage } from '#lib/domain/repository.js'
-import { repositoryDocs, serverVersions } from '#lib/server/content.js'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.js'
-import { langs, repositoryPageContent } from '#lib/server/docs.js'
-import { markdownRenderer } from '#lib/server/markdown-renderer.js'
+import { RepositoryPage } from '#lib/domain/repository.ts'
+import { repositoryDocs, serverVersions } from '#lib/server/content.ts'
+import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
+import { langs, repositoryPageContent } from '#lib/server/docs.ts'
+import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import {
   type DocsError,
   DocsPage,
   DocsResourceNotFoundError,
   PageSource,
-} from '#lib/server/page-source.js'
-import { SearchIndexing } from '#lib/server/search-indexing.js'
-import { DocsServerMeta } from '#lib/server/server-meta.js'
-import { ServerVersionScope } from '#lib/server/server-version-scope.js'
+} from '#lib/server/page-source.ts'
+import { SearchIndexing } from '#lib/server/search-indexing.ts'
+import { DocsServerMeta } from '#lib/server/server-meta.ts'
+import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
 export const publishedServerPage = (page: RepositoryPage) =>
   !RepositoryPage.isOverview(page) && !RepositoryPage.isPrivate(page)

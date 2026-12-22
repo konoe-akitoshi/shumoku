@@ -3,9 +3,9 @@ import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { flow } from '@shumoku/utils'
-import { PackageInfo } from '#lib/domain/reference.js'
-import { ServerVersionsModel } from '#lib/domain/server-docs.js'
-import type { SchemaParseError } from '#lib/shared/valibot.js'
+import { PackageInfo } from '#lib/domain/reference.ts'
+import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
+import type { SchemaParseError } from '#lib/shared/valibot.ts'
 
 export class ModelReadError extends ErrorFactory({
   name: 'ModelReadError',

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fallbackNoteText } from '#lib/features/reference/format.js'
+  import { fallbackNoteText } from '#lib/features/reference/format.ts'
   import type { PageProps } from './$types'
 
   let { data }: PageProps = $props()

@@ -1,9 +1,9 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { error } from '@sveltejs/kit'
-import { repositoryDocs } from '#lib/server/content.js'
-import { RepositoryDocument } from '#lib/server/docs.js'
-import { DocsLayoutData } from '#lib/server/layout.js'
+import { repositoryDocs } from '#lib/server/content.ts'
+import { RepositoryDocument } from '#lib/server/docs.ts'
+import { DocsLayoutData } from '#lib/server/layout.ts'
 import type { EntryGenerator, PageServerLoad } from './$types'
 import { entries as sourceEntries, findDocument } from './source'
 

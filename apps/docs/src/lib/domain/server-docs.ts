@@ -2,17 +2,17 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Enum, Val } from 'valof'
-import { PluginsReferenceModel, ServerReferenceModel } from '#lib/domain/reference.js'
-import { RepositoryPage } from '#lib/domain/repository.js'
-import { ServerVersion } from '#lib/domain/server-version.js'
-import { LocaleSchema } from '#lib/domain/site.js'
+import { PluginsReferenceModel, ServerReferenceModel } from '#lib/domain/reference.ts'
+import { RepositoryPage } from '#lib/domain/repository.ts'
+import { ServerVersion } from '#lib/domain/server-version.ts'
+import { LocaleSchema } from '#lib/domain/site.ts'
 import {
   optionalField,
   parseWithContext,
   schemaFrom,
   type SealInput,
   type SchemaParseError,
-} from '#lib/shared/valibot.js'
+} from '#lib/shared/valibot.ts'
 
 const ServerDocsChannelSchema = v.picklist(['development', 'beta', 'stable'])
 export type ServerDocsChannel = Val<
