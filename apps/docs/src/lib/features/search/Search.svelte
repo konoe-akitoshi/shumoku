@@ -104,6 +104,7 @@
   $effect(() => {
     const term = query.trim()
     const path = SearchIndexPath.forScope(lang, serverVersion)
+    failed = false
     if (dev || !term) {
       hits = []
       searched = ''
