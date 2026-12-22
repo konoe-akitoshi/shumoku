@@ -3,9 +3,11 @@ import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Result } from '@praha/byethrow'
-import { pipe } from '@shumoku/utils'
+import { ErrorFactory } from '@praha/error-factory'
+import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
+import { ModelReadError } from '#lib/data/loaders.ts'
 import { LocaleSchema } from '#lib/domain/site.ts'
 import {
   parseWithContext,
@@ -15,6 +17,14 @@ import {
 } from '#lib/shared/valibot.ts'
 
 const GUIDES_DIRECTORY = 'apps/docs/content/server'
+
+export class ServerGuideError extends ErrorFactory({
+  name: 'ServerGuideError',
+  message: ({ file, details }) => `${file}: ${details}`,
+  fields: ErrorFactory.fields<{ file: string; details: string }>(),
+}) {}
+
+export type ServerGuideIndexError = ServerGuideError | ModelReadError | SchemaParseError
 
 const NonEmptyStringSchema = v.pipe(v.string(), v.nonEmpty())
 
@@ -79,21 +89,30 @@ const Journey = Val.companion<Journey>()
  * its canonical guide's digest and that each journey's anchors exist in the UI it names.
  */
 export async function buildServerGuideIndex(repositoryRoot: string) {
-  const parsedGuides = await Promise.all(
-    (await collectGuides(path.join(repositoryRoot, GUIDES_DIRECTORY))).sort().map(async (file) => {
-      const relative = path.relative(repositoryRoot, file)
+  const files = await collectGuides(path.join(repositoryRoot, GUIDES_DIRECTORY))
+  if (Result.isFailure(files)) return files
 
-      return { ...parseFrontmatter(await readFile(file, 'utf8'), relative), file: relative }
-    }),
-  )
+  const parsedGuides = await Result.sequence(files.value.sort(), async (file) => {
+    const relative = path.relative(repositoryRoot, file)
 
-  const groups = new Map<string, typeof parsedGuides>()
-  for (const guide of parsedGuides) {
+    return flow(
+      readText(file),
+      Result.andThen((contents) => parseFrontmatter(contents, relative)),
+      Result.map((parsed) => ({ ...parsed, file: relative })),
+    )
+  })
+  if (Result.isFailure(parsedGuides)) return parsedGuides
+
+  const groups = new Map<string, typeof parsedGuides.value>()
+  for (const guide of parsedGuides.value) {
     const key = `${guide.metadata.id}:${guide.metadata.slug}`
     const group = groups.get(key) ?? []
     if (group.some(({ metadata }) => metadata.locale === guide.metadata.locale)) {
-      throw new Error(
-        `${guide.file}: duplicate ${guide.metadata.locale} guide for ${guide.metadata.id}`,
+      return Result.fail(
+        new ServerGuideError({
+          file: guide.file,
+          details: `duplicate ${guide.metadata.locale} guide for ${guide.metadata.id}`,
+        }),
       )
     }
     groups.set(key, [...group, guide])
@@ -103,54 +122,78 @@ export async function buildServerGuideIndex(repositoryRoot: string) {
   for (const [key, group] of groups) {
     const canonicalLocale = group[0]?.metadata.canonicalLocale
     const canonical = group.find(({ metadata }) => metadata.locale === canonicalLocale)
-    if (!canonical) throw new Error(`${key}: missing canonical ${canonicalLocale} guide`)
+    if (!canonical) {
+      return Result.fail(
+        new ServerGuideError({ file: key, details: `missing canonical ${canonicalLocale} guide` }),
+      )
+    }
     const canonicalDigest = sha256(canonical.body)
 
     for (const guide of group) {
       if (guide.metadata.canonicalLocale !== canonicalLocale) {
-        throw new Error(`${guide.file}: canonicalLocale differs within ${key}`)
+        return Result.fail(
+          new ServerGuideError({
+            file: guide.file,
+            details: `canonicalLocale differs within ${key}`,
+          }),
+        )
       }
       if (
         guide.metadata.locale !== canonicalLocale &&
         guide.metadata.canonicalDigest !== canonicalDigest
       ) {
-        throw new Error(
-          `${guide.file}: translation is stale; set canonicalDigest to ${canonicalDigest} after review`,
+        return Result.fail(
+          new ServerGuideError({
+            file: guide.file,
+            details: `translation is stale; set canonicalDigest to ${canonicalDigest} after review`,
+          }),
         )
       }
-      await checkJourney(repositoryRoot, guide.metadata, guide.file)
+      const journey = await checkJourney(repositoryRoot, guide.metadata, guide.file)
+      if (Result.isFailure(journey)) return journey
 
       guides.push({ ...guide.metadata, file: guide.file, canonicalDigest })
     }
   }
 
-  return { schemaVersion: 1, guides }
+  return Result.succeed({ schemaVersion: 1, guides })
 }
 
-async function collectGuides(directory: string): Promise<string[]> {
-  const nested = await Promise.all(
-    (await readdir(directory, { withFileTypes: true }))
-      .filter((entry) => entry.name !== 'node_modules' && !entry.name.startsWith('.'))
-      .map(async (entry) => {
+async function collectGuides(directory: string): Result.ResultAsync<string[], ModelReadError> {
+  const entries = await Result.try({
+    try: () => readdir(directory, { withFileTypes: true }),
+    catch: (cause) => new ModelReadError({ filePath: directory, cause }),
+  })
+  if (Result.isFailure(entries)) return entries
+
+  return pipe(
+    await Result.sequence(
+      entries.value.filter((entry) => entry.name !== 'node_modules' && !entry.name.startsWith('.')),
+      (entry) => {
         const entryPath = path.join(directory, entry.name)
         if (entry.isDirectory()) return collectGuides(entryPath)
 
-        return entry.isFile() && /\.guide\.(en|ja)\.md$/.test(entry.name) ? [entryPath] : []
-      }),
+        return Result.succeed(
+          entry.isFile() && /\.guide\.(en|ja)\.md$/.test(entry.name) ? [entryPath] : [],
+        )
+      },
+    ),
+    Result.map((nested) => nested.flat()),
   )
-
-  return nested.flat()
 }
 
 function parseFrontmatter(
   contents: string,
   file: string,
-): { metadata: GuideMetadata; body: string } {
+): Result.Result<{ metadata: GuideMetadata; body: string }, ServerGuideError | SchemaParseError> {
   const match = contents.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)
-  if (!match) throw new Error(`${file}: guide must contain YAML frontmatter`)
-  const frontmatter = match[1]
-  const body = match[2]
-  if (frontmatter === undefined || body === undefined) throw new Error(`${file}: invalid guide`)
+  const frontmatter = match?.[1]
+  const body = match?.[2]
+  if (frontmatter === undefined || body === undefined) {
+    return Result.fail(
+      new ServerGuideError({ file, details: 'guide must contain YAML frontmatter' }),
+    )
+  }
 
   const values = new Map<string, string>()
   const lists = new Map<string, string[]>()
@@ -162,7 +205,11 @@ function parseFrontmatter(
       continue
     }
     const field = line.match(/^([A-Za-z][A-Za-z0-9]*):\s*(.*)$/)
-    if (!field) throw new Error(`${file}: unsupported frontmatter line: ${line}`)
+    if (!field) {
+      return Result.fail(
+        new ServerGuideError({ file, details: `unsupported frontmatter line: ${line}` }),
+      )
+    }
     const key = field[1]
     const value = field[2]
     if (!key || value === undefined) continue
@@ -175,13 +222,16 @@ function parseFrontmatter(
     }
   }
 
-  const rawMetadata: Record<string, unknown> = {
-    ...Object.fromEntries(values),
-    ...(lists.has('related') ? { related: lists.get('related') } : {}),
-  }
-  const metadata = Result.unwrap(GuideMetadata.fromRaw(rawMetadata, file))
-
-  return { metadata, body }
+  return pipe(
+    GuideMetadata.fromRaw(
+      {
+        ...Object.fromEntries(values),
+        ...(lists.has('related') ? { related: lists.get('related') } : {}),
+      },
+      file,
+    ),
+    Result.map((metadata) => ({ metadata, body })),
+  )
 }
 
 /** Checks that the journey `metadata` names matches the guide and anchors existing UI steps. */
@@ -189,23 +239,56 @@ async function checkJourney(
   repositoryRoot: string,
   metadata: GuideMetadata,
   file: string,
-): Promise<void> {
+): Result.ResultAsync<void, ServerGuideIndexError> {
   if (Boolean(metadata.journey) !== Boolean(metadata.journeyFile)) {
-    throw new Error(`${file}: journey and journeyFile must be declared together`)
+    return Result.fail(
+      new ServerGuideError({ file, details: 'journey and journeyFile must be declared together' }),
+    )
   }
-  if (!metadata.journey || !metadata.journeyFile) return
+  if (!metadata.journey || !metadata.journeyFile) return Result.succeed()
 
-  const journeyPath = path.join(repositoryRoot, metadata.journeyFile)
-  const journeyModule = (await import(pathToFileURL(journeyPath).href)) as Record<string, unknown>
-  const journey = Result.unwrap(Journey.fromRaw(journeyModule[metadata.journey], file))
-  if (journey.id !== metadata.id) throw new Error(`${file}: guide id and journey id differ`)
+  const journeyName = metadata.journey
+  const journeyFile = metadata.journeyFile
+  const journeyModule = await Result.try({
+    try: () =>
+      import(pathToFileURL(path.join(repositoryRoot, journeyFile)).href) as Promise<
+        Record<string, unknown>
+      >,
+    catch: (cause) =>
+      new ServerGuideError({ file, details: `cannot import ${journeyFile}`, cause }),
+  })
+  if (Result.isFailure(journeyModule)) return journeyModule
 
-  const source = await readFile(path.join(repositoryRoot, journey.source), 'utf8')
-  for (const step of journey.steps) {
-    if (step.anchor && !source.includes(`data-doc-step="${step.anchor}"`)) {
-      throw new Error(`${file}: journey anchor ${step.anchor} is missing from ${journey.source}`)
-    }
+  const journey = Journey.fromRaw(journeyModule.value[journeyName], file)
+  if (Result.isFailure(journey)) return journey
+
+  if (journey.value.id !== metadata.id) {
+    return Result.fail(new ServerGuideError({ file, details: 'guide id and journey id differ' }))
   }
+
+  const source = await readText(path.join(repositoryRoot, journey.value.source))
+  if (Result.isFailure(source)) return source
+
+  const missing = journey.value.steps.find(
+    ({ anchor }) => anchor && !source.value.includes(`data-doc-step="${anchor}"`),
+  )
+  if (missing) {
+    return Result.fail(
+      new ServerGuideError({
+        file,
+        details: `journey anchor ${missing.anchor} is missing from ${journey.value.source}`,
+      }),
+    )
+  }
+
+  return Result.succeed()
+}
+
+function readText(filePath: string): Result.ResultAsync<string, ModelReadError> {
+  return Result.try({
+    try: () => readFile(filePath, 'utf8'),
+    catch: (cause) => new ModelReadError({ filePath, cause }),
+  })
 }
 
 function sha256(contents: string): string {
