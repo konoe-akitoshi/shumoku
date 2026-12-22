@@ -12,17 +12,15 @@ import { DocsPage, DocsResourceNotFoundError, PageSource } from '#lib/server/pag
 import { SearchIndexing, SearchScope } from '#lib/server/search-indexing.js'
 
 const editorPages = () =>
-  repositoryDocs.pages.filter(
-    ({ owner, publication }) => owner === 'editor' && publication !== 'private',
-  )
+  repositoryDocs.pages.filter((page) => page.owner === 'editor' && !RepositoryPage.isPrivate(page))
 
-const routeParam = (route: string) => (route === 'overview' ? '' : route)
+const routeParam = (page: RepositoryPage) => (RepositoryPage.isOverview(page) ? '' : page.route)
 
 export const entries = () =>
-  editorPages().flatMap((page) => langs.map((lang) => ({ lang, document: routeParam(page.route) })))
+  editorPages().flatMap((page) => langs.map((lang) => ({ lang, document: routeParam(page) })))
 
 export function findDocument(document: string) {
-  return editorPages().find(({ route }) => routeParam(route) === document)
+  return editorPages().find((page) => routeParam(page) === document)
 }
 
 type EditorDocumentPage = Val<'EditorDocumentPage', { pageId: string }, DocsPage>
@@ -68,7 +66,7 @@ export const EditorDocumentPageSource = Val.companion<EditorDocumentPageSource>(
                     url: DocsPath.seal(
                       resolve('/[lang=lang]/editor/[...document=html]', {
                         lang,
-                        document: routeParam(page.route),
+                        document: routeParam(page),
                       }),
                     ),
                   }),

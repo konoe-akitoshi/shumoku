@@ -105,7 +105,7 @@ export async function renderRepositoryPage(
 function registeredSources(pages: readonly RepositoryPage[]): Map<string, RepositoryPage> {
   const sources = new Map<string, RepositoryPage>()
   for (const page of pages) {
-    if (page.publication === 'private') continue
+    if (RepositoryPage.isPrivate(page)) continue
     for (const source of RepositoryPage.allSources(page)) {
       sources.set(source.file, page)
       if (path.posix.basename(source.file) === 'README.md') {

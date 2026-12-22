@@ -11,6 +11,7 @@ import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import { ArtifactIntegrity, ServerDocsRelease } from '../../src/lib/domain/server-docs'
+import { ServerVersion } from '../../src/lib/domain/server-version'
 import { type SchemaParseError, parseWithContext, sealedBy } from '../../src/lib/shared/valibot'
 
 type JsonRecord = Record<string, unknown>
@@ -265,7 +266,7 @@ if (process.argv[1] === import.meta.filename) {
             ),
           )
   if (process.env['SHUMOKU_DOCS_INCLUDE_NEXT'] === 'true') {
-    if (!artifacts.some(({ release }) => release.version === 'next')) {
+    if (!artifacts.some(({ release }) => ServerVersion.isNext(release.version))) {
       artifacts.push(await artifactFromFile(DEFAULT_ARTIFACT))
     }
   }
