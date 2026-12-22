@@ -4,8 +4,9 @@ import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
+import { Lang } from '#lib/domain/site.ts'
 import { repositoryDocs, serverVersions } from '#lib/server/content.ts'
-import { langs, repositoryPageContent } from '#lib/server/docs.ts'
+import { repositoryPageContent } from '#lib/server/docs.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
@@ -15,11 +16,13 @@ export const publishedServerPage = (page: RepositoryPage) =>
 
 export const entries = () =>
   serverVersions.versions.flatMap((artifact) =>
-    artifact.pages
-      .filter(publishedServerPage)
-      .flatMap((page) =>
-        langs.map((lang) => ({ lang, version: artifact.release.version, document: page.route })),
-      ),
+    artifact.pages.filter(publishedServerPage).flatMap((page) =>
+      Lang.all().map((lang) => ({
+        lang,
+        version: artifact.release.version,
+        document: page.route,
+      })),
+    ),
   )
 
 type ServerDocumentPage = Val<
@@ -53,7 +56,7 @@ const ServerDocumentPage = Val.companion<ServerDocumentPage>()
 export function serverDocumentPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
   return ServerVersionScope.flatMapVersions(serverVersions, (artifact, scope) =>
     artifact.pages.filter(publishedServerPage).flatMap((page) =>
-      langs.map((lang) =>
+      Lang.all().map((lang) =>
         pipe(
           RepositoryPage.localized(page, lang),
           Result.andThen((localized) =>

@@ -18,10 +18,8 @@ import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { DocsResourceNotFoundError } from '#lib/server/page-source.ts'
 import { type MarkdownRenderer, absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
-export const langs = Lang.all()
-
 /** One entry per language for routes whose only parameter is the language. */
-export const langEntries = () => langs.map((lang) => ({ lang }))
+export const langEntries = () => Lang.all().map((lang) => ({ lang }))
 
 export type RepositoryDocument = Val<
   'RepositoryDocument',
