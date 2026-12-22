@@ -15,6 +15,8 @@ import { repositoryDocs, serverVersions } from '#lib/server/content.ts'
 import { DocsPath } from '#lib/server/docs-path.ts'
 import type { DocsServerMeta } from '#lib/server/server-meta.ts'
 
+const LANG_PREFIX = new RegExp(`^/(${Lang.all().join('|')})(?=/|$)`)
+
 export type LayoutSectionLink = Val<
   'LayoutSectionLink',
   {
@@ -42,7 +44,6 @@ export type DocsLayoutData = Val<
     description: string
     pathname: DocsPath
     canonicalUrl: string
-    canonicalPath: DocsPath
     alternatePath: DocsPath
     alternateUrl: string
     sourceUrl: string | undefined
@@ -63,97 +64,104 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
       lang: Lang
       pathname: string
       server?: DocsServerMeta
-      canonicalPath?: string
       sourceUrl?: string
     }): DocsLayoutData => {
-      const { title, description, lang, server, canonicalPath } = input
+      const { title, description, lang, server } = input
       const pathname = Result.unwrap(DocsPath.seal(input.pathname))
-      const documentTitle = DocumentTitle.forPage(title, pathname === `/${lang}`)
-      const resolvedCanonicalPath = Result.unwrap(DocsPath.seal(canonicalPath ?? pathname))
       const alternatePath = Result.unwrap(
-        DocsPath.seal(pathname.replace(/^\/(en|ja)(?=\/|$)/, `/${Lang.alternate(lang)}`)),
+        DocsPath.seal(pathname.replace(LANG_PREFIX, `/${Lang.alternate(lang)}`)),
       )
-      const serverEntry = server
-        ? resolve('/[lang=lang]/server/[version=html]', { lang, version: server.version })
-        : Result.unwrap(DocsPath.selectedServer(serverVersions, lang))
       const serverArtifact = server
         ? ServerVersionsModel.find(serverVersions, server.version)
         : undefined
-      const sourcePage = (serverArtifact?.pages ?? repositoryDocs.pages).find(
-        (page) => RepositoryPage.path(page, lang, server?.version) === pathname,
-      )
-      const sourceFile = sourcePage
-        ? Result.unwrap(RepositoryPage.localized(sourcePage, lang)).source.file
-        : undefined
-      const sourceRef = serverArtifact?.release.sourceCommit ?? repositoryDocs.sourceCommit
-      const sourceUrl =
-        input.sourceUrl ?? (sourceFile ? repositoryFileUrl(sourceRef, sourceFile) : undefined)
+      const serverEntry = server
+        ? resolve('/[lang=lang]/server/[version=html]', { lang, version: server.version })
+        : Result.unwrap(DocsPath.selectedServer(serverVersions, lang))
       const sections = DocsSection.all(lang, serverEntry)
       const activeSection =
         sections.find((section) => DocsSection.matchesPath(section, pathname)) ?? sections[0]
-      const navigation = Result.unwrap(
-        DocsNavigationItem.forPath(pathname, lang, repositoryDocs, serverArtifact),
-      )
-      const policies = Result.unwrap(
-        Result.sequence(
-          repositoryDocs.pages.filter(
-            (page) => page.kind === 'policy' && !RepositoryPage.isPrivate(page),
-          ),
-          (page) =>
-            pipe(
-              RepositoryPage.localized(page, lang),
-              Result.map((localized) =>
-                DocsNavigationLink.create(
-                  localized.title,
-                  RepositoryPage.path(page, lang, undefined),
-                ),
-              ),
-            ),
-        ),
-      )
 
       return seal({
         lang,
-        title: documentTitle,
+        title: DocumentTitle.forPage(title, pathname === `/${lang}`),
         description,
         pathname,
-        canonicalUrl: SiteUrl.resolve(siteUrl, resolvedCanonicalPath),
-        canonicalPath: resolvedCanonicalPath,
+        canonicalUrl: SiteUrl.resolve(siteUrl, pathname),
         alternatePath,
         alternateUrl: SiteUrl.resolve(siteUrl, alternatePath),
-        sourceUrl,
+        sourceUrl: input.sourceUrl ?? repositorySourceUrl(pathname, lang, serverArtifact),
         server,
-        navigation,
+        navigation: Result.unwrap(
+          DocsNavigationItem.forPath(pathname, lang, repositoryDocs, serverArtifact),
+        ),
         activeSection: activeSection
           ? DocsNavigationLink.create(activeSection.label, activeSection.href)
           : undefined,
         sections: sections.map(({ label, href }) =>
-          LayoutSectionLink.seal({
-            label,
-            href,
-            current: href === activeSection?.href,
-          }),
+          LayoutSectionLink.seal({ label, href, current: href === activeSection?.href }),
         ),
-        versionPicker: server
-          ? VersionPicker.seal({
-              label: ServerVersion.isNext(server.version)
-                ? 'Server · next'
-                : `Server · ${server.productVersion}`,
-              links: serverVersions.versions.map((target) =>
-                LayoutSectionLink.seal({
-                  label: ServerVersion.isNext(target.release.version)
-                    ? 'next'
-                    : target.release.productVersion,
-                  href: serverArtifact
-                    ? ServerDocsArtifact.correspondingPath(serverArtifact, target, lang, pathname)
-                    : `/${lang}/server/${target.release.version}`,
-                  current: target.release.version === server.version,
-                }),
-              ),
-            })
-          : undefined,
-        policies,
+        versionPicker: server ? versionPicker(server, serverArtifact, lang, pathname) : undefined,
+        policies: policyLinks(lang),
       })
     },
   }))
   .build()
+
+/** The GitHub page of the repository Markdown served at `pathname`, if one is. */
+function repositorySourceUrl(
+  pathname: DocsPath,
+  lang: Lang,
+  serverArtifact: ServerDocsArtifact | undefined,
+): string | undefined {
+  const version = serverArtifact?.release.version
+  const page = (serverArtifact?.pages ?? repositoryDocs.pages).find(
+    (candidate) => RepositoryPage.path(candidate, lang, version) === pathname,
+  )
+  if (!page) return undefined
+
+  return repositoryFileUrl(
+    serverArtifact?.release.sourceCommit ?? repositoryDocs.sourceCommit,
+    Result.unwrap(RepositoryPage.localized(page, lang)).source.file,
+  )
+}
+
+function versionPicker(
+  server: DocsServerMeta,
+  serverArtifact: ServerDocsArtifact | undefined,
+  lang: Lang,
+  pathname: DocsPath,
+): VersionPicker {
+  return VersionPicker.seal({
+    label: ServerVersion.isNext(server.version)
+      ? 'Server · next'
+      : `Server · ${server.productVersion}`,
+    links: serverVersions.versions.map((target) =>
+      LayoutSectionLink.seal({
+        label: ServerVersion.isNext(target.release.version)
+          ? 'next'
+          : target.release.productVersion,
+        href: serverArtifact
+          ? ServerDocsArtifact.correspondingPath(serverArtifact, target, lang, pathname)
+          : `/${lang}/server/${target.release.version}`,
+        current: target.release.version === server.version,
+      }),
+    ),
+  })
+}
+
+function policyLinks(lang: Lang): DocsNavigationLink[] {
+  return Result.unwrap(
+    Result.sequence(
+      repositoryDocs.pages.filter(
+        (page) => page.kind === 'policy' && !RepositoryPage.isPrivate(page),
+      ),
+      (page) =>
+        pipe(
+          RepositoryPage.localized(page, lang),
+          Result.map((localized) =>
+            DocsNavigationLink.create(localized.title, RepositoryPage.path(page, lang, undefined)),
+          ),
+        ),
+    ),
+  )
+}
