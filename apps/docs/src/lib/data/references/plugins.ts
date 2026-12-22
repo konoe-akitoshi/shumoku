@@ -8,6 +8,7 @@ import { Val } from 'valof'
 import { type ModelLoadError, ModelReadError } from '#lib/data/files.ts'
 import { loadPackageInfo } from '#lib/data/loaders.ts'
 import { PluginReference, PluginsReferenceModel } from '#lib/domain/reference.ts'
+import { repositoryFileUrl } from '#lib/domain/site.ts'
 import { optionalField, parseWithContext } from '#lib/shared/valibot.ts'
 
 const PLUGINS_DIRECTORY = 'libs/plugins'
@@ -165,7 +166,7 @@ async function describePlugin(
     options: describeSchema(descriptor.optionsSchema),
     source: {
       file,
-      url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${file}`,
+      url: repositoryFileUrl('main', file),
     },
   })
 }

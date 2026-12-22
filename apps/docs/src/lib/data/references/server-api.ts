@@ -4,6 +4,7 @@ import { flow } from '@shumoku/utils'
 import * as v from 'valibot'
 import { type ModelLoadError, readJsonFile } from '#lib/data/files.ts'
 import { ServerReferenceModel } from '#lib/domain/reference.ts'
+import { repositoryFileUrl } from '#lib/domain/site.ts'
 import { parseWithContext } from '#lib/shared/valibot.ts'
 
 /** The contract the Server serves; `openapi:check` in the Server's typecheck keeps it current. */
@@ -136,7 +137,7 @@ function describeOperation(
     })),
     source: {
       file: OPENAPI_FILE,
-      url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${OPENAPI_FILE}`,
+      url: repositoryFileUrl('main', OPENAPI_FILE),
     },
   }
 }

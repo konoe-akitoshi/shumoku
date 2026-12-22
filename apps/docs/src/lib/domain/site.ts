@@ -2,6 +2,9 @@
 import * as v from 'valibot'
 import { Val } from 'valof'
 
+export const REPOSITORY_URL = 'https://github.com/konoe-akitoshi/shumoku'
+export const RAW_REPOSITORY_URL = 'https://raw.githubusercontent.com/konoe-akitoshi/shumoku'
+
 export const LocaleSchema = v.picklist(['en', 'ja'])
 
 export type SiteUrl = Val<'SiteUrl', string>
@@ -34,3 +37,8 @@ export const Lang = Val.companion<Lang>()
 
 export const siteName = 'Shumoku Docs'
 export const siteUrl: SiteUrl = SiteUrl.seal('https://docs.shumoku.dev')
+
+/** The GitHub page of `file` at `ref` in the repository. */
+export function repositoryFileUrl(ref: string, file: string): string {
+  return `${REPOSITORY_URL}/blob/${ref}/${file}`
+}

@@ -14,6 +14,7 @@ import {
 import type { ModelLoadError } from '#lib/data/files.ts'
 import { loadPackageInfo } from '#lib/data/loaders.ts'
 import { PackageReferenceModel, ReferenceSymbol } from '#lib/domain/reference.ts'
+import { repositoryFileUrl } from '#lib/domain/site.ts'
 import type { SchemaParseError } from '#lib/shared/valibot.ts'
 
 const RENDERER_DIRECTORY = 'libs/@shumoku/renderer'
@@ -171,7 +172,7 @@ function describeFunction(
     source: {
       file,
       line,
-      url: `https://github.com/konoe-akitoshi/shumoku/blob/main/${file}#L${line}`,
+      url: `${repositoryFileUrl('main', file)}#L${line}`,
     },
   })
 }
