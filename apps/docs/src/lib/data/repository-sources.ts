@@ -18,7 +18,7 @@ import { LocaleSchema } from '#lib/domain/site.js'
 import {
   optionalField,
   parseWithContext,
-  sealedBy,
+  schemaFrom,
   type SealInput,
   type SchemaParseError,
 } from '#lib/shared/valibot.js'
@@ -105,7 +105,7 @@ const DocumentDeclaration = Val.companion<DocumentDeclaration>()
       value: unknown,
       context: string,
     ): Result.Result<DocumentDeclaration, SchemaParseError> =>
-      parseWithContext(sealedBy(seal), value, context),
+      parseWithContext(schemaFrom(seal), value, context),
   }))
   .build()
 

@@ -8,7 +8,7 @@ import { LocaleSchema } from '#lib/domain/site.js'
 import {
   optionalField,
   parseWithContext,
-  sealedBy,
+  schemaFrom,
   type SealInput,
   type SchemaParseError,
 } from '#lib/shared/valibot.js'
@@ -66,8 +66,8 @@ const RepositoryPageSchema = v.object({
   title: LocalizedTextSchema,
   description: LocalizedTextSchema,
   sources: v.object({
-    en: optionalField(sealedBy(RepositoryDocumentSource.seal)),
-    ja: optionalField(sealedBy(RepositoryDocumentSource.seal)),
+    en: optionalField(schemaFrom(RepositoryDocumentSource.seal)),
+    ja: optionalField(schemaFrom(RepositoryDocumentSource.seal)),
   }),
 })
 export type RepositoryPage = Val<'RepositoryPage', v.InferOutput<typeof RepositoryPageSchema>>
@@ -125,7 +125,7 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
   }))
   .implAssoc(({ seal }) => ({
     fromRaw: (value: unknown, context: string): Result.Result<RepositoryPage, SchemaParseError> =>
-      parseWithContext(sealedBy(seal), value, context),
+      parseWithContext(schemaFrom(seal), value, context),
   }))
   .build()
 

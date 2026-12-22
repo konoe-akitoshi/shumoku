@@ -39,7 +39,7 @@ export function parseWithContext<T>(
 }
 
 /** The schema of a Val: runs its `seal` and reports the seal's issues at their own paths. */
-export function sealedBy<TInput, TVal>(
+export function schemaFrom<TInput, TVal>(
   seal: (value: TInput) => Result.Result<TVal, SchemaParseError>,
 ) {
   return v.pipe(

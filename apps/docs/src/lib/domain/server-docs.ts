@@ -9,7 +9,7 @@ import { LocaleSchema } from '#lib/domain/site.js'
 import {
   optionalField,
   parseWithContext,
-  sealedBy,
+  schemaFrom,
   type SealInput,
   type SchemaParseError,
 } from '#lib/shared/valibot.js'
@@ -126,14 +126,14 @@ export const ArtifactNavigation = Val.companion<ArtifactNavigation>()
       value: unknown,
       context: string,
     ): Result.Result<ArtifactNavigation, SchemaParseError> =>
-      parseWithContext(sealedBy(seal), value, context),
+      parseWithContext(schemaFrom(seal), value, context),
   }))
   .build()
 
 const ServerDocsReleaseSchema = v.object({
-  version: sealedBy(ServerVersion.seal),
+  version: schemaFrom(ServerVersion.seal),
   productVersion: v.string(),
-  channel: sealedBy(ServerDocsChannel.seal),
+  channel: schemaFrom(ServerDocsChannel.seal),
   tag: v.nullable(v.string()),
   sourceCommit: v.string(),
 })
@@ -155,7 +155,7 @@ export const ServerDocsRelease = Val.companion<ServerDocsRelease>()
       value: unknown,
       context: string,
     ): Result.Result<ServerDocsRelease, SchemaParseError> =>
-      parseWithContext(sealedBy(seal), value, context),
+      parseWithContext(schemaFrom(seal), value, context),
   }))
   .build()
 
@@ -189,15 +189,15 @@ export const ArtifactIntegrity = Val.companion<ArtifactIntegrity>()
 const ServerDocsArtifactSchema = v.object({
   schemaVersion: v.literal(2),
   product: v.literal('server'),
-  release: sealedBy(ServerDocsRelease.seal),
+  release: schemaFrom(ServerDocsRelease.seal),
   references: v.object({
-    api: sealedBy(ServerReferenceModel.seal),
-    plugins: sealedBy(PluginsReferenceModel.seal),
+    api: schemaFrom(ServerReferenceModel.seal),
+    plugins: schemaFrom(PluginsReferenceModel.seal),
   }),
-  guides: v.array(sealedBy(ServerGuideArtifact.seal)),
-  pages: v.array(sealedBy(RepositoryPage.seal)),
-  navigation: optionalField(sealedBy(ArtifactNavigation.seal)),
-  integrity: sealedBy(ArtifactIntegrity.seal),
+  guides: v.array(schemaFrom(ServerGuideArtifact.seal)),
+  pages: v.array(schemaFrom(RepositoryPage.seal)),
+  navigation: optionalField(schemaFrom(ArtifactNavigation.seal)),
+  integrity: schemaFrom(ArtifactIntegrity.seal),
 })
 export type ServerDocsArtifact = Val<
   'ServerDocsArtifact',
@@ -266,11 +266,11 @@ export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
 const ServerVersionsModelSchema = v.object({
   schemaVersion: v.literal(1),
   aliases: v.object({
-    latest: optionalField(sealedBy(ServerVersion.seal)),
-    beta: optionalField(sealedBy(ServerVersion.seal)),
-    next: optionalField(sealedBy(ServerVersion.seal)),
+    latest: optionalField(schemaFrom(ServerVersion.seal)),
+    beta: optionalField(schemaFrom(ServerVersion.seal)),
+    next: optionalField(schemaFrom(ServerVersion.seal)),
   }),
-  versions: v.array(sealedBy(ServerDocsArtifact.seal)),
+  versions: v.array(schemaFrom(ServerDocsArtifact.seal)),
 })
 export type ServerVersionsModel = Val<
   'ServerVersionsModel',
@@ -302,6 +302,6 @@ export const ServerVersionsModel = Val.companion<ServerVersionsModel>()
       value: unknown,
       context: string,
     ): Result.Result<ServerVersionsModel, SchemaParseError> =>
-      parseWithContext(sealedBy(seal), value, context),
+      parseWithContext(schemaFrom(seal), value, context),
   }))
   .build()
