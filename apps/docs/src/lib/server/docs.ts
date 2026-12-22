@@ -2,6 +2,7 @@ import { Result } from '@praha/byethrow'
 import { Val } from 'valof'
 import { RepositoryPage, type MissingRepositorySourceError } from '#lib/domain/repository.js'
 import type { ServerDocsChannel } from '#lib/domain/server-docs.js'
+import type { ServerVersion } from '#lib/domain/server-version.js'
 import { siteUrl, Lang } from '#lib/domain/site.js'
 import { prepareRepositoryMarkdown, renderRepositoryPage } from '#lib/features/article/article.js'
 import {
@@ -39,7 +40,7 @@ export const RepositoryDocument = Val.companion<RepositoryDocument>()
         pages: readonly RepositoryPage[]
         lang: Lang
         sourceRef: string
-        serverVersion?: string
+        serverVersion?: ServerVersion
       },
     ): Result.ResultAsync<
       RepositoryDocument,
@@ -81,7 +82,7 @@ export async function repositoryPageContent(options: {
   sourceRef: string
   renderer: MarkdownRenderer
   fallbackNote?: 'document' | 'english'
-  serverVersion?: string
+  serverVersion?: ServerVersion
   channel?: ServerDocsChannel
 }): Result.ResultAsync<PageContent, MissingRepositorySourceError> {
   const {

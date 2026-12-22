@@ -75,11 +75,12 @@
 
 <script lang="ts">
   import { onMount } from 'svelte'
+  import type { ServerVersion } from '#lib/domain/server-version.js'
   import type { Lang } from '#lib/domain/site.js'
   import Icon from '#lib/shared/ui/Icon.svelte'
   import '#lib/shared/ui/control.css'
 
-  let { lang, serverVersion }: { lang: Lang; serverVersion?: string | undefined } = $props()
+  let { lang, serverVersion }: { lang: Lang; serverVersion?: ServerVersion | undefined } = $props()
 
   const indexStore = new SearchIndexStore()
   const ja = $derived(lang === 'ja')

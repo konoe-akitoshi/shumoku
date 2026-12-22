@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Result } from '@praha/byethrow'
 import { ServerVersionsModel } from '../../src/lib/domain/server-docs'
+import { ServerVersion } from '../../src/lib/domain/server-version'
 import { SearchIndexPath } from '../../src/lib/features/search/search'
 import { fixtureVersions } from '../generate/sync-server-versions'
 
@@ -16,15 +17,16 @@ const parsedModel = Result.unwrap(
   ServerVersionsModel.fromRaw(JSON.parse(await readFile(modelPath, 'utf8')), modelPath),
 )
 
+const versions = Result.unwrap(Result.sequence(fixtureVersions, ServerVersion.seal))
 const built = parsedModel.versions.map((artifact) => artifact.release.version)
-if (!fixtureVersions.every((version) => built.includes(version))) {
+if (!versions.every((version) => built.includes(version))) {
   throw new Error(
     'The site was not built with the fixture versions. Run `SHUMOKU_DOCS_SERVER_RELEASES=fixtures pnpm run docs:check` first.',
   )
 }
 
 for (const lang of ['en', 'ja']) {
-  for (const version of fixtureVersions) {
+  for (const version of versions) {
     const index = path.join(docs, 'dist', SearchIndexPath.forScope(lang, version))
     const exists = await access(index).then(
       () => true,

@@ -1,6 +1,7 @@
 import { Result } from '@praha/byethrow'
 import { error } from '@sveltejs/kit'
 import { ServerVersionsModel } from '#lib/domain/server-docs.js'
+import { ServerVersion } from '#lib/domain/server-version.js'
 import { ServerVersionContext } from '#lib/features/versioning/server-version.js'
 import { serverVersions } from '#lib/server/content.js'
 import { langs } from '#lib/server/docs.js'
@@ -13,7 +14,10 @@ export const versionEntries = () =>
 
 /** The Server docs artifact a route's version names, with its layout context. */
 export function serverArtifact(version: string) {
-  const artifact = ServerVersionsModel.find(serverVersions, version)
+  const sealed = ServerVersion.seal(version)
+  if (Result.isFailure(sealed)) error(404)
+
+  const artifact = ServerVersionsModel.find(serverVersions, sealed.value)
   if (!artifact) error(404)
 
   return {

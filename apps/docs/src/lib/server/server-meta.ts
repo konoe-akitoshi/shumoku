@@ -10,7 +10,8 @@ import {
 import {
   type InvalidProductVersionError,
   ProductVersion,
-} from '#lib/features/versioning/server-version.js'
+  type ServerVersion,
+} from '#lib/domain/server-version.js'
 
 export class MissingServerMetaError extends ErrorFactory({
   name: 'MissingServerMetaError',
@@ -20,13 +21,13 @@ export class MissingServerMetaError extends ErrorFactory({
 export class ServerArtifactNotFoundError extends ErrorFactory({
   name: 'ServerArtifactNotFoundError',
   message: ({ version }) => `Server artifact not found: ${version}`,
-  fields: ErrorFactory.fields<{ version: string }>(),
+  fields: ErrorFactory.fields<{ version: ServerVersion }>(),
 }) {}
 
 export type DocsServerMeta = Val<
   'DocsServerMeta',
   {
-    version: string
+    version: ServerVersion
     productVersion: ProductVersion
     channel: ServerDocsChannel
   }

@@ -3,6 +3,7 @@ import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
+import type { ServerVersion } from '#lib/domain/server-version.js'
 import { LocaleSchema } from '#lib/domain/site.js'
 import {
   optionalField,
@@ -107,7 +108,11 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
         fallback: source.locale !== lang,
       })
     },
-    path: ({ owner, route }, lang: 'en' | 'ja', serverVersion: string | undefined): string => {
+    path: (
+      { owner, route },
+      lang: 'en' | 'ja',
+      serverVersion: ServerVersion | undefined,
+    ): string => {
       if (owner === 'project') return `/${lang}/${route}`
 
       const base =

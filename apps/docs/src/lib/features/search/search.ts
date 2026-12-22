@@ -1,6 +1,7 @@
 import type { Options, SearchOptions, SearchResult } from 'minisearch'
 import { Val } from 'valof'
 import { SearchSection } from '#lib/domain/search-section.js'
+import type { ServerVersion } from '#lib/domain/server-version.js'
 
 /**
  * One searchable page. Prerendered into `/search/<lang>/<scope>.json` from `src/lib/server/pages.ts`;
@@ -29,7 +30,7 @@ export type SearchIndexPath = Val<'SearchIndexPath', string>
 export const SearchIndexPath = Val.companion<SearchIndexPath>()
   .implAssoc(({ seal }) => ({
     /** The index a page searches: shared documents with the current Server release, or one version. */
-    forScope: (lang: string, serverVersion: string | undefined): SearchIndexPath =>
+    forScope: (lang: string, serverVersion: ServerVersion | undefined): SearchIndexPath =>
       seal(`/search/${lang}/${serverVersion ? `server/${serverVersion}` : 'default'}.json`),
   }))
   .build()

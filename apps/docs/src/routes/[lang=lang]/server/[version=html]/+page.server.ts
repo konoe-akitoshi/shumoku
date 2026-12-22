@@ -36,7 +36,9 @@ export const load: PageServerLoad = async ({ params: { lang, version } }) => {
     guidesLabel: text.guides,
     base,
     eyebrow: serverEyebrow(artifact),
-    html: await markdownRenderer.render(ServerGuideArtifact.versionedBody(overview, version)),
+    html: await markdownRenderer.render(
+      ServerGuideArtifact.versionedBody(overview, server.routeVersion),
+    ),
     apiCount: artifact.references.api.operations.length,
     pluginCount: artifact.references.plugins.plugins.length,
     guides: guides

@@ -4,6 +4,7 @@ import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.js'
 import { ServerDocsArtifact, ServerVersionsModel } from '#lib/domain/server-docs.js'
+import { ServerVersion } from '#lib/domain/server-version.js'
 import { DocumentTitle, Lang, siteUrl, SiteUrl } from '#lib/domain/site.js'
 import {
   DocsNavigationItem,
@@ -138,13 +139,14 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
         ),
         versionPicker: server
           ? VersionPicker.seal({
-              label:
-                server.routeVersion === 'next'
-                  ? 'Server · next'
-                  : `Server · ${server.productVersion}`,
+              label: ServerVersion.isNext(server.routeVersion)
+                ? 'Server · next'
+                : `Server · ${server.productVersion}`,
               links: serverVersions.versions.map((target) =>
                 LayoutSectionLink.seal({
-                  label: target.release.version === 'next' ? 'next' : target.release.productVersion,
+                  label: ServerVersion.isNext(target.release.version)
+                    ? 'next'
+                    : target.release.productVersion,
                   href: serverArtifact
                     ? ServerDocsArtifact.correspondingPath(serverArtifact, target, lang, pathname)
                     : `/${lang}/server/${target.release.version}`,
