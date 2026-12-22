@@ -12,9 +12,9 @@ import {
 } from '../../src/lib/data/repository-sources'
 import { RepositoryDocsModel, RepositoryPage } from '../../src/lib/domain/repository'
 import type { ServerDocsArtifact } from '../../src/lib/domain/server-docs'
+import { ProductVersion } from '../../src/lib/domain/server-version'
 import { LocaleSchema } from '../../src/lib/domain/site'
 import { DocsNavigationItem } from '../../src/lib/features/navigation/navigation'
-import { ProductVersion } from '../../src/lib/features/versioning/server-version'
 import { parseWithContext } from '../../src/lib/shared/valibot'
 
 type Channel = 'development' | 'beta' | 'stable'

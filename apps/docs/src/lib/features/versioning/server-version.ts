@@ -1,6 +1,5 @@
 // Shared version and content resolution for generated documentation.
 import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
 import { Val } from 'valof'
 import type {
@@ -8,30 +7,16 @@ import type {
   ServerDocsChannel,
   ServerVersionsModel,
 } from '#lib/domain/server-docs.js'
-
-const PRODUCT_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/
-
-export class InvalidProductVersionError extends ErrorFactory({
-  name: 'InvalidProductVersionError',
-  message: ({ value }) => `Invalid Server product version: ${value}`,
-  fields: ErrorFactory.fields<{ value: string }>(),
-}) {}
-
-export type ProductVersion = Val<'ProductVersion', string>
-export const ProductVersion = Val.companion<ProductVersion>()
-  .implSeal((value, seal): Result.Result<ProductVersion, InvalidProductVersionError> => {
-    if (!PRODUCT_VERSION_PATTERN.test(value)) {
-      return Result.fail(new InvalidProductVersionError({ value }))
-    }
-
-    return Result.succeed(seal(value))
-  })
-  .build()
+import {
+  type InvalidProductVersionError,
+  ProductVersion,
+  type ServerVersion,
+} from '#lib/domain/server-version.js'
 
 export type ServerVersionEntry = Val<
   'ServerVersionEntry',
   {
-    routeVersion: string
+    routeVersion: ServerVersion
     productVersion: ProductVersion
     channel: ServerDocsChannel
   }
@@ -41,7 +26,7 @@ export const ServerVersionEntry = Val.companion<ServerVersionEntry>().build()
 export type ServerVersionContext = Val<
   'ServerVersionContext',
   {
-    routeVersion: string
+    routeVersion: ServerVersion
     productVersion: ProductVersion
     channel: ServerDocsChannel
     versions: ServerVersionEntry[]

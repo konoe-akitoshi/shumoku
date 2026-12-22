@@ -13,6 +13,7 @@ import {
   ServerDocsArtifact,
   ServerGuideArtifact,
 } from '#lib/domain/server-docs.js'
+import type { ServerVersion } from '#lib/domain/server-version.js'
 
 export class UnplacedRepositoryPageError extends ErrorFactory({
   name: 'UnplacedRepositoryPageError',
@@ -337,7 +338,7 @@ function repositoryLinks(
   model: RepositoryDocsModel,
   ids: string[],
   lang: 'en' | 'ja',
-  serverVersion?: string,
+  serverVersion?: ServerVersion,
 ): Result.Result<DocsNavigationLink[], MissingRepositorySourceError> {
   const links: DocsNavigationLink[] = []
   for (const id of ids) {

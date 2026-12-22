@@ -4,6 +4,7 @@ import * as v from 'valibot'
 import { Enum, Val } from 'valof'
 import { PluginsReferenceModel, ServerReferenceModel } from '#lib/domain/reference.js'
 import { RepositoryPage } from '#lib/domain/repository.js'
+import { ServerVersion } from '#lib/domain/server-version.js'
 import { LocaleSchema } from '#lib/domain/site.js'
 import {
   optionalField,
@@ -60,7 +61,7 @@ export const ServerGuideArtifact = Val.companion<ServerGuideArtifact>()
   .impl(() => ({
     routeSlug: (guide): string => guide.slug.replace(/^server\/?/, ''),
     /** The Markdown body with its links pointing at the docs of `version`. */
-    versionedBody: ({ body, locale }, version: string): string => {
+    versionedBody: ({ body, locale }, version: ServerVersion): string => {
       const base = `/${locale}/server/${version}`
 
       return body
@@ -130,7 +131,7 @@ export const ArtifactNavigation = Val.companion<ArtifactNavigation>()
   .build()
 
 const ServerDocsReleaseSchema = v.object({
-  version: v.string(),
+  version: sealedBy(ServerVersion.seal),
   productVersion: v.string(),
   channel: sealedBy(ServerDocsChannel.seal),
   tag: v.nullable(v.string()),
@@ -265,9 +266,9 @@ export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
 const ServerVersionsModelSchema = v.object({
   schemaVersion: v.literal(1),
   aliases: v.object({
-    latest: optionalField(v.string()),
-    beta: optionalField(v.string()),
-    next: optionalField(v.string()),
+    latest: optionalField(sealedBy(ServerVersion.seal)),
+    beta: optionalField(sealedBy(ServerVersion.seal)),
+    next: optionalField(sealedBy(ServerVersion.seal)),
   }),
   versions: v.array(sealedBy(ServerDocsArtifact.seal)),
 })
@@ -287,7 +288,7 @@ export const ServerVersionsModel = Val.companion<ServerVersionsModel>()
       ),
   )
   .impl(() => ({
-    find: (model, version: string) =>
+    find: (model, version: ServerVersion) =>
       model.versions.find((artifact) => artifact.release.version === version),
     /** The version the site opens first: the latest stable, else the beta, else next. */
     selected: ({ aliases, versions }) => {

@@ -6,6 +6,7 @@ import {
   type RepositoryDocumentSource,
   RepositoryPage,
 } from '#lib/domain/repository.js'
+import type { ServerVersion } from '#lib/domain/server-version.js'
 import type { MarkdownRenderer } from '#lib/shared/markdown/markdown.js'
 
 const REPOSITORY_URL = 'https://github.com/konoe-akitoshi/shumoku'
@@ -16,7 +17,7 @@ export function prepareRepositoryMarkdown(
   pages: readonly RepositoryPage[],
   lang: 'en' | 'ja',
   sourceRef: string,
-  options: { serverVersion?: string; stripTitle?: boolean } = {},
+  options: { serverVersion?: ServerVersion; stripTitle?: boolean } = {},
 ): Result.Result<string, MissingRepositorySourceError> {
   return pipe(
     RepositoryPage.localized(page, lang),
@@ -93,7 +94,7 @@ export async function renderRepositoryPage(
   lang: 'en' | 'ja',
   sourceRef: string,
   renderer: MarkdownRenderer,
-  options: { serverVersion?: string; stripTitle?: boolean } = {},
+  options: { serverVersion?: ServerVersion; stripTitle?: boolean } = {},
 ): Result.ResultAsync<string, MissingRepositorySourceError> {
   const prepared = prepareRepositoryMarkdown(page, pages, lang, sourceRef, options)
   if (Result.isFailure(prepared)) return prepared
@@ -130,7 +131,7 @@ function rewriteTarget(
   pages: readonly RepositoryPage[],
   lang: 'en' | 'ja',
   sourceRef: string,
-  serverVersion?: string,
+  serverVersion?: ServerVersion,
   image = false,
 ): string {
   if (

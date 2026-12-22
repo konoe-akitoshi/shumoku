@@ -30,6 +30,8 @@ export const load: PageServerLoad = async ({ params: { lang, version, slug } }) 
     eyebrow: `${guide.owner} · ${guide.status}`,
     title: guide.title,
     description: guide.description,
-    html: await markdownRenderer.render(ServerGuideArtifact.versionedBody(guide, version)),
+    html: await markdownRenderer.render(
+      ServerGuideArtifact.versionedBody(guide, server.routeVersion),
+    ),
   }
 }

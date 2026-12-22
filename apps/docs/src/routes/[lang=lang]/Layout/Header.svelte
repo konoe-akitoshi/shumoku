@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ServerVersion } from '#lib/domain/server-version.js'
   import { Lang } from '#lib/domain/site.js'
   import { rememberLanguage } from '#lib/features/i18n/i18n.js'
   import Search from '#lib/features/search/Search.svelte'
@@ -12,7 +13,7 @@
     lang,
     alternatePath,
     serverVersion,
-  }: { lang: Lang; alternatePath: string; serverVersion?: string | undefined } = $props()
+  }: { lang: Lang; alternatePath: string; serverVersion?: ServerVersion | undefined } = $props()
 
   const alternate = $derived(Lang.alternate(lang))
   const languageLabel = $derived(lang === 'ja' ? 'Switch to English' : '日本語に切り替え')
