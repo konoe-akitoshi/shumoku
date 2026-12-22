@@ -56,7 +56,7 @@ export const ReferenceSymbol = Val.companion<ReferenceSymbol>()
   .build()
 
 const PackageReferenceModelSchema = v.object({
-  package: PackageInfoSchema,
+  package: sealedBy(PackageInfo.seal),
   symbols: v.array(sealedBy(ReferenceSymbol.seal)),
 })
 export type PackageReferenceModel = Val<
@@ -176,7 +176,7 @@ export const CliCommand = Val.companion<CliCommand>()
   .build()
 
 const CliReferenceModelSchema = v.object({
-  package: PackageInfoSchema,
+  package: sealedBy(PackageInfo.seal),
   commands: v.array(sealedBy(CliCommand.seal)),
   source: v.object({ file: v.string(), url: v.string() }),
 })
