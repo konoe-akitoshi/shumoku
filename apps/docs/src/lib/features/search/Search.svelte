@@ -77,8 +77,8 @@
   import { onMount } from 'svelte'
   import type { ServerVersion } from '#lib/domain/server-version.ts'
   import type { Lang } from '#lib/domain/site.ts'
+  import Control from '#lib/shared/ui/Control.svelte'
   import Icon from '#lib/shared/ui/Icon.svelte'
-  import '#lib/shared/ui/control.css'
 
   let { lang, serverVersion }: { lang: Lang; serverVersion?: ServerVersion | undefined } = $props()
 
@@ -170,9 +170,11 @@
 
 <svelte:document {onkeydown} />
 
-<button
-  class="docs-control docs-control--outline docs-control--compact search-trigger"
-  type="button"
+<!-- The header narrows the trigger through `--search-width`. -->
+<Control
+  variant="outline"
+  shape="compact"
+  width="var(--search-width, 13rem)"
   aria-haspopup="dialog"
   aria-controls="search-dialog"
   aria-label={label}
@@ -181,7 +183,7 @@
 >
   <Icon name="search" />
   <span>{label}</span><kbd aria-hidden="true">{shortcut}</kbd>
-</button>
+</Control>
 <!-- The dialog's own box is all padding-free content: a click that lands on the dialog itself
      is a click on the backdrop. -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -205,14 +207,9 @@
               : 'Shared docs and current release'}
         </p>
       </div>
-      <button
-        class="docs-control docs-control--outline"
-        type="button"
-        aria-label={ja ? '検索を閉じる' : 'Close search'}
-        onclick={close}
-      >
+      <Control variant="outline" aria-label={ja ? '検索を閉じる' : 'Close search'} onclick={close}>
         Esc
-      </button>
+      </Control>
     </div>
     <input
       bind:this={input}
@@ -254,13 +251,11 @@
         {/each}
       </ol>
       {#if shown < hits.length}
-        <button
-          class="docs-control docs-control--outline more"
-          type="button"
-          onclick={() => (shown += PAGE_SIZE)}
-        >
-          {ja ? 'さらに表示' : 'Load more results'}
-        </button>
+        <div class="more">
+          <Control variant="outline" onclick={() => (shown += PAGE_SIZE)}>
+            {ja ? 'さらに表示' : 'Load more results'}
+          </Control>
+        </div>
       {/if}
     {/if}
   </div>
@@ -270,10 +265,6 @@
 </noscript>
 
 <style>
-  .search-trigger {
-    width: 13rem;
-    justify-content: flex-start;
-  }
   kbd {
     margin-left: auto;
     font-size: 0.7rem;
@@ -370,10 +361,6 @@
     margin-top: 0.5rem;
   }
   @media (max-width: 760px) {
-    .search-trigger {
-      width: var(--docs-control-size);
-      justify-content: center;
-    }
     dialog {
       margin-top: 4dvh;
       max-height: 90dvh;

@@ -4,9 +4,9 @@
   import { rememberLanguage } from '#lib/features/i18n/i18n.ts'
   import Search from '#lib/features/search/Search.svelte'
   import ThemeToggle from '#lib/features/theme/ThemeToggle.svelte'
+  import Control from '#lib/shared/ui/Control.svelte'
   import { dismissible } from '#lib/shared/ui/dismissible.ts'
   import Icon from '#lib/shared/ui/Icon.svelte'
-  import '#lib/shared/ui/control.css'
   import Brand from './Brand.svelte'
 
   let {
@@ -36,8 +36,9 @@
       <Search {lang} {serverVersion} />
       <nav class="project-links" aria-label={navigationLabel}>
         {#each projectLinks as link (link.href)}
-          <a
-            class={['docs-control', { 'docs-control--icon': link.icon === 'github' }]}
+          <Control
+            element="a"
+            shape={link.icon === 'github' ? 'icon' : 'text'}
             href={link.href}
             aria-label={link.label === 'GitHub' ? 'Shumoku on GitHub' : undefined}
             title={link.label}
@@ -47,12 +48,13 @@
             {:else}
               {link.label}<Icon name="external" size={14} />
             {/if}
-          </a>
+          </Control>
         {/each}
       </nav>
       <div class="preferences">
-        <a
-          class="docs-control docs-control--compact language"
+        <Control
+          element="a"
+          shape="compact"
           onclick={() => rememberLanguage(alternate)}
           href={alternatePath}
           lang={alternate}
@@ -60,13 +62,13 @@
           title={languageLabel}
         >
           <Icon name="languages" /><span>{alternate === 'en' ? 'EN' : '日本語'}</span>
-        </a>
+        </Control>
         <ThemeToggle {lang} />
       </div>
       <details class="project-menu" {@attach dismissible}>
-        <summary class="docs-control docs-control--icon" aria-label={menuLabel} title={menuLabel}>
+        <Control element="summary" shape="icon" aria-label={menuLabel} title={menuLabel}>
           <Icon name="menu" />
-        </summary>
+        </Control>
         <nav aria-label={menuLabel}>
           {#each projectLinks as link (link.href)}
             <a href={link.href}><Icon name={link.icon} />{link.label}</a>
@@ -117,13 +119,6 @@
     display: none;
     position: relative;
   }
-  summary {
-    cursor: pointer;
-    list-style: none;
-  }
-  summary::-webkit-details-marker {
-    display: none;
-  }
   .project-menu nav {
     position: absolute;
     right: 0;
@@ -171,8 +166,8 @@
     }
   }
   @media (min-width: 761px) and (max-width: 900px) {
-    .header-actions :global(.search-trigger) {
-      width: 10rem;
+    .header-actions {
+      --search-width: 10rem;
     }
   }
 </style>
