@@ -1,11 +1,9 @@
-import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
-import { type ModelLoadError, ModelReadError, readJsonFile } from '#lib/data/loaders.ts'
+import { type ModelLoadError, readBytes, readJsonFile, readText, sha256 } from '#lib/data/files.ts'
 import { loadPluginsReference } from '#lib/data/references/plugins.ts'
 import { loadServerApiReference, OPENAPI_FILE } from '#lib/data/references/server-api.ts'
 import { documentationSourceCommit, loadRepositoryPages } from '#lib/data/repository-sources.ts'
@@ -245,10 +243,6 @@ function navigationOf(snapshot: ServerDocsArtifact, version: string, commit: str
   )
 }
 
-function sha256(value: string | Uint8Array): string {
-  return createHash('sha256').update(value).digest('hex')
-}
-
 function readJson<T>(
   filePath: string,
   schema: v.GenericSchema<unknown, T>,
@@ -257,20 +251,6 @@ function readJson<T>(
     readJsonFile(filePath),
     Result.andThen((value) => parseWithContext(schema, value, filePath)),
   )
-}
-
-function readText(filePath: string): Result.ResultAsync<string, ModelReadError> {
-  return Result.try({
-    try: () => readFile(filePath, 'utf8'),
-    catch: (cause) => new ModelReadError({ filePath, cause }),
-  })
-}
-
-function readBytes(filePath: string): Result.ResultAsync<Uint8Array, ModelReadError> {
-  return Result.try({
-    try: () => readFile(filePath),
-    catch: (cause) => new ModelReadError({ filePath, cause }),
-  })
 }
 
 function withSourceRef<T>(value: T, sourceRef: string): T {

@@ -11,7 +11,8 @@ import {
   SymbolFlags,
   TypeFormatFlags,
 } from 'typescript7/sync'
-import { loadPackageInfo, type ModelLoadError } from '#lib/data/loaders.ts'
+import type { ModelLoadError } from '#lib/data/files.ts'
+import { loadPackageInfo } from '#lib/data/loaders.ts'
 import { PackageReferenceModel, ReferenceSymbol } from '#lib/domain/reference.ts'
 import type { SchemaParseError } from '#lib/shared/valibot.ts'
 

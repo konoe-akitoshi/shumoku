@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto'
-import { readdir, readFile } from 'node:fs/promises'
+import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Result } from '@praha/byethrow'
@@ -7,7 +6,7 @@ import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { ModelReadError } from '#lib/data/loaders.ts'
+import { ModelReadError, readText, sha256 } from '#lib/data/files.ts'
 import { LocaleSchema } from '#lib/domain/site.ts'
 import {
   parseWithContext,
@@ -282,15 +281,4 @@ async function checkJourney(
   }
 
   return Result.succeed()
-}
-
-function readText(filePath: string): Result.ResultAsync<string, ModelReadError> {
-  return Result.try({
-    try: () => readFile(filePath, 'utf8'),
-    catch: (cause) => new ModelReadError({ filePath, cause }),
-  })
-}
-
-function sha256(contents: string): string {
-  return createHash('sha256').update(contents).digest('hex')
 }

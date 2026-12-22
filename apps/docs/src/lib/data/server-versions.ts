@@ -1,5 +1,4 @@
 import { execFile } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { mkdtempDisposable, readdir } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -9,7 +8,7 @@ import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { type ModelLoadError, ModelReadError, readJsonFile } from '#lib/data/loaders.ts'
+import { type ModelLoadError, ModelReadError, readJsonFile, sha256 } from '#lib/data/files.ts'
 import { ArtifactIntegrity, ServerDocsRelease } from '#lib/domain/server-docs.ts'
 import { ServerVersion } from '#lib/domain/server-version.ts'
 import { parseWithContext, type SchemaParseError, schemaFrom } from '#lib/shared/valibot.ts'
@@ -234,10 +233,6 @@ export function createVersionsModel(artifacts: readonly VerifiedArtifact[]) {
     },
     versions: versions.map((artifact) => VerifiedArtifact.toRecord(artifact)),
   })
-}
-
-function sha256(value: string): string {
-  return createHash('sha256').update(value).digest('hex')
 }
 
 function artifactContent(value: Record<string, unknown>): Record<string, unknown> {
