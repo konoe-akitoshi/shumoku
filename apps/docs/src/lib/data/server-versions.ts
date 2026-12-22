@@ -1,14 +1,15 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempDisposable, readdir, readFile } from 'node:fs/promises'
+import { mkdtempDisposable, readdir } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
-import { pipe } from '@shumoku/utils'
+import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
+import { type ModelLoadError, ModelReadError, readJsonFile } from '#lib/data/loaders.ts'
 import { ArtifactIntegrity, ServerDocsRelease } from '#lib/domain/server-docs.ts'
 import { ServerVersion } from '#lib/domain/server-version.ts'
 import { parseWithContext, type SchemaParseError, schemaFrom } from '#lib/shared/valibot.ts'
@@ -26,6 +27,26 @@ export class ArtifactDigestMismatchError extends ErrorFactory({
   message: ({ context }) => `${context}: content digest mismatch`,
   fields: ErrorFactory.fields<{ context: string }>(),
 }) {}
+
+export class ReleaseCloneError extends ErrorFactory({
+  name: 'ReleaseCloneError',
+  message: ({ repository }) => `Failed to clone the ${RELEASES_BRANCH} branch of ${repository}`,
+  fields: ErrorFactory.fields<{ repository: string }>(),
+}) {}
+
+export class ReleaseStorageError extends ErrorFactory({
+  name: 'ReleaseStorageError',
+  message: ({ details }) => `${RELEASES_BRANCH}: ${details}`,
+  fields: ErrorFactory.fields<{ details: string }>(),
+}) {}
+
+export class DuplicateServerVersionError extends ErrorFactory({
+  name: 'DuplicateServerVersionError',
+  message: ({ version }) => `Duplicate Server docs version ${version}`,
+  fields: ErrorFactory.fields<{ version: string }>(),
+}) {}
+
+export type ArtifactReadError = ModelLoadError | ArtifactDigestMismatchError
 
 const VerifiedArtifactSchema = v.looseObject({
   schemaVersion: v.literal(2),
@@ -87,15 +108,20 @@ export const VerifiedArtifact = Val.companion<VerifiedArtifact>()
   }))
   .build()
 
-export async function readArtifact(filePath: string): Promise<VerifiedArtifact> {
-  return Result.unwrap(
-    VerifiedArtifact.fromRaw(JSON.parse(await readFile(filePath, 'utf8')), filePath),
+export function readArtifact(
+  filePath: string,
+): Result.ResultAsync<VerifiedArtifact, ArtifactReadError> {
+  return flow(
+    readJsonFile(filePath),
+    Result.andThen((raw) => VerifiedArtifact.fromRaw(raw, filePath)),
   )
 }
 
 /** The {@link FIXTURE_VERSIONS} made from `source`, each linking to its own tag. */
-export function fixtureArtifacts(source: VerifiedArtifact): VerifiedArtifact[] {
-  return FIXTURE_VERSIONS.map((version) => {
+export function fixtureArtifacts(
+  source: VerifiedArtifact,
+): Result.Result<VerifiedArtifact[], SchemaParseError | ArtifactDigestMismatchError> {
+  return Result.sequence(FIXTURE_VERSIONS, (version) => {
     const content = pipe(
       JSON.stringify(artifactContent(VerifiedArtifact.toRecord(source)))
         .replaceAll('/server/next', `/server/${version}`)
@@ -113,18 +139,16 @@ export function fixtureArtifacts(source: VerifiedArtifact): VerifiedArtifact[] {
       }),
     )
 
-    return Result.unwrap(
-      VerifiedArtifact.fromRaw(
-        {
-          ...content,
-          integrity: {
-            algorithm: 'sha256',
-            inputs: {},
-            contentDigest: sha256(JSON.stringify(content)),
-          },
+    return VerifiedArtifact.fromRaw(
+      {
+        ...content,
+        integrity: {
+          algorithm: 'sha256',
+          inputs: {},
+          contentDigest: sha256(JSON.stringify(content)),
         },
-        `fixture ${version}`,
-      ),
+      },
+      `fixture ${version}`,
     )
   })
 }
@@ -134,42 +158,65 @@ export function fixtureArtifacts(source: VerifiedArtifact): VerifiedArtifact[] {
  * directory, because a shallow fetch into the checkout that builds the site would mark a full clone
  * as shallow.
  */
-export async function releasedArtifacts(repository: string): Promise<VerifiedArtifact[]> {
-  await using directory = await mkdtempDisposable(path.join(os.tmpdir(), 'shumoku-server-docs-'))
-  await promisify(execFile)('git', [
-    'clone',
-    '--quiet',
-    '--depth=1',
-    '--single-branch',
-    `--branch=${RELEASES_BRANCH}`,
-    '--',
-    repository,
-    directory.path,
-  ])
+export async function releasedArtifacts(
+  repository: string,
+): Result.ResultAsync<
+  VerifiedArtifact[],
+  ReleaseCloneError | ReleaseStorageError | ArtifactReadError
+> {
+  const directory = await Result.try({
+    try: () => mkdtempDisposable(path.join(os.tmpdir(), 'shumoku-server-docs-')),
+    catch: (cause) => new ReleaseCloneError({ repository, cause }),
+  })
+  if (Result.isFailure(directory)) return directory
+  await using checkout = directory.value
 
-  const files = (await readdir(directory.path)).filter((file) => file.endsWith('.json'))
-  if (files.length === 0) throw new Error(`${RELEASES_BRANCH}: no Server docs version is stored`)
+  const cloned = await Result.try({
+    try: () =>
+      promisify(execFile)('git', [
+        'clone',
+        '--quiet',
+        '--depth=1',
+        '--single-branch',
+        `--branch=${RELEASES_BRANCH}`,
+        '--',
+        repository,
+        checkout.path,
+      ]),
+    catch: (cause) => new ReleaseCloneError({ repository, cause }),
+  })
+  if (Result.isFailure(cloned)) return cloned
 
-  return await Promise.all(
-    files.map(async (file) => {
-      const artifact = await readArtifact(path.join(directory.path, file))
-      assertReleaseMatchesFile(artifact.release, file)
+  const entries = await Result.try({
+    try: () => readdir(checkout.path),
+    catch: (cause) => new ModelReadError({ filePath: checkout.path, cause }),
+  })
+  if (Result.isFailure(entries)) return entries
 
-      return artifact
-    }),
+  const files = entries.value.filter((file) => file.endsWith('.json'))
+  if (files.length === 0) {
+    return Result.fail(new ReleaseStorageError({ details: 'no Server docs version is stored' }))
+  }
+
+  return Result.sequence(files, (file) =>
+    flow(
+      readArtifact(path.join(checkout.path, file)),
+      Result.andThrough((artifact) => releaseMatchesFile(artifact.release, file)),
+    ),
   )
 }
 
 /** The JSON of `.generated/server-versions.json`: the artifacts, newest first, and their aliases. */
-export function createVersionsModel(artifacts: VerifiedArtifact[]) {
-  const byVersion = new Map<string, VerifiedArtifact>()
-  for (const artifact of artifacts) {
-    if (byVersion.has(artifact.release.version)) {
-      throw new Error(`Duplicate Server docs version ${artifact.release.version}`)
-    }
-    byVersion.set(artifact.release.version, artifact)
+export function createVersionsModel(artifacts: readonly VerifiedArtifact[]) {
+  const duplicate = artifacts.find(
+    (artifact, index) =>
+      artifacts.findIndex(({ release }) => release.version === artifact.release.version) !== index,
+  )
+  if (duplicate) {
+    return Result.fail(new DuplicateServerVersionError({ version: duplicate.release.version }))
   }
-  const versions = [...byVersion.values()].sort((left, right) =>
+
+  const versions = [...artifacts].sort((left, right) =>
     ServerVersion.compare(right.release.version, left.release.version),
   )
   const aliasOf = (channel: 'stable' | 'beta' | 'development') =>
@@ -178,7 +225,7 @@ export function createVersionsModel(artifacts: VerifiedArtifact[]) {
   const beta = aliasOf('beta')
   const next = aliasOf('development')
 
-  return {
+  return Result.succeed({
     schemaVersion: 1,
     aliases: {
       ...(latest ? { latest } : {}),
@@ -186,7 +233,7 @@ export function createVersionsModel(artifacts: VerifiedArtifact[]) {
       ...(next ? { next } : {}),
     },
     versions: versions.map((artifact) => VerifiedArtifact.toRecord(artifact)),
-  }
+  })
 }
 
 function sha256(value: string): string {
@@ -199,7 +246,10 @@ function artifactContent(value: Record<string, unknown>): Record<string, unknown
   return content
 }
 
-function assertReleaseMatchesFile(release: ServerDocsRelease, file: string): void {
+function releaseMatchesFile(
+  release: ServerDocsRelease,
+  file: string,
+): Result.Result<void, ReleaseStorageError> {
   const version = path.basename(file, '.json')
   const channel = version.includes('-beta.') ? 'beta' : 'stable'
   if (
@@ -207,6 +257,10 @@ function assertReleaseMatchesFile(release: ServerDocsRelease, file: string): voi
     release.tag !== `server-v${version}` ||
     release.channel !== channel
   ) {
-    throw new Error(`${RELEASES_BRANCH}: release metadata does not match ${file}`)
+    return Result.fail(
+      new ReleaseStorageError({ details: `release metadata does not match ${file}` }),
+    )
   }
+
+  return Result.succeed()
 }

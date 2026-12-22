@@ -7,6 +7,7 @@ import { Result } from '@praha/byethrow'
 import { describe, expect, test } from 'vitest'
 import {
   createVersionsModel,
+  ReleaseStorageError,
   releasedArtifacts,
   VerifiedArtifact,
 } from '#lib/data/server-versions.ts'
@@ -41,23 +42,27 @@ function artifact(version: string, channel: 'development' | 'beta' | 'stable') {
 
 describe('Server docs versions', () => {
   test('retains older stable and beta artifacts while advancing aliases', () => {
-    const model = createVersionsModel([
-      artifact('0.1.0', 'stable'),
-      artifact('0.2.0', 'stable'),
-      artifact('0.3.0', 'stable'),
-      artifact('0.4.0-beta.1', 'beta'),
-      artifact('0.4.0-beta.2', 'beta'),
-    ])
+    const model = Result.unwrap(
+      createVersionsModel([
+        artifact('0.1.0', 'stable'),
+        artifact('0.2.0', 'stable'),
+        artifact('0.3.0', 'stable'),
+        artifact('0.4.0-beta.1', 'beta'),
+        artifact('0.4.0-beta.2', 'beta'),
+      ]),
+    )
     expect(model.versions).toHaveLength(5)
     expect(model.aliases).toEqual({ latest: '0.3.0', beta: '0.4.0-beta.2' })
   })
 
   test('derives moving aliases without creating editorial channels', () => {
-    const model = createVersionsModel([
-      artifact('0.1.6', 'stable'),
-      artifact('0.2.0-beta.1', 'beta'),
-      artifact('next', 'development'),
-    ])
+    const model = Result.unwrap(
+      createVersionsModel([
+        artifact('0.1.6', 'stable'),
+        artifact('0.2.0-beta.1', 'beta'),
+        artifact('next', 'development'),
+      ]),
+    )
     expect(model.aliases).toEqual({ latest: '0.1.6', beta: '0.2.0-beta.1', next: 'next' })
   })
 
@@ -150,7 +155,7 @@ describe('released Server docs', () => {
       '0.4.0-beta.1.json': artifact('0.4.0-beta.1', 'beta'),
     })
 
-    const artifacts = await releasedArtifacts(repository.url)
+    const artifacts = Result.unwrap(await releasedArtifacts(repository.url))
 
     expect(new Set(artifacts.map(({ release }) => release.version))).toEqual(
       new Set(['0.3.0', '0.4.0-beta.1']),
@@ -162,8 +167,11 @@ describe('released Server docs', () => {
       '0.3.1.json': artifact('0.3.0', 'stable'),
     })
 
-    await expect(releasedArtifacts(repository.url)).rejects.toThrow(
-      'release metadata does not match 0.3.1.json',
+    const artifacts = await releasedArtifacts(repository.url)
+
+    expect(Result.unwrapError(artifacts)).toBeInstanceOf(ReleaseStorageError)
+    expect(Result.unwrapError(artifacts).message).toBe(
+      'server-docs: release metadata does not match 0.3.1.json',
     )
   })
 })
