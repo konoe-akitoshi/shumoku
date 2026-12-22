@@ -1,21 +1,16 @@
 import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
-import { libraryOverviewText } from '#lib/features/reference/site.ts'
-import { coreReference, repositoryDocs, yamlReference } from '#lib/server/content.ts'
+import { repositoryDocs } from '#lib/server/content.ts'
 import { RepositoryDocument } from '#lib/server/docs.ts'
 import { DocsLayoutData } from '#lib/server/layout.ts'
 import type { EntryGenerator, PageServerLoad } from './$types'
-import { entries as sourceEntries, libraryOverviewPage } from './source'
+import { entries as sourceEntries, libraryOverviewLabels, libraryOverviewPage } from './source'
 
 export const entries: EntryGenerator = sourceEntries
 
 export const load: PageServerLoad = async ({ params: { lang } }) => {
   const overview = Result.unwrap(libraryOverviewPage())
-  const labels = libraryOverviewText(
-    lang,
-    yamlReference.sections.length,
-    coreReference.symbols.length,
-  )
+  const labels = libraryOverviewLabels(lang)
   const doc = Result.unwrap(
     await RepositoryDocument.render(overview, {
       pages: repositoryDocs.pages,

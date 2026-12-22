@@ -3,7 +3,7 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/server-docs.ts'
-import { siteUrl, SiteUrl } from '#lib/domain/site.ts'
+import { type Lang, siteUrl, SiteUrl } from '#lib/domain/site.ts'
 import {
   joinBlocks,
   joinText,
@@ -21,6 +21,25 @@ import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = versionEntries
+
+export function serverOverviewGuide(
+  artifact: ServerDocsArtifact,
+  lang: Lang,
+): Result.Result<ServerGuideArtifact, DocsResourceNotFoundError> {
+  const overview = ServerDocsArtifact.localizedGuides(artifact, lang).find(
+    ({ id }) => id === 'server.overview',
+  )
+  if (!overview) {
+    return Result.fail(
+      new DocsResourceNotFoundError({
+        kind: 'Server overview guide',
+        id: `${artifact.release.version} (${lang})`,
+      }),
+    )
+  }
+
+  return Result.succeed(overview)
+}
 
 type ServerOverviewPage = Val<
   'ServerOverviewPage',
@@ -107,17 +126,8 @@ export function serverOverviewPages(): Result.Result<readonly Dyn<DocsPage>[], D
     (artifact, scope) =>
       langs.map((lang) => {
         const version = artifact.release.version
-        const overview = ServerDocsArtifact.localizedGuides(artifact, lang).find(
-          ({ id }) => id === 'server.overview',
-        )
-        if (!overview) {
-          return Result.fail(
-            new DocsResourceNotFoundError({
-              kind: 'Server overview guide',
-              id: `${version} (${lang})`,
-            }),
-          )
-        }
+        const overview = serverOverviewGuide(artifact, lang)
+        if (Result.isFailure(overview)) return overview
 
         return pipe(
           DocsPage.fields({
@@ -128,7 +138,7 @@ export function serverOverviewPages(): Result.Result<readonly Dyn<DocsPage>[], D
           }),
           Result.map((fields) =>
             ServerOverviewPage.dyn<DocsPage>(
-              ServerOverviewPage.seal({ ...fields, artifact, overview }),
+              ServerOverviewPage.seal({ ...fields, artifact, overview: overview.value }),
             ),
           ),
         )

@@ -14,23 +14,16 @@ import {
 import { cliOverviewText } from '#lib/features/reference/site.ts'
 import { cliReference, repositoryDocs } from '#lib/server/content.ts'
 import { DocsPath } from '#lib/server/docs-path.ts'
-import { langEntries, langs } from '#lib/server/docs.ts'
+import { langEntries, langs, requireRepositoryPage } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
-import { type DocsError, DocsPage, DocsResourceNotFoundError } from '#lib/server/page-source.ts'
+import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const entries = langEntries
 
 export function cliOverviewPage() {
-  const page = repositoryDocs.pages.find(({ id }) => id === 'cli-overview')
-  if (!page) {
-    return Result.fail(
-      new DocsResourceNotFoundError({ kind: 'Repository document', id: 'cli-overview' }),
-    )
-  }
-
-  return Result.succeed(page)
+  return requireRepositoryPage('cli-overview')
 }
 
 type CliOverviewPage = Val<'CliOverviewPage', { overview: RepositoryPage }, DocsPage>

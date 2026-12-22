@@ -12,8 +12,10 @@ import {
   joinText,
   versionNoticeText,
 } from '#lib/features/reference/format.ts'
+import { repositoryDocs } from '#lib/server/content.ts'
 import { type DocsPath, type EmptyPageTitleError, PageTitle } from '#lib/server/docs-path.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
+import { DocsResourceNotFoundError } from '#lib/server/page-source.ts'
 import { type MarkdownRenderer, absolutizeMarkdownLinks } from '#lib/shared/markdown/markdown.ts'
 
 export const langs = Lang.all()
@@ -72,6 +74,16 @@ export const RepositoryDocument = Val.companion<RepositoryDocument>()
     },
   }))
   .build()
+
+/** The repository page with `id`. */
+export function requireRepositoryPage(
+  id: string,
+): Result.Result<RepositoryPage, DocsResourceNotFoundError> {
+  const page = repositoryDocs.pages.find((candidate) => candidate.id === id)
+  if (!page) return Result.fail(new DocsResourceNotFoundError({ kind: 'Repository document', id }))
+
+  return Result.succeed(page)
+}
 
 /** Shared Markdown + search section builder for repository Markdown documents. */
 export async function repositoryPageContent(options: {
