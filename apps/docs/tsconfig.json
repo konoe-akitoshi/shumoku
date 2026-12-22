@@ -6,5 +6,5 @@
     // `$app/tsconfig` replaces the base's `types`; the pages' `load` and the build run on Node.
     "types": ["node", "$app/types"]
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "scripts", "vite.config.ts"]
 }

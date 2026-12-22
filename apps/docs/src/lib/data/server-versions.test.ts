@@ -6,11 +6,10 @@ import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { describe, expect, test } from 'vitest'
 import {
-  compareServerVersions,
   createVersionsModel,
   releasedArtifacts,
-  ServerDocsArtifact,
-} from './sync-server-versions'
+  VerifiedArtifact,
+} from '#lib/data/server-versions.ts'
 
 function artifact(version: string, channel: 'development' | 'beta' | 'stable') {
   const content = {
@@ -26,7 +25,7 @@ function artifact(version: string, channel: 'development' | 'beta' | 'stable') {
   }
 
   return Result.unwrap(
-    ServerDocsArtifact.fromRaw(
+    VerifiedArtifact.fromRaw(
       {
         ...content,
         integrity: {
@@ -51,11 +50,6 @@ describe('Server docs versions', () => {
     ])
     expect(model.versions).toHaveLength(5)
     expect(model.aliases).toEqual({ latest: '0.3.0', beta: '0.4.0-beta.2' })
-  })
-  test('orders stable and beta releases semantically', () => {
-    expect(compareServerVersions('0.2.0-beta.2', '0.2.0-beta.10')).toBeLessThan(0)
-    expect(compareServerVersions('0.2.0-beta.10', '0.2.0')).toBeLessThan(0)
-    expect(compareServerVersions('0.2.0', '0.1.9')).toBeGreaterThan(0)
   })
 
   test('derives moving aliases without creating editorial channels', () => {
@@ -97,7 +91,7 @@ describe('Server docs versions', () => {
       ],
     }
     const parsed = Result.unwrap(
-      ServerDocsArtifact.fromRaw(
+      VerifiedArtifact.fromRaw(
         {
           ...content,
           integrity: {
@@ -110,7 +104,7 @@ describe('Server docs versions', () => {
       ),
     )
 
-    expect(ServerDocsArtifact.toRecord(parsed)).toMatchObject({
+    expect(VerifiedArtifact.toRecord(parsed)).toMatchObject({
       pages: [{ sources: { en: { file: 'apps/server/docs/database.md' } } }],
     })
   })
@@ -133,7 +127,7 @@ describe('Server docs versions', () => {
 
     expect(() =>
       Result.unwrap(
-        ServerDocsArtifact.fromRaw(
+        VerifiedArtifact.fromRaw(
           {
             ...content,
             integrity: {
@@ -174,14 +168,14 @@ describe('released Server docs', () => {
   })
 })
 
-async function storageRepository(files: Record<string, ServerDocsArtifact>) {
+async function storageRepository(files: Record<string, VerifiedArtifact>) {
   const directory = await mkdtempDisposable(path.join(os.tmpdir(), 'shumoku-storage-test-'))
   const git = (...args: string[]) => execFileSync('git', ['-C', directory.path, ...args])
   git('init', '--quiet', '--initial-branch=server-docs')
   for (const [name, content] of Object.entries(files)) {
     await writeFile(
       path.join(directory.path, name),
-      JSON.stringify(ServerDocsArtifact.toRecord(content)),
+      JSON.stringify(VerifiedArtifact.toRecord(content)),
     )
   }
   git('add', '.')

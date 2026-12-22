@@ -142,14 +142,6 @@ export const ServerDocsRelease = Val.companion<ServerDocsRelease>()
     ): Result.Result<ServerDocsRelease, SchemaParseError> =>
       pipe(parseWithContext(ServerDocsReleaseSchema, value, 'ServerDocsRelease'), Result.map(seal)),
   )
-  .implAssoc(({ seal }) => ({
-    // oxlint-disable-next-line valof/no-unused-member -- the generation scripts call it
-    fromRaw: (
-      value: unknown,
-      context: string,
-    ): Result.Result<ServerDocsRelease, SchemaParseError> =>
-      parseWithContext(schemaFrom(seal), value, context),
-  }))
   .build()
 
 export type ArtifactIntegrityInputs = Val.Record<'ArtifactIntegrityInputs', string, string>

@@ -99,7 +99,7 @@ New artifacts include localized navigation snapshots. Existing artifacts without
 snapshots retain the legacy navigation fallback. Version switching preserves the
 guide/page ID or API/plugin identifier when available, otherwise opens the version home.
 `server-release.yml` commits each release's artifact to the `server-docs` branch with
-`scripts/publish-server-docs.sh`. A retry with an identical artifact succeeds without a commit;
+the repository's `scripts/publish-server-docs.sh`. A retry with an identical artifact succeeds without a commit;
 differing bytes fail without replacing the published version.
 After publication, the release workflow calls the optional `DOCS_DEPLOY_HOOK`
 repository secret. Configure it with the Docs project's Cloudflare Pages Deploy Hook during
