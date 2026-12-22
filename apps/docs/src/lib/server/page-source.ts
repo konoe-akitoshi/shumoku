@@ -20,8 +20,8 @@ import type { DocsServerMeta } from '#lib/server/server-meta.ts'
 
 export class DocsResourceNotFoundError extends ErrorFactory({
   name: 'DocsResourceNotFoundError',
-  message: ({ kind, id }) => `${kind} not found: ${id}`,
-  fields: ErrorFactory.fields<{ kind: string; id: string }>(),
+  message: ({ id }) => `Not found: ${id}`,
+  fields: ErrorFactory.fields<{ id: string }>(),
 }) {}
 
 export type DocsError =

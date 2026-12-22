@@ -144,7 +144,7 @@ describe('Server docs versions', () => {
           'tampered fixture',
         ),
       ),
-    ).toThrow('tampered fixture: content digest mismatch')
+    ).toThrow('0.3.0: content digest mismatch')
   })
 })
 

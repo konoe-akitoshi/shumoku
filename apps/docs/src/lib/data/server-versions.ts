@@ -27,8 +27,8 @@ export const FIXTURE_VERSIONS = ['0.0.1', '0.0.2', '0.0.3-beta.1']
 
 export class ArtifactDigestMismatchError extends ErrorFactory({
   name: 'ArtifactDigestMismatchError',
-  message: ({ context }) => `${context}: content digest mismatch`,
-  fields: ErrorFactory.fields<{ context: string }>(),
+  message: ({ version }) => `${version}: content digest mismatch`,
+  fields: ErrorFactory.fields<{ version: string }>(),
 }) {}
 
 export class ReleaseCloneError extends ErrorFactory({
@@ -75,9 +75,7 @@ export type VerifiedArtifact = Val<
 export const VerifiedArtifact = Val.companion<VerifiedArtifact>()
   .implSeal((artifact, seal): Result.Result<VerifiedArtifact, ArtifactDigestMismatchError> => {
     if (sha256(artifact.contentJson) !== artifact.integrity.contentDigest) {
-      return Result.fail(
-        new ArtifactDigestMismatchError({ context: `Server ${artifact.release.version}` }),
-      )
+      return Result.fail(new ArtifactDigestMismatchError({ version: artifact.release.version }))
     }
 
     return Result.succeed(seal(artifact))
@@ -92,22 +90,20 @@ export const VerifiedArtifact = Val.companion<VerifiedArtifact>()
     fromRaw: (
       value: unknown,
       context: string,
-    ): Result.Result<VerifiedArtifact, SchemaParseError | ArtifactDigestMismatchError> => {
-      const parsed = parseWithContext(VerifiedArtifactSchema, value, context)
-      if (Result.isFailure(parsed)) return parsed
-
-      return pipe(
-        seal({
-          schemaVersion: 2,
-          product: 'server',
-          release: parsed.value.release,
-          integrity: parsed.value.integrity,
-          // Keeps the key order of `value`, which the digest was computed over.
-          contentJson: JSON.stringify(artifactContent(value as Record<string, unknown>)),
-        }),
-        Result.mapError(() => new ArtifactDigestMismatchError({ context })),
-      )
-    },
+    ): Result.Result<VerifiedArtifact, SchemaParseError | ArtifactDigestMismatchError> =>
+      pipe(
+        parseWithContext(VerifiedArtifactSchema, value, context),
+        Result.andThen(({ release, integrity }) =>
+          seal({
+            schemaVersion: 2,
+            product: 'server',
+            release,
+            integrity,
+            // Keeps the key order of `value`, which the digest was computed over.
+            contentJson: JSON.stringify(artifactContent(value as Record<string, unknown>)),
+          }),
+        ),
+      ),
   }))
   .build()
 

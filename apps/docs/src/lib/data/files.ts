@@ -7,13 +7,13 @@ import type { SchemaParseError } from '#lib/shared/valibot.ts'
 
 export class ModelReadError extends ErrorFactory({
   name: 'ModelReadError',
-  message: ({ filePath }) => `Failed to read model file: ${filePath}`,
+  message: ({ filePath }) => `Failed to read ${filePath}`,
   fields: ErrorFactory.fields<{ filePath: string }>(),
 }) {}
 
 export class ModelJsonError extends ErrorFactory({
   name: 'ModelJsonError',
-  message: ({ filePath }) => `Invalid JSON in model file: ${filePath}`,
+  message: ({ filePath }) => `Invalid JSON: ${filePath}`,
   fields: ErrorFactory.fields<{ filePath: string }>(),
 }) {}
 

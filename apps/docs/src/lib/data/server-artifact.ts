@@ -195,11 +195,11 @@ function readGuides(repositoryRoot: string, guideIndexFile: string) {
 /** The navigation of each language, with a group linking the guides and pages it leaves out. */
 function navigationOf(
   version: ServerVersion,
-  rawGuides: readonly unknown[],
+  rawGuides: ReadonlyArray<{ file: string }>,
   pages: RepositoryPage[],
 ) {
   const guides = Result.sequence(rawGuides, (guide) =>
-    parseWithContext(schemaFrom(ServerGuideArtifact.seal), guide, 'Server guide'),
+    parseWithContext(schemaFrom(ServerGuideArtifact.seal), guide, guide.file),
   )
   if (Result.isFailure(guides)) return guides
 

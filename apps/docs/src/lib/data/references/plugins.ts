@@ -145,7 +145,7 @@ async function describePlugin(
   const raw = await readDescriptor(repoRoot, file)
   if (Result.isFailure(raw)) return raw
 
-  const parsed = parseWithContext(DescriptorSchema, raw.value, `${file} descriptor`)
+  const parsed = parseWithContext(DescriptorSchema, raw.value, file)
   if (Result.isFailure(parsed)) return parsed
 
   const info = packageDirectory

@@ -73,7 +73,7 @@ export function requireRepositoryPage(
   id: string,
 ): Result.Result<RepositoryPage, DocsResourceNotFoundError> {
   const page = repositoryDocs.pages.find((candidate) => candidate.id === id)
-  if (!page) return Result.fail(new DocsResourceNotFoundError({ kind: 'Repository document', id }))
+  if (!page) return Result.fail(new DocsResourceNotFoundError({ id }))
 
   return Result.succeed(page)
 }
