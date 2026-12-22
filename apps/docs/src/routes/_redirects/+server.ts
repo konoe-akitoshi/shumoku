@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths'
 import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
+import { Lang } from '#lib/domain/site.ts'
 import { serverVersions } from '#lib/server/content.ts'
-import { langs } from '#lib/server/docs.ts'
 import type { RequestHandler } from './$types'
 
 // Cloudflare Pages `_redirects`: replaces legacy meta-refresh HTML pages and Server version
@@ -13,7 +13,7 @@ export const GET: RequestHandler = () => {
   const selected = ServerVersionsModel.selected(serverVersions)?.release.version
   const beta = serverVersions.aliases.beta
 
-  const lines = langs.flatMap((lang) => {
+  const lines = Lang.all().flatMap((lang) => {
     const gettingStarted = resolve('/[lang=lang]/getting-started', { lang })
     const library = resolve('/[lang=lang]/library', { lang })
     const libraryApi = resolve('/[lang=lang]/library/api', { lang })

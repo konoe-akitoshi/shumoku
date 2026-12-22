@@ -3,7 +3,7 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
-import { siteUrl, SiteUrl } from '#lib/domain/site.ts'
+import { siteUrl, SiteUrl, Lang } from '#lib/domain/site.ts'
 import { prepareRepositoryMarkdown } from '#lib/features/article/article.ts'
 import {
   fallbackNoteText,
@@ -14,7 +14,7 @@ import {
 import { cliOverviewText } from '#lib/features/reference/site.ts'
 import { cliReference, repositoryDocs } from '#lib/server/content.ts'
 import { DocsPath } from '#lib/server/docs-path.ts'
-import { langEntries, langs, requireRepositoryPage } from '#lib/server/docs.ts'
+import { langEntries, requireRepositoryPage } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
@@ -92,7 +92,7 @@ export function cliOverviewPages(): Result.Result<readonly Dyn<DocsPage>[], Docs
   const overview = cliOverviewPage()
   if (Result.isFailure(overview)) return overview
 
-  return Result.sequence(langs, (lang) =>
+  return Result.sequence(Lang.all(), (lang) =>
     pipe(
       DocsPage.fields({
         lang,

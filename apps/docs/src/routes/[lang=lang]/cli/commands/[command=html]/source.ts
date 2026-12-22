@@ -3,14 +3,14 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import type { CliCommand } from '#lib/domain/reference.ts'
+import { Lang } from '#lib/domain/site.ts'
 import { cliCommandContent } from '#lib/features/reference/cli/cli.ts'
 import { cliReference } from '#lib/server/content.ts'
-import { langs } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 
 export const entries = () =>
-  cliReference.commands.flatMap(({ name }) => langs.map((lang) => ({ lang, command: name })))
+  cliReference.commands.flatMap(({ name }) => Lang.all().map((lang) => ({ lang, command: name })))
 
 export function findCommand(name: string) {
   return cliReference.commands.find((candidate) => candidate.name === name)
@@ -27,7 +27,7 @@ const CliCommandPage = Val.companion<CliCommandPage>()
 export function cliCommandPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
   return Result.sequence(
     cliReference.commands.flatMap((command) =>
-      langs.map((lang) =>
+      Lang.all().map((lang) =>
         pipe(
           DocsPage.fields({
             lang,

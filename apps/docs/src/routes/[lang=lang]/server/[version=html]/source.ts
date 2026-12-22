@@ -3,7 +3,7 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/server-docs.ts'
-import { type Lang, siteUrl, SiteUrl } from '#lib/domain/site.ts'
+import { Lang, siteUrl, SiteUrl } from '#lib/domain/site.ts'
 import {
   joinBlocks,
   joinText,
@@ -13,7 +13,6 @@ import {
 import { serverEyebrow, serverOverviewText } from '#lib/features/reference/site.ts'
 import { serverVersions } from '#lib/server/content.ts'
 import { DocsPath } from '#lib/server/docs-path.ts'
-import { langs } from '#lib/server/docs.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { type DocsError, DocsPage, DocsResourceNotFoundError } from '#lib/server/page-source.ts'
 import { versionEntries } from '#lib/server/server-docs.ts'
@@ -124,7 +123,7 @@ export function serverOverviewPages(): Result.Result<readonly Dyn<DocsPage>[], D
   return ServerVersionScope.flatMapVersions<Dyn<DocsPage>, DocsError>(
     serverVersions,
     (artifact, scope) =>
-      langs.map((lang) => {
+      Lang.all().map((lang) => {
         const version = artifact.release.version
         const overview = serverOverviewGuide(artifact, lang)
         if (Result.isFailure(overview)) return overview

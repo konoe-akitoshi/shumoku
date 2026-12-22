@@ -4,16 +4,16 @@ import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import type { PluginReference } from '#lib/domain/reference.ts'
 import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
+import { Lang } from '#lib/domain/site.ts'
 import { pluginDetailContent } from '#lib/features/reference/plugins/plugins.ts'
 import { serverVersions } from '#lib/server/content.ts'
-import { langs } from '#lib/server/docs.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
 export const entries = () =>
   serverVersions.versions.flatMap((artifact) =>
     artifact.references.plugins.plugins.flatMap((plugin) =>
-      langs.map((lang) => ({ lang, version: artifact.release.version, plugin: plugin.type })),
+      Lang.all().map((lang) => ({ lang, version: artifact.release.version, plugin: plugin.type })),
     ),
   )
 
@@ -34,7 +34,7 @@ const ServerPluginDetailPage = Val.companion<ServerPluginDetailPage>()
 export function serverPluginDetailPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
   return ServerVersionScope.flatMapVersions(serverVersions, (artifact, scope) =>
     artifact.references.plugins.plugins.flatMap((plugin) =>
-      langs.map((lang) =>
+      Lang.all().map((lang) =>
         pipe(
           DocsPage.fields({
             ...scope,

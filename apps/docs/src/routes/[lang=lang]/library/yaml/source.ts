@@ -2,9 +2,10 @@ import { resolve } from '$app/paths'
 import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
+import { Lang } from '#lib/domain/site.ts'
 import { yamlReferenceContent, yamlReferenceLabels } from '#lib/features/reference/yaml/yaml.ts'
 import { yamlReference } from '#lib/server/content.ts'
-import { langEntries, langs } from '#lib/server/docs.ts'
+import { langEntries } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 
@@ -19,7 +20,7 @@ const YamlReferencePage = Val.companion<YamlReferencePage>()
   .build()
 
 export function yamlReferencePages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
-  return Result.sequence(langs, (lang) =>
+  return Result.sequence(Lang.all(), (lang) =>
     pipe(
       DocsPage.fields({
         lang,

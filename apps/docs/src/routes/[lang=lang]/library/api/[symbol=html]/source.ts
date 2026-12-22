@@ -3,14 +3,14 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import type { ReferenceSymbol } from '#lib/domain/reference.ts'
+import { Lang } from '#lib/domain/site.ts'
 import { coreSymbolContent } from '#lib/features/reference/core/core.ts'
 import { coreReference } from '#lib/server/content.ts'
-import { langs } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 
 export const entries = () =>
-  coreReference.symbols.flatMap(({ name }) => langs.map((lang) => ({ lang, symbol: name })))
+  coreReference.symbols.flatMap(({ name }) => Lang.all().map((lang) => ({ lang, symbol: name })))
 
 export function findSymbol(name: string) {
   return coreReference.symbols.find((candidate) => candidate.name === name)
@@ -27,7 +27,7 @@ const CoreSymbolPage = Val.companion<CoreSymbolPage>()
 export function coreSymbolPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
   return Result.sequence(
     coreReference.symbols.flatMap((symbol) =>
-      langs.map((lang) =>
+      Lang.all().map((lang) =>
         pipe(
           DocsPage.fields({
             lang,

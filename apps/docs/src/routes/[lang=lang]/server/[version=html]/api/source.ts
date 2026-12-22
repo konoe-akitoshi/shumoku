@@ -3,12 +3,12 @@ import { Result } from '@praha/byethrow'
 import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
+import { Lang } from '#lib/domain/site.ts'
 import {
   serverApiIndexContent,
   serverApiIndexLabels,
 } from '#lib/features/reference/server-api/server-api.ts'
 import { serverVersions } from '#lib/server/content.ts'
-import { langs } from '#lib/server/docs.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
 import { versionEntries } from '#lib/server/server-docs.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
@@ -42,7 +42,7 @@ const ServerApiIndexPage = Val.companion<ServerApiIndexPage>()
 
 export function serverApiIndexPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
   return ServerVersionScope.flatMapVersions(serverVersions, (artifact, scope) =>
-    langs.map((lang) =>
+    Lang.all().map((lang) =>
       pipe(
         DocsPage.fields({
           ...scope,

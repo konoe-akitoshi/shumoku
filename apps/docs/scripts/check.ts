@@ -10,6 +10,7 @@ import { sha256 } from '#lib/data/files.ts'
 import { FIXTURE_VERSIONS, VerifiedArtifact } from '#lib/data/server-versions.ts'
 import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
 import { ServerVersion } from '#lib/domain/server-version.ts'
+import { Lang } from '#lib/domain/site.ts'
 import { SearchIndexPath } from '#lib/features/search/search.ts'
 import { parseWithContext } from '#lib/shared/valibot.ts'
 
@@ -27,7 +28,6 @@ const DOCS_ROOT = path.join(REPOSITORY_ROOT, 'apps/docs')
 const DOCS_DIST = path.join(DOCS_ROOT, 'dist')
 const ASSETS = path.join(REPOSITORY_ROOT, 'assets')
 const VERSIONS_FILE = path.join(DOCS_ROOT, '.generated/server-versions.json')
-const LANGS = ['en', 'ja'] as const
 
 const GENERATED_SOURCES = [
   {
@@ -176,7 +176,7 @@ async function checkServerVersions() {
 
   const defaultIndexes = new Map(
     await Promise.all(
-      LANGS.map(
+      Lang.all().map(
         async (lang) =>
           [
             lang,
@@ -207,7 +207,7 @@ async function checkServerVersions() {
     }
     const inDefaultSearch =
       version === model.aliases.latest || (!model.aliases.latest && version === model.aliases.beta)
-    for (const lang of LANGS) {
+    for (const lang of Lang.all()) {
       const landing = path.join(DOCS_DIST, lang, 'server', `${version}.html`)
       if (!(await exists(landing))) throw new Error(`${version}: missing ${lang} Server landing`)
       const markdownPath = path.join(DOCS_DIST, lang, 'server', `${version}.md`)
@@ -235,14 +235,14 @@ async function checkServerVersions() {
   const redirects = await readFile(path.join(DOCS_DIST, '_redirects'), 'utf8')
   const defaultServer = model.aliases.latest ?? model.aliases.beta ?? model.aliases.next
   if (defaultServer !== undefined) {
-    for (const lang of LANGS) {
+    for (const lang of Lang.all()) {
       const rule = `/${lang}/server /${lang}/server/${defaultServer} 302`
       if (!redirects.includes(rule)) throw new Error(`Server: missing redirect rule "${rule}"`)
     }
   }
 
   if (model.aliases.beta !== undefined) {
-    for (const lang of LANGS) {
+    for (const lang of Lang.all()) {
       const rule = `/${lang}/server/beta /${lang}/server/${model.aliases.beta} 302`
       if (!redirects.includes(rule)) throw new Error(`beta: missing redirect rule "${rule}"`)
     }
@@ -296,7 +296,7 @@ async function checkFixtureVersions() {
     )
   }
 
-  for (const lang of LANGS) {
+  for (const lang of Lang.all()) {
     for (const version of versions) {
       if (!(await exists(path.join(DOCS_DIST, SearchIndexPath.forScope(lang, version))))) {
         throw new Error(`${version}: missing ${lang} search index`)

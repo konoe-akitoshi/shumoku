@@ -3,9 +3,9 @@ import { pipe } from '@shumoku/utils'
 import { error } from '@sveltejs/kit'
 import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
-import type { Lang } from '#lib/domain/site.ts'
+import { Lang } from '#lib/domain/site.ts'
 import { repositoryDocs } from '#lib/server/content.ts'
-import { langs, RepositoryDocument, repositoryPageContent } from '#lib/server/docs.ts'
+import { RepositoryDocument, repositoryPageContent } from '#lib/server/docs.ts'
 import { DocsLayoutData } from '#lib/server/layout.ts'
 import type { LlmsScope } from '#lib/server/llms.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
@@ -45,12 +45,12 @@ export const RepositoryRoute = Val.companion<RepositoryRoute>()
   .impl(() => ({
     entries: (route) =>
       publishedPages(route).flatMap((page) =>
-        langs.map((lang) => ({ lang, document: RepositoryPage.routeParam(page) })),
+        Lang.all().map((lang) => ({ lang, document: RepositoryPage.routeParam(page) })),
       ),
     pages: (route): Result.Result<readonly Dyn<DocsPage>[], DocsError> =>
       Result.sequence(
         publishedPages(route).flatMap((page) =>
-          langs.map((lang) =>
+          Lang.all().map((lang) =>
             pipe(
               RepositoryPage.localized(page, lang),
               Result.andThen((localized) =>
