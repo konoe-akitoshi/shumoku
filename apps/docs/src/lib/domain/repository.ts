@@ -30,7 +30,7 @@ export type RepositoryDocumentSource = Val<
   v.InferOutput<typeof RepositoryDocumentSourceSchema>
 >
 export const RepositoryDocumentSource = Val.companion<RepositoryDocumentSource>()
-  .implSeal(sealWith(RepositoryDocumentSourceSchema, 'RepositoryDocumentSource'))
+  .implSeal(sealWith<RepositoryDocumentSource>()(RepositoryDocumentSourceSchema))
   .build()
 
 const LocalizedTextSchema = v.object({
@@ -56,7 +56,7 @@ const RepositoryPageSchema = v.object({
 })
 export type RepositoryPage = Val<'RepositoryPage', v.InferOutput<typeof RepositoryPageSchema>>
 export const RepositoryPage = Val.companion<RepositoryPage>()
-  .implSeal(sealWith(RepositoryPageSchema, 'RepositoryPage'))
+  .implSeal(sealWith<RepositoryPage>()(RepositoryPageSchema))
   .impl(() => ({
     isPrivate: ({ publication }): boolean => publication === 'private',
     /** The overview page is served at its section's root. */

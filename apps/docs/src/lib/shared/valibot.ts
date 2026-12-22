@@ -2,7 +2,6 @@ import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import { pipe } from '@shumoku/utils'
 import * as v from 'valibot'
-import type { Val } from 'valof'
 
 export class SchemaParseError extends ErrorFactory({
   name: 'SchemaParseError',
@@ -13,9 +12,6 @@ export class SchemaParseError extends ErrorFactory({
     issues: [v.BaseIssue<unknown>, ...v.BaseIssue<unknown>[]]
   }>(),
 }) {}
-
-// @ts-expect-error -- Val rejects type parameters; each `.implSeal` checks the resolved type
-type GenericVal<TName extends string, TPayload> = Val<TName, TPayload>
 
 /** What a seal takes: a nested Val, or the plain data it seals. */
 type DeepReadonly<T> = T extends string | number | boolean
@@ -63,16 +59,14 @@ export function schemaFrom<TInput, TVal>(
 }
 
 /**
- * The seal of a Val that `schema` alone validates: `.implSeal(sealWith(UserSchema, 'User'))`.
- * `_name` is the brand of the Val, and only gives the seal its type.
+ * The seal of a Val that `schema` alone validates: `.implSeal(sealWith<User>()(UserSchema))`. The
+ * two calls let `TVal` be written while the schema's types are inferred.
  */
-export function sealWith<const TName extends string, TInput, TOutput>(
-  schema: v.GenericSchema<TInput, TOutput>,
-  _name: TName,
-) {
-  return (
-    value: DeepReadonly<TInput>,
-    seal: (value: TOutput) => GenericVal<TName, TOutput>,
-  ): Result.Result<GenericVal<TName, TOutput>, SchemaParseError> =>
-    pipe(parse(schema, value), Result.map(seal))
+export function sealWith<TVal>() {
+  return <TInput, TOutput>(schema: v.GenericSchema<TInput, TOutput>) =>
+    (
+      value: DeepReadonly<TInput>,
+      seal: (value: TOutput) => TVal,
+    ): Result.Result<TVal, SchemaParseError> =>
+      pipe(parse(schema, value), Result.map(seal))
 }

@@ -40,7 +40,7 @@ const ServerVersionSchema = v.pipe(
 /** The version of the Server docs, as URLs name it: a product version, or `next`. */
 export type ServerVersion = Val<'ServerVersion', v.InferOutput<typeof ServerVersionSchema>>
 export const ServerVersion = Val.companion<ServerVersion>()
-  .implSeal(sealWith(ServerVersionSchema, 'ServerVersion'))
+  .implSeal(sealWith<ServerVersion>()(ServerVersionSchema))
   .impl(() => ({
     isNext: (version): boolean => version === 'next',
     /** Orders `version` before `other` when negative: a beta before its release, all before `next`. */

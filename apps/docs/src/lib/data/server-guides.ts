@@ -40,7 +40,7 @@ export type ServerGuideSource = Val<
   v.InferOutput<typeof ServerGuideSourceSchema>
 >
 export const ServerGuideSource = Val.companion<ServerGuideSource>()
-  .implSeal(sealWith(ServerGuideSourceSchema, 'ServerGuideSource'))
+  .implSeal(sealWith<ServerGuideSource>()(ServerGuideSourceSchema))
   .implAssoc(({ seal }) => ({
     fromRaw: (
       value: unknown,
@@ -64,7 +64,7 @@ const JourneySchema = v.object({
 
 type Journey = Val<'Journey', v.InferOutput<typeof JourneySchema>>
 const Journey = Val.companion<Journey>()
-  .implSeal(sealWith(JourneySchema, 'Journey'))
+  .implSeal(sealWith<Journey>()(JourneySchema))
   .implAssoc(({ seal }) => ({
     fromRaw: (value: unknown, context: string): Result.Result<Journey, SchemaParseError> =>
       parse(schemaFrom(seal), value, context),

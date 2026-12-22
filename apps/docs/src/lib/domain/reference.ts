@@ -12,7 +12,7 @@ import {
 const PackageInfoSchema = v.object({ name: v.string(), version: v.string() })
 export type PackageInfo = Val<'PackageInfo', v.InferOutput<typeof PackageInfoSchema>>
 export const PackageInfo = Val.companion<PackageInfo>()
-  .implSeal(sealWith(PackageInfoSchema, 'PackageInfo'))
+  .implSeal(sealWith<PackageInfo>()(PackageInfoSchema))
   .implAssoc(({ seal }) => ({
     fromRaw: (value: unknown, context: string): Result.Result<PackageInfo, SchemaParseError> =>
       parse(schemaFrom(seal), value, context),
@@ -39,7 +39,7 @@ const ReferenceSymbolSchema = v.object({
 })
 export type ReferenceSymbol = Val<'ReferenceSymbol', v.InferOutput<typeof ReferenceSymbolSchema>>
 export const ReferenceSymbol = Val.companion<ReferenceSymbol>()
-  .implSeal(sealWith(ReferenceSymbolSchema, 'ReferenceSymbol'))
+  .implSeal(sealWith<ReferenceSymbol>()(ReferenceSymbolSchema))
   .build()
 
 const PackageReferenceModelSchema = v.object({
@@ -51,7 +51,7 @@ export type PackageReferenceModel = Val<
   v.InferOutput<typeof PackageReferenceModelSchema>
 >
 export const PackageReferenceModel = Val.companion<PackageReferenceModel>()
-  .implSeal(sealWith(PackageReferenceModelSchema, 'PackageReferenceModel'))
+  .implSeal(sealWith<PackageReferenceModel>()(PackageReferenceModelSchema))
   .build()
 
 const ApiOperationSchema = v.object({
@@ -71,7 +71,7 @@ const ApiOperationSchema = v.object({
 })
 export type ApiOperation = Val<'ApiOperation', v.InferOutput<typeof ApiOperationSchema>>
 export const ApiOperation = Val.companion<ApiOperation>()
-  .implSeal(sealWith(ApiOperationSchema, 'ApiOperation'))
+  .implSeal(sealWith<ApiOperation>()(ApiOperationSchema))
   .build()
 
 const ServerReferenceModelSchema = v.object({
@@ -84,7 +84,7 @@ export type ServerReferenceModel = Val<
   v.InferOutput<typeof ServerReferenceModelSchema>
 >
 export const ServerReferenceModel = Val.companion<ServerReferenceModel>()
-  .implSeal(sealWith(ServerReferenceModelSchema, 'ServerReferenceModel'))
+  .implSeal(sealWith<ServerReferenceModel>()(ServerReferenceModelSchema))
   .build()
 
 const CliOptionSchema = v.object({
@@ -99,7 +99,7 @@ const CliOptionSchema = v.object({
 })
 export type CliOption = Val<'CliOption', v.InferOutput<typeof CliOptionSchema>>
 export const CliOption = Val.companion<CliOption>()
-  .implSeal(sealWith(CliOptionSchema, 'CliOption'))
+  .implSeal(sealWith<CliOption>()(CliOptionSchema))
   .impl(() => ({
     label: ({ name, short, valueName }): string => {
       const long = `--${name}${valueName ? ` <${valueName}>` : ''}`
@@ -119,7 +119,7 @@ const CliCommandSchema = v.object({
 })
 export type CliCommand = Val<'CliCommand', v.InferOutput<typeof CliCommandSchema>>
 export const CliCommand = Val.companion<CliCommand>()
-  .implSeal(sealWith(CliCommandSchema, 'CliCommand'))
+  .implSeal(sealWith<CliCommand>()(CliCommandSchema))
   .build()
 
 const CliReferenceModelSchema = v.object({
@@ -132,7 +132,7 @@ export type CliReferenceModel = Val<
   v.InferOutput<typeof CliReferenceModelSchema>
 >
 export const CliReferenceModel = Val.companion<CliReferenceModel>()
-  .implSeal(sealWith(CliReferenceModelSchema, 'CliReferenceModel'))
+  .implSeal(sealWith<CliReferenceModel>()(CliReferenceModelSchema))
   .build()
 
 const YamlReferenceModelSchema = v.object({
@@ -163,7 +163,7 @@ export type YamlReferenceModel = Val<
   v.InferOutput<typeof YamlReferenceModelSchema>
 >
 export const YamlReferenceModel = Val.companion<YamlReferenceModel>()
-  .implSeal(sealWith(YamlReferenceModelSchema, 'YamlReferenceModel'))
+  .implSeal(sealWith<YamlReferenceModel>()(YamlReferenceModelSchema))
   .build()
 
 const PluginFieldSchema = v.object({
@@ -191,7 +191,7 @@ const PluginReferenceSchema = v.object({
 })
 export type PluginReference = Val<'PluginReference', v.InferOutput<typeof PluginReferenceSchema>>
 export const PluginReference = Val.companion<PluginReference>()
-  .implSeal(sealWith(PluginReferenceSchema, 'PluginReference'))
+  .implSeal(sealWith<PluginReference>()(PluginReferenceSchema))
   .build()
 
 const PluginsReferenceModelSchema = v.object({
@@ -203,5 +203,5 @@ export type PluginsReferenceModel = Val<
   v.InferOutput<typeof PluginsReferenceModelSchema>
 >
 export const PluginsReferenceModel = Val.companion<PluginsReferenceModel>()
-  .implSeal(sealWith(PluginsReferenceModelSchema, 'PluginsReferenceModel'))
+  .implSeal(sealWith<PluginsReferenceModel>()(PluginsReferenceModelSchema))
   .build()

@@ -61,7 +61,7 @@ const SourceDocumentSchema = v.object({
 })
 type SourceDocument = Val<'SourceDocument', v.InferOutput<typeof SourceDocumentSchema>>
 const SourceDocument = Val.companion<SourceDocument>()
-  .implSeal(sealWith(SourceDocumentSchema, 'SourceDocument'))
+  .implSeal(sealWith<SourceDocument>()(SourceDocumentSchema))
   .impl(() => ({
     /** What every locale of a page must agree on, with the defaults filled in. */
     pageMetadata: (document) => ({
