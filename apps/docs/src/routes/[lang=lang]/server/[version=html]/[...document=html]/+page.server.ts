@@ -19,7 +19,7 @@ export const load: PageServerLoad = async ({ params: { lang, version, document }
       pages: [...repositoryDocs.pages.filter(({ owner }) => owner !== 'server'), ...artifact.pages],
       lang,
       sourceRef: artifact.release.tag ?? artifact.release.sourceCommit,
-      serverVersion: server.routeVersion,
+      serverVersion: server.version,
     }),
   )
   return {

@@ -11,9 +11,9 @@ import {
   DocsNavigationLink,
   DocsSection,
 } from '#lib/features/navigation/navigation.ts'
-import type { ServerVersionContext } from '#lib/features/versioning/server-version.ts'
 import { repositoryDocs, serverVersions } from '#lib/server/content.ts'
 import { DocsPath } from '#lib/server/docs-path.ts'
+import type { DocsServerMeta } from '#lib/server/server-meta.ts'
 
 export type LayoutSectionLink = Val<
   'LayoutSectionLink',
@@ -46,7 +46,7 @@ export type DocsLayoutData = Val<
     alternatePath: DocsPath
     alternateUrl: string
     sourceUrl: string | undefined
-    server: ServerVersionContext | undefined
+    server: DocsServerMeta | undefined
     navigation: DocsNavigationItem[]
     activeSection: DocsNavigationLink | undefined
     sections: LayoutSectionLink[]
@@ -62,7 +62,7 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
       description: string
       lang: Lang
       pathname: string
-      server?: ServerVersionContext
+      server?: DocsServerMeta
       canonicalPath?: string
       sourceUrl?: string
     }): DocsLayoutData => {
@@ -74,13 +74,13 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
         DocsPath.seal(pathname.replace(/^\/(en|ja)(?=\/|$)/, `/${Lang.alternate(lang)}`)),
       )
       const serverEntry = server
-        ? resolve('/[lang=lang]/server/[version=html]', { lang, version: server.routeVersion })
+        ? resolve('/[lang=lang]/server/[version=html]', { lang, version: server.version })
         : Result.unwrap(DocsPath.selectedServer(serverVersions, lang))
       const serverArtifact = server
-        ? ServerVersionsModel.find(serverVersions, server.routeVersion)
+        ? ServerVersionsModel.find(serverVersions, server.version)
         : undefined
       const sourcePage = (serverArtifact?.pages ?? repositoryDocs.pages).find(
-        (page) => RepositoryPage.path(page, lang, server?.routeVersion) === pathname,
+        (page) => RepositoryPage.path(page, lang, server?.version) === pathname,
       )
       const sourceFile = sourcePage
         ? Result.unwrap(RepositoryPage.localized(sourcePage, lang)).source.file
@@ -139,7 +139,7 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
         ),
         versionPicker: server
           ? VersionPicker.seal({
-              label: ServerVersion.isNext(server.routeVersion)
+              label: ServerVersion.isNext(server.version)
                 ? 'Server · next'
                 : `Server · ${server.productVersion}`,
               links: serverVersions.versions.map((target) =>
@@ -150,7 +150,7 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
                   href: serverArtifact
                     ? ServerDocsArtifact.correspondingPath(serverArtifact, target, lang, pathname)
                     : `/${lang}/server/${target.release.version}`,
-                  current: target.release.version === server.routeVersion,
+                  current: target.release.version === server.version,
                 }),
               ),
             })

@@ -2,9 +2,9 @@ import { Result } from '@praha/byethrow'
 import { error } from '@sveltejs/kit'
 import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
 import { ServerVersion } from '#lib/domain/server-version.ts'
-import { ServerVersionContext } from '#lib/features/versioning/server-version.ts'
 import { serverVersions } from '#lib/server/content.ts'
 import { langs } from '#lib/server/docs.ts'
+import { DocsServerMeta } from '#lib/server/server-meta.ts'
 
 /** One entry per Server version and language. */
 export const versionEntries = () =>
@@ -22,6 +22,6 @@ export function serverArtifact(version: string) {
 
   return {
     artifact,
-    server: Result.unwrap(ServerVersionContext.fromArtifact(artifact, serverVersions)),
+    server: Result.unwrap(DocsServerMeta.fromArtifact(artifact)),
   }
 }

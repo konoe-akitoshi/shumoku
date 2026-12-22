@@ -25,7 +25,7 @@
   <Header
     lang={layout.lang}
     alternatePath={layout.alternatePath}
-    serverVersion={layout.server?.routeVersion}
+    serverVersion={layout.server?.version}
   />
   <div class="shell">
     <Sidebar
