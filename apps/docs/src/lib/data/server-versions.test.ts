@@ -3,11 +3,9 @@ import { createHash } from 'node:crypto'
 import { mkdtempDisposable, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { Result } from '@praha/byethrow'
 import { describe, expect, test } from 'vitest'
 import {
   createVersionsModel,
-  ReleaseStorageError,
   releasedArtifacts,
   VerifiedArtifact,
 } from '#lib/data/server-versions.ts'
@@ -25,44 +23,38 @@ function artifact(version: string, channel: 'development' | 'beta' | 'stable') {
     },
   }
 
-  return Result.unwrap(
-    VerifiedArtifact.fromRaw(
-      {
-        ...content,
-        integrity: {
-          algorithm: 'sha256',
-          inputs: {},
-          contentDigest: createHash('sha256').update(JSON.stringify(content)).digest('hex'),
-        },
+  return VerifiedArtifact.fromRaw(
+    {
+      ...content,
+      integrity: {
+        algorithm: 'sha256',
+        inputs: {},
+        contentDigest: createHash('sha256').update(JSON.stringify(content)).digest('hex'),
       },
-      `test ${version}`,
-    ),
+    },
+    `test ${version}`,
   )
 }
 
 describe('Server docs versions', () => {
   test('retains older stable and beta artifacts while advancing aliases', () => {
-    const model = Result.unwrap(
-      createVersionsModel([
-        artifact('0.1.0', 'stable'),
-        artifact('0.2.0', 'stable'),
-        artifact('0.3.0', 'stable'),
-        artifact('0.4.0-beta.1', 'beta'),
-        artifact('0.4.0-beta.2', 'beta'),
-      ]),
-    )
+    const model = createVersionsModel([
+      artifact('0.1.0', 'stable'),
+      artifact('0.2.0', 'stable'),
+      artifact('0.3.0', 'stable'),
+      artifact('0.4.0-beta.1', 'beta'),
+      artifact('0.4.0-beta.2', 'beta'),
+    ])
     expect(model.versions).toHaveLength(5)
     expect(model.aliases).toEqual({ latest: '0.3.0', beta: '0.4.0-beta.2' })
   })
 
   test('derives moving aliases without creating editorial channels', () => {
-    const model = Result.unwrap(
-      createVersionsModel([
-        artifact('0.1.6', 'stable'),
-        artifact('0.2.0-beta.1', 'beta'),
-        artifact('next', 'development'),
-      ]),
-    )
+    const model = createVersionsModel([
+      artifact('0.1.6', 'stable'),
+      artifact('0.2.0-beta.1', 'beta'),
+      artifact('next', 'development'),
+    ])
     expect(model.aliases).toEqual({ latest: '0.1.6', beta: '0.2.0-beta.1', next: 'next' })
   })
 
@@ -95,18 +87,16 @@ describe('Server docs versions', () => {
         },
       ],
     }
-    const parsed = Result.unwrap(
-      VerifiedArtifact.fromRaw(
-        {
-          ...content,
-          integrity: {
-            algorithm: 'sha256',
-            inputs: {},
-            contentDigest: createHash('sha256').update(JSON.stringify(content)).digest('hex'),
-          },
+    const parsed = VerifiedArtifact.fromRaw(
+      {
+        ...content,
+        integrity: {
+          algorithm: 'sha256',
+          inputs: {},
+          contentDigest: createHash('sha256').update(JSON.stringify(content)).digest('hex'),
         },
-        undefined,
-      ),
+      },
+      undefined,
     )
 
     expect(VerifiedArtifact.toRecord(parsed)).toMatchObject({
@@ -131,18 +121,16 @@ describe('Server docs versions', () => {
     }
 
     expect(() =>
-      Result.unwrap(
-        VerifiedArtifact.fromRaw(
-          {
-            ...content,
-            integrity: {
-              algorithm: 'sha256',
-              inputs: {},
-              contentDigest: '0'.repeat(64),
-            },
+      VerifiedArtifact.fromRaw(
+        {
+          ...content,
+          integrity: {
+            algorithm: 'sha256',
+            inputs: {},
+            contentDigest: '0'.repeat(64),
           },
-          undefined,
-        ),
+        },
+        undefined,
       ),
     ).toThrow('0.3.0: content digest mismatch')
   })
@@ -155,7 +143,7 @@ describe('released Server docs', () => {
       '0.4.0-beta.1.json': artifact('0.4.0-beta.1', 'beta'),
     })
 
-    const artifacts = Result.unwrap(await releasedArtifacts(repository.url))
+    const artifacts = await releasedArtifacts(repository.url)
 
     expect(new Set(artifacts.map(({ release }) => release.version))).toEqual(
       new Set(['0.3.0', '0.4.0-beta.1']),
@@ -167,10 +155,7 @@ describe('released Server docs', () => {
       '0.3.1.json': artifact('0.3.0', 'stable'),
     })
 
-    const artifacts = await releasedArtifacts(repository.url)
-
-    expect(Result.unwrapError(artifacts)).toBeInstanceOf(ReleaseStorageError)
-    expect(Result.unwrapError(artifacts).message).toBe(
+    await expect(releasedArtifacts(repository.url)).rejects.toThrow(
       'server-docs: release metadata does not match 0.3.1.json',
     )
   })

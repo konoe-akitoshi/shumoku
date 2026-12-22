@@ -1,45 +1,40 @@
 import assert from 'node:assert/strict'
-import { Result } from '@praha/byethrow'
 import { describe, test } from 'vitest'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import { Lang } from '#lib/domain/site.ts'
 import { fromRaw } from '#lib/shared/testing-utils.ts'
 import { prepareRepositoryMarkdown, RepositoryLinks } from './article'
 
-const overviewPage = Result.unwrap(
-  fromRaw(RepositoryPage.seal, {
-    id: 'project-overview',
-    owner: 'project',
-    route: 'overview',
-    kind: 'overview',
-    audience: 'user',
-    publication: 'public',
-    searchable: true,
-    canonicalLocale: 'en',
-    title: { en: 'Shumoku' },
-    description: { en: 'Overview' },
-    sources: {
-      en: {
-        locale: 'en',
-        file: 'README.md',
-        body: [
-          '# Shumoku',
-          '',
-          '<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark.png 1x, assets/dark@2x.png 2x"><img src="assets/light.png" alt="Demo"></picture>',
-        ].join('\n'),
-      },
+const overviewPage = fromRaw(RepositoryPage.seal, {
+  id: 'project-overview',
+  owner: 'project',
+  route: 'overview',
+  kind: 'overview',
+  audience: 'user',
+  publication: 'public',
+  searchable: true,
+  canonicalLocale: 'en',
+  title: { en: 'Shumoku' },
+  description: { en: 'Overview' },
+  sources: {
+    en: {
+      locale: 'en',
+      file: 'README.md',
+      body: [
+        '# Shumoku',
+        '',
+        '<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark.png 1x, assets/dark@2x.png 2x"><img src="assets/light.png" alt="Demo"></picture>',
+      ].join('\n'),
     },
-  }),
-)
+  },
+})
 
 describe('prepareRepositoryMarkdown', () => {
   test('rewrites relative srcset candidates and src attributes to raw GitHub URLs', () => {
-    const md = Result.unwrap(
-      prepareRepositoryMarkdown(
-        overviewPage,
-        Lang.seal('en'),
-        RepositoryLinks.seal({ pages: [overviewPage], ref: 'main', serverVersion: undefined }),
-      ),
+    const md = prepareRepositoryMarkdown(
+      overviewPage,
+      Lang.seal('en'),
+      RepositoryLinks.seal({ pages: [overviewPage], ref: 'main', serverVersion: undefined }),
     )
     assert.equal(
       md,
@@ -47,27 +42,23 @@ describe('prepareRepositoryMarkdown', () => {
     )
   })
 
-  test('fails with MissingRepositorySourceError when a page has no sources', () => {
-    const emptyPage = Result.unwrap(
-      fromRaw(RepositoryPage.seal, {
-        id: 'empty-page',
-        owner: 'project',
-        route: 'empty',
-        kind: 'guide',
-        audience: 'user',
-        publication: 'public',
-        searchable: true,
-        canonicalLocale: 'en',
-        title: {},
-        description: {},
-        sources: {},
-      }),
+  test('fails when a page has no sources', () => {
+    const emptyPage = fromRaw(RepositoryPage.seal, {
+      id: 'empty-page',
+      owner: 'project',
+      route: 'empty',
+      kind: 'guide',
+      audience: 'user',
+      publication: 'public',
+      searchable: true,
+      canonicalLocale: 'en',
+      title: {},
+      description: {},
+      sources: {},
+    })
+    assert.throws(
+      () => RepositoryPage.localized(emptyPage, Lang.seal('en')),
+      /empty-page has no source/,
     )
-    const result = RepositoryPage.localized(emptyPage, Lang.seal('en'))
-    assert.equal(Result.isFailure(result), true)
-    if (Result.isFailure(result)) {
-      assert.equal(result.error.name, 'MissingRepositorySourceError')
-      assert.equal(result.error.pageId, 'empty-page')
-    }
   })
 })

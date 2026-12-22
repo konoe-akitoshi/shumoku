@@ -1,4 +1,3 @@
-import { Result } from '@praha/byethrow'
 import { error } from '@sveltejs/kit'
 import { langEntries } from '#lib/server/docs.ts'
 import { docsPages, buildSearchIndex } from '#lib/server/pages.ts'
@@ -15,7 +14,7 @@ export const GET: RequestHandler = async ({ params: { lang } }) => {
   )
   if (members.length === 0) error(404)
 
-  return new Response(Result.unwrap(await buildSearchIndex(members)), {
+  return new Response(await buildSearchIndex(members), {
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
   })
 }

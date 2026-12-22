@@ -1,5 +1,3 @@
-import { Result } from '@praha/byethrow'
-import { pipe } from '@shumoku/utils'
 import { error } from '@sveltejs/kit'
 import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
@@ -8,7 +6,7 @@ import { repositoryDocs } from '#lib/server/content.ts'
 import { RepositoryDocument, repositoryPageContent } from '#lib/server/docs.ts'
 import { DocsLayoutData } from '#lib/server/layout.ts'
 import type { LlmsScope } from '#lib/server/llms.ts'
-import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
+import { DocsPage } from '#lib/server/page-source.ts'
 
 type RepositoryDocumentPage = Val<
   'RepositoryDocumentPage',
@@ -43,31 +41,21 @@ export const RepositoryRoute = Val.companion<RepositoryRoute>()
       publishedPages(route).flatMap((page) =>
         Lang.all().map((lang) => ({ lang, document: RepositoryPage.routeParam(page) })),
       ),
-    pages: (route): Result.Result<readonly Dyn<DocsPage>[], DocsError> =>
-      Result.sequence(
-        publishedPages(route).flatMap((page) =>
-          Lang.all().map((lang) =>
-            pipe(
-              RepositoryPage.localized(page, lang),
-              Result.andThen((localized) =>
-                DocsPage.fields({
-                  lang,
-                  path: RepositoryPage.path(page, lang, undefined),
-                  title: localized.title,
-                  llmsScope: route.llmsScope,
-                  searchable: page.searchable,
-                }),
-              ),
-              Result.map((fields) =>
-                RepositoryDocumentPage.dyn<DocsPage>(
-                  RepositoryDocumentPage.seal({
-                    ...fields,
-                    page,
-                    fallbackNote: route.fallbackNote,
-                  }),
-                ),
-              ),
-            ),
+    pages: (route): Dyn<DocsPage>[] =>
+      publishedPages(route).flatMap((page) =>
+        Lang.all().map((lang) =>
+          RepositoryDocumentPage.dyn<DocsPage>(
+            RepositoryDocumentPage.seal({
+              ...DocsPage.fields({
+                lang,
+                path: RepositoryPage.path(page, lang, undefined),
+                title: RepositoryPage.localized(page, lang).title,
+                llmsScope: route.llmsScope,
+                searchable: page.searchable,
+              }),
+              page,
+              fallbackNote: route.fallbackNote,
+            }),
           ),
         ),
       ),
@@ -78,7 +66,7 @@ export const RepositoryRoute = Val.companion<RepositoryRoute>()
       )
       if (!page) error(404)
 
-      const doc = Result.unwrap(await RepositoryDocument.render(page, lang, undefined))
+      const doc = await RepositoryDocument.render(page, lang, undefined)
 
       return {
         layout: DocsLayoutData.forPage({

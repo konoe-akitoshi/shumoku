@@ -3,19 +3,13 @@ import { mkdtempDisposable, readdir } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
-import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { type ModelLoadError, ModelReadError, readJsonFile, sha256 } from '#lib/data/files.ts'
+import { readJsonFile, sha256 } from '#lib/data/files.ts'
 import { ArtifactIntegrity, ServerDocsRelease } from '#lib/domain/server-docs.ts'
-import {
-  type InvalidProductVersionError,
-  ProductVersion,
-  ServerVersion,
-} from '#lib/domain/server-version.ts'
-import { parse, type SchemaParseError, schemaFrom } from '#lib/shared/valibot.ts'
+import { ProductVersion, ServerVersion } from '#lib/domain/server-version.ts'
+import { parse, schemaFrom } from '#lib/shared/valibot.ts'
 
 const RELEASES_BRANCH = 'server-docs'
 
@@ -24,32 +18,6 @@ const RELEASES_BRANCH = 'server-docs'
  * the latest stable and a beta, made from the current artifact without network access.
  */
 export const FIXTURE_VERSIONS = ['0.0.1', '0.0.2', '0.0.3-beta.1']
-
-export class ArtifactDigestMismatchError extends ErrorFactory({
-  name: 'ArtifactDigestMismatchError',
-  message: ({ version }) => `${version}: content digest mismatch`,
-  fields: ErrorFactory.fields<{ version: string }>(),
-}) {}
-
-export class ReleaseCloneError extends ErrorFactory({
-  name: 'ReleaseCloneError',
-  message: ({ repository }) => `Failed to clone the ${RELEASES_BRANCH} branch of ${repository}`,
-  fields: ErrorFactory.fields<{ repository: string }>(),
-}) {}
-
-export class ReleaseStorageError extends ErrorFactory({
-  name: 'ReleaseStorageError',
-  message: ({ details }) => `${RELEASES_BRANCH}: ${details}`,
-  fields: ErrorFactory.fields<{ details: string }>(),
-}) {}
-
-export class DuplicateServerVersionError extends ErrorFactory({
-  name: 'DuplicateServerVersionError',
-  message: ({ version }) => `Duplicate Server docs version ${version}`,
-  fields: ErrorFactory.fields<{ version: string }>(),
-}) {}
-
-export type ArtifactReadError = ModelLoadError | ArtifactDigestMismatchError
 
 const VerifiedArtifactSchema = v.looseObject({
   schemaVersion: v.literal(2),
@@ -73,12 +41,12 @@ export type VerifiedArtifact = Val<
   }
 >
 export const VerifiedArtifact = Val.companion<VerifiedArtifact>()
-  .implSeal((artifact, seal): Result.Result<VerifiedArtifact, ArtifactDigestMismatchError> => {
+  .implSeal((artifact, seal): VerifiedArtifact => {
     if (sha256(artifact.contentJson) !== artifact.integrity.contentDigest) {
-      return Result.fail(new ArtifactDigestMismatchError({ version: artifact.release.version }))
+      throw new Error(`${artifact.release.version}: content digest mismatch`)
     }
 
-    return Result.succeed(seal(artifact))
+    return seal(artifact)
   })
   .impl(() => ({
     toRecord: (artifact): Record<string, unknown> => ({
@@ -87,48 +55,28 @@ export const VerifiedArtifact = Val.companion<VerifiedArtifact>()
     }),
   }))
   .implAssoc(({ seal }) => ({
-    fromRaw: (
-      value: unknown,
-      context: string | undefined,
-    ): Result.Result<VerifiedArtifact, SchemaParseError | ArtifactDigestMismatchError> =>
-      pipe(
-        parse(VerifiedArtifactSchema, value, context),
-        Result.andThen(({ release, integrity }) =>
-          seal({
-            schemaVersion: 2,
-            product: 'server',
-            release,
-            integrity,
-            // Keeps the key order of `value`, which the digest was computed over.
-            contentJson: JSON.stringify(artifactContent(value as Record<string, unknown>)),
-          }),
-        ),
-      ),
+    fromRaw: (value: unknown, context: string | undefined): VerifiedArtifact => {
+      const { release, integrity } = parse(VerifiedArtifactSchema, value, context)
+
+      return seal({
+        schemaVersion: 2,
+        product: 'server',
+        release,
+        integrity,
+        // Keeps the key order of `value`, which the digest was computed over.
+        contentJson: JSON.stringify(artifactContent(value as Record<string, unknown>)),
+      })
+    },
   }))
   .build()
 
-export function readArtifact(
-  filePath: string,
-): Result.ResultAsync<VerifiedArtifact, ArtifactReadError> {
-  return flow(
-    readJsonFile(filePath),
-    Result.andThen((raw) => VerifiedArtifact.fromRaw(raw, filePath)),
-  )
+export function readArtifact(filePath: string): Promise<VerifiedArtifact> {
+  return flow(readJsonFile(filePath), (raw) => VerifiedArtifact.fromRaw(raw, filePath))
 }
 
 /** The {@link FIXTURE_VERSIONS} made from `source`, each linking to its own tag. */
-export function fixtureArtifacts(
-  source: VerifiedArtifact,
-): Result.Result<
-  VerifiedArtifact[],
-  SchemaParseError | ArtifactDigestMismatchError | InvalidProductVersionError
-> {
-  return Result.sequence(FIXTURE_VERSIONS, (value) =>
-    pipe(
-      ProductVersion.seal(value),
-      Result.andThen((version) => fixtureArtifact(source, version)),
-    ),
-  )
+export function fixtureArtifacts(source: VerifiedArtifact): VerifiedArtifact[] {
+  return FIXTURE_VERSIONS.map((version) => fixtureArtifact(source, ProductVersion.seal(version)))
 }
 
 /**
@@ -136,51 +84,32 @@ export function fixtureArtifacts(
  * directory, because a shallow fetch into the checkout that builds the site would mark a full clone
  * as shallow.
  */
-export async function releasedArtifacts(
-  repository: string,
-): Result.ResultAsync<
-  VerifiedArtifact[],
-  ReleaseCloneError | ReleaseStorageError | ArtifactReadError
-> {
-  const directory = await Result.try({
-    try: () => mkdtempDisposable(path.join(os.tmpdir(), 'shumoku-server-docs-')),
-    catch: (cause) => new ReleaseCloneError({ repository, cause }),
-  })
-  if (Result.isFailure(directory)) return directory
-  await using checkout = directory.value
+export async function releasedArtifacts(repository: string): Promise<VerifiedArtifact[]> {
+  await using checkout = await mkdtempDisposable(path.join(os.tmpdir(), 'shumoku-server-docs-'))
+  await promisify(execFile)('git', [
+    'clone',
+    '--quiet',
+    '--depth=1',
+    '--single-branch',
+    `--branch=${RELEASES_BRANCH}`,
+    '--',
+    repository,
+    checkout.path,
+  ])
 
-  const cloned = await Result.try({
-    try: () =>
-      promisify(execFile)('git', [
-        'clone',
-        '--quiet',
-        '--depth=1',
-        '--single-branch',
-        `--branch=${RELEASES_BRANCH}`,
-        '--',
-        repository,
-        checkout.path,
-      ]),
-    catch: (cause) => new ReleaseCloneError({ repository, cause }),
-  })
-  if (Result.isFailure(cloned)) return cloned
+  const files = (await readdir(checkout.path)).filter((file) => file.endsWith('.json'))
+  if (files.length === 0) throw new Error(`${RELEASES_BRANCH}: no Server docs version is stored`)
 
-  const entries = await Result.try({
-    try: () => readdir(checkout.path),
-    catch: (cause) => new ModelReadError({ filePath: checkout.path, cause }),
-  })
-  if (Result.isFailure(entries)) return entries
+  // Awaited here, before the checkout is removed.
+  return await Promise.all(
+    files.map(async (file) => {
+      const artifact = await readArtifact(path.join(checkout.path, file))
+      if (!releaseMatchesFile(artifact.release, file)) {
+        throw new Error(`${RELEASES_BRANCH}: release metadata does not match ${file}`)
+      }
 
-  const files = entries.value.filter((file) => file.endsWith('.json'))
-  if (files.length === 0) {
-    return Result.fail(new ReleaseStorageError({ details: 'no Server docs version is stored' }))
-  }
-
-  return Result.sequence(files, (file) =>
-    flow(
-      readArtifact(path.join(checkout.path, file)),
-      Result.andThrough((artifact) => releaseMatchesFile(artifact.release, file)),
-    ),
+      return artifact
+    }),
   )
 }
 
@@ -191,7 +120,7 @@ export function createVersionsModel(artifacts: readonly VerifiedArtifact[]) {
       artifacts.findIndex(({ release }) => release.version === artifact.release.version) !== index,
   )
   if (duplicate) {
-    return Result.fail(new DuplicateServerVersionError({ version: duplicate.release.version }))
+    throw new Error(`Duplicate Server docs version ${duplicate.release.version}`)
   }
 
   const versions = [...artifacts].sort((left, right) =>
@@ -203,7 +132,7 @@ export function createVersionsModel(artifacts: readonly VerifiedArtifact[]) {
   const beta = aliasOf('beta')
   const next = aliasOf('development')
 
-  return Result.succeed({
+  return {
     schemaVersion: 1,
     aliases: {
       ...(latest ? { latest } : {}),
@@ -211,13 +140,10 @@ export function createVersionsModel(artifacts: readonly VerifiedArtifact[]) {
       ...(next ? { next } : {}),
     },
     versions: versions.map((artifact) => VerifiedArtifact.toRecord(artifact)),
-  })
+  }
 }
 
-function fixtureArtifact(
-  source: VerifiedArtifact,
-  version: ProductVersion,
-): Result.Result<VerifiedArtifact, SchemaParseError | ArtifactDigestMismatchError> {
+function fixtureArtifact(source: VerifiedArtifact, version: ProductVersion): VerifiedArtifact {
   const tag = ProductVersion.tag(version)
   const content = pipe(
     JSON.stringify(artifactContent(VerifiedArtifact.toRecord(source)))
@@ -255,21 +181,12 @@ function artifactContent(value: Record<string, unknown>): Record<string, unknown
   return content
 }
 
-function releaseMatchesFile(
-  release: ServerDocsRelease,
-  file: string,
-): Result.Result<void, ReleaseStorageError> {
-  const version = ProductVersion.seal(path.basename(file, '.json'))
-  if (
-    Result.isFailure(version) ||
-    String(release.version) !== version.value ||
-    release.tag !== ProductVersion.tag(version.value) ||
-    release.channel !== ProductVersion.channel(version.value)
-  ) {
-    return Result.fail(
-      new ReleaseStorageError({ details: `release metadata does not match ${file}` }),
-    )
-  }
+function releaseMatchesFile({ version, tag, channel }: ServerDocsRelease, file: string): boolean {
+  if (ServerVersion.isNext(version) || file !== `${version}.json`) return false
 
-  return Result.succeed()
+  const productVersion = ProductVersion.seal(version)
+
+  return (
+    tag === ProductVersion.tag(productVersion) && channel === ProductVersion.channel(productVersion)
+  )
 }

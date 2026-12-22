@@ -1,26 +1,18 @@
-import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
 import * as v from 'valibot'
 import { Val } from 'valof'
 import { sealWith } from '#lib/shared/valibot.ts'
 
 const PRODUCT_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/
 
-export class InvalidProductVersionError extends ErrorFactory({
-  name: 'InvalidProductVersionError',
-  message: ({ value }) => `Invalid Server product version: ${value}`,
-  fields: ErrorFactory.fields<{ value: string }>(),
-}) {}
-
 /** The version of the Server itself. */
 export type ProductVersion = Val<'ProductVersion', string>
 export const ProductVersion = Val.companion<ProductVersion>()
-  .implSeal((value, seal): Result.Result<ProductVersion, InvalidProductVersionError> => {
+  .implSeal((value, seal): ProductVersion => {
     if (!PRODUCT_VERSION_PATTERN.test(value)) {
-      return Result.fail(new InvalidProductVersionError({ value }))
+      throw new Error(`Invalid Server product version: ${value}`)
     }
 
-    return Result.succeed(seal(value))
+    return seal(value)
   })
   .impl(() => ({
     /** The channel a release of the version is published on. */

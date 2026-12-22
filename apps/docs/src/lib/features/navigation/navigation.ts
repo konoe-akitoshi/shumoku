@@ -1,13 +1,6 @@
 // Shared by release artifact generation and site rendering.
-import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
-import { pipe } from '@shumoku/utils'
 import { Enum, Val } from 'valof'
-import {
-  type MissingRepositorySourceError,
-  type RepositoryDocsModel,
-  RepositoryPage,
-} from '#lib/domain/repository.ts'
+import { type RepositoryDocsModel, RepositoryPage } from '#lib/domain/repository.ts'
 import {
   ArtifactNavigationItem,
   type ServerDocsArtifact,
@@ -60,13 +53,6 @@ const NAVIGATED_REPOSITORY_PAGES = new Set([
   ...PROJECT_GROUPS.flatMap(({ ids }) => ids),
   ...SERVER_REPOSITORY_PAGES,
 ])
-
-export class UnplacedRepositoryPageError extends ErrorFactory({
-  name: 'UnplacedRepositoryPageError',
-  message: ({ pageId }) =>
-    `Public repository page ${pageId} has no navigation placement; add it to navigation.ts or mark it unlisted`,
-  fields: ErrorFactory.fields<{ pageId: string }>(),
-}) {}
 
 export type DocsNavigationLink = Val<'DocsNavigationLink', { label: string; href: string }>
 export const DocsNavigationLink = Val.companion<DocsNavigationLink>()
@@ -131,23 +117,22 @@ export const DocsNavigationItem = Enum.companion<DocsNavigationItem>()
       lang: Lang,
       repository: RepositoryDocsModel,
       serverArtifact: ServerDocsArtifact | undefined,
-    ): Result.Result<
-      DocsNavigationItem[],
-      UnplacedRepositoryPageError | MissingRepositorySourceError
-    > => {
+    ): DocsNavigationItem[] => {
       const unplaced = repository.pages.find(
         ({ id, publication }) => publication === 'public' && !NAVIGATED_REPOSITORY_PAGES.has(id),
       )
-      if (unplaced) return Result.fail(new UnplacedRepositoryPageError({ pageId: unplaced.id }))
+      if (unplaced) {
+        throw new Error(
+          `Public repository page ${unplaced.id} has no navigation placement; add it to navigation.ts or mark it unlisted`,
+        )
+      }
 
       if (pathname.startsWith(`/${lang}/editor`)) return editorItems(repository, lang)
       if (pathname.startsWith(`/${lang}/library`)) return libraryItems(repository, lang)
-      if (pathname.startsWith(`/${lang}/cli`)) return Result.succeed(cliItems(lang))
+      if (pathname.startsWith(`/${lang}/cli`)) return cliItems(lang)
       if (pathname.startsWith(`/${lang}/server`) && serverArtifact) {
         return serverArtifact.navigation
-          ? Result.succeed(
-              Lang.pick(lang, serverArtifact.navigation).map(DocsNavigationItem.fromArtifactItem),
-            )
+          ? Lang.pick(lang, serverArtifact.navigation).map(DocsNavigationItem.fromArtifactItem)
           : DocsNavigationItem.forServer(serverArtifact.release.version, lang, serverArtifact)
       }
 
@@ -158,7 +143,7 @@ export const DocsNavigationItem = Enum.companion<DocsNavigationItem>()
       version: ServerVersion,
       lang: Lang,
       { guides, pages }: Pick<ServerDocsArtifact, 'guides' | 'pages'>,
-    ): Result.Result<DocsNavigationItem[], MissingRepositorySourceError> => {
+    ): DocsNavigationItem[] => {
       const text = labels(lang)
       const base = `/${lang}/server/${version}`
       const guideLinks = (ids: readonly string[]) =>
@@ -173,42 +158,35 @@ export const DocsNavigationItem = Enum.companion<DocsNavigationItem>()
             ),
         )
 
-      return pipe(
-        Result.sequence({
-          install: repositoryLinks(pages, ['server-helm'], lang, version),
-          integrations: repositoryLinks(pages, ['server-grafana', 'server-zabbix'], lang, version),
-          reference: repositoryLinks(
+      return [
+        DocsNavigationItem.link(lang === 'ja' ? 'Serverの概要' : 'Server overview', base),
+        DocsNavigationItem.group(text.install, [
+          ...guideLinks(['server.installation']),
+          ...repositoryLinks(pages, ['server-helm'], lang, version),
+        ]),
+        DocsNavigationItem.group(
+          text.use,
+          guideLinks([
+            'server.topologies.create',
+            'server.datasources.create',
+            'server.dashboards.create',
+          ]),
+        ),
+        DocsNavigationItem.group(text.integrations, [
+          ...repositoryLinks(pages, ['server-grafana', 'server-zabbix'], lang, version),
+          ...guideLinks(['server.api-access']),
+        ]),
+        DocsNavigationItem.group(text.reference, [
+          DocsNavigationLink.create('Server API', `${base}/api`),
+          DocsNavigationLink.create('Data sources', `${base}/plugins`),
+          ...repositoryLinks(
             pages,
             ['server-authentication', 'server-database', 'server-topology-rendering'],
             lang,
             version,
           ),
-        }),
-        Result.map(({ install, integrations, reference }) => [
-          DocsNavigationItem.link(lang === 'ja' ? 'Serverの概要' : 'Server overview', base),
-          DocsNavigationItem.group(text.install, [
-            ...guideLinks(['server.installation']),
-            ...install,
-          ]),
-          DocsNavigationItem.group(
-            text.use,
-            guideLinks([
-              'server.topologies.create',
-              'server.datasources.create',
-              'server.dashboards.create',
-            ]),
-          ),
-          DocsNavigationItem.group(text.integrations, [
-            ...integrations,
-            ...guideLinks(['server.api-access']),
-          ]),
-          DocsNavigationItem.group(text.reference, [
-            DocsNavigationLink.create('Server API', `${base}/api`),
-            DocsNavigationLink.create('Data sources', `${base}/plugins`),
-            ...reference,
-          ]),
         ]),
-      )
+      ]
     },
   }))
   .build()
@@ -268,33 +246,25 @@ export const DocsSection = Val.companion<DocsSection>()
   }))
   .build()
 
-function editorItems(
-  repository: RepositoryDocsModel,
-  lang: Lang,
-): Result.Result<DocsNavigationItem[], MissingRepositorySourceError> {
-  return pipe(
-    repositoryLinks(repository.pages, EDITOR_PAGES, lang),
-    Result.map((links) => links.map(({ label, href }) => DocsNavigationItem.link(label, href))),
+function editorItems(repository: RepositoryDocsModel, lang: Lang): DocsNavigationItem[] {
+  return repositoryLinks(repository.pages, EDITOR_PAGES, lang).map(({ label, href }) =>
+    DocsNavigationItem.link(label, href),
   )
 }
 
-function libraryItems(
-  repository: RepositoryDocsModel,
-  lang: Lang,
-): Result.Result<DocsNavigationItem[], MissingRepositorySourceError> {
+function libraryItems(repository: RepositoryDocsModel, lang: Lang): DocsNavigationItem[] {
   const text = labels(lang)
 
-  return pipe(
-    repositoryLinks(repository.pages, ['library-examples'], lang),
-    Result.map((examples) => [
-      DocsNavigationItem.link(text.library, `/${lang}/library`),
-      DocsNavigationItem.link('Topology YAML', `/${lang}/library/yaml`),
-      ...examples.map(({ label, href }) => DocsNavigationItem.link(label, href)),
-      DocsNavigationItem.group(text.reference, [
-        DocsNavigationLink.create('TypeScript API', `/${lang}/library/api`),
-      ]),
+  return [
+    DocsNavigationItem.link(text.library, `/${lang}/library`),
+    DocsNavigationItem.link('Topology YAML', `/${lang}/library/yaml`),
+    ...repositoryLinks(repository.pages, ['library-examples'], lang).map(({ label, href }) =>
+      DocsNavigationItem.link(label, href),
+    ),
+    DocsNavigationItem.group(text.reference, [
+      DocsNavigationLink.create('TypeScript API', `/${lang}/library/api`),
     ]),
-  )
+  ]
 }
 
 function cliItems(lang: Lang) {
@@ -307,32 +277,23 @@ function cliItems(lang: Lang) {
   ]
 }
 
-function overviewItems(
-  repository: RepositoryDocsModel,
-  lang: Lang,
-): Result.Result<DocsNavigationItem[], MissingRepositorySourceError> {
-  return pipe(
-    Result.sequence({
-      overview: repositoryLinks(repository.pages, ['project-overview'], lang),
-      groups: Result.sequence(PROJECT_GROUPS, ({ label, ids }) =>
-        pipe(
-          repositoryLinks(repository.pages, ids, lang),
-          Result.map((links) => DocsNavigationItem.group(Lang.pick(lang, label), links)),
-        ),
+function overviewItems(repository: RepositoryDocsModel, lang: Lang): DocsNavigationItem[] {
+  return [
+    DocsNavigationItem.link(lang === 'ja' ? 'Docsホーム' : 'Docs home', `/${lang}`),
+    ...repositoryLinks(repository.pages, ['project-overview'], lang).map(({ href }) =>
+      DocsNavigationItem.link(lang === 'ja' ? 'Shumokuとは' : 'What is Shumoku?', href),
+    ),
+    DocsNavigationItem.link(
+      lang === 'ja' ? 'クイックスタート' : 'Quick start',
+      `/${lang}/getting-started`,
+    ),
+    ...PROJECT_GROUPS.map(({ label, ids }) =>
+      DocsNavigationItem.group(
+        Lang.pick(lang, label),
+        repositoryLinks(repository.pages, ids, lang),
       ),
-    }),
-    Result.map(({ overview, groups }) => [
-      DocsNavigationItem.link(lang === 'ja' ? 'Docsホーム' : 'Docs home', `/${lang}`),
-      ...overview.map(({ href }) =>
-        DocsNavigationItem.link(lang === 'ja' ? 'Shumokuとは' : 'What is Shumoku?', href),
-      ),
-      DocsNavigationItem.link(
-        lang === 'ja' ? 'クイックスタート' : 'Quick start',
-        `/${lang}/getting-started`,
-      ),
-      ...groups,
-    ]),
-  )
+    ),
+  ]
 }
 
 /** Links to the public pages among `ids`, in that order. */
@@ -341,17 +302,15 @@ function repositoryLinks(
   ids: readonly string[],
   lang: Lang,
   serverVersion?: ServerVersion,
-): Result.Result<DocsNavigationLink[], MissingRepositorySourceError> {
-  return Result.sequence(
-    ids.flatMap((id) => pages.filter((page) => page.id === id && page.publication === 'public')),
-    (page) =>
-      pipe(
-        RepositoryPage.localized(page, lang),
-        Result.map(({ title }) =>
-          DocsNavigationLink.create(title, RepositoryPage.path(page, lang, serverVersion)),
-        ),
+): DocsNavigationLink[] {
+  return ids
+    .flatMap((id) => pages.filter((page) => page.id === id && page.publication === 'public'))
+    .map((page) =>
+      DocsNavigationLink.create(
+        RepositoryPage.localized(page, lang).title,
+        RepositoryPage.path(page, lang, serverVersion),
       ),
-  )
+    )
 }
 
 function labels(lang: Lang) {

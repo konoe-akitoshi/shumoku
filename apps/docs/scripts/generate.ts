@@ -1,13 +1,12 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { Result } from '@praha/byethrow'
-import { flow, pipe } from '@shumoku/utils'
 import { buildServerArtifact } from '#lib/data/server-artifact.ts'
 import {
   createVersionsModel,
   fixtureArtifacts,
   readArtifact,
   releasedArtifacts,
+  type VerifiedArtifact,
 } from '#lib/data/server-versions.ts'
 import { REPOSITORY_URL } from '#lib/domain/site.ts'
 
@@ -28,42 +27,32 @@ const RELEASES_REPOSITORY = `${REPOSITORY_URL}.git`
 await main()
 
 async function main() {
-  const artifact = Result.unwrap(
-    await buildServerArtifact(REPOSITORY_ROOT, {
-      release: process.env['SHUMOKU_DOCS_RELEASE'] === 'true',
-      channel: process.env['SHUMOKU_DOCS_CHANNEL'],
-      tag: process.env['SHUMOKU_DOCS_TAG'],
-    }),
-  )
+  const artifact = await buildServerArtifact(REPOSITORY_ROOT, {
+    release: process.env['SHUMOKU_DOCS_RELEASE'] === 'true',
+    channel: process.env['SHUMOKU_DOCS_CHANNEL'],
+    tag: process.env['SHUMOKU_DOCS_TAG'],
+  })
   await writeJson(ARTIFACT_FILE, artifact)
   console.log(
     `[docs] generated ${ARTIFACT_FILE} (${artifact.release.version}, ${artifact.guides.length} localized Server guides)`,
   )
 
-  const artifacts = Result.unwrap(await versionsToBuild())
-  await writeJson(VERSIONS_FILE, Result.unwrap(createVersionsModel(artifacts)))
+  const artifacts = await versionsToBuild()
+  await writeJson(VERSIONS_FILE, createVersionsModel(artifacts))
   console.log(
     `[docs] generated ${VERSIONS_FILE} (${artifacts.map(({ release }) => release.version).join(', ')})`,
   )
 }
 
-function versionsToBuild() {
+async function versionsToBuild(): Promise<VerifiedArtifact[]> {
   const releases = process.env['SHUMOKU_DOCS_SERVER_RELEASES']
   if (releases === 'github') {
     return releasedArtifacts(process.env['SHUMOKU_DOCS_RELEASES_REPOSITORY'] ?? RELEASES_REPOSITORY)
   }
 
-  return flow(
-    readArtifact(path.join(REPOSITORY_ROOT, ARTIFACT_FILE)),
-    Result.andThen((current) =>
-      releases === 'fixtures'
-        ? pipe(
-            fixtureArtifacts(current),
-            Result.map((fixtures) => [...fixtures, current]),
-          )
-        : Result.succeed([current]),
-    ),
-  )
+  const current = await readArtifact(path.join(REPOSITORY_ROOT, ARTIFACT_FILE))
+
+  return releases === 'fixtures' ? [...fixtureArtifacts(current), current] : [current]
 }
 
 async function writeJson(file: string, value: unknown): Promise<void> {

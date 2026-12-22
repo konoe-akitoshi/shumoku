@@ -312,12 +312,6 @@ importers:
 
   apps/docs:
     devDependencies:
-      '@praha/byethrow':
-        specifier: ^0.13.0
-        version: 0.13.0(typescript@6.0.3)
-      '@praha/error-factory':
-        specifier: ^1.4.1
-        version: 1.4.1
       '@shikijs/rehype':
         specifier: ^4.6.1
         version: 4.6.1
@@ -1867,14 +1861,6 @@ packages:
 
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
-
-  '@praha/byethrow@0.13.0':
-    resolution: {integrity: sha512-YbmTlWzvtwiaK1ZhUOzXleJFju6XvBILxkL3AmvHona7zalABaQsPIGwc6YkugirpwG3n4Sc2iKGSwnTEv/hsQ==}
-    peerDependencies:
-      typescript: '>=5.0.0'
-
-  '@praha/error-factory@1.4.1':
-    resolution: {integrity: sha512-HA+y+xwmQIl9EPvZonRk1/hsSAvAlpDjlpruyW8kTAQ++Oq5Fi7hFV0Y84TLHXJ6SciYHlKGqrekrS5wzkD5+Q==}
 
   '@resvg/resvg-js-android-arm-eabi@2.6.2':
     resolution: {integrity: sha512-FrJibrAk6v29eabIPgcTUMPXiEz8ssrAk7TXxsiZzww9UTQ1Z5KAbFJs+Z0Ez+VZTYgnE5IQJqBcoSiMebtPHA==}
@@ -5127,13 +5113,6 @@ snapshots:
   '@pnpm/deps.graph-sequencer@1100.0.1': {}
 
   '@polka/url@1.0.0-next.29': {}
-
-  '@praha/byethrow@0.13.0(typescript@6.0.3)':
-    dependencies:
-      '@standard-schema/spec': 1.1.0
-      typescript: 6.0.3
-
-  '@praha/error-factory@1.4.1': {}
 
   '@resvg/resvg-js-android-arm-eabi@2.6.2':
     optional: true

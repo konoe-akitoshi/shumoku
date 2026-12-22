@@ -1,17 +1,10 @@
-import { type Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { Enum, Val } from 'valof'
 import { PluginsReferenceModel, ServerReferenceModel } from '#lib/domain/reference.ts'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import { ServerVersion } from '#lib/domain/server-version.ts'
 import { type Lang, LocaleSchema } from '#lib/domain/site.ts'
-import {
-  optionalField,
-  parse,
-  schemaFrom,
-  type SchemaParseError,
-  sealWith,
-} from '#lib/shared/valibot.ts'
+import { optionalField, parse, schemaFrom, sealWith } from '#lib/shared/valibot.ts'
 
 const ServerDocsChannelSchema = v.picklist(['development', 'beta', 'stable'])
 export type ServerDocsChannel = Val<
@@ -218,7 +211,7 @@ export type ServerVersionsModel = Val<
 export const ServerVersionsModel = Val.companion<ServerVersionsModel>()
   .implSeal(sealWith<ServerVersionsModel>()(ServerVersionsModelSchema))
   .impl(() => ({
-    find: (model, version: ServerVersion) =>
+    find: (model, version: string) =>
       model.versions.find((artifact) => artifact.release.version === version),
     /** The version the site opens first: the latest stable, else the beta, else next. */
     selected: ({ aliases, versions }) => {
@@ -228,10 +221,7 @@ export const ServerVersionsModel = Val.companion<ServerVersionsModel>()
     },
   }))
   .implAssoc(({ seal }) => ({
-    fromRaw: (
-      value: unknown,
-      context: string,
-    ): Result.Result<ServerVersionsModel, SchemaParseError> =>
+    fromRaw: (value: unknown, context: string): ServerVersionsModel =>
       parse(schemaFrom(seal), value, context),
   }))
   .build()

@@ -1,7 +1,6 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { Result } from '@praha/byethrow'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { loadRepositoryPages } from './repository-sources'
 
@@ -32,7 +31,7 @@ test('reads content frontmatter, takes the owner from the directory and skips gu
   )
   await write('apps/docs/content/server/guides/setup.guide.en.md', '---\nid: setup\n---\n')
 
-  expect(Result.unwrap(await loadRepositoryPages(root))).toEqual([
+  expect(await loadRepositoryPages(root)).toEqual([
     {
       id: 'editor-scene',
       owner: 'editor',
@@ -69,33 +68,26 @@ test('merges a manifest document and a content document of the same id by locale
     '---\nid: project-overview\nroute: overview\nlocale: ja\ncanonicalLocale: en\ntitle: Shumoku\ndescription: 概要\n---\n# Shumoku\n',
   )
 
-  const [page] = Result.unwrap(await loadRepositoryPages(root))
+  const [page] = await loadRepositoryPages(root)
   expect(Object.keys(page?.sources ?? {})).toEqual(['en', 'ja'])
   expect(page?.sources.en?.file).toBe('README.md')
 })
 
-test('rejects two documents on one route with DocumentError', async () => {
+test('rejects two documents on one route', async () => {
   const document = (id: string) =>
     `---\nid: ${id}\nroute: scene\nlocale: ja\ntitle: Scene\ndescription: 平面図\n---\n`
   await write('apps/docs/content/editor/a.md', document('editor-a'))
   await write('apps/docs/content/editor/b.md', document('editor-b'))
 
-  const result = await loadRepositoryPages(root)
-  expect(Result.isFailure(result)).toBe(true)
-  if (Result.isFailure(result)) {
-    expect(result.error.name).toBe('DocumentError')
-    expect(result.error.message).toContain('duplicate route editor/scene')
-  }
+  await expect(loadRepositoryPages(root)).rejects.toThrow('duplicate route editor/scene')
 })
 
-test('rejects documents without frontmatter with DocumentError', async () => {
+test('rejects documents without frontmatter', async () => {
   await write('apps/docs/content/editor/no-frontmatter.md', '# Missing frontmatter\n')
 
-  const result = await loadRepositoryPages(root)
-  expect(Result.isFailure(result)).toBe(true)
-  if (Result.isFailure(result)) {
-    expect(result.error.name).toBe('DocumentError')
-  }
+  await expect(loadRepositoryPages(root)).rejects.toThrow(
+    'apps/docs/content/editor/no-frontmatter.md: must start with YAML frontmatter',
+  )
 })
 
 test('names the file and the field when a declaration field is blank', async () => {
@@ -104,13 +96,9 @@ test('names the file and the field when a declaration field is blank', async () 
     '---\nid: editor-blank\nroute: ///\nlocale: ja\ntitle: Scene\ndescription: 平面図\n---\n',
   )
 
-  const result = await loadRepositoryPages(root)
-  expect(Result.isFailure(result)).toBe(true)
-  if (Result.isFailure(result)) {
-    expect(result.error.name).toBe('SchemaParseError')
-    expect(result.error.message).toContain('apps/docs/content/editor/blank-route.md')
-    expect(result.error.message).toContain('at route')
-  }
+  await expect(loadRepositoryPages(root)).rejects.toThrow(
+    /apps\/docs\/content\/editor\/blank-route\.md: .*at route/s,
+  )
 })
 
 test('rejects locales of one page whose metadata or language clash', async () => {
@@ -118,12 +106,10 @@ test('rejects locales of one page whose metadata or language clash', async () =>
     `---\nid: editor-scene\nroute: scene\nlocale: ${locale}\ncanonicalLocale: ja\naudience: ${audience}\ntitle: Scene\ndescription: 平面図\n---\n`
   await write('apps/docs/content/editor/scene.ja.md', document('ja', 'user'))
   await write('apps/docs/content/editor/scene.md', document('en', 'developer'))
-  expect(Result.unwrapError(await loadRepositoryPages(root)).message).toBe(
+  await expect(loadRepositoryPages(root)).rejects.toThrow(
     'apps/docs/content/editor/scene.md: owner, route and metadata must match apps/docs/content/editor/scene.ja.md',
   )
 
   await write('apps/docs/content/editor/scene.md', document('ja', 'user'))
-  expect(Result.unwrapError(await loadRepositoryPages(root)).message).toContain(
-    'duplicate ja source for editor-scene',
-  )
+  await expect(loadRepositoryPages(root)).rejects.toThrow('duplicate ja source for editor-scene')
 })

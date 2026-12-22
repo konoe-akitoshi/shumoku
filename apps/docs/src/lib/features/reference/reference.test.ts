@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { Result } from '@praha/byethrow'
 import { describe, test } from 'vitest'
 import {
   CliReferenceModel,
@@ -26,36 +25,34 @@ const ja = Lang.seal('ja')
 
 describe('reference content generators', () => {
   test('generates CLI command Markdown and search text from the command model', () => {
-    const model = Result.unwrap(
-      CliReferenceModel.seal({
-        package: { name: '@shumoku/cli', version: '0.3.2' },
-        source: {
-          file: 'apps/cli/src/command.ts',
-          url: 'https://example.com/command.ts',
+    const model = CliReferenceModel.seal({
+      package: { name: '@shumoku/cli', version: '0.3.2' },
+      source: {
+        file: 'apps/cli/src/command.ts',
+        url: 'https://example.com/command.ts',
+      },
+      commands: [
+        {
+          name: 'render',
+          summary: 'Render a network YAML',
+          usage: 'shumoku render [options] <input>',
+          input: { name: '<input>', description: ['Network YAML file'] },
+          options: [
+            {
+              name: 'format',
+              short: 'f',
+              type: 'string',
+              valueName: 'type',
+              description: 'Output format',
+              choices: ['svg', 'html'],
+              defaultValue: 'svg',
+              group: 'output',
+            },
+          ],
+          examples: ['shumoku render net.yaml -o out.svg'],
         },
-        commands: [
-          {
-            name: 'render',
-            summary: 'Render a network YAML',
-            usage: 'shumoku render [options] <input>',
-            input: { name: '<input>', description: ['Network YAML file'] },
-            options: [
-              {
-                name: 'format',
-                short: 'f',
-                type: 'string',
-                valueName: 'type',
-                description: 'Output format',
-                choices: ['svg', 'html'],
-                defaultValue: 'svg',
-                group: 'output',
-              },
-            ],
-            examples: ['shumoku render net.yaml -o out.svg'],
-          },
-        ],
-      }),
-    )
+      ],
+    })
     const command = model.commands[0]
     assert.ok(command)
     const content = cliCommandContent(en, '/en/cli/commands/render', model, command)
@@ -66,35 +63,33 @@ describe('reference content generators', () => {
   })
 
   test('generates Core API index and symbol content with absolute links', () => {
-    const model = Result.unwrap(
-      PackageReferenceModel.seal({
-        package: { name: '@shumoku/renderer/static', version: '0.3.2' },
-        symbols: [
-          {
-            id: 'readNetworkModel',
-            name: 'readNetworkModel',
-            kind: 'function',
-            summary: 'Reads YAML.',
-            signature: 'readNetworkModel(text: string): NetworkModel',
-            parameters: [
-              {
-                name: 'text',
-                type: 'string',
-                description: '',
-                optional: false,
-                defaultValue: undefined,
-              },
-            ],
-            returns: 'NetworkModel',
-            source: {
-              file: 'a.ts',
-              line: 10,
-              url: 'https://example.com/a.ts#L10',
+    const model = PackageReferenceModel.seal({
+      package: { name: '@shumoku/renderer/static', version: '0.3.2' },
+      symbols: [
+        {
+          id: 'readNetworkModel',
+          name: 'readNetworkModel',
+          kind: 'function',
+          summary: 'Reads YAML.',
+          signature: 'readNetworkModel(text: string): NetworkModel',
+          parameters: [
+            {
+              name: 'text',
+              type: 'string',
+              description: '',
+              optional: false,
+              defaultValue: undefined,
             },
+          ],
+          returns: 'NetworkModel',
+          source: {
+            file: 'a.ts',
+            line: 10,
+            url: 'https://example.com/a.ts#L10',
           },
-        ],
-      }),
-    )
+        },
+      ],
+    })
     const index = coreIndexContent(
       en,
       '/en/library/api',
@@ -113,52 +108,48 @@ describe('reference content generators', () => {
     const yaml = yamlReferenceContent(
       en,
       '/en/library/yaml',
-      Result.unwrap(
-        YamlReferenceModel.seal({
-          title: 'YAML',
-          description: 'desc',
-          sections: [
-            {
-              id: 'doc',
-              title: 'Document',
-              description: 'Root object',
-              fields: [
-                {
-                  name: 'nodes',
-                  type: 'Node[]',
-                  description: 'Devices',
-                  required: true,
-                  values: undefined,
-                },
-              ],
-            },
-          ],
-          example: { file: 'example.yaml', contents: 'nodes: []' },
-          source: { file: 'model.ts', url: 'https://example.com/model.ts' },
-        }),
-      ),
+      YamlReferenceModel.seal({
+        title: 'YAML',
+        description: 'desc',
+        sections: [
+          {
+            id: 'doc',
+            title: 'Document',
+            description: 'Root object',
+            fields: [
+              {
+                name: 'nodes',
+                type: 'Node[]',
+                description: 'Devices',
+                required: true,
+                values: undefined,
+              },
+            ],
+          },
+        ],
+        example: { file: 'example.yaml', contents: 'nodes: []' },
+        source: { file: 'model.ts', url: 'https://example.com/model.ts' },
+      }),
     )
     assert.match(yaml.markdown, /## Document/)
     assert.match(yaml.sections[0]?.text ?? '', /nodes Node\[\] Devices yes/)
 
-    const serverModel = Result.unwrap(
-      fromRaw(ServerReferenceModel.seal, {
-        schemaVersion: 1,
-        api: { title: 'Server API', version: '0.1.0', description: '' },
-        operations: [
-          {
-            id: 'getSystem',
-            method: 'GET',
-            path: '/api/system',
-            summary: 'System info',
-            tags: ['System'],
-            authentication: ['bearerAuth'],
-            responses: [{ status: '200', description: 'OK', schema: 'SystemInfo' }],
-            source: { file: 'openapi.json', url: 'https://example.com/openapi.json' },
-          },
-        ],
-      }),
-    )
+    const serverModel = fromRaw(ServerReferenceModel.seal, {
+      schemaVersion: 1,
+      api: { title: 'Server API', version: '0.1.0', description: '' },
+      operations: [
+        {
+          id: 'getSystem',
+          method: 'GET',
+          path: '/api/system',
+          summary: 'System info',
+          tags: ['System'],
+          authentication: ['bearerAuth'],
+          responses: [{ status: '200', description: 'OK', schema: 'SystemInfo' }],
+          source: { file: 'openapi.json', url: 'https://example.com/openapi.json' },
+        },
+      ],
+    })
     assert.deepEqual(
       groupOperationsByTag(serverModel.operations).map(([tag]) => tag),
       ['System'],
@@ -168,7 +159,7 @@ describe('reference content generators', () => {
       '/en/server/next/api',
       serverModel,
       (id) => `/en/server/next/api/${id}`,
-      Result.unwrap(ServerDocsChannel.seal('development')),
+      ServerDocsChannel.seal('development'),
     )
     assert.match(apiIndex.markdown, /currently in development/)
     assert.match(
@@ -183,37 +174,35 @@ describe('reference content generators', () => {
       '/en/server/0.0.2/api/getSystem',
       { title: 'Server API', version: '0.0.2', description: '' },
       op,
-      Result.unwrap(ServerDocsChannel.seal('stable')),
+      ServerDocsChannel.seal('stable'),
     )
     assert.doesNotMatch(opContent.markdown, /currently in development/)
     assert.match(opContent.sections[0]?.text ?? '', /GET \/api\/system.*bearerAuth/)
 
-    const pluginsModel = Result.unwrap(
-      fromRaw(PluginsReferenceModel.seal, {
-        schemaVersion: 1,
-        plugins: [
-          {
-            type: 'prometheus',
-            displayName: 'Prometheus',
-            description: 'Metrics',
-            capabilities: ['metrics', 'alerts'],
-            webhook: false,
-            config: [
-              {
-                name: 'url',
-                type: 'string',
-                title: 'URL',
-                required: true,
-                secret: false,
-                help: 'Base URL',
-              },
-            ],
-            options: [],
-            source: { file: 'index.ts', url: 'https://example.com/index.ts' },
-          },
-        ],
-      }),
-    )
+    const pluginsModel = fromRaw(PluginsReferenceModel.seal, {
+      schemaVersion: 1,
+      plugins: [
+        {
+          type: 'prometheus',
+          displayName: 'Prometheus',
+          description: 'Metrics',
+          capabilities: ['metrics', 'alerts'],
+          webhook: false,
+          config: [
+            {
+              name: 'url',
+              type: 'string',
+              title: 'URL',
+              required: true,
+              secret: false,
+              help: 'Base URL',
+            },
+          ],
+          options: [],
+          source: { file: 'index.ts', url: 'https://example.com/index.ts' },
+        },
+      ],
+    })
     const plugin = pluginsModel.plugins[0]
     assert.ok(plugin)
     const pluginIdx = pluginIndexContent(
@@ -221,24 +210,23 @@ describe('reference content generators', () => {
       '/en/server/next/plugins',
       pluginsModel,
       (type) => `/en/server/next/plugins/${type}`,
-      Result.unwrap(ServerDocsChannel.seal('beta')),
+      ServerDocsChannel.seal('beta'),
     )
     assert.match(pluginIdx.markdown, /prerelease Server build/)
     const pluginDet = pluginDetailContent(
       en,
       '/en/server/next/plugins/prometheus',
       plugin,
-      Result.unwrap(ServerDocsChannel.seal('beta')),
+      ServerDocsChannel.seal('beta'),
     )
     assert.match(pluginDet.markdown, /`url` \(required\)/)
     assert.match(pluginDet.sections[0]?.text ?? '', /Base URL/)
   })
 
-  test('returns SchemaParseError on invalid model input', () => {
-    const result = fromRaw(ServerReferenceModel.seal, { schemaVersion: 999 })
-    assert.equal(Result.isFailure(result), true)
-    if (Result.isFailure(result)) {
-      assert.equal(result.error.name, 'SchemaParseError')
-    }
+  test('rejects invalid model input with the path of every field', () => {
+    assert.throws(
+      () => fromRaw(ServerReferenceModel.seal, { schemaVersion: 999, operations: [{}] }),
+      /at schemaVersion[\s\S]*at operations\.0\.id/,
+    )
   })
 })

@@ -1,30 +1,17 @@
 import { resolve } from '$app/paths'
-import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
 import { Val } from 'valof'
 import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
 import { type Lang, SiteUrl } from '#lib/domain/site.ts'
 
-export class InvalidDocsPathError extends ErrorFactory({
-  name: 'InvalidDocsPathError',
-  message: ({ value }) => `DocsPath must start with '/': ${value}`,
-  fields: ErrorFactory.fields<{ value: string }>(),
-}) {}
-
-export class EmptyPageTitleError extends ErrorFactory({
-  name: 'EmptyPageTitleError',
-  message: 'PageTitle must not be empty',
-}) {}
-
 export type DocsPath = Val<'DocsPath', string>
 export const DocsPath = Val.companion<DocsPath>()
-  .implSeal((value, seal): Result.Result<DocsPath, InvalidDocsPathError> => {
+  .implSeal((value, seal): DocsPath => {
     const normalized = value.replace(/\.html$/, '').replace(/\/$/, '') || '/'
     if (!normalized.startsWith('/')) {
-      return Result.fail(new InvalidDocsPathError({ value }))
+      throw new Error(`DocsPath must start with '/': ${value}`)
     }
 
-    return Result.succeed(seal(normalized))
+    return seal(normalized)
   })
   .impl(() => ({
     markdownUrl: (path) => SiteUrl.resolve(SiteUrl.docs(), `${path}.md`),
@@ -35,10 +22,7 @@ export const DocsPath = Val.companion<DocsPath>()
     fromMarkdownParam: (param: string) => seal(`/${param}`),
     compare: (left: DocsPath, right: DocsPath) => (left < right ? -1 : left > right ? 1 : 0),
     /** The Server version the site opens first, or the home page when there is none. */
-    selectedServer: (
-      versions: ServerVersionsModel,
-      lang: Lang,
-    ): Result.Result<DocsPath, InvalidDocsPathError> => {
+    selectedServer: (versions: ServerVersionsModel, lang: Lang): DocsPath => {
       const selected = ServerVersionsModel.selected(versions)
 
       return seal(
@@ -55,13 +39,11 @@ export const DocsPath = Val.companion<DocsPath>()
 
 export type PageTitle = Val<'PageTitle', string>
 export const PageTitle = Val.companion<PageTitle>()
-  .implSeal((value, seal): Result.Result<PageTitle, EmptyPageTitleError> => {
+  .implSeal((value, seal): PageTitle => {
     const trimmed = value.trim()
-    if (trimmed.length === 0) {
-      return Result.fail(new EmptyPageTitleError())
-    }
+    if (trimmed.length === 0) throw new Error('PageTitle must not be empty')
 
-    return Result.succeed(seal(trimmed))
+    return seal(trimmed)
   })
   .impl(() => ({
     llmsLabel: (title) => title.replace(/[[\]\n]/g, ''),

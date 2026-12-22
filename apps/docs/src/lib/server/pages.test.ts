@@ -59,7 +59,7 @@ describe('pages.ts source registration', () => {
     const importedPaths = imports.map(({ relative }) => relative).sort()
     assert.deepEqual(importedPaths, diskSources)
 
-    const arrayMatch = contents.match(/Result\.sequence\(\[([\s\S]*?)\]\)/)
+    const arrayMatch = contents.match(/docsPages: .* = \[([\s\S]*?)\]/)
     assert.ok(arrayMatch?.[1], 'pages.ts must list the pages in a static array')
     const listedNames = new Set(
       Array.from(arrayMatch[1].matchAll(/(\w+)\(\)/g)).map((match) => match[1] ?? ''),

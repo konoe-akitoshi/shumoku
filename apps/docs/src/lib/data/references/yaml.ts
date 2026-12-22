@@ -1,11 +1,8 @@
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
 import ts from 'typescript'
-import { type ModelReadError, readText } from '#lib/data/files.ts'
 import { YamlReferenceModel } from '#lib/domain/reference.ts'
 import { repositoryFileUrl } from '#lib/domain/site.ts'
-import type { SchemaParseError } from '#lib/shared/valibot.ts'
 
 const EXAMPLE_FILE = 'libs/@shumoku/core/examples/getting-started.yaml'
 const SCHEMA_FILE = 'libs/@shumoku/core/src/input/model.ts'
@@ -32,12 +29,6 @@ const SECTIONS = [
 
 /** Value shapes that fields refer to by name. */
 const VALUE_TYPES = ['Rate', 'Length', 'Product', 'OneOrMore'] as const
-
-export class YamlReferenceError extends ErrorFactory({
-  name: 'YamlReferenceError',
-  message: ({ details }) => `${SCHEMA_FILE}: ${details}`,
-  fields: ErrorFactory.fields<{ details: string }>(),
-}) {}
 
 /** The input model's source file with the checker that resolves its TSDoc. */
 class InputTypes {
@@ -71,17 +62,13 @@ class InputTypes {
   }
 
   /** An interface: each property is a field. */
-  section(
-    id: string,
-    title: string,
-    typeName: string,
-  ): Result.Result<YamlReferenceModel['sections'][number], YamlReferenceError> {
+  section(id: string, title: string, typeName: string): YamlReferenceModel['sections'][number] {
     const declaration = this.#declarations.get(typeName)
     if (!declaration || !ts.isInterfaceDeclaration(declaration)) {
-      return Result.fail(new YamlReferenceError({ details: `${typeName} is not an interface` }))
+      throw new Error(`${SCHEMA_FILE}: ${typeName} is not an interface`)
     }
 
-    return Result.succeed({
+    return {
       id,
       title,
       description: this.#documentation(declaration),
@@ -92,25 +79,23 @@ class InputTypes {
         required: !member.questionToken,
         values: this.#literalValues(member.type),
       })),
-    })
+    }
   }
 
   /** A type alias, as a field of the section that lists the value types. */
-  valueType(
-    name: string,
-  ): Result.Result<YamlReferenceModel['sections'][number]['fields'][number], YamlReferenceError> {
+  valueType(name: string): YamlReferenceModel['sections'][number]['fields'][number] {
     const declaration = this.#declarations.get(name)
     if (!declaration || !ts.isTypeAliasDeclaration(declaration)) {
-      return Result.fail(new YamlReferenceError({ details: `${name} is not a type alias` }))
+      throw new Error(`${SCHEMA_FILE}: ${name} is not a type alias`)
     }
 
-    return Result.succeed({
+    return {
       name,
       type: this.#typeText(declaration.type),
       description: this.#documentation(declaration),
       required: false,
       values: undefined,
-    })
+    }
   }
 
   #documentation(node: ts.Node & { name: ts.Node }): string {
@@ -147,37 +132,25 @@ class InputTypes {
  * Describes the network YAML from the input model's types: each interface is a section, each
  * property a field, and the TSDoc comments are the descriptions.
  */
-export async function loadYamlReference(
-  repoRoot: string,
-): Result.ResultAsync<YamlReferenceModel, YamlReferenceError | ModelReadError | SchemaParseError> {
+export async function loadYamlReference(repoRoot: string): Promise<YamlReferenceModel> {
   const types = readInputTypes(repoRoot)
-  if (Result.isFailure(types)) return types
-
-  const sections = Result.sequence(SECTIONS, ({ id, title, type }) =>
-    types.value.section(id, title, type),
-  )
-  if (Result.isFailure(sections)) return sections
-
-  const valueTypes = Result.sequence(VALUE_TYPES, (name) => types.value.valueType(name))
-  if (Result.isFailure(valueTypes)) return valueTypes
-
-  const examplePath = path.join(repoRoot, EXAMPLE_FILE)
-  const example = await readText(examplePath)
-  if (Result.isFailure(example)) return example
 
   return YamlReferenceModel.seal({
     title: 'Shumoku YAML',
-    description: types.value.description(),
+    description: types.description(),
     sections: [
-      ...sections.value,
+      ...SECTIONS.map(({ id, title, type }) => types.section(id, title, type)),
       {
         id: 'value-types',
         title: 'Value types',
         description: 'Shapes that fields above refer to by name.',
-        fields: valueTypes.value,
+        fields: VALUE_TYPES.map((name) => types.valueType(name)),
       },
     ],
-    example: { file: EXAMPLE_FILE, contents: example.value },
+    example: {
+      file: EXAMPLE_FILE,
+      contents: await readFile(path.join(repoRoot, EXAMPLE_FILE), 'utf8'),
+    },
     source: {
       file: SCHEMA_FILE,
       url: repositoryFileUrl('main', SCHEMA_FILE),
@@ -185,16 +158,16 @@ export async function loadYamlReference(
   })
 }
 
-function readInputTypes(repoRoot: string): Result.Result<InputTypes, YamlReferenceError> {
+function readInputTypes(repoRoot: string): InputTypes {
   const schemaPath = path.join(repoRoot, SCHEMA_FILE)
   const program = ts.createProgram([schemaPath], {
     strict: true,
     target: ts.ScriptTarget.ES2022,
   })
   const source = program.getSourceFile(schemaPath)
-  if (!source) return Result.fail(new YamlReferenceError({ details: 'file not found' }))
+  if (!source) throw new Error(`${SCHEMA_FILE}: file not found`)
 
-  return Result.succeed(new InputTypes(program.getTypeChecker(), source))
+  return new InputTypes(program.getTypeChecker(), source)
 }
 
 /** An id type reads as what it names: `NodeId` → `node id`. */

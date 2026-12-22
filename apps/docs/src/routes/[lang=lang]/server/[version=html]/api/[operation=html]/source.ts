@@ -1,13 +1,11 @@
 import { resolve } from '$app/paths'
-import { Result } from '@praha/byethrow'
-import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import type { ApiOperation } from '#lib/domain/reference.ts'
 import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
 import { Lang } from '#lib/domain/site.ts'
 import { serverApiOperationContent } from '#lib/features/reference/server-api/server-api.ts'
 import { serverVersions } from '#lib/server/content.ts'
-import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
+import { DocsPage } from '#lib/server/page-source.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
 export const entries = () =>
@@ -29,38 +27,35 @@ type ServerApiOperationPage = Val<
 const ServerApiOperationPage = Val.companion<ServerApiOperationPage>()
   .implTrait(DocsPage, () => ({
     content: async (page) =>
-      Result.succeed(
-        serverApiOperationContent(
-          page.lang,
-          page.url,
-          page.artifact.references.api.api,
-          page.operation,
-          page.artifact.release.channel,
-        ),
+      serverApiOperationContent(
+        page.lang,
+        page.url,
+        page.artifact.references.api.api,
+        page.operation,
+        page.artifact.release.channel,
       ),
   }))
   .build()
 
-export function serverApiOperationPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
+export function serverApiOperationPages(): Dyn<DocsPage>[] {
   return ServerVersionScope.flatMapVersions(serverVersions, (artifact, scope) =>
     artifact.references.api.operations.flatMap((operation) =>
       Lang.all().map((lang) =>
-        pipe(
-          DocsPage.fields({
-            ...scope,
-            lang,
-            path: resolve('/[lang=lang]/server/[version=html]/api/[operation=html]', {
+        ServerApiOperationPage.dyn<DocsPage>(
+          ServerApiOperationPage.seal({
+            ...DocsPage.fields({
+              ...scope,
               lang,
-              version: artifact.release.version,
-              operation: operation.id,
+              path: resolve('/[lang=lang]/server/[version=html]/api/[operation=html]', {
+                lang,
+                version: artifact.release.version,
+                operation: operation.id,
+              }),
+              title: operation.summary,
             }),
-            title: operation.summary,
+            artifact,
+            operation,
           }),
-          Result.map((fields) =>
-            ServerApiOperationPage.dyn<DocsPage>(
-              ServerApiOperationPage.seal({ ...fields, artifact, operation }),
-            ),
-          ),
         ),
       ),
     ),

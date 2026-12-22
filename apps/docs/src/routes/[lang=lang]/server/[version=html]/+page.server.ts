@@ -1,5 +1,4 @@
 import { resolve } from '$app/paths'
-import { Result } from '@praha/byethrow'
 import { ServerDocsArtifact, ServerGuideArtifact } from '#lib/domain/server-docs.ts'
 import { serverEyebrow, serverOverviewText } from '#lib/features/landing/landing.ts'
 import { DocsLayoutData } from '#lib/server/layout.ts'
@@ -13,7 +12,7 @@ export const entries: EntryGenerator = sourceEntries
 export const load: PageServerLoad = async ({ params: { lang, version } }) => {
   const { artifact, server } = serverArtifact(version)
   const guides = ServerDocsArtifact.localizedGuides(artifact, lang)
-  const overview = Result.unwrap(serverOverviewGuide(artifact, lang))
+  const overview = serverOverviewGuide(artifact, lang)
   const text = serverOverviewText(lang, artifact.release.productVersion)
   const base = resolve('/[lang=lang]/server/[version=html]', { lang, version })
   return {
