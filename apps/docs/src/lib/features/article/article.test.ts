@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import { Result } from '@praha/byethrow'
 import { describe, test } from 'vitest'
 import { RepositoryPage } from '#lib/domain/repository.js'
+import { fromRaw } from '#lib/shared/testing-utils.js'
 import { prepareRepositoryMarkdown } from './article'
 
 const overviewPage = Result.unwrap(
-  RepositoryPage.fromRaw(
+  fromRaw(
+    RepositoryPage.seal,
     {
       id: 'project-overview',
       owner: 'project',
@@ -48,7 +50,8 @@ describe('prepareRepositoryMarkdown', () => {
 
   test('fails with MissingRepositorySourceError when a page has no sources', () => {
     const emptyPage = Result.unwrap(
-      RepositoryPage.fromRaw(
+      fromRaw(
+        RepositoryPage.seal,
         {
           id: 'empty-page',
           owner: 'project',

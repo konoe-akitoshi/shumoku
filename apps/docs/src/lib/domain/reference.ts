@@ -122,13 +122,6 @@ export const ServerReferenceModel = Val.companion<ServerReferenceModel>()
         Result.map(seal),
       ),
   )
-  .implAssoc(({ seal }) => ({
-    fromRaw: (
-      value: unknown,
-      context: string,
-    ): Result.Result<ServerReferenceModel, SchemaParseError> =>
-      parseWithContext(schemaFrom(seal), value, context),
-  }))
   .build()
 
 const CliOptionSchema = v.object({
@@ -287,11 +280,4 @@ export const PluginsReferenceModel = Val.companion<PluginsReferenceModel>()
         Result.map(seal),
       ),
   )
-  .implAssoc(({ seal }) => ({
-    fromRaw: (
-      value: unknown,
-      context: string,
-    ): Result.Result<PluginsReferenceModel, SchemaParseError> =>
-      parseWithContext(schemaFrom(seal), value, context),
-  }))
   .build()

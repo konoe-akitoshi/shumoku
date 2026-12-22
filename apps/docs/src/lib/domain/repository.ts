@@ -123,10 +123,6 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
       return RepositoryPage.isOverview(page) ? base : `${base}/${route}`
     },
   }))
-  .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string): Result.Result<RepositoryPage, SchemaParseError> =>
-      parseWithContext(schemaFrom(seal), value, context),
-  }))
   .build()
 
 export type RepositoryDocsModel = Val<

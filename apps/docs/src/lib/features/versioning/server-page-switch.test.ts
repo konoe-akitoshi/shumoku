@@ -7,6 +7,7 @@ import {
   ServerVersionsModel,
 } from '#lib/domain/server-docs.js'
 import { DocsNavigationItem } from '#lib/features/navigation/navigation.js'
+import { fromRaw } from '#lib/shared/testing-utils.js'
 
 function fixture(version: string, slug: string): ServerDocsArtifact {
   return {
@@ -23,7 +24,9 @@ test('released navigation remains authoritative even for IDs unknown to the curr
   ]
   const artifact = {
     ...fixture('1.0.0', 'server/setup'),
-    navigation: Result.unwrap(ArtifactNavigation.fromRaw({ en: groups, ja: groups }, 'navigation')),
+    navigation: Result.unwrap(
+      fromRaw(ArtifactNavigation.seal, { en: groups, ja: groups }, 'navigation'),
+    ),
   } as unknown as ServerDocsArtifact
   expect(
     Result.unwrap(
