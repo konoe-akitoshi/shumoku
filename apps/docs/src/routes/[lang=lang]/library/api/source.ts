@@ -4,11 +4,9 @@ import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { coreIndexContent, coreIndexLabels } from '#lib/features/reference/core/core.ts'
 import { coreReference } from '#lib/server/content.ts'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langEntries, langs } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
-import { SearchIndexing } from '#lib/server/search-indexing.ts'
 
 export const entries = langEntries
 
@@ -25,25 +23,15 @@ const CoreIndexPage = Val.companion<CoreIndexPage>()
   .build()
 
 export function coreIndexPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
-  return Result.sequence(langs, (lang) => {
-    const labels = coreIndexLabels(lang, coreReference.symbols.length)
-    return pipe(
-      Result.sequence({
-        title: PageTitle.seal(labels.title),
-        url: DocsPath.seal(resolve('/[lang=lang]/library/api', { lang })),
+  return Result.sequence(langs, (lang) =>
+    pipe(
+      DocsPage.fields({
+        lang,
+        path: resolve('/[lang=lang]/library/api', { lang }),
+        title: coreIndexLabels(lang, coreReference.symbols.length).title,
+        llmsScope: LlmsScope.Library.create({}),
       }),
-      Result.map(({ title, url }) =>
-        CoreIndexPage.dyn<DocsPage>(
-          CoreIndexPage.seal({
-            url,
-            lang,
-            title,
-            llmsScope: LlmsScope.Library.create({}),
-            search: SearchIndexing.defaultIndexed(title),
-            server: undefined,
-          }),
-        ),
-      ),
-    )
-  })
+      Result.map((fields) => CoreIndexPage.dyn<DocsPage>(CoreIndexPage.seal(fields))),
+    ),
+  )
 }

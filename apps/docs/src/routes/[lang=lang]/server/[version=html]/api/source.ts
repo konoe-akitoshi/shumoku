@@ -8,10 +8,8 @@ import {
   serverApiIndexLabels,
 } from '#lib/features/reference/server-api/server-api.ts'
 import { serverVersions } from '#lib/server/content.ts'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs } from '#lib/server/docs.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
-import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { versionEntries } from '#lib/server/server-docs.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
@@ -43,39 +41,22 @@ const ServerApiIndexPage = Val.companion<ServerApiIndexPage>()
   .build()
 
 export function serverApiIndexPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
-  return Result.sequence(
-    serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
-      const version = artifact.release.version
-      const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
-      if (Result.isFailure(scope)) return [scope]
-      const { server, searchScope, llmsScope } = scope.value
-      return langs.map((lang) => {
-        const labels = serverApiIndexLabels(lang, artifact.references.api.operations.length)
-        return pipe(
-          Result.sequence({
-            title: PageTitle.seal(labels.title),
-            url: DocsPath.seal(
-              resolve('/[lang=lang]/server/[version=html]/api', { lang, version }),
-            ),
+  return ServerVersionScope.flatMapVersions(serverVersions, (artifact, scope) =>
+    langs.map((lang) =>
+      pipe(
+        DocsPage.fields({
+          ...scope,
+          lang,
+          path: resolve('/[lang=lang]/server/[version=html]/api', {
+            lang,
+            version: artifact.release.version,
           }),
-          Result.map(({ title, url }) =>
-            ServerApiIndexPage.dyn<DocsPage>(
-              ServerApiIndexPage.seal({
-                url,
-                lang,
-                title,
-                llmsScope,
-                search: SearchIndexing.Indexed.create({
-                  scope: searchScope,
-                  heading: title,
-                }),
-                server,
-                artifact,
-              }),
-            ),
-          ),
-        )
-      })
-    }),
+          title: serverApiIndexLabels(lang, artifact.references.api.operations.length).title,
+        }),
+        Result.map((fields) =>
+          ServerApiIndexPage.dyn<DocsPage>(ServerApiIndexPage.seal({ ...fields, artifact })),
+        ),
+      ),
+    ),
   )
 }

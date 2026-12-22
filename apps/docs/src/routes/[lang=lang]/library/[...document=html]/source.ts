@@ -4,12 +4,10 @@ import { pipe } from '@shumoku/utils'
 import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import { repositoryDocs } from '#lib/server/content.ts'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs, repositoryPageContent } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
-import { SearchIndexing, SearchScope } from '#lib/server/search-indexing.ts'
 
 const libraryPages = () =>
   repositoryDocs.pages.filter(
@@ -48,36 +46,23 @@ export function libraryDocumentPages(): Result.Result<readonly Dyn<DocsPage>[], 
       langs.map((lang) =>
         pipe(
           RepositoryPage.localized(page, lang),
-          Result.andThen((localized) => {
-            return pipe(
-              Result.sequence({
-                title: PageTitle.seal(localized.title),
-                url: DocsPath.seal(
-                  resolve('/[lang=lang]/library/[...document=html]', {
-                    lang,
-                    document: page.route,
-                  }),
-                ),
+          Result.andThen((localized) =>
+            pipe(
+              DocsPage.fields({
+                lang,
+                path: resolve('/[lang=lang]/library/[...document=html]', {
+                  lang,
+                  document: page.route,
+                }),
+                title: localized.title,
+                llmsScope: LlmsScope.Library.create({}),
+                searchable: page.searchable,
               }),
-              Result.map(({ title, url }) =>
-                LibraryDocumentPage.dyn<DocsPage>(
-                  LibraryDocumentPage.seal({
-                    url,
-                    lang,
-                    title,
-                    llmsScope: LlmsScope.Library.create({}),
-                    search: SearchIndexing.forPage(
-                      page.searchable,
-                      SearchScope.defaultScope(),
-                      title,
-                    ),
-                    server: undefined,
-                    page,
-                  }),
-                ),
+              Result.map((fields) =>
+                LibraryDocumentPage.dyn<DocsPage>(LibraryDocumentPage.seal({ ...fields, page })),
               ),
-            )
-          }),
+            ),
+          ),
         ),
       ),
     ),

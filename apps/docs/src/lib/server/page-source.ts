@@ -1,6 +1,6 @@
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
-import { flow } from '@shumoku/utils'
+import { flow, pipe } from '@shumoku/utils'
 import { type Dyn, type Self, Trait } from 'valof'
 import type { MissingRepositorySourceError } from '#lib/domain/repository.ts'
 import type { InvalidProductVersionError } from '#lib/domain/server-version.ts'
@@ -12,10 +12,10 @@ import {
   DocsPath,
   type EmptyPageTitleError,
   type InvalidDocsPathError,
-  type PageTitle,
+  PageTitle,
 } from '#lib/server/docs-path.ts'
 import type { LlmsScope } from '#lib/server/llms.ts'
-import { SearchIndexing } from '#lib/server/search-indexing.ts'
+import { SearchIndexing, SearchScope } from '#lib/server/search-indexing.ts'
 import type { DocsServerMeta } from '#lib/server/server-meta.ts'
 
 export class DocsResourceNotFoundError extends ErrorFactory({
@@ -49,6 +49,40 @@ export type DocsPage = Trait<
 >
 export const DocsPage = Trait.companion<DocsPage>()
   .implAssoc(() => ({
+    /**
+     * Seals a page's path and titles into the fields every page has. Search indexes the page under
+     * `heading` (default `title`) in `searchScope` (default the default scope), unless
+     * `searchable` is false.
+     */
+    fields: (input: {
+      lang: Lang
+      path: string
+      title: string
+      llmsScope: LlmsScope
+      server?: DocsServerMeta
+      searchScope?: SearchScope
+      searchable?: boolean
+      heading?: string
+    }) =>
+      pipe(
+        Result.sequence({
+          url: DocsPath.seal(input.path),
+          title: PageTitle.seal(input.title),
+          heading: PageTitle.seal(input.heading ?? input.title),
+        }),
+        Result.map(({ url, title, heading }) => ({
+          url,
+          lang: input.lang,
+          title,
+          llmsScope: input.llmsScope,
+          search: SearchIndexing.forPage(
+            input.searchable ?? true,
+            input.searchScope ?? SearchScope.defaultScope(),
+            heading,
+          ),
+          server: input.server,
+        })),
+      ),
     markdown: (page: Dyn<DocsPage>): Result.ResultAsync<string, DocsError> =>
       flow(
         page.content(),

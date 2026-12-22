@@ -5,11 +5,9 @@ import { type Dyn, Val } from 'valof'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import type { ServerDocsArtifact } from '#lib/domain/server-docs.ts'
 import { repositoryDocs, serverVersions } from '#lib/server/content.ts'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs, repositoryPageContent } from '#lib/server/docs.ts'
 import { markdownRenderer } from '#lib/server/markdown-renderer.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
-import { SearchIndexing } from '#lib/server/search-indexing.ts'
 import { ServerVersionScope } from '#lib/server/server-version-scope.ts'
 
 export const publishedServerPage = (page: RepositoryPage) =>
@@ -53,47 +51,33 @@ const ServerDocumentPage = Val.companion<ServerDocumentPage>()
   .build()
 
 export function serverDocumentPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
-  return Result.sequence(
-    serverVersions.versions.flatMap<Result.Result<Dyn<DocsPage>, DocsError>>((artifact) => {
-      const version = artifact.release.version
-      const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
-      if (Result.isFailure(scope)) return [scope]
-      const { server, searchScope, llmsScope } = scope.value
-      return artifact.pages.filter(publishedServerPage).flatMap((page) =>
-        langs.map((lang) =>
-          pipe(
-            RepositoryPage.localized(page, lang),
-            Result.andThen((localized) => {
-              return pipe(
-                Result.sequence({
-                  title: PageTitle.seal(localized.title),
-                  url: DocsPath.seal(
-                    resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
-                      lang,
-                      version,
-                      document: page.route,
-                    }),
-                  ),
+  return ServerVersionScope.flatMapVersions(serverVersions, (artifact, scope) =>
+    artifact.pages.filter(publishedServerPage).flatMap((page) =>
+      langs.map((lang) =>
+        pipe(
+          RepositoryPage.localized(page, lang),
+          Result.andThen((localized) =>
+            pipe(
+              DocsPage.fields({
+                ...scope,
+                lang,
+                path: resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
+                  lang,
+                  version: artifact.release.version,
+                  document: page.route,
                 }),
-                Result.map(({ title, url }) =>
-                  ServerDocumentPage.dyn<DocsPage>(
-                    ServerDocumentPage.seal({
-                      url,
-                      lang,
-                      title,
-                      llmsScope,
-                      search: SearchIndexing.forPage(page.searchable, searchScope, title),
-                      server,
-                      artifact,
-                      page,
-                    }),
-                  ),
+                title: localized.title,
+                searchable: page.searchable,
+              }),
+              Result.map((fields) =>
+                ServerDocumentPage.dyn<DocsPage>(
+                  ServerDocumentPage.seal({ ...fields, artifact, page }),
                 ),
-              )
-            }),
+              ),
+            ),
           ),
         ),
-      )
-    }),
+      ),
+    ),
   )
 }

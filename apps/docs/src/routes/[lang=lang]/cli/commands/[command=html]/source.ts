@@ -5,11 +5,9 @@ import { type Dyn, Val } from 'valof'
 import type { CliCommand } from '#lib/domain/reference.ts'
 import { cliCommandContent } from '#lib/features/reference/cli/cli.ts'
 import { cliReference } from '#lib/server/content.ts'
-import { DocsPath, PageTitle } from '#lib/server/docs-path.ts'
 import { langs } from '#lib/server/docs.ts'
 import { LlmsScope } from '#lib/server/llms.ts'
 import { type DocsError, DocsPage } from '#lib/server/page-source.ts'
-import { SearchIndexing } from '#lib/server/search-indexing.ts'
 
 export const entries = () =>
   cliReference.commands.flatMap(({ name }) => langs.map((lang) => ({ lang, command: name })))
@@ -29,32 +27,22 @@ const CliCommandPage = Val.companion<CliCommandPage>()
 export function cliCommandPages(): Result.Result<readonly Dyn<DocsPage>[], DocsError> {
   return Result.sequence(
     cliReference.commands.flatMap((command) =>
-      langs.map((lang) => {
-        return pipe(
-          Result.sequence({
-            title: PageTitle.seal(command.usage),
-            url: DocsPath.seal(
-              resolve('/[lang=lang]/cli/commands/[command=html]', {
-                lang,
-                command: command.name,
-              }),
-            ),
+      langs.map((lang) =>
+        pipe(
+          DocsPage.fields({
+            lang,
+            path: resolve('/[lang=lang]/cli/commands/[command=html]', {
+              lang,
+              command: command.name,
+            }),
+            title: command.usage,
+            llmsScope: LlmsScope.Cli.create({}),
           }),
-          Result.map(({ title, url }) =>
-            CliCommandPage.dyn<DocsPage>(
-              CliCommandPage.seal({
-                url,
-                lang,
-                title,
-                llmsScope: LlmsScope.Cli.create({}),
-                search: SearchIndexing.defaultIndexed(title),
-                server: undefined,
-                command,
-              }),
-            ),
+          Result.map((fields) =>
+            CliCommandPage.dyn<DocsPage>(CliCommandPage.seal({ ...fields, command })),
           ),
-        )
-      }),
+        ),
+      ),
     ),
   )
 }

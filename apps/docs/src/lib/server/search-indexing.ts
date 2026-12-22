@@ -42,8 +42,6 @@ export const SearchIndexing = Enum.companion<SearchIndexing>()
       }),
   }))
   .implAssoc(() => ({
-    defaultIndexed: (heading: PageTitle): SearchIndexing =>
-      SearchIndexing.Indexed.create({ scope: SearchScope.defaultScope(), heading }),
     forPage: (searchable: boolean, scope: SearchScope, heading: PageTitle): SearchIndexing =>
       searchable
         ? SearchIndexing.Indexed.create({ scope, heading })
