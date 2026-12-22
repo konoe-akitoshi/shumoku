@@ -71,9 +71,6 @@ jobs:
           key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
 
-      - name: Verify committed references
-        run: pnpm --dir apps/docs run check:references
-
       # One Docs build serves both checks: next with stable, archived stable and beta fixtures.
       - name: Verify generated documentation contracts
         run: pnpm run docs:check
@@ -191,6 +188,9 @@ jobs:
       - name: Test Server release intent
         run: pnpm exec vitest run scripts/server-release-intent.test.ts
 
+      - name: Test Server docs publication
+        run: pnpm exec vitest run scripts/publish-server-docs.test.ts
+
   knip:
     needs: build
     runs-on: ubuntu-latest
@@ -219,6 +219,10 @@ jobs:
       # `pnpm run build` without the Docs, which the docs job builds.
       - name: Build
         run: pnpm exec vp run --filter '!{.}' --filter '!@shumoku/server' --filter '!@shumoku/docs' build
+
+      # Docs is skipped above, so generate its `.svelte-kit/` (`$app/tsconfig`, `./$types`) for knip.
+      - name: Sync docs SvelteKit types
+        run: pnpm --dir apps/docs run sync
 
       - name: Unused code detection (knip)
         run: pnpm run knip

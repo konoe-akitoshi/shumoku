@@ -1,4 +1,4 @@
 dist/
-.astro/
+.svelte-kit/
 node_modules/
 .generated/

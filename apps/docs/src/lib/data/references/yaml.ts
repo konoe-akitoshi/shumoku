@@ -1,0 +1,176 @@
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import ts from 'typescript'
+import { YamlReferenceModel } from '#lib/domain/reference.ts'
+import { repositoryFileUrl } from '#lib/domain/site.ts'
+
+const EXAMPLE_FILE = 'libs/@shumoku/core/examples/getting-started.yaml'
+const SCHEMA_FILE = 'libs/@shumoku/core/src/input/model.ts'
+
+/** Sections in reading order: the document, then what it lists, then the smaller shapes. */
+const SECTIONS = [
+  { id: 'document', title: 'Document', type: 'Network' },
+  { id: 'node', title: 'Node', type: 'Node' },
+  { id: 'port', title: 'Port', type: 'Port' },
+  { id: 'link', title: 'Link', type: 'Link' },
+  { id: 'node-end', title: 'Link end: node', type: 'NodeEnd' },
+  { id: 'segment-end', title: 'Link end: segment', type: 'SegmentEnd' },
+  { id: 'routing-domain-end', title: 'Link end: routing domain', type: 'RoutingDomainEnd' },
+  { id: 'plug', title: 'Plug', type: 'Plug' },
+  { id: 'module', title: 'Module', type: 'Module' },
+  { id: 'cable', title: 'Cable', type: 'Cable' },
+  { id: 'termination', title: 'Termination', type: 'Termination' },
+  { id: 'group', title: 'Group', type: 'Group' },
+  { id: 'segment', title: 'Segment', type: 'Segment' },
+  { id: 'routing-domain', title: 'Routing domain', type: 'RoutingDomain' },
+  { id: 'connection', title: 'Connection', type: 'Connection' },
+  { id: 'redundancy', title: 'Redundancy set', type: 'Redundancy' },
+] as const
+
+/** Value shapes that fields refer to by name. */
+const VALUE_TYPES = ['Rate', 'Length', 'Product', 'OneOrMore'] as const
+
+/** The input model's source file with the checker that resolves its TSDoc. */
+class InputTypes {
+  readonly #checker: ts.TypeChecker
+  readonly #source: ts.SourceFile
+  readonly #declarations: ReadonlyMap<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>
+
+  constructor(checker: ts.TypeChecker, source: ts.SourceFile) {
+    this.#checker = checker
+    this.#source = source
+    this.#declarations = new Map(
+      source.statements
+        .filter(
+          (statement) =>
+            ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement),
+        )
+        .map((declaration) => [declaration.name.text, declaration]),
+    )
+  }
+
+  /** The comment that opens the file. */
+  description(): string {
+    const match = /^\/\*\*([\s\S]*?)\*\//.exec(this.#source.getFullText())
+
+    return (match?.[1] ?? '')
+      .split('\n')
+      .map((line) => line.replace(/^\s*\* ?/, ''))
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  }
+
+  /** An interface: each property is a field. */
+  section(id: string, title: string, typeName: string): YamlReferenceModel['sections'][number] {
+    const declaration = this.#declarations.get(typeName)
+    if (!declaration || !ts.isInterfaceDeclaration(declaration)) {
+      throw new Error(`${SCHEMA_FILE}: ${typeName} is not an interface`)
+    }
+
+    return {
+      id,
+      title,
+      description: this.#documentation(declaration),
+      fields: declaration.members.filter(ts.isPropertySignature).map((member) => ({
+        name: member.name.getText(this.#source),
+        type: this.#typeText(member.type),
+        description: this.#documentation(member),
+        required: !member.questionToken,
+        values: this.#literalValues(member.type),
+      })),
+    }
+  }
+
+  /** A type alias, as a field of the section that lists the value types. */
+  valueType(name: string): YamlReferenceModel['sections'][number]['fields'][number] {
+    const declaration = this.#declarations.get(name)
+    if (!declaration || !ts.isTypeAliasDeclaration(declaration)) {
+      throw new Error(`${SCHEMA_FILE}: ${name} is not a type alias`)
+    }
+
+    return {
+      name,
+      type: this.#typeText(declaration.type),
+      description: this.#documentation(declaration),
+      required: false,
+      values: undefined,
+    }
+  }
+
+  #documentation(node: ts.Node & { name: ts.Node }): string {
+    const symbol = this.#checker.getSymbolAtLocation(node.name)
+
+    return symbol
+      ? ts.displayPartsToString(symbol.getDocumentationComment(this.#checker)).trim()
+      : ''
+  }
+
+  /** The type as written, without `readonly`, so a field reads as the YAML is written. */
+  #typeText(type: ts.TypeNode | undefined): string {
+    return (type?.getText(this.#source) ?? 'unknown')
+      .replace(/\breadonly\s+/g, '')
+      .replace(
+        /\b(Group|RoutingDomain|Connection|Segment|Node|Redundancy|Link)Id\b/g,
+        (_, name: string) => idWords(name),
+      )
+      .replace(/\s+/g, ' ')
+  }
+
+  #literalValues(type: ts.TypeNode | undefined): string[] | undefined {
+    if (!type) return undefined
+
+    const parts = ts.isUnionTypeNode(type) ? [...type.types] : [type]
+
+    return parts.every(ts.isLiteralTypeNode)
+      ? parts.map((part) => part.getText(this.#source))
+      : undefined
+  }
+}
+
+/**
+ * Describes the network YAML from the input model's types: each interface is a section, each
+ * property a field, and the TSDoc comments are the descriptions.
+ */
+export async function loadYamlReference(repoRoot: string): Promise<YamlReferenceModel> {
+  const types = readInputTypes(repoRoot)
+
+  return YamlReferenceModel.seal({
+    title: 'Shumoku YAML',
+    description: types.description(),
+    sections: [
+      ...SECTIONS.map(({ id, title, type }) => types.section(id, title, type)),
+      {
+        id: 'value-types',
+        title: 'Value types',
+        description: 'Shapes that fields above refer to by name.',
+        fields: VALUE_TYPES.map((name) => types.valueType(name)),
+      },
+    ],
+    example: {
+      file: EXAMPLE_FILE,
+      contents: await readFile(path.join(repoRoot, EXAMPLE_FILE), 'utf8'),
+    },
+    source: {
+      file: SCHEMA_FILE,
+      url: repositoryFileUrl('main', SCHEMA_FILE),
+    },
+  })
+}
+
+function readInputTypes(repoRoot: string): InputTypes {
+  const schemaPath = path.join(repoRoot, SCHEMA_FILE)
+  const program = ts.createProgram([schemaPath], {
+    strict: true,
+    target: ts.ScriptTarget.ES2022,
+  })
+  const source = program.getSourceFile(schemaPath)
+  if (!source) throw new Error(`${SCHEMA_FILE}: file not found`)
+
+  return new InputTypes(program.getTypeChecker(), source)
+}
+
+/** An id type reads as what it names: `NodeId` → `node id`. */
+function idWords(name: string): string {
+  return `${name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()} id`
+}

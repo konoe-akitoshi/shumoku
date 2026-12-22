@@ -1,0 +1,40 @@
+<script lang="ts">
+  import { SITE_NAME } from '#lib/domain/site.ts'
+</script>
+
+<svelte:head>
+  <meta name="robots" content="noindex" />
+  <title>Page not found · {SITE_NAME}</title>
+</svelte:head>
+
+<div class="not-found">
+  <h1>Page not found</h1>
+  <p lang="ja">ページが見つかりません。</p>
+  <p>
+    <a href="/en" lang="en">Docs in English</a>
+    · <a href="/ja" lang="ja">日本語のドキュメント</a>
+  </p>
+</div>
+
+<style>
+  :global(body) {
+    margin: 0;
+  }
+  .not-found {
+    min-height: 100vh;
+    display: grid;
+    place-content: center;
+    gap: 0.5rem;
+    padding: 2rem;
+    font-family: system-ui, sans-serif;
+    color-scheme: light dark;
+    text-align: center;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+  p {
+    margin: 0;
+  }
+</style>
