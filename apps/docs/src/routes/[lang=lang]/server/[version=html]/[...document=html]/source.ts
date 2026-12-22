@@ -17,13 +17,13 @@ import { SearchIndexing } from '#lib/server/search-indexing.js'
 import { DocsServerMeta } from '#lib/server/server-meta.js'
 import { ServerVersionScope } from '#lib/server/server-version-scope.js'
 
-export const publishedServerPage = (route: string, publication: string | undefined) =>
-  route !== 'overview' && publication !== 'private'
+export const publishedServerPage = (page: RepositoryPage) =>
+  !RepositoryPage.isOverview(page) && !RepositoryPage.isPrivate(page)
 
 export const entries = () =>
   serverVersions.versions.flatMap((artifact) =>
     artifact.pages
-      .filter(({ route, publication }) => publishedServerPage(route, publication))
+      .filter(publishedServerPage)
       .flatMap((page) =>
         langs.map((lang) => ({ lang, version: artifact.release.version, document: page.route })),
       ),
@@ -77,42 +77,40 @@ export const ServerDocumentPageSource = Val.companion<ServerDocumentPageSource>(
           const scope = ServerVersionScope.fromArtifact(artifact, serverVersions)
           if (Result.isFailure(scope)) return [scope]
           const { server, searchScope, llmsScope } = scope.value
-          return artifact.pages
-            .filter(({ route, publication }) => publishedServerPage(route, publication))
-            .flatMap((page) =>
-              langs.map((lang) =>
-                pipe(
-                  RepositoryPage.localized(page, lang),
-                  Result.andThen((localized) => {
-                    return pipe(
-                      Result.sequence({
-                        title: PageTitle.seal(localized.title),
-                        url: DocsPath.seal(
-                          resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
-                            lang,
-                            version,
-                            document: page.route,
-                          }),
-                        ),
-                      }),
-                      Result.map(({ title, url }) =>
-                        ServerDocumentPage.dyn<DocsPage>(
-                          ServerDocumentPage.seal({
-                            url,
-                            lang,
-                            title,
-                            llmsScope,
-                            search: SearchIndexing.forPage(page.searchable, searchScope, title),
-                            server,
-                            pageId: page.id,
-                          }),
-                        ),
+          return artifact.pages.filter(publishedServerPage).flatMap((page) =>
+            langs.map((lang) =>
+              pipe(
+                RepositoryPage.localized(page, lang),
+                Result.andThen((localized) => {
+                  return pipe(
+                    Result.sequence({
+                      title: PageTitle.seal(localized.title),
+                      url: DocsPath.seal(
+                        resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
+                          lang,
+                          version,
+                          document: page.route,
+                        }),
                       ),
-                    )
-                  }),
-                ),
+                    }),
+                    Result.map(({ title, url }) =>
+                      ServerDocumentPage.dyn<DocsPage>(
+                        ServerDocumentPage.seal({
+                          url,
+                          lang,
+                          title,
+                          llmsScope,
+                          search: SearchIndexing.forPage(page.searchable, searchScope, title),
+                          server,
+                          pageId: page.id,
+                        }),
+                      ),
+                    ),
+                  )
+                }),
               ),
-            )
+            ),
+          )
         }),
       ),
   }))

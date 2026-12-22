@@ -12,9 +12,7 @@ import { DocsPage, DocsResourceNotFoundError, PageSource } from '#lib/server/pag
 import { SearchIndexing, SearchScope } from '#lib/server/search-indexing.js'
 
 const projectPages = () =>
-  repositoryDocs.pages.filter(
-    ({ owner, publication }) => owner === 'project' && publication !== 'private',
-  )
+  repositoryDocs.pages.filter((page) => page.owner === 'project' && !RepositoryPage.isPrivate(page))
 
 export const entries = () =>
   projectPages().flatMap((page) => langs.map((lang) => ({ lang, document: page.route })))

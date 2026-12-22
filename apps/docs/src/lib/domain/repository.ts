@@ -80,6 +80,9 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
       pipe(parseWithContext(RepositoryPageSchema, value, 'RepositoryPage'), Result.map(seal)),
   )
   .impl(() => ({
+    isPrivate: ({ publication }): boolean => publication === 'private',
+    /** The overview page is served at its section's root. */
+    isOverview: ({ route }): boolean => route === 'overview',
     allSources: ({ sources }): readonly RepositoryDocumentSource[] =>
       [sources.en, sources.ja].filter((source) => source !== undefined),
     /** The page in `lang`, or in the language it has when `lang` is missing. */
@@ -108,11 +111,8 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
         fallback: source.locale !== lang,
       })
     },
-    path: (
-      { owner, route },
-      lang: 'en' | 'ja',
-      serverVersion: ServerVersion | undefined,
-    ): string => {
+    path: (page, lang: 'en' | 'ja', serverVersion: ServerVersion | undefined): string => {
+      const { owner, route } = page
       if (owner === 'project') return `/${lang}/${route}`
 
       const base =
@@ -120,7 +120,7 @@ export const RepositoryPage = Val.companion<RepositoryPage>()
           ? `/${lang}/server/${serverVersion}`
           : `/${lang}/${owner}`
 
-      return route === 'overview' ? base : `${base}/${route}`
+      return RepositoryPage.isOverview(page) ? base : `${base}/${route}`
     },
   }))
   .implAssoc(({ seal }) => ({

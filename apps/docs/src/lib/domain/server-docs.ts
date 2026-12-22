@@ -246,7 +246,7 @@ export const ServerDocsArtifact = Val.companion<ServerDocsArtifact>()
       const page = current.pages.find((item) => `/${item.route}` === suffix)
       if (page) {
         const match = target.pages.find(
-          (item) => item.id === page.id && item.publication !== 'private',
+          (item) => item.id === page.id && !RepositoryPage.isPrivate(item),
         )
         return match ? `${base}/${match.route}` : base
       }

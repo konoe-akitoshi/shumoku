@@ -100,7 +100,7 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
       const policies = Result.unwrap(
         Result.sequence(
           repositoryDocs.pages.filter(
-            ({ kind, publication }) => kind === 'policy' && publication !== 'private',
+            (page) => page.kind === 'policy' && !RepositoryPage.isPrivate(page),
           ),
           (page) =>
             pipe(

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { Result } from '@praha/byethrow'
 import * as v from 'valibot'
 import { ServerVersionsModel } from '../../src/lib/domain/server-docs'
+import { ServerVersion } from '../../src/lib/domain/server-version'
 import { SearchIndexPath } from '../../src/lib/features/search/search'
 import { parseWithContext } from '../../src/lib/shared/valibot'
 import { ServerDocsArtifact } from '../generate/sync-server-versions'
@@ -94,7 +95,8 @@ const defaultIndexes = new Map(
 for (const artifact of artifacts) {
   const { version, channel, tag } = artifact.release
   if (channel === 'development') {
-    if (version !== 'next' || tag !== null) throw new Error('development docs must use next')
+    if (!ServerVersion.isNext(version) || tag !== null)
+      throw new Error('development docs must use next')
   } else if (tag !== `server-v${version}`) {
     throw new Error(`${version}: tag and version do not match`)
   }

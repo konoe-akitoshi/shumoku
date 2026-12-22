@@ -13,8 +13,10 @@ import { SearchIndexing, SearchScope } from '#lib/server/search-indexing.js'
 
 const libraryPages = () =>
   repositoryDocs.pages.filter(
-    ({ owner, route, publication }) =>
-      owner === 'library' && route !== 'overview' && publication !== 'private',
+    (page) =>
+      page.owner === 'library' &&
+      !RepositoryPage.isOverview(page) &&
+      !RepositoryPage.isPrivate(page),
   )
 
 export const entries = () =>

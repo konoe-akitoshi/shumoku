@@ -12,9 +12,7 @@ export const entries: EntryGenerator = sourceEntries
 
 export const load: PageServerLoad = async ({ params: { lang, version, document } }) => {
   const { artifact, server } = serverArtifact(version)
-  const page = artifact.pages.find(
-    ({ route, publication }) => route === document && publishedServerPage(route, publication),
-  )
+  const page = artifact.pages.find((item) => item.route === document && publishedServerPage(item))
   if (!page) error(404)
   const doc = Result.unwrap(
     await RepositoryDocument.render(page, {

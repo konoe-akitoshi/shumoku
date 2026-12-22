@@ -168,7 +168,7 @@ const navigation = Object.fromEntries(
           href: `${base}/guides/${guide.slug.replace(/^server\//, '')}`,
         })),
       ...snapshot.pages
-        .filter((page) => page.publication === 'public' && page.route !== 'overview')
+        .filter((page) => page.publication === 'public' && !RepositoryPage.isOverview(page))
         .map((page) => ({
           label: page.title[lang] ?? page.title[page.canonicalLocale] ?? page.id,
           href: `${base}/${page.route}`,
