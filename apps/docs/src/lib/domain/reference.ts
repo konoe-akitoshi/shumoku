@@ -5,7 +5,7 @@ import { Val } from 'valof'
 import {
   optionalField,
   parseWithContext,
-  sealedBy,
+  schemaFrom,
   type SealInput,
   type SchemaParseError,
 } from '#lib/shared/valibot.js'
@@ -22,7 +22,7 @@ export const PackageInfo = Val.companion<PackageInfo>()
   )
   .implAssoc(({ seal }) => ({
     fromRaw: (value: unknown, context: string): Result.Result<PackageInfo, SchemaParseError> =>
-      parseWithContext(sealedBy(seal), value, context),
+      parseWithContext(schemaFrom(seal), value, context),
   }))
   .build()
 
@@ -56,8 +56,8 @@ export const ReferenceSymbol = Val.companion<ReferenceSymbol>()
   .build()
 
 const PackageReferenceModelSchema = v.object({
-  package: sealedBy(PackageInfo.seal),
-  symbols: v.array(sealedBy(ReferenceSymbol.seal)),
+  package: schemaFrom(PackageInfo.seal),
+  symbols: v.array(schemaFrom(ReferenceSymbol.seal)),
 })
 export type PackageReferenceModel = Val<
   'PackageReferenceModel',
@@ -105,7 +105,7 @@ export const ApiOperation = Val.companion<ApiOperation>()
 const ServerReferenceModelSchema = v.object({
   schemaVersion: v.literal(1),
   api: v.object({ title: v.string(), version: v.string(), description: v.string() }),
-  operations: v.array(sealedBy(ApiOperation.seal)),
+  operations: v.array(schemaFrom(ApiOperation.seal)),
 })
 export type ServerReferenceModel = Val<
   'ServerReferenceModel',
@@ -127,7 +127,7 @@ export const ServerReferenceModel = Val.companion<ServerReferenceModel>()
       value: unknown,
       context: string,
     ): Result.Result<ServerReferenceModel, SchemaParseError> =>
-      parseWithContext(sealedBy(seal), value, context),
+      parseWithContext(schemaFrom(seal), value, context),
   }))
   .build()
 
@@ -161,7 +161,7 @@ const CliCommandSchema = v.object({
   summary: v.string(),
   usage: v.string(),
   input: v.object({ name: v.string(), description: v.array(v.string()) }),
-  options: v.array(sealedBy(CliOption.seal)),
+  options: v.array(schemaFrom(CliOption.seal)),
   examples: v.array(v.string()),
 })
 export type CliCommand = Val<'CliCommand', v.InferOutput<typeof CliCommandSchema>>
@@ -176,8 +176,8 @@ export const CliCommand = Val.companion<CliCommand>()
   .build()
 
 const CliReferenceModelSchema = v.object({
-  package: sealedBy(PackageInfo.seal),
-  commands: v.array(sealedBy(CliCommand.seal)),
+  package: schemaFrom(PackageInfo.seal),
+  commands: v.array(schemaFrom(CliCommand.seal)),
   source: v.object({ file: v.string(), url: v.string() }),
 })
 export type CliReferenceModel = Val<
@@ -270,7 +270,7 @@ export const PluginReference = Val.companion<PluginReference>()
 
 const PluginsReferenceModelSchema = v.object({
   schemaVersion: v.literal(1),
-  plugins: v.array(sealedBy(PluginReference.seal)),
+  plugins: v.array(schemaFrom(PluginReference.seal)),
 })
 export type PluginsReferenceModel = Val<
   'PluginsReferenceModel',
@@ -292,6 +292,6 @@ export const PluginsReferenceModel = Val.companion<PluginsReferenceModel>()
       value: unknown,
       context: string,
     ): Result.Result<PluginsReferenceModel, SchemaParseError> =>
-      parseWithContext(sealedBy(seal), value, context),
+      parseWithContext(schemaFrom(seal), value, context),
   }))
   .build()

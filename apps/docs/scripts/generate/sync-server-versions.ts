@@ -12,7 +12,7 @@ import * as v from 'valibot'
 import { Val } from 'valof'
 import { ArtifactIntegrity, ServerDocsRelease } from '../../src/lib/domain/server-docs'
 import { ServerVersion } from '../../src/lib/domain/server-version'
-import { type SchemaParseError, parseWithContext, sealedBy } from '../../src/lib/shared/valibot'
+import { type SchemaParseError, parseWithContext, schemaFrom } from '../../src/lib/shared/valibot'
 
 type JsonRecord = Record<string, unknown>
 
@@ -33,8 +33,8 @@ export class ArtifactDigestMismatchError extends ErrorFactory({
 const ArtifactSchema = v.looseObject({
   schemaVersion: v.literal(2),
   product: v.literal('server'),
-  release: sealedBy(ServerDocsRelease.seal),
-  integrity: sealedBy(ArtifactIntegrity.seal),
+  release: schemaFrom(ServerDocsRelease.seal),
+  integrity: schemaFrom(ArtifactIntegrity.seal),
 })
 
 export type ServerDocsArtifact = Val<

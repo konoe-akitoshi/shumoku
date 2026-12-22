@@ -9,7 +9,7 @@ import { Val } from 'valof'
 import { LocaleSchema } from '../../src/lib/domain/site'
 import {
   parseWithContext,
-  sealedBy,
+  schemaFrom,
   type SealInput,
   type SchemaParseError,
 } from '../../src/lib/shared/valibot'
@@ -47,7 +47,7 @@ const GuideMetadata = Val.companion<GuideMetadata>()
   )
   .implAssoc(({ seal }) => ({
     fromRaw: (value: unknown, context: string): Result.Result<GuideMetadata, SchemaParseError> =>
-      parseWithContext(sealedBy(seal), value, context),
+      parseWithContext(schemaFrom(seal), value, context),
   }))
   .build()
 
@@ -70,7 +70,7 @@ const Journey = Val.companion<Journey>()
   )
   .implAssoc(({ seal }) => ({
     fromRaw: (value: unknown, context: string): Result.Result<Journey, SchemaParseError> =>
-      parseWithContext(sealedBy(seal), value, context),
+      parseWithContext(schemaFrom(seal), value, context),
   }))
   .build()
 
