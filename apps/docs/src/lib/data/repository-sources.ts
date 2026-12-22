@@ -1,17 +1,11 @@
 import path from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { Result } from '@praha/byethrow'
-import { ErrorFactory } from '@praha/error-factory'
-import { flow, pipe } from '@shumoku/utils'
+import { flow } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import {
-  listFiles,
-  type ModelLoadError,
-  type ModelReadError,
-  readJsonFile,
-  readText,
-} from '#lib/data/files.ts'
-import { splitFrontmatter } from '#lib/data/frontmatter.ts'
+import { DocumentError, parseFrontmatter } from '#lib/data/documents.ts'
+import { listFiles, type ModelLoadError, readJsonFile, readText } from '#lib/data/files.ts'
 import { GUIDE_FILE_PATTERN } from '#lib/data/server-guides.ts'
 import {
   DocumentAudienceSchema,
@@ -39,36 +33,14 @@ import {
 const CONTENT_DIRECTORY = 'apps/docs/content'
 const MANIFEST_FILE = 'apps/docs/docs.manifest.json'
 
-export class RepositoryFrontmatterError extends ErrorFactory({
-  name: 'RepositoryFrontmatterError',
-  message: ({ file, details }) => `${file}: ${details}`,
-  fields: ErrorFactory.fields<{ file: string; details: string }>(),
-}) {}
-
-export class RepositoryManifestError extends ErrorFactory({
-  name: 'RepositoryManifestError',
-  message: ({ context, details }) => `${context}: ${details}`,
-  fields: ErrorFactory.fields<{ context: string; details: string }>(),
-}) {}
-
-export class RepositoryPageConflictError extends ErrorFactory({
-  name: 'RepositoryPageConflictError',
-  message: ({ file, details }) => `${file}: ${details}`,
-  fields: ErrorFactory.fields<{ file: string; details: string }>(),
-}) {}
-
-export type RepositorySourceError =
-  | ModelLoadError
-  | RepositoryFrontmatterError
-  | RepositoryManifestError
-  | RepositoryPageConflictError
+export type RepositorySourceError = ModelLoadError | DocumentError
 
 const NonBlankStringSchema = v.pipe(
   v.string(),
   v.check((value) => value.trim() !== '', 'must be a non-empty string'),
 )
 
-const DocumentDeclarationSchema = v.object({
+const SourceDocumentSchema = v.object({
   id: NonBlankStringSchema,
   owner: DocumentOwnerSchema,
   route: v.pipe(
@@ -84,18 +56,26 @@ const DocumentDeclarationSchema = v.object({
   audience: optionalField(DocumentAudienceSchema),
   publication: optionalField(DocumentPublicationSchema),
   searchable: optionalField(v.boolean()),
+  file: v.string(),
+  body: v.string(),
 })
-type DocumentDeclaration = Val<
-  'DocumentDeclaration',
-  v.InferOutput<typeof DocumentDeclarationSchema>
->
-const DocumentDeclaration = Val.companion<DocumentDeclaration>()
-  .implSeal(sealWith(DocumentDeclarationSchema, 'DocumentDeclaration'))
+type SourceDocument = Val<'SourceDocument', v.InferOutput<typeof SourceDocumentSchema>>
+const SourceDocument = Val.companion<SourceDocument>()
+  .implSeal(sealWith(SourceDocumentSchema, 'SourceDocument'))
+  .impl(() => ({
+    /** What every locale of a page must agree on, with the defaults filled in. */
+    pageMetadata: (document) => ({
+      owner: document.owner,
+      route: document.route,
+      kind: document.kind ?? (document.route === 'overview' ? 'overview' : 'guide'),
+      audience: document.audience ?? 'user',
+      publication: document.publication ?? 'public',
+      searchable: document.searchable ?? document.publication !== 'private',
+      canonicalLocale: document.canonicalLocale ?? document.locale,
+    }),
+  }))
   .implAssoc(({ seal }) => ({
-    fromRaw: (
-      value: unknown,
-      context: string,
-    ): Result.Result<DocumentDeclaration, SchemaParseError> =>
+    fromRaw: (value: unknown, context: string): Result.Result<SourceDocument, SchemaParseError> =>
       parse(schemaFrom(seal), value, context),
   }))
   .build()
@@ -118,84 +98,27 @@ export function loadRepositoryDocs(
 }
 
 /** Every document the site renders, sorted by id, each locale of a page merged into one. */
-export async function loadRepositoryPages(
+export function loadRepositoryPages(
   repositoryRoot: string,
 ): Result.ResultAsync<RepositoryPage[], RepositorySourceError> {
-  const manifestDocs = await readManifestDocuments(repositoryRoot)
-  if (Result.isFailure(manifestDocs)) return manifestDocs
-
-  const contentDocs = await readContentDocuments(repositoryRoot)
-  if (Result.isFailure(contentDocs)) return contentDocs
-
-  const documents = [...manifestDocs.value, ...contentDocs.value]
-  const pages = new Map<string, RepositoryPage>()
-  const routes = new Set<string>()
-  for (const { declaration: document, file, body } of documents) {
-    const routeKey = `${document.owner}/${document.route}`
-    const existing = pages.get(document.id)
-    if (routes.has(routeKey) && !existing) {
-      return Result.fail(
-        new RepositoryPageConflictError({ file, details: `duplicate route ${routeKey}` }),
-      )
-    }
-    if (existing && (existing.owner !== document.owner || existing.route !== document.route)) {
-      return Result.fail(
-        new RepositoryPageConflictError({
-          file,
-          details: 'localized page must keep owner and route',
-        }),
-      )
-    }
-
-    const metadata = {
-      kind: document.kind ?? (document.route === 'overview' ? 'overview' : 'guide'),
-      audience: document.audience ?? 'user',
-      publication: document.publication ?? 'public',
-      searchable: document.searchable ?? document.publication !== 'private',
-      canonicalLocale: document.canonicalLocale ?? document.locale,
-    } as const
-    if (
-      existing &&
-      (existing.kind !== metadata.kind ||
-        existing.audience !== metadata.audience ||
-        existing.publication !== metadata.publication ||
-        existing.searchable !== metadata.searchable ||
-        existing.canonicalLocale !== metadata.canonicalLocale)
-    ) {
-      return Result.fail(
-        new RepositoryPageConflictError({
-          file,
-          details: 'localized page has inconsistent metadata',
-        }),
-      )
-    }
-
-    const { locale } = document
-    if (existing?.sources[locale]) {
-      return Result.fail(
-        new RepositoryPageConflictError({
-          file,
-          details: `duplicate ${locale} source for ${document.id}`,
-        }),
-      )
-    }
-
-    const page = RepositoryPage.seal({
-      id: document.id,
-      owner: document.owner,
-      route: document.route,
-      ...metadata,
-      title: { ...existing?.title, [locale]: document.title },
-      description: { ...existing?.description, [locale]: document.description },
-      sources: { ...existing?.sources, [locale]: { locale, file, body } },
-    })
-    if (Result.isFailure(page)) return page
-
-    pages.set(document.id, page.value)
-    routes.add(routeKey)
-  }
-
-  return Result.succeed([...pages.values()].sort((left, right) => left.id.localeCompare(right.id)))
+  return flow(
+    Result.sequence([readManifestDocuments(repositoryRoot), readContentDocuments(repositoryRoot)]),
+    Result.map((lists) => lists.flat()),
+    Result.andThrough(checkRoutes),
+    Result.andThen((documents) =>
+      Result.sequence(
+        documents.filter(
+          ({ id }, index) => documents.findIndex((other) => other.id === id) === index,
+        ),
+        (first) =>
+          mergeLocales(
+            first,
+            documents.filter(({ id }) => id === first.id),
+          ),
+      ),
+    ),
+    Result.map((pages) => [...pages].sort((left, right) => left.id.localeCompare(right.id))),
+  )
 }
 
 /**
@@ -211,43 +134,68 @@ export function documentationSourceCommit(): string | undefined {
   return configured || undefined
 }
 
-/** Splits `key: value` frontmatter from the body. `true` and `false` become booleans. */
-function parseFrontmatter(
-  contents: string,
-  file: string,
-): Result.Result<{ metadata: Record<string, unknown>; body: string }, RepositoryFrontmatterError> {
-  const split = splitFrontmatter(contents)
-  if (!split) {
+/** Checks that no two pages share a route. */
+function checkRoutes(documents: readonly SourceDocument[]): Result.Result<void, DocumentError> {
+  const duplicate = documents.find(({ id, owner, route }, index) =>
+    documents
+      .slice(0, index)
+      .some((other) => other.id !== id && other.owner === owner && other.route === route),
+  )
+  if (!duplicate) return Result.succeed()
+
+  return Result.fail(
+    new DocumentError({
+      source: duplicate.file,
+      details: `duplicate route ${duplicate.owner}/${duplicate.route}`,
+    }),
+  )
+}
+
+/** The page made of `documents`, one for each locale, of which `first` is the first. */
+function mergeLocales(
+  first: SourceDocument,
+  documents: readonly SourceDocument[],
+): Result.Result<RepositoryPage, DocumentError | SchemaParseError> {
+  const metadata = SourceDocument.pageMetadata(first)
+  const conflicting = documents.find(
+    (document) => !isDeepStrictEqual(SourceDocument.pageMetadata(document), metadata),
+  )
+  if (conflicting) {
     return Result.fail(
-      new RepositoryFrontmatterError({
-        file,
-        details: 'document must start with YAML frontmatter',
+      new DocumentError({
+        source: conflicting.file,
+        details: `owner, route and metadata must match ${first.file}`,
+      }),
+    )
+  }
+  const duplicate = documents.find(({ locale }, index) =>
+    documents.slice(0, index).some((other) => other.locale === locale),
+  )
+  if (duplicate) {
+    return Result.fail(
+      new DocumentError({
+        source: duplicate.file,
+        details: `duplicate ${duplicate.locale} source for ${duplicate.id}`,
       }),
     )
   }
 
-  const entries: Array<readonly [string, string | boolean]> = []
-  for (const line of split.lines) {
-    const field = line.match(/^([A-Za-z][A-Za-z0-9]*):\s*(.*)$/)
-    const key = field?.[1]
-    const value = field?.[2]
-    if (!key || value === undefined) {
-      return Result.fail(
-        new RepositoryFrontmatterError({ file, details: `unsupported frontmatter line: ${line}` }),
-      )
-    }
-    entries.push([key, value === 'true' ? true : value === 'false' ? false : value])
-  }
-
-  return Result.succeed({ metadata: Object.fromEntries(entries), body: split.body })
+  return RepositoryPage.seal({
+    id: first.id,
+    ...metadata,
+    title: Object.fromEntries(documents.map(({ locale, title }) => [locale, title])),
+    description: Object.fromEntries(
+      documents.map(({ locale, description }) => [locale, description]),
+    ),
+    sources: Object.fromEntries(
+      documents.map(({ locale, file, body }) => [locale, { locale, file, body }]),
+    ),
+  })
 }
 
 async function readContentDocuments(
   repositoryRoot: string,
-): Result.ResultAsync<
-  Array<{ declaration: DocumentDeclaration; file: string; body: string }>,
-  ModelReadError | RepositoryFrontmatterError | SchemaParseError
-> {
+): Result.ResultAsync<SourceDocument[], RepositorySourceError> {
   const files = await listFiles(path.join(repositoryRoot, CONTENT_DIRECTORY))
   if (Result.isFailure(files)) return files
 
@@ -255,57 +203,42 @@ async function readContentDocuments(
     (file) => file.endsWith('.md') && !GUIDE_FILE_PATTERN.test(file),
   )
 
-  return Result.sequence(
-    documents.map(async (filePath) => {
-      const file = path.relative(repositoryRoot, filePath).split(path.sep).join('/')
-      const raw = await readText(filePath)
-      if (Result.isFailure(raw)) return raw
+  return Result.sequence(documents, (filePath) => {
+    const file = path.relative(repositoryRoot, filePath).split(path.sep).join('/')
+    const owner = file.slice(CONTENT_DIRECTORY.length + 1).split('/')[0]
 
-      const split = parseFrontmatter(raw.value, file)
-      if (Result.isFailure(split)) return split
-      const { metadata, body } = split.value
-
-      const owner = file.slice(CONTENT_DIRECTORY.length + 1).split('/')[0]
-
-      return pipe(
-        DocumentDeclaration.fromRaw({ ...metadata, owner }, file),
-        Result.map((declaration) => ({ declaration, file, body })),
-      )
-    }),
-  )
+    return flow(
+      readText(filePath),
+      Result.andThen((contents) => parseFrontmatter(contents, file)),
+      Result.andThen(({ metadata, body }) =>
+        SourceDocument.fromRaw({ ...metadata, owner, file, body }, file),
+      ),
+    )
+  })
 }
 
 async function readManifestDocuments(
   repositoryRoot: string,
-): Result.ResultAsync<
-  Array<{ declaration: DocumentDeclaration; file: string; body: string }>,
-  RepositoryManifestError | ModelLoadError
-> {
-  const manifestJson = await readJsonFile(path.join(repositoryRoot, MANIFEST_FILE))
-  if (Result.isFailure(manifestJson)) return manifestJson
-
-  const manifest = parse(ManifestSchema, manifestJson.value, MANIFEST_FILE)
+): Result.ResultAsync<SourceDocument[], RepositorySourceError> {
+  const manifest = await flow(
+    readJsonFile(path.join(repositoryRoot, MANIFEST_FILE)),
+    Result.andThen((raw) => parse(ManifestSchema, raw, MANIFEST_FILE)),
+  )
   if (Result.isFailure(manifest)) return manifest
 
   return Result.sequence(
     manifest.value.documents.map(async (entry, index) => {
-      const context = `${MANIFEST_FILE}: documents[${index}]`
+      const source = `${MANIFEST_FILE}: documents[${index}]`
       const file = path.posix.normalize(entry.source)
       if (file.startsWith('..') || path.posix.isAbsolute(file)) {
         return Result.fail(
-          new RepositoryManifestError({
-            context,
-            details: `source escapes the repository: ${file}`,
-          }),
+          new DocumentError({ source, details: `source escapes the repository: ${file}` }),
         )
       }
 
-      const body = await readText(path.join(repositoryRoot, file))
-      if (Result.isFailure(body)) return body
-
-      return pipe(
-        DocumentDeclaration.fromRaw(entry, context),
-        Result.map((declaration) => ({ declaration, file, body: body.value })),
+      return flow(
+        readText(path.join(repositoryRoot, file)),
+        Result.andThen((body) => SourceDocument.fromRaw({ ...entry, file, body }, source)),
       )
     }),
   )

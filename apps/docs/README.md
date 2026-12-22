@@ -127,10 +127,9 @@ references in its artifact:
 `pnpm run generate` (`scripts/generate.ts`), which the `server-docs` task runs before `build`,
 writes these files to `.generated/`, which is not committed:
 
-- `server-guide-index.json`: the metadata of the Server guides in `content/server/guides/`
-  (`src/lib/data/server-guides.ts`);
 - `server-artifact.json`: the Server documentation artifact for the working tree
-  (`src/lib/data/server-artifact.ts`);
+  (`src/lib/data/server-artifact.ts`), with the guides in `content/server/guides/`
+  (`src/lib/data/server-guides.ts`);
 - `server-versions.json`: the Server versions and aliases the site builds
   (`src/lib/data/server-versions.ts`).
 

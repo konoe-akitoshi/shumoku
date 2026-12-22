@@ -74,7 +74,7 @@ test('merges a manifest document and a content document of the same id by locale
   expect(page?.sources.en?.file).toBe('README.md')
 })
 
-test('rejects two documents on one route with RepositoryPageConflictError', async () => {
+test('rejects two documents on one route with DocumentError', async () => {
   const document = (id: string) =>
     `---\nid: ${id}\nroute: scene\nlocale: ja\ntitle: Scene\ndescription: 平面図\n---\n`
   await write('apps/docs/content/editor/a.md', document('editor-a'))
@@ -83,18 +83,18 @@ test('rejects two documents on one route with RepositoryPageConflictError', asyn
   const result = await loadRepositoryPages(root)
   expect(Result.isFailure(result)).toBe(true)
   if (Result.isFailure(result)) {
-    expect(result.error.name).toBe('RepositoryPageConflictError')
+    expect(result.error.name).toBe('DocumentError')
     expect(result.error.message).toContain('duplicate route editor/scene')
   }
 })
 
-test('rejects documents without frontmatter with RepositoryFrontmatterError', async () => {
+test('rejects documents without frontmatter with DocumentError', async () => {
   await write('apps/docs/content/editor/no-frontmatter.md', '# Missing frontmatter\n')
 
   const result = await loadRepositoryPages(root)
   expect(Result.isFailure(result)).toBe(true)
   if (Result.isFailure(result)) {
-    expect(result.error.name).toBe('RepositoryFrontmatterError')
+    expect(result.error.name).toBe('DocumentError')
   }
 })
 
@@ -111,4 +111,19 @@ test('names the file and the field when a declaration field is blank', async () 
     expect(result.error.message).toContain('apps/docs/content/editor/blank-route.md')
     expect(result.error.message).toContain('at route')
   }
+})
+
+test('rejects locales of one page whose metadata or language clash', async () => {
+  const document = (locale: string, audience: string) =>
+    `---\nid: editor-scene\nroute: scene\nlocale: ${locale}\ncanonicalLocale: ja\naudience: ${audience}\ntitle: Scene\ndescription: 平面図\n---\n`
+  await write('apps/docs/content/editor/scene.ja.md', document('ja', 'user'))
+  await write('apps/docs/content/editor/scene.md', document('en', 'developer'))
+  expect(Result.unwrapError(await loadRepositoryPages(root)).message).toBe(
+    'apps/docs/content/editor/scene.md: owner, route and metadata must match apps/docs/content/editor/scene.ja.md',
+  )
+
+  await write('apps/docs/content/editor/scene.md', document('ja', 'user'))
+  expect(Result.unwrapError(await loadRepositoryPages(root)).message).toContain(
+    'duplicate ja source for editor-scene',
+  )
 })

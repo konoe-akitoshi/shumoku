@@ -3,7 +3,6 @@ import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { flow, pipe } from '@shumoku/utils'
 import { buildServerArtifact } from '#lib/data/server-artifact.ts'
-import { buildServerGuideIndex } from '#lib/data/server-guides.ts'
 import {
   createVersionsModel,
   fixtureArtifacts,
@@ -12,8 +11,7 @@ import {
 } from '#lib/data/server-versions.ts'
 import { REPOSITORY_URL } from '#lib/domain/site.ts'
 
-// Writes `.generated/`: the Server guide index, the working tree's Server artifact and the Server
-// versions to build.
+// Writes `.generated/`: the working tree's Server artifact and the Server versions to build.
 //
 // - SHUMOKU_DOCS_RELEASE=true: the artifact documents the Server release at SHUMOKU_DOCS_COMMIT;
 //   SHUMOKU_DOCS_CHANNEL and SHUMOKU_DOCS_TAG, when set, must match it
@@ -23,7 +21,6 @@ import { REPOSITORY_URL } from '#lib/domain/site.ts'
 // - otherwise: builds the working tree's artifact alone
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, '../../..')
-const GUIDE_INDEX_FILE = 'apps/docs/.generated/server-guide-index.json'
 const ARTIFACT_FILE = 'apps/docs/.generated/server-artifact.json'
 const VERSIONS_FILE = 'apps/docs/.generated/server-versions.json'
 const RELEASES_REPOSITORY = `${REPOSITORY_URL}.git`
@@ -31,18 +28,11 @@ const RELEASES_REPOSITORY = `${REPOSITORY_URL}.git`
 await main()
 
 async function main() {
-  const guideIndex = Result.unwrap(await buildServerGuideIndex(REPOSITORY_ROOT))
-  await writeJson(GUIDE_INDEX_FILE, guideIndex)
-  console.log(
-    `[docs] generated ${GUIDE_INDEX_FILE} (${guideIndex.guides.length} localized Server guides)`,
-  )
-
   const artifact = Result.unwrap(
     await buildServerArtifact(REPOSITORY_ROOT, {
       release: process.env['SHUMOKU_DOCS_RELEASE'] === 'true',
       channel: process.env['SHUMOKU_DOCS_CHANNEL'],
       tag: process.env['SHUMOKU_DOCS_TAG'],
-      guideIndexFile: GUIDE_INDEX_FILE,
     }),
   )
   await writeJson(ARTIFACT_FILE, artifact)
