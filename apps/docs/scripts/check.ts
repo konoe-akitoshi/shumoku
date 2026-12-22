@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { access, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { type NetworkModel, readNetworkModel } from '@shumoku/core'
 import { renderNetworkSvg } from '@shumoku/renderer/static'
 import * as v from 'valibot'
+import { sha256 } from '#lib/data/files.ts'
 import { FIXTURE_VERSIONS, VerifiedArtifact } from '#lib/data/server-versions.ts'
 import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
 import { ServerVersion } from '#lib/domain/server-version.ts'
@@ -321,9 +321,7 @@ async function exists(filePath: string): Promise<boolean> {
 async function digests(): Promise<string[]> {
   return Promise.all(
     GENERATED_SOURCES.map(async ({ generated }) =>
-      createHash('sha256')
-        .update(await readFile(path.join(REPOSITORY_ROOT, generated)))
-        .digest('hex'),
+      sha256(await readFile(path.join(REPOSITORY_ROOT, generated))),
     ),
   )
 }

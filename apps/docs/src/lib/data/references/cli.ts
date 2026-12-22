@@ -1,6 +1,7 @@
 import { Result } from '@praha/byethrow'
 import { flow } from '@shumoku/utils'
-import { loadPackageInfo, type ModelLoadError } from '#lib/data/loaders.ts'
+import type { ModelLoadError } from '#lib/data/files.ts'
+import { loadPackageInfo } from '#lib/data/loaders.ts'
 import { CliReferenceModel } from '#lib/domain/reference.ts'
 import { renderCommand } from '../../../../../cli/src/command.js'
 

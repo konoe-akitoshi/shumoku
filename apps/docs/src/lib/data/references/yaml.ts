@@ -1,9 +1,8 @@
-import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { ErrorFactory } from '@praha/error-factory'
 import ts from 'typescript'
-import { ModelReadError } from '#lib/data/loaders.ts'
+import { type ModelReadError, readText } from '#lib/data/files.ts'
 import { YamlReferenceModel } from '#lib/domain/reference.ts'
 import type { SchemaParseError } from '#lib/shared/valibot.ts'
 
@@ -162,10 +161,7 @@ export async function loadYamlReference(
   if (Result.isFailure(valueTypes)) return valueTypes
 
   const examplePath = path.join(repoRoot, EXAMPLE_FILE)
-  const example = await Result.try({
-    try: () => readFile(examplePath, 'utf8'),
-    catch: (cause) => new ModelReadError({ filePath: examplePath, cause }),
-  })
+  const example = await readText(examplePath)
   if (Result.isFailure(example)) return example
 
   return YamlReferenceModel.seal({

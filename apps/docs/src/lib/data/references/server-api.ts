@@ -2,7 +2,7 @@ import path from 'node:path'
 import { Result } from '@praha/byethrow'
 import { flow } from '@shumoku/utils'
 import * as v from 'valibot'
-import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.ts'
+import { type ModelLoadError, readJsonFile } from '#lib/data/files.ts'
 import { ServerReferenceModel } from '#lib/domain/reference.ts'
 import { parseWithContext } from '#lib/shared/valibot.ts'
 

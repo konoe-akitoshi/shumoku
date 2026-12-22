@@ -5,7 +5,7 @@ import { ErrorFactory } from '@praha/error-factory'
 import { flow, pipe } from '@shumoku/utils'
 import * as v from 'valibot'
 import { Val } from 'valof'
-import { type ModelLoadError, readJsonFile } from '#lib/data/loaders.ts'
+import { type ModelLoadError, readJsonFile } from '#lib/data/files.ts'
 import {
   DocumentAudienceSchema,
   DocumentKindSchema,
