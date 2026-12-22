@@ -19,32 +19,24 @@ export type LlmsScopeGroup = Val<
 >
 export const LlmsScopeGroup = Val.companion<LlmsScopeGroup>()
   .implAssoc(({ seal }) => ({
-    groupPages: (pages: readonly Dyn<DocsPage>[]): readonly LlmsScopeGroup[] => {
-      const grouped = new Map<
-        string,
-        {
-          lang: Lang
-          scope: LlmsScope
-          slug: string
-          fullScope: string
-          pages: LlmsPageEntry[]
-        }
-      >()
-      for (const page of pages) {
-        const { lang, llmsScope: scope, url, title } = page.value
-        const slug = LlmsScope.slug(scope)
-        const fullScope = LlmsScope.fullScope(scope, lang)
-        const entry = LlmsPageEntry.seal({ url, title })
-        const existing = grouped.get(fullScope)
-        if (existing) {
-          existing.pages.push(entry)
-        } else {
-          grouped.set(fullScope, { lang, scope, slug, fullScope, pages: [entry] })
-        }
-      }
-      return [...grouped.values()]
-        .map((group) => seal(group))
-        .sort((left, right) => left.fullScope.localeCompare(right.fullScope))
-    },
+    groupPages: (pages: readonly Dyn<DocsPage>[]): readonly LlmsScopeGroup[] =>
+      [...Map.groupBy(pages, ({ value }) => LlmsScope.fullScope(value.llmsScope, value.lang))]
+        .flatMap(([fullScope, members]) => {
+          const first = members[0]
+          if (!first) return []
+
+          const { lang, llmsScope: scope } = first.value
+
+          return [
+            seal({
+              lang,
+              scope,
+              slug: LlmsScope.slug(scope),
+              fullScope,
+              pages: members.map(({ value: { url, title } }) => LlmsPageEntry.seal({ url, title })),
+            }),
+          ]
+        })
+        .sort((left, right) => left.fullScope.localeCompare(right.fullScope)),
   }))
   .build()
