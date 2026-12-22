@@ -105,7 +105,7 @@ describe('Server docs versions', () => {
             contentDigest: createHash('sha256').update(JSON.stringify(content)).digest('hex'),
           },
         },
-        'published fixture',
+        undefined,
       ),
     )
 
@@ -141,7 +141,7 @@ describe('Server docs versions', () => {
               contentDigest: '0'.repeat(64),
             },
           },
-          'tampered fixture',
+          undefined,
         ),
       ),
     ).toThrow('0.3.0: content digest mismatch')

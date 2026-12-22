@@ -1,11 +1,10 @@
 import type { Result } from '@praha/byethrow'
-import { parseWithContext, type SchemaParseError, schemaFrom } from './valibot'
+import { parse, type SchemaParseError, schemaFrom } from './valibot'
 
-/** Seals unchecked test data with `seal`, reporting failures under `context`. */
+/** Seals unchecked test data with `seal`. */
 export function fromRaw<TInput, TVal>(
   seal: (value: TInput) => Result.Result<TVal, SchemaParseError>,
   value: unknown,
-  context: string,
 ): Result.Result<TVal, SchemaParseError> {
-  return parseWithContext(schemaFrom(seal), value, context)
+  return parse(schemaFrom(seal), value)
 }

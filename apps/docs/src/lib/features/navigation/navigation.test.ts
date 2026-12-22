@@ -41,9 +41,7 @@ test('released mixed navigation preserves standalone links and historical groups
     { label: 'Historical guides', links: [{ label: 'Setup', href: '/en/server/1.0.0/setup' }] },
   ]
   const artifact = {
-    navigation: Result.unwrap(
-      fromRaw(ArtifactNavigation.seal, { en: navigation, ja: navigation }, 'navigation'),
-    ),
+    navigation: Result.unwrap(fromRaw(ArtifactNavigation.seal, { en: navigation, ja: navigation })),
   } as ServerDocsArtifact
   expect(
     Result.unwrap(
@@ -62,29 +60,25 @@ test('editor guides have a dedicated section and localized routes', () => {
     sourceCommit: 'test',
     pages: [
       Result.unwrap(
-        fromRaw(
-          RepositoryPage.seal,
-          {
-            id: 'editor-overview',
-            owner: 'editor',
-            route: 'overview',
-            kind: 'overview',
-            audience: 'user',
-            publication: 'public',
-            searchable: true,
-            canonicalLocale: 'ja',
-            title: { ja: 'Editor' },
-            description: { ja: '操作ガイド' },
-            sources: {
-              ja: {
-                locale: 'ja',
-                file: 'apps/docs/content/editor/overview.md',
-                body: '# Editor',
-              },
+        fromRaw(RepositoryPage.seal, {
+          id: 'editor-overview',
+          owner: 'editor',
+          route: 'overview',
+          kind: 'overview',
+          audience: 'user',
+          publication: 'public',
+          searchable: true,
+          canonicalLocale: 'ja',
+          title: { ja: 'Editor' },
+          description: { ja: '操作ガイド' },
+          sources: {
+            ja: {
+              locale: 'ja',
+              file: 'apps/docs/content/editor/overview.md',
+              body: '# Editor',
             },
           },
-          'editor-overview',
-        ),
+        }),
       ),
     ],
   })
@@ -103,29 +97,25 @@ test('fails with UnplacedRepositoryPageError when a public page is missing from 
     sourceCommit: 'test',
     pages: [
       Result.unwrap(
-        fromRaw(
-          RepositoryPage.seal,
-          {
-            id: 'orphan-page',
-            owner: 'project',
-            route: 'orphan',
-            kind: 'guide',
-            audience: 'user',
-            publication: 'public',
-            searchable: true,
-            canonicalLocale: 'en',
-            title: { en: 'Orphan' },
-            description: { en: 'Unplaced' },
-            sources: {
-              en: {
-                locale: 'en',
-                file: 'apps/docs/content/project/orphan.md',
-                body: '# Orphan',
-              },
+        fromRaw(RepositoryPage.seal, {
+          id: 'orphan-page',
+          owner: 'project',
+          route: 'orphan',
+          kind: 'guide',
+          audience: 'user',
+          publication: 'public',
+          searchable: true,
+          canonicalLocale: 'en',
+          title: { en: 'Orphan' },
+          description: { en: 'Unplaced' },
+          sources: {
+            en: {
+              locale: 'en',
+              file: 'apps/docs/content/project/orphan.md',
+              body: '# Orphan',
             },
           },
-          'orphan-page',
-        ),
+        }),
       ),
     ],
   })

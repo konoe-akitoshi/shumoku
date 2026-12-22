@@ -7,7 +7,7 @@ import { ServerVersion } from '#lib/domain/server-version.ts'
 import { type Lang, LocaleSchema } from '#lib/domain/site.ts'
 import {
   optionalField,
-  parseWithContext,
+  parse,
   schemaFrom,
   type SchemaParseError,
   sealWith,
@@ -232,6 +232,6 @@ export const ServerVersionsModel = Val.companion<ServerVersionsModel>()
       value: unknown,
       context: string,
     ): Result.Result<ServerVersionsModel, SchemaParseError> =>
-      parseWithContext(schemaFrom(seal), value, context),
+      parse(schemaFrom(seal), value, context),
   }))
   .build()

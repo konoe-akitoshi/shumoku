@@ -5,7 +5,7 @@ import * as v from 'valibot'
 import { type ModelLoadError, readJsonFile } from '#lib/data/files.ts'
 import { ServerReferenceModel } from '#lib/domain/reference.ts'
 import { repositoryFileUrl } from '#lib/domain/site.ts'
-import { parseWithContext } from '#lib/shared/valibot.ts'
+import { parse } from '#lib/shared/valibot.ts'
 
 /** The contract the Server serves; `openapi:check` in the Server's typecheck keeps it current. */
 export const OPENAPI_FILE = 'apps/server/api/openapi.json'
@@ -79,7 +79,7 @@ export function loadServerApiReference(
 ): Result.ResultAsync<ServerReferenceModel, ModelLoadError> {
   return flow(
     readJsonFile(path.join(repoRoot, OPENAPI_FILE)),
-    Result.andThen((raw) => parseWithContext(OpenapiDocumentSchema, raw, OPENAPI_FILE)),
+    Result.andThen((raw) => parse(OpenapiDocumentSchema, raw, OPENAPI_FILE)),
     Result.andThen(({ info, servers, paths }) =>
       ServerReferenceModel.seal({
         schemaVersion: 1,

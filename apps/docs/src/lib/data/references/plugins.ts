@@ -9,7 +9,7 @@ import { type ModelLoadError, ModelReadError } from '#lib/data/files.ts'
 import { loadPackageInfo } from '#lib/data/loaders.ts'
 import { PluginReference, PluginsReferenceModel } from '#lib/domain/reference.ts'
 import { repositoryFileUrl } from '#lib/domain/site.ts'
-import { optionalField, parseWithContext } from '#lib/shared/valibot.ts'
+import { optionalField, parse } from '#lib/shared/valibot.ts'
 
 const PLUGINS_DIRECTORY = 'libs/plugins'
 const MANUAL_PLUGIN_FILE = 'apps/server/api/src/plugins/manual-plugin.ts'
@@ -145,7 +145,7 @@ async function describePlugin(
   const raw = await readDescriptor(repoRoot, file)
   if (Result.isFailure(raw)) return raw
 
-  const parsed = parseWithContext(DescriptorSchema, raw.value, file)
+  const parsed = parse(DescriptorSchema, raw.value, file)
   if (Result.isFailure(parsed)) return parsed
 
   const info = packageDirectory

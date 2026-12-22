@@ -7,33 +7,29 @@ import { fromRaw } from '#lib/shared/testing-utils.ts'
 import { prepareRepositoryMarkdown, RepositoryLinks } from './article'
 
 const overviewPage = Result.unwrap(
-  fromRaw(
-    RepositoryPage.seal,
-    {
-      id: 'project-overview',
-      owner: 'project',
-      route: 'overview',
-      kind: 'overview',
-      audience: 'user',
-      publication: 'public',
-      searchable: true,
-      canonicalLocale: 'en',
-      title: { en: 'Shumoku' },
-      description: { en: 'Overview' },
-      sources: {
-        en: {
-          locale: 'en',
-          file: 'README.md',
-          body: [
-            '# Shumoku',
-            '',
-            '<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark.png 1x, assets/dark@2x.png 2x"><img src="assets/light.png" alt="Demo"></picture>',
-          ].join('\n'),
-        },
+  fromRaw(RepositoryPage.seal, {
+    id: 'project-overview',
+    owner: 'project',
+    route: 'overview',
+    kind: 'overview',
+    audience: 'user',
+    publication: 'public',
+    searchable: true,
+    canonicalLocale: 'en',
+    title: { en: 'Shumoku' },
+    description: { en: 'Overview' },
+    sources: {
+      en: {
+        locale: 'en',
+        file: 'README.md',
+        body: [
+          '# Shumoku',
+          '',
+          '<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark.png 1x, assets/dark@2x.png 2x"><img src="assets/light.png" alt="Demo"></picture>',
+        ].join('\n'),
       },
     },
-    'overviewPage',
-  ),
+  }),
 )
 
 describe('prepareRepositoryMarkdown', () => {
@@ -53,23 +49,19 @@ describe('prepareRepositoryMarkdown', () => {
 
   test('fails with MissingRepositorySourceError when a page has no sources', () => {
     const emptyPage = Result.unwrap(
-      fromRaw(
-        RepositoryPage.seal,
-        {
-          id: 'empty-page',
-          owner: 'project',
-          route: 'empty',
-          kind: 'guide',
-          audience: 'user',
-          publication: 'public',
-          searchable: true,
-          canonicalLocale: 'en',
-          title: {},
-          description: {},
-          sources: {},
-        },
-        'emptyPage',
-      ),
+      fromRaw(RepositoryPage.seal, {
+        id: 'empty-page',
+        owner: 'project',
+        route: 'empty',
+        kind: 'guide',
+        audience: 'user',
+        publication: 'public',
+        searchable: true,
+        canonicalLocale: 'en',
+        title: {},
+        description: {},
+        sources: {},
+      }),
     )
     const result = RepositoryPage.localized(emptyPage, Lang.seal('en'))
     assert.equal(Result.isFailure(result), true)
