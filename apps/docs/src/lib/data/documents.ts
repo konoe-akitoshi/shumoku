@@ -11,14 +11,15 @@ export function parseFrontmatter(
     throw new Error(`${file}: must start with YAML frontmatter`)
   }
 
-  const entries = frontmatter.split(/\n(?!\s+-\s)/).map((field) => {
-    const [, key, value, items] =
-      field.match(/^([A-Za-z][A-Za-z0-9]*):[^\S\n]*(.*)((?:\n\s+-\s+.+)*)$/) ?? []
-    if (!key || value === undefined || (value && items)) {
+  const entries = frontmatter.split(/\n(?![ \t]+-[ \t])/).map((field) => {
+    const [line = '', ...rest] = field.split('\n')
+    const [, key, value] = line.match(/^([A-Za-z][A-Za-z0-9]*):[ \t]*(\S.*)?$/) ?? []
+    const items = rest.flatMap((item) => item.match(/^[ \t]+-[ \t]+(\S.*)$/)?.[1] ?? [])
+    if (!key || items.length < rest.length || (value && items.length > 0)) {
       throw new Error(`${file}: unsupported frontmatter: ${field}`)
     }
 
-    return [key, value ? scalar(value) : listItems(items ?? '')] as const
+    return [key, value ? scalar(value) : items] as const
   })
 
   return { metadata: Object.fromEntries(entries), body }
@@ -29,8 +30,4 @@ function scalar(value: string): string | boolean {
   if (value === 'false') return false
 
   return value
-}
-
-function listItems(lines: string): string[] {
-  return [...lines.matchAll(/^\s+-\s+(.+)$/gm)].flatMap(([, item]) => item ?? [])
 }

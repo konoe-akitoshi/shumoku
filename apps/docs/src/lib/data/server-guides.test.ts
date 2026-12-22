@@ -92,3 +92,13 @@ test('rejects a list under a key that has a value', async () => {
 
   await expect(loadServerGuides(root)).rejects.toThrow('unsupported frontmatter: related: upgrade')
 })
+
+test('rejects a long list with an empty item without backtracking', async () => {
+  await writeGuide('setup.guide.ja.md', {
+    locale: 'ja',
+    body: BODY,
+    extra: ['related:', ...Array.from({ length: 40 }, () => ' -  a'), ' - '],
+  })
+
+  await expect(loadServerGuides(root)).rejects.toThrow('unsupported frontmatter: related:')
+})
