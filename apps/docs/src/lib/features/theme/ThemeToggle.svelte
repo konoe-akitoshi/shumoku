@@ -2,8 +2,8 @@
   import { onMount } from 'svelte'
   import { MediaQuery } from 'svelte/reactivity'
   import type { Lang } from '#lib/domain/site.ts'
+  import Control from '#lib/shared/ui/Control.svelte'
   import Icon from '#lib/shared/ui/Icon.svelte'
-  import '#lib/shared/ui/control.css'
 
   let { lang }: { lang: Lang } = $props()
   const label = $derived(lang === 'ja' ? 'ダークモード' : 'Dark mode')
@@ -45,17 +45,10 @@
 
 <svelte:window {onstorage} />
 
-<button
-  type="button"
-  class="docs-control docs-control--icon"
-  aria-label={label}
-  title={label}
-  aria-pressed={dark}
-  onclick={toggle}
->
+<Control shape="icon" aria-label={label} title={label} aria-pressed={dark} onclick={toggle}>
   <span class="sun"><Icon name="sun" /></span>
   <span class="moon"><Icon name="moon" /></span>
-</button>
+</Control>
 
 <style>
   span {
