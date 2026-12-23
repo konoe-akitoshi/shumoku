@@ -30,7 +30,7 @@
     "@shumoku/renderer-png": "workspace:*",
     "adm-zip": "^0.6.1",
     "dompurify": "^3.5.0",
-    "hono": "^4.13.23",
+    "hono": "^4.13.26",
     "js-yaml": "^4.3.2",
     "jsdom": "^26.0.0",
     "nanoid": "^5.1.16",
