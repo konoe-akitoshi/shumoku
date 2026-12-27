@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-  subgraph CORE[&quot;@shumoku/core (canonical graph)&quot;]
+  subgraph CORE["@shumoku/core (canonical graph)"]
     NG[NetworkGraph]
     NODE[Node]
     LINK[Link]
