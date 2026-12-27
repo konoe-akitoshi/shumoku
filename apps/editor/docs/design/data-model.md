@@ -22,7 +22,7 @@ flowchart LR
 
   subgraph EDITOR[apps/editor 拡張]
     PROD[Product 配列]
-    DIAG[diagram&#40;NetworkGraph&#41;]
+    DIAG["diagram(NetworkGraph)"]
   end
 
   PROD -. productId .-> NODE
@@ -262,7 +262,7 @@ let diagram: { nodes: SvelteMap, links, subgraphs, settings, terminations }  // 
 ```mermaid
 flowchart TB
   subgraph L3[Layer 3: 統合 Assignment]
-    A1[bindAssignment&#40;target, productId&#41;]
+    A1["bindAssignment(target, productId)"]
     A2[get assignmentRows]
   end
 
@@ -279,14 +279,14 @@ flowchart TB
   end
 
   subgraph LD[Derived counts]
-    DC1[placedCount&#40;productId&#41;]
-    DC2[requiredCount&#40;productId&#41;]
+    DC1["placedCount(productId)"]
+    DC2["requiredCount(productId)"]
   end
 
   subgraph L0[Layer 0: state]
     E1[products]
-    E3[diagram.nodes &#40;Node.productId&#41;]
-    E4[diagram.links &#40;Module/Cable.productId&#41;]
+    E3["diagram.nodes (Node.productId)"]
+    E4["diagram.links (Module/Cable.productId)"]
   end
 
   A1 --> B1

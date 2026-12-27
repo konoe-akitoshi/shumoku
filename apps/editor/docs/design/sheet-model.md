@@ -161,7 +161,7 @@ stale guard は二段：`currentSheetId !== id`（ユーザが別タブを押し
 
 ```mermaid
 flowchart TD
-  S[switchSheet&#40;id&#41;] --> V{id is null?}
+  S["switchSheet(id)"] --> V{id is null?}
   V -->|yes| C0[sheetView クリア<br/>currentSheetId = null]
   V -->|no| K[currentSheetId = id]
   K --> H{cache hit?}
