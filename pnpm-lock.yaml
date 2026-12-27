@@ -372,9 +372,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
-      typescript7:
-        specifier: 'catalog:'
-        version: typescript@7.1.2
       unified:
         specifier: ^11.0.5
         version: 11.0.5

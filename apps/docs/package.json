@@ -36,7 +36,6 @@
     "shiki": "^4.6.1",
     "svelte": "catalog:",
     "typescript": "catalog:",
-    "typescript7": "catalog:",
     "unified": "^11.0.5",
     "vite": "catalog:"
   }
