@@ -5,8 +5,8 @@
   "type": "module",
   "description": "Real-time network topology visualization server with Zabbix integration",
   "scripts": {
-    "dev": "concurrently -k -n api,web -c blue,green \"pnpm run dev:api\" \"pnpm run dev:web\"",
-    "dev:api": "tsx scripts/dev-api-server.ts",
+    "dev": "vp run --filter ./api --filter ./web --parallel --no-cache --log labeled dev",
+    "dev:api": "pnpm --dir api run dev",
     "dev:request": "tsx scripts/dev-api-request.ts",
     "dev:web": "pnpm --dir web run dev",
     "openapi:generate": "tsx scripts/openapi.ts",
@@ -19,8 +19,5 @@
   "dependencies": {
     "@shumoku/server-api": "workspace:*",
     "@shumoku/server-web": "workspace:*"
-  },
-  "devDependencies": {
-    "concurrently": "^10.0.5"
   }
 }

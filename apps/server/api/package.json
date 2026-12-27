@@ -16,7 +16,7 @@
   },
   "scripts": {
     "build": "tsc && node -e \"require('node:fs').cpSync('src/db/migrations','dist/api/src/db/migrations',{recursive:true})\" && node build-guest-prelude.js",
-    "dev": "node build-guest-prelude.js && HOST=127.0.0.1 SHUMOKU_ALLOW_WEB_SETUP=true NODE_ENV=development node --use-env-proxy --import tsx --import ./scripts/sql-text-hooks.mjs --watch src/index.ts",
+    "dev": "tsx ../scripts/dev-api-server.ts",
     "start": "node --use-env-proxy --import ./scripts/sql-text-hooks.mjs dist/api/src/index.js",
     "test": "vitest run",
     "test:unit": "vitest run src/",
