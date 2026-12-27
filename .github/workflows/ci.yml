@@ -89,6 +89,9 @@ jobs:
       - name: Lint+Format
         run: pnpm exec biome check .
 
+      - name: Lint Mermaid diagrams
+        run: pnpm run lint:mermaid
+
   test:
     needs: build
     runs-on: ubuntu-latest

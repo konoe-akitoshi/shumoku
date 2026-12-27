@@ -25,6 +25,7 @@
     "build:all": "vp run --filter '!{.}' build",
     "test": "vp run --filter '!{.}' --filter '!@shumoku/docs' --filter '!@shumoku/cli' build && vp run --filter '!{.}' test",
     "lint": "vp run build:deps && vp run --filter '!{.}' lint",
+    "lint:mermaid": "mermaid-lint",
     "format": "biome check --write .",
     "typecheck": "vp run build:deps && vp run --filter '!{.}' typecheck",
     "changeset": "changeset",
@@ -47,6 +48,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
     "@changesets/cli": "^3.0.3",
+    "@mermaid-lint/cli": "0.86.2",
     "@types/node": "^26.6.2",
     "knip": "^6.37.0",
     "tsx": "^4.23.15",
