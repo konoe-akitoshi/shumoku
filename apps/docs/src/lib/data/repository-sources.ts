@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import * as v from 'valibot'
-import { Val } from 'valof'
+import { type } from 'arktype'
+import { schema, Val } from 'valof'
 import { parseFrontmatter } from '#lib/data/documents.ts'
 import { listFiles, readJsonFile } from '#lib/data/files.ts'
 import { GUIDE_FILE_PATTERN } from '#lib/data/server-guides.ts'
@@ -12,10 +12,11 @@ import {
   DocumentOwnerSchema,
   DocumentPublicationSchema,
   RepositoryDocsModel,
+  RepositoryDocumentSource,
   RepositoryPage,
 } from '#lib/domain/repository.ts'
 import { LocaleSchema } from '#lib/domain/site.ts'
-import { optionalField, parse, schemaFrom, sealWith } from '#lib/shared/valibot.ts'
+import { optionalField, parse, unwrap } from '#lib/shared/schema.ts'
 
 // Reads the documents the site renders from the repository: the Markdown under `apps/docs/content/`
 // (metadata in frontmatter, owner from the first directory) and the files `apps/docs/docs.manifest.json`
@@ -26,19 +27,16 @@ import { optionalField, parse, schemaFrom, sealWith } from '#lib/shared/valibot.
 const CONTENT_DIRECTORY = 'apps/docs/content'
 const MANIFEST_FILE = 'apps/docs/docs.manifest.json'
 
-const NonBlankStringSchema = v.pipe(
-  v.string(),
-  v.check((value) => value.trim() !== '', 'must be a non-empty string'),
+const NonBlankStringSchema = type('string').narrow(
+  (value, ctx) => value.trim() !== '' || ctx.mustBe('a non-empty string'),
 )
 
-const SourceDocumentSchema = v.object({
+const SourceDocumentSchema = type({
   id: NonBlankStringSchema,
   owner: DocumentOwnerSchema,
-  route: v.pipe(
-    v.string(),
-    v.transform((value) => value.replace(/^\/+|\/+$/g, '')),
-    NonBlankStringSchema,
-  ),
+  route: type('string')
+    .pipe((value) => value.replace(/^\/+|\/+$/g, ''))
+    .to(NonBlankStringSchema),
   locale: LocaleSchema,
   canonicalLocale: optionalField(LocaleSchema),
   title: NonBlankStringSchema,
@@ -46,13 +44,13 @@ const SourceDocumentSchema = v.object({
   kind: optionalField(DocumentKindSchema),
   audience: optionalField(DocumentAudienceSchema),
   publication: optionalField(DocumentPublicationSchema),
-  searchable: optionalField(v.boolean()),
-  file: v.string(),
-  body: v.string(),
+  searchable: optionalField(type('boolean')),
+  file: 'string',
+  body: 'string',
 })
-type SourceDocument = Val<'SourceDocument', v.InferOutput<typeof SourceDocumentSchema>>
+type SourceDocument = Val<'SourceDocument', typeof SourceDocumentSchema.infer>
 const SourceDocument = Val.companion<SourceDocument>()
-  .implSeal(sealWith<SourceDocument>()(SourceDocumentSchema))
+  .use(schema(SourceDocumentSchema, unwrap))
   .impl(() => ({
     /** What every locale of a page must agree on, with the defaults filled in. */
     pageMetadata: (document) => ({
@@ -66,14 +64,14 @@ const SourceDocument = Val.companion<SourceDocument>()
     }),
   }))
   .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string): SourceDocument =>
-      parse(schemaFrom(seal), value, context),
+    parse: (value: unknown, context: string | undefined): SourceDocument =>
+      seal(parse(SourceDocumentSchema, value, context)),
   }))
   .build()
 
-const ManifestSchema = v.object({
-  schemaVersion: v.literal(2),
-  documents: v.array(v.looseObject({ source: NonBlankStringSchema })),
+const ManifestSchema = type({
+  schemaVersion: '2',
+  documents: type({ source: NonBlankStringSchema }).array(),
 })
 
 /** The repository's documents, with the commit they link to. */
@@ -139,16 +137,22 @@ function mergeLocales(first: SourceDocument, documents: readonly SourceDocument[
     throw new Error(`${duplicate.file}: duplicate ${duplicate.locale} source for ${duplicate.id}`)
   }
 
+  const en = documents.find(({ locale }) => locale === 'en')
+  const ja = documents.find(({ locale }) => locale === 'ja')
+
   return RepositoryPage.seal({
     id: first.id,
     ...metadata,
-    title: Object.fromEntries(documents.map(({ locale, title }) => [locale, title])),
-    description: Object.fromEntries(
-      documents.map(({ locale, description }) => [locale, description]),
-    ),
-    sources: Object.fromEntries(
-      documents.map(({ locale, file, body }) => [locale, { locale, file, body }]),
-    ),
+    title: { en: en?.title, ja: ja?.title },
+    description: { en: en?.description, ja: ja?.description },
+    sources: {
+      en: en
+        ? RepositoryDocumentSource.seal({ locale: en.locale, file: en.file, body: en.body })
+        : undefined,
+      ja: ja
+        ? RepositoryDocumentSource.seal({ locale: ja.locale, file: ja.file, body: ja.body })
+        : undefined,
+    },
   })
 }
 
@@ -163,7 +167,7 @@ async function readContentDocuments(repositoryRoot: string): Promise<SourceDocum
         const owner = file.slice(CONTENT_DIRECTORY.length + 1).split('/')[0]
         const { metadata, body } = parseFrontmatter(await readFile(filePath, 'utf8'), file)
 
-        return SourceDocument.fromRaw({ ...metadata, owner, file, body }, file)
+        return SourceDocument.parse({ ...metadata, owner, file, body }, file)
       }),
   )
 }
@@ -185,7 +189,7 @@ async function readManifestDocuments(repositoryRoot: string): Promise<SourceDocu
 
       const body = await readFile(path.join(repositoryRoot, file), 'utf8')
 
-      return SourceDocument.fromRaw({ ...entry, file, body }, source)
+      return SourceDocument.parse({ ...entry, file, body }, source)
     }),
   )
 }

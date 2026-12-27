@@ -45,7 +45,7 @@ export const RepositoryDocument = Val.companion<RepositoryDocument>()
 
       return seal({
         file: localized.source.file,
-        title: PageTitle.seal(localized.title),
+        title: PageTitle.create(localized.title),
         description: localized.description,
         fallback: localized.fallback,
         html: await markdownRenderer.render(markdown),

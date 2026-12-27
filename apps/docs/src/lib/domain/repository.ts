@@ -1,54 +1,54 @@
-import * as v from 'valibot'
-import { Val } from 'valof'
+import { type } from 'arktype'
+import { schema, Val } from 'valof'
 import type { ServerVersion } from '#lib/domain/server-version.ts'
 import { Lang, LocaleSchema } from '#lib/domain/site.ts'
-import { optionalField, schemaFrom, sealWith } from '#lib/shared/valibot.ts'
+import { optionalField, unwrap, valSchema } from '#lib/shared/schema.ts'
 
-export const DocumentOwnerSchema = v.picklist(['project', 'library', 'cli', 'server', 'editor'])
+export const DocumentOwnerSchema = type("'project' | 'library' | 'cli' | 'server' | 'editor'")
 
-export const DocumentKindSchema = v.picklist(['overview', 'guide', 'reference', 'policy'])
+export const DocumentKindSchema = type("'overview' | 'guide' | 'reference' | 'policy'")
 
-export const DocumentAudienceSchema = v.picklist(['user', 'developer', 'maintainer'])
+export const DocumentAudienceSchema = type("'user' | 'developer' | 'maintainer'")
 
-export const DocumentPublicationSchema = v.picklist(['public', 'unlisted', 'private'])
+export const DocumentPublicationSchema = type("'public' | 'unlisted' | 'private'")
 
-const RepositoryDocumentSourceSchema = v.object({
+const RepositoryDocumentSourceSchema = type({
   locale: LocaleSchema,
-  file: v.string(),
-  body: v.string(),
+  file: 'string',
+  body: 'string',
 })
 export type RepositoryDocumentSource = Val<
   'RepositoryDocumentSource',
-  v.InferOutput<typeof RepositoryDocumentSourceSchema>
+  typeof RepositoryDocumentSourceSchema.infer
 >
 export const RepositoryDocumentSource = Val.companion<RepositoryDocumentSource>()
-  .implSeal(sealWith<RepositoryDocumentSource>()(RepositoryDocumentSourceSchema))
+  .use(schema(RepositoryDocumentSourceSchema, unwrap))
   .build()
 
-const LocalizedTextSchema = v.object({
-  en: optionalField(v.string()),
-  ja: optionalField(v.string()),
+const LocalizedTextSchema = type({
+  en: optionalField(type('string')),
+  ja: optionalField(type('string')),
 })
 
-const RepositoryPageSchema = v.object({
-  id: v.string(),
+export const RepositoryPageSchema = type({
+  id: 'string',
   owner: DocumentOwnerSchema,
-  route: v.string(),
+  route: 'string',
   kind: DocumentKindSchema,
   audience: DocumentAudienceSchema,
   publication: DocumentPublicationSchema,
-  searchable: v.boolean(),
+  searchable: 'boolean',
   canonicalLocale: LocaleSchema,
   title: LocalizedTextSchema,
   description: LocalizedTextSchema,
-  sources: v.object({
-    en: optionalField(schemaFrom(RepositoryDocumentSource.seal)),
-    ja: optionalField(schemaFrom(RepositoryDocumentSource.seal)),
-  }),
+  sources: {
+    en: optionalField(valSchema(RepositoryDocumentSourceSchema, RepositoryDocumentSource)),
+    ja: optionalField(valSchema(RepositoryDocumentSourceSchema, RepositoryDocumentSource)),
+  },
 })
-export type RepositoryPage = Val<'RepositoryPage', v.InferOutput<typeof RepositoryPageSchema>>
+export type RepositoryPage = Val<'RepositoryPage', typeof RepositoryPageSchema.infer>
 export const RepositoryPage = Val.companion<RepositoryPage>()
-  .implSeal(sealWith<RepositoryPage>()(RepositoryPageSchema))
+  .use(schema(RepositoryPageSchema, unwrap))
   .impl(() => ({
     isPrivate: ({ publication }): boolean => publication === 'private',
     /** The overview page is served at its section's root. */

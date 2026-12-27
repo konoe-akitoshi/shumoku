@@ -10,7 +10,7 @@ import {
   TypeFormatFlags,
 } from 'typescript7/sync'
 import { loadPackageInfo } from '#lib/data/loaders.ts'
-import { PackageReferenceModel, ReferenceSymbol } from '#lib/domain/reference.ts'
+import { PackageInfo, PackageReferenceModel, ReferenceSymbol } from '#lib/domain/reference.ts'
 import { repositoryFileUrl } from '#lib/domain/site.ts'
 
 const RENDERER_DIRECTORY = 'libs/@shumoku/renderer'
@@ -23,7 +23,10 @@ export async function loadCoreReference(repoRoot: string): Promise<PackageRefere
   const symbols = readSymbols(repoRoot)
   if (symbols.length === 0) throw new Error(`${ENTRY_FILE}: no public functions found`)
 
-  return PackageReferenceModel.seal({ package: { name: `${name}/static`, version }, symbols })
+  return PackageReferenceModel.seal({
+    package: PackageInfo.seal({ name: `${name}/static`, version }),
+    symbols,
+  })
 }
 
 function readSymbols(repoRoot: string): ReferenceSymbol[] {

@@ -2,7 +2,6 @@ import { expect, test } from 'vitest'
 import { RepositoryDocsModel, RepositoryPage } from '#lib/domain/repository.ts'
 import { ArtifactNavigation, type ServerDocsArtifact } from '#lib/domain/server-docs.ts'
 import { Lang } from '#lib/domain/site.ts'
-import { fromRaw } from '#lib/shared/testing-utils.ts'
 import { DocsNavigationItem, DocsSection } from './navigation'
 
 const repository = RepositoryDocsModel.seal({ sourceCommit: 'test', pages: [] })
@@ -36,7 +35,7 @@ test('released mixed navigation preserves standalone links and historical groups
     { label: 'Historical guides', links: [{ label: 'Setup', href: '/en/server/1.0.0/setup' }] },
   ]
   const artifact = {
-    navigation: fromRaw(ArtifactNavigation.seal, { en: navigation, ja: navigation }),
+    navigation: ArtifactNavigation.fromRaw({ en: navigation, ja: navigation }),
   } as ServerDocsArtifact
   expect(
     DocsNavigationItem.forPath('/en/server/1.0.0', Lang.seal('en'), repository, artifact).flatMap(
@@ -54,7 +53,7 @@ test('editor guides have a dedicated section and localized routes', () => {
   const model = RepositoryDocsModel.seal({
     sourceCommit: 'test',
     pages: [
-      fromRaw(RepositoryPage.seal, {
+      RepositoryPage.fromRaw({
         id: 'editor-overview',
         owner: 'editor',
         route: 'overview',
@@ -89,7 +88,7 @@ test('fails when a public page is missing from navigation', () => {
   const model = RepositoryDocsModel.seal({
     sourceCommit: 'test',
     pages: [
-      fromRaw(RepositoryPage.seal, {
+      RepositoryPage.fromRaw({
         id: 'orphan-page',
         owner: 'project',
         route: 'orphan',

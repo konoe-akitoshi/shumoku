@@ -39,17 +39,17 @@ export const DocsPage = Trait.companion<DocsPage>()
       searchable?: boolean
       heading?: string
     }) => {
-      const title = PageTitle.seal(input.title)
+      const title = PageTitle.create(input.title)
 
       return {
-        url: DocsPath.seal(input.path),
+        url: DocsPath.create(input.path),
         lang: input.lang,
         title,
         llmsScope: input.llmsScope,
         search: SearchIndexing.forPage(
           input.searchable ?? true,
           input.searchScope ?? SearchScope.defaultScope(),
-          input.heading === undefined ? title : PageTitle.seal(input.heading),
+          input.heading === undefined ? title : PageTitle.create(input.heading),
         ),
         server: input.server,
       }

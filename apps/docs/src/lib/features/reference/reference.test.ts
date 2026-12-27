@@ -5,11 +5,12 @@ import {
   PackageReferenceModel,
   PluginsReferenceModel,
   ServerReferenceModel,
+  ServerReferenceModelSchema,
   YamlReferenceModel,
 } from '#lib/domain/reference.ts'
 import { ServerDocsChannel } from '#lib/domain/server-docs.ts'
 import { Lang } from '#lib/domain/site.ts'
-import { fromRaw } from '#lib/shared/testing-utils.ts'
+import { parse } from '#lib/shared/schema.ts'
 import { cliCommandContent } from './cli/cli'
 import { coreIndexContent, coreSymbolContent } from './core/core'
 import { pluginDetailContent, pluginIndexContent } from './plugins/plugins'
@@ -25,7 +26,7 @@ const ja = Lang.seal('ja')
 
 describe('reference content generators', () => {
   test('generates CLI command Markdown and search text from the command model', () => {
-    const model = CliReferenceModel.seal({
+    const model = CliReferenceModel.fromRaw({
       package: { name: '@shumoku/cli', version: '0.3.2' },
       source: {
         file: 'apps/cli/src/command.ts',
@@ -63,7 +64,7 @@ describe('reference content generators', () => {
   })
 
   test('generates Core API index and symbol content with absolute links', () => {
-    const model = PackageReferenceModel.seal({
+    const model = PackageReferenceModel.fromRaw({
       package: { name: '@shumoku/renderer/static', version: '0.3.2' },
       symbols: [
         {
@@ -134,7 +135,7 @@ describe('reference content generators', () => {
     assert.match(yaml.markdown, /## Document/)
     assert.match(yaml.sections[0]?.text ?? '', /nodes Node\[\] Devices yes/)
 
-    const serverModel = fromRaw(ServerReferenceModel.seal, {
+    const serverModel = ServerReferenceModel.fromRaw({
       schemaVersion: 1,
       api: { title: 'Server API', version: '0.1.0', description: '' },
       operations: [
@@ -179,7 +180,7 @@ describe('reference content generators', () => {
     assert.doesNotMatch(opContent.markdown, /currently in development/)
     assert.match(opContent.sections[0]?.text ?? '', /GET \/api\/system.*bearerAuth/)
 
-    const pluginsModel = fromRaw(PluginsReferenceModel.seal, {
+    const pluginsModel = PluginsReferenceModel.fromRaw({
       schemaVersion: 1,
       plugins: [
         {
@@ -225,7 +226,7 @@ describe('reference content generators', () => {
 
   test('rejects invalid model input with the path of every field', () => {
     assert.throws(
-      () => fromRaw(ServerReferenceModel.seal, { schemaVersion: 999, operations: [{}] }),
+      () => parse(ServerReferenceModelSchema, { schemaVersion: 999, operations: [{}] }),
       /at schemaVersion[\s\S]*at operations\.0\.id/,
     )
   })

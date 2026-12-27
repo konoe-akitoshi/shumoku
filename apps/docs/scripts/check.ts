@@ -4,14 +4,14 @@ import { access, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { type NetworkModel, readNetworkModel } from '@shumoku/core'
 import { renderNetworkSvg } from '@shumoku/renderer/static'
-import * as v from 'valibot'
+import { type } from 'arktype'
 import { sha256 } from '#lib/data/files.ts'
 import { FIXTURE_VERSIONS, VerifiedArtifact } from '#lib/data/server-versions.ts'
 import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
 import { ProductVersion, ServerVersion } from '#lib/domain/server-version.ts'
 import { Lang } from '#lib/domain/site.ts'
 import { SearchIndexPath } from '#lib/features/search/search.ts'
-import { parse } from '#lib/shared/valibot.ts'
+import { parse } from '#lib/shared/schema.ts'
 
 // Checks the built site in `dist/`. `tsx scripts/check.ts <check>` runs one check:
 //
@@ -65,17 +65,16 @@ const BRAND_ASSETS = [
   'web-app-manifest-512x512.png',
 ]
 
-const RawVersionsEnvelopeSchema = v.object({
-  versions: v.array(v.unknown()),
+const RawVersionsEnvelopeSchema = type({
+  versions: 'unknown[]',
 })
 
-const MiniSearchIndexSchema = v.object({
-  storedFields: v.record(
-    v.string(),
-    v.looseObject({
-      url: v.optional(v.unknown()),
-    }),
-  ),
+const MiniSearchIndexSchema = type({
+  storedFields: {
+    '[string]': {
+      'url?': 'unknown',
+    },
+  },
 })
 
 await main(process.argv[2])
@@ -146,9 +145,9 @@ async function checkGeneration() {
 
 async function checkServerVersions() {
   const rawValue: unknown = JSON.parse(await readFile(VERSIONS_FILE, 'utf8'))
-  const { aliases } = ServerVersionsModel.fromRaw(rawValue, VERSIONS_FILE)
+  const { aliases } = ServerVersionsModel.parse(rawValue, VERSIONS_FILE)
   const rawEnvelope = parse(RawVersionsEnvelopeSchema, rawValue, VERSIONS_FILE)
-  // Verify each raw artifact's contentDigest before Valibot strips unknown legacy keys.
+  // Verify each raw artifact's contentDigest over its original JSON keys.
   const artifacts = rawEnvelope.versions.map((artifact, index) =>
     VerifiedArtifact.fromRaw(artifact, `server-versions.json versions[${index}]`),
   )
@@ -278,7 +277,7 @@ async function checkSiteIdentity() {
 }
 
 async function checkFixtureVersions() {
-  const model = ServerVersionsModel.fromRaw(
+  const model = ServerVersionsModel.parse(
     JSON.parse(await readFile(VERSIONS_FILE, 'utf8')),
     VERSIONS_FILE,
   )

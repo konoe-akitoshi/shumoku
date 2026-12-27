@@ -1,22 +1,24 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import * as v from 'valibot'
-import { Val } from 'valof'
+import { type } from 'arktype'
+import { schema, Val } from 'valof'
 import { parseFrontmatter } from '#lib/data/documents.ts'
 import { listFiles, sha256 } from '#lib/data/files.ts'
 import { LocaleSchema } from '#lib/domain/site.ts'
-import { parse, schemaFrom, sealWith } from '#lib/shared/valibot.ts'
+import { optionalField, parse, unwrap } from '#lib/shared/schema.ts'
 
 const GUIDES_DIRECTORY = 'apps/docs/content/server'
 export const GUIDE_FILE_PATTERN = /\.guide\.(en|ja)\.md$/
 
-const NonEmptyStringSchema = v.pipe(v.string(), v.nonEmpty())
+const NonEmptyStringSchema = type('string > 0')
 
-const ServerGuideSourceSchema = v.object({
-  file: v.string(),
+const ServerGuideSourceSchema = type({
+  file: 'string',
   locale: LocaleSchema,
-  slug: v.pipe(v.string(), v.startsWith('server/')),
+  slug: type('string').narrow(
+    (value, ctx) => value.startsWith('server/') || ctx.mustBe("start with 'server/'"),
+  ),
   id: NonEmptyStringSchema,
   title: NonEmptyStringSchema,
   description: NonEmptyStringSchema,
@@ -24,43 +26,39 @@ const ServerGuideSourceSchema = v.object({
   status: NonEmptyStringSchema,
   audience: NonEmptyStringSchema,
   owner: NonEmptyStringSchema,
-  journey: v.optional(NonEmptyStringSchema, () => undefined),
-  journeyFile: v.optional(NonEmptyStringSchema, () => undefined),
-  canonicalDigest: v.optional(NonEmptyStringSchema, () => undefined),
-  related: v.optional(v.array(v.string()), () => []),
-  body: v.string(),
+  journey: optionalField(NonEmptyStringSchema),
+  journeyFile: optionalField(NonEmptyStringSchema),
+  canonicalDigest: optionalField(NonEmptyStringSchema),
+  related: type('string[]').default(() => []),
+  body: 'string',
 })
 
 /** One language of a Server guide, as its file has it. */
-export type ServerGuideSource = Val<
-  'ServerGuideSource',
-  v.InferOutput<typeof ServerGuideSourceSchema>
->
+export type ServerGuideSource = Val<'ServerGuideSource', typeof ServerGuideSourceSchema.infer>
 export const ServerGuideSource = Val.companion<ServerGuideSource>()
-  .implSeal(sealWith<ServerGuideSource>()(ServerGuideSourceSchema))
+  .use(schema(ServerGuideSourceSchema, unwrap))
   .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string): ServerGuideSource =>
-      parse(schemaFrom(seal), value, context),
+    parse: (value: unknown, context: string | undefined): ServerGuideSource =>
+      seal(parse(ServerGuideSourceSchema, value, context)),
   }))
   .build()
 
-const JourneySchema = v.object({
-  id: v.string(),
-  source: v.string(),
-  steps: v.array(
-    v.object({
-      action: v.string(),
-      anchor: v.optional(v.string(), () => undefined),
-      value: v.optional(v.string(), () => undefined),
-    }),
-  ),
+const JourneySchema = type({
+  id: 'string',
+  source: 'string',
+  steps: type({
+    action: 'string',
+    anchor: optionalField(type('string')),
+    value: optionalField(type('string')),
+  }).array(),
 })
 
-type Journey = Val<'Journey', v.InferOutput<typeof JourneySchema>>
+type Journey = Val<'Journey', typeof JourneySchema.infer>
 const Journey = Val.companion<Journey>()
-  .implSeal(sealWith<Journey>()(JourneySchema))
+  .use(schema(JourneySchema, unwrap))
   .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string): Journey => parse(schemaFrom(seal), value, context),
+    parse: (value: unknown, context: string | undefined): Journey =>
+      seal(parse(JourneySchema, value, context)),
   }))
   .build()
 
@@ -90,7 +88,7 @@ async function readGuide(repositoryRoot: string, filePath: string): Promise<Serv
   const file = path.relative(repositoryRoot, filePath)
   const { metadata, body } = parseFrontmatter(await readFile(filePath, 'utf8'), file)
 
-  return ServerGuideSource.fromRaw({ ...metadata, file, body }, file)
+  return ServerGuideSource.parse({ ...metadata, file, body }, file)
 }
 
 /** The languages of one guide, with the digest of the canonical one, which each must match. */
@@ -138,7 +136,7 @@ async function checkJourney(
   ).catch((cause: unknown) => {
     throw new Error(`${file}: cannot import ${journeyFile}`, { cause })
   })
-  const journey = Journey.fromRaw(journeyModule[journeyName], file)
+  const journey = Journey.parse(journeyModule[journeyName], file)
   if (journey.id !== id) throw new Error(`${file}: guide id and journey id differ`)
 
   const source = await readFile(path.join(repositoryRoot, journey.source), 'utf8')

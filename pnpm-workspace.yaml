@@ -43,3 +43,6 @@ catalog:
   typescript7: npm:typescript@~7.1.2
   vite: ^8.3.0
   zod: ^4.6.7
+
+minimumReleaseAgeExclude:
+  - valof@0.14.0

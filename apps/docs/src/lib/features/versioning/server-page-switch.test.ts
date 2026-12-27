@@ -7,7 +7,6 @@ import {
 } from '#lib/domain/server-docs.ts'
 import { Lang } from '#lib/domain/site.ts'
 import { DocsNavigationItem } from '#lib/features/navigation/navigation.ts'
-import { fromRaw } from '#lib/shared/testing-utils.ts'
 
 const JA = Lang.seal('ja')
 
@@ -26,7 +25,7 @@ test('released navigation remains authoritative even for IDs unknown to the curr
   ]
   const artifact = {
     ...fixture('1.0.0', 'server/setup'),
-    navigation: fromRaw(ArtifactNavigation.seal, { en: groups, ja: groups }),
+    navigation: ArtifactNavigation.fromRaw({ en: groups, ja: groups }),
   } as unknown as ServerDocsArtifact
   expect(
     DocsNavigationItem.forPath(

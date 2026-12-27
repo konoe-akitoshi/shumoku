@@ -1,5 +1,5 @@
 // The browser loads the modules in `domain/` too, so none of them imports `node:*`.
-import * as v from 'valibot'
+import { type } from 'arktype'
 import { Val } from 'valof'
 
 export const REPOSITORY_URL = 'https://github.com/konoe-akitoshi/shumoku'
@@ -7,7 +7,7 @@ export const RAW_REPOSITORY_URL = 'https://raw.githubusercontent.com/konoe-akito
 
 export const SITE_NAME = 'Shumoku Docs'
 
-export const LocaleSchema = v.picklist(['en', 'ja'])
+export const LocaleSchema = type("'en' | 'ja'")
 
 export type SiteUrl = Val<'SiteUrl', string>
 export const SiteUrl = Val.companion<SiteUrl>()

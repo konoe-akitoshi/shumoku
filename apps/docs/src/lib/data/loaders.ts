@@ -7,12 +7,12 @@ import { ServerVersionsModel } from '#lib/domain/server-docs.ts'
 export function loadServerVersions(): Promise<ServerVersionsModel> {
   const modelPath = path.resolve('.generated/server-versions.json')
 
-  return flow(readJsonFile(modelPath), (raw) => ServerVersionsModel.fromRaw(raw, modelPath))
+  return flow(readJsonFile(modelPath), (raw) => ServerVersionsModel.parse(raw, modelPath))
 }
 
 /** The name and version in a workspace package's `package.json`. */
 export function loadPackageInfo(repoRoot: string, packageDirectory: string): Promise<PackageInfo> {
   const manifestPath = path.join(repoRoot, packageDirectory, 'package.json')
 
-  return flow(readJsonFile(manifestPath), (raw) => PackageInfo.fromRaw(raw, manifestPath))
+  return flow(readJsonFile(manifestPath), (raw) => PackageInfo.parse(raw, manifestPath))
 }

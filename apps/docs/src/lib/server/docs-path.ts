@@ -5,27 +5,30 @@ import { type Lang, SiteUrl } from '#lib/domain/site.ts'
 
 export type DocsPath = Val<'DocsPath', string>
 export const DocsPath = Val.companion<DocsPath>()
-  .implSeal((value, seal): DocsPath => {
-    const normalized = value.replace(/\.html$/, '').replace(/\/$/, '') || '/'
-    if (!normalized.startsWith('/')) {
+  .implSeal((value, sealed): DocsPath => {
+    if (!value.startsWith('/')) {
       throw new Error(`DocsPath must start with '/': ${value}`)
     }
+    if (value.endsWith('.html') || (value.length > 1 && value.endsWith('/'))) {
+      throw new Error(`DocsPath must be normalized: ${value}`)
+    }
 
-    return seal(normalized)
+    return sealed()
   })
+  .implCreate((value: string) => value.replace(/\.html$/, '').replace(/\/$/, '') || '/')
   .impl(() => ({
     markdownUrl: (path) => SiteUrl.resolve(SiteUrl.docs(), `${path}.md`),
     markdownParam: (path) => path.slice(1),
     topSection: (path) => path.split('/')[2],
   }))
-  .implAssoc(({ seal }) => ({
-    fromMarkdownParam: (param: string) => seal(`/${param}`),
+  .implAssoc(({ create }) => ({
+    fromMarkdownParam: (param: string) => create(`/${param}`),
     compare: (left: DocsPath, right: DocsPath) => (left < right ? -1 : left > right ? 1 : 0),
     /** The Server version the site opens first, or the home page when there is none. */
     selectedServer: (versions: ServerVersionsModel, lang: Lang): DocsPath => {
       const selected = ServerVersionsModel.selected(versions)
 
-      return seal(
+      return create(
         selected
           ? resolve('/[lang=lang]/server/[version=html]', {
               lang,
@@ -39,12 +42,14 @@ export const DocsPath = Val.companion<DocsPath>()
 
 export type PageTitle = Val<'PageTitle', string>
 export const PageTitle = Val.companion<PageTitle>()
-  .implSeal((value, seal): PageTitle => {
-    const trimmed = value.trim()
-    if (trimmed.length === 0) throw new Error('PageTitle must not be empty')
+  .implSeal((value, sealed): PageTitle => {
+    if (value.length === 0 || value !== value.trim()) {
+      throw new Error('PageTitle must be a trimmed non-empty string')
+    }
 
-    return seal(trimmed)
+    return sealed()
   })
+  .implCreate((value: string) => value.trim())
   .impl(() => ({
     llmsLabel: (title) => title.replace(/[[\]\n]/g, ''),
   }))

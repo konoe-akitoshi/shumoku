@@ -65,8 +65,10 @@ export const DocsLayoutData = Val.companion<DocsLayoutData>()
       sourceUrl?: string
     }): DocsLayoutData => {
       const { title, description, lang, server } = input
-      const pathname = DocsPath.seal(input.pathname)
-      const alternatePath = DocsPath.seal(pathname.replace(LANG_PREFIX, `/${Lang.alternate(lang)}`))
+      const pathname = DocsPath.create(input.pathname)
+      const alternatePath = DocsPath.create(
+        pathname.replace(LANG_PREFIX, `/${Lang.alternate(lang)}`),
+      )
       const serverArtifact = server
         ? ServerVersionsModel.find(serverVersions, server.version)
         : undefined

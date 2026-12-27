@@ -4,12 +4,17 @@ import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { flow, pipe } from '@shumoku/utils'
-import * as v from 'valibot'
+import { type } from 'arktype'
 import { Val } from 'valof'
 import { readJsonFile, sha256 } from '#lib/data/files.ts'
-import { ArtifactIntegrity, ServerDocsRelease } from '#lib/domain/server-docs.ts'
+import {
+  ArtifactIntegrity,
+  ArtifactIntegritySchema,
+  ServerDocsRelease,
+  ServerDocsReleaseSchema,
+} from '#lib/domain/server-docs.ts'
 import { ProductVersion, ServerVersion } from '#lib/domain/server-version.ts'
-import { parse, schemaFrom } from '#lib/shared/valibot.ts'
+import { parse, valSchema } from '#lib/shared/schema.ts'
 
 const RELEASES_BRANCH = 'server-docs'
 
@@ -19,11 +24,11 @@ const RELEASES_BRANCH = 'server-docs'
  */
 export const FIXTURE_VERSIONS = ['0.0.1', '0.0.2', '0.0.3-beta.1']
 
-const VerifiedArtifactSchema = v.looseObject({
-  schemaVersion: v.literal(2),
-  product: v.literal('server'),
-  release: schemaFrom(ServerDocsRelease.seal),
-  integrity: schemaFrom(ArtifactIntegrity.seal),
+const VerifiedArtifactSchema = type({
+  schemaVersion: '2',
+  product: "'server'",
+  release: valSchema(ServerDocsReleaseSchema, ServerDocsRelease),
+  integrity: valSchema(ArtifactIntegritySchema, ArtifactIntegrity),
 })
 
 /**
@@ -41,12 +46,12 @@ export type VerifiedArtifact = Val<
   }
 >
 export const VerifiedArtifact = Val.companion<VerifiedArtifact>()
-  .implSeal((artifact, seal): VerifiedArtifact => {
+  .implSeal((artifact, sealed): VerifiedArtifact => {
     if (sha256(artifact.contentJson) !== artifact.integrity.contentDigest) {
       throw new Error(`${artifact.release.version}: content digest mismatch`)
     }
 
-    return seal(artifact)
+    return sealed()
   })
   .impl(() => ({
     toRecord: (artifact): Record<string, unknown> => ({

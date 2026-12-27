@@ -1,98 +1,98 @@
-import * as v from 'valibot'
-import { Val } from 'valof'
-import { optionalField, parse, schemaFrom, sealWith } from '#lib/shared/valibot.ts'
+import { type } from 'arktype'
+import { schema, Val } from 'valof'
+import { optionalField, parse, unwrap, valSchema } from '#lib/shared/schema.ts'
 
-const PackageInfoSchema = v.object({ name: v.string(), version: v.string() })
-export type PackageInfo = Val<'PackageInfo', v.InferOutput<typeof PackageInfoSchema>>
+const PackageInfoSchema = type({ name: 'string', version: 'string' })
+export type PackageInfo = Val<'PackageInfo', typeof PackageInfoSchema.infer>
 export const PackageInfo = Val.companion<PackageInfo>()
-  .implSeal(sealWith<PackageInfo>()(PackageInfoSchema))
+  .use(schema(PackageInfoSchema, unwrap))
   .implAssoc(({ seal }) => ({
-    fromRaw: (value: unknown, context: string): PackageInfo =>
-      parse(schemaFrom(seal), value, context),
+    parse: (value: unknown, context: string | undefined): PackageInfo =>
+      seal(parse(PackageInfoSchema, value, context)),
   }))
   .build()
 
-const ReferenceSymbolSchema = v.object({
-  id: v.string(),
-  name: v.string(),
-  kind: v.literal('function'),
-  summary: v.string(),
-  signature: v.string(),
-  parameters: v.array(
-    v.object({
-      name: v.string(),
-      type: v.string(),
-      description: v.string(),
-      optional: v.boolean(),
-      defaultValue: optionalField(v.string()),
-    }),
-  ),
-  returns: v.string(),
-  source: v.object({ file: v.string(), line: v.number(), url: v.string() }),
+const ReferenceSymbolSchema = type({
+  id: 'string',
+  name: 'string',
+  kind: "'function'",
+  summary: 'string',
+  signature: 'string',
+  parameters: type({
+    name: 'string',
+    type: 'string',
+    description: 'string',
+    optional: 'boolean',
+    defaultValue: optionalField(type('string')),
+  }).array(),
+  returns: 'string',
+  source: { file: 'string', line: 'number', url: 'string' },
 })
-export type ReferenceSymbol = Val<'ReferenceSymbol', v.InferOutput<typeof ReferenceSymbolSchema>>
+export type ReferenceSymbol = Val<'ReferenceSymbol', typeof ReferenceSymbolSchema.infer>
 export const ReferenceSymbol = Val.companion<ReferenceSymbol>()
-  .implSeal(sealWith<ReferenceSymbol>()(ReferenceSymbolSchema))
+  .use(schema(ReferenceSymbolSchema, unwrap))
   .build()
 
-const PackageReferenceModelSchema = v.object({
-  package: schemaFrom(PackageInfo.seal),
-  symbols: v.array(schemaFrom(ReferenceSymbol.seal)),
+const PackageReferenceModelSchema = type({
+  package: valSchema(PackageInfoSchema, PackageInfo),
+  symbols: valSchema(ReferenceSymbolSchema, ReferenceSymbol).array(),
 })
 export type PackageReferenceModel = Val<
   'PackageReferenceModel',
-  v.InferOutput<typeof PackageReferenceModelSchema>
+  typeof PackageReferenceModelSchema.infer
 >
 export const PackageReferenceModel = Val.companion<PackageReferenceModel>()
-  .implSeal(sealWith<PackageReferenceModel>()(PackageReferenceModelSchema))
+  .use(schema(PackageReferenceModelSchema, unwrap))
   .build()
 
-const ApiOperationSchema = v.object({
-  id: v.string(),
-  method: v.string(),
-  path: v.string(),
-  summary: v.string(),
-  tags: v.array(v.string()),
-  authentication: v.array(v.string()),
+const ApiOperationSchema = type({
+  id: 'string',
+  method: 'string',
+  path: 'string',
+  summary: 'string',
+  tags: 'string[]',
+  authentication: 'string[]',
   requestBody: optionalField(
-    v.object({ required: v.boolean(), contentTypes: v.array(v.string()), schema: v.string() }),
+    type({ required: 'boolean', contentTypes: 'string[]', schema: 'string' }),
   ),
-  responses: v.array(
-    v.object({ status: v.string(), description: v.string(), schema: optionalField(v.string()) }),
-  ),
-  source: v.object({ file: v.string(), url: v.string() }),
+  responses: type({
+    status: 'string',
+    description: 'string',
+    schema: optionalField(type('string')),
+  }).array(),
+  source: { file: 'string', url: 'string' },
 })
-export type ApiOperation = Val<'ApiOperation', v.InferOutput<typeof ApiOperationSchema>>
+export type ApiOperation = Val<'ApiOperation', typeof ApiOperationSchema.infer>
 export const ApiOperation = Val.companion<ApiOperation>()
-  .implSeal(sealWith<ApiOperation>()(ApiOperationSchema))
+  .use(schema(ApiOperationSchema, unwrap))
   .build()
 
-const ServerReferenceModelSchema = v.object({
-  schemaVersion: v.literal(1),
-  api: v.object({ title: v.string(), version: v.string(), description: v.string() }),
-  operations: v.array(schemaFrom(ApiOperation.seal)),
+export const ServerReferenceModelSchema = type({
+  schemaVersion: '1',
+  api: { title: 'string', version: 'string', description: 'string' },
+  operations: valSchema(ApiOperationSchema, ApiOperation).array(),
 })
 export type ServerReferenceModel = Val<
   'ServerReferenceModel',
-  v.InferOutput<typeof ServerReferenceModelSchema>
+  typeof ServerReferenceModelSchema.infer
 >
 export const ServerReferenceModel = Val.companion<ServerReferenceModel>()
-  .implSeal(sealWith<ServerReferenceModel>()(ServerReferenceModelSchema))
+  .use(schema(ServerReferenceModelSchema, unwrap))
   .build()
 
-const CliOptionSchema = v.object({
-  name: v.string(),
-  short: optionalField(v.string()),
-  type: v.picklist(['string', 'boolean']),
-  valueName: optionalField(v.string()),
-  description: v.string(),
-  defaultValue: optionalField(v.union([v.string(), v.boolean()])),
-  choices: optionalField(v.array(v.string())),
-  group: v.picklist(['output', 'other']),
+const CliOptionSchema = type({
+  name: 'string',
+  short: optionalField(type('string')),
+  type: "'string' | 'boolean'",
+  valueName: optionalField(type('string')),
+  description: 'string',
+  defaultValue: optionalField(type('string | boolean')),
+  choices: optionalField(type('string[]')),
+  group: "'output' | 'other'",
 })
-export type CliOption = Val<'CliOption', v.InferOutput<typeof CliOptionSchema>>
+export type CliOption = Val<'CliOption', typeof CliOptionSchema.infer>
 export const CliOption = Val.companion<CliOption>()
-  .implSeal(sealWith<CliOption>()(CliOptionSchema))
+  .use(schema(CliOptionSchema, unwrap))
   .impl(() => ({
     label: ({ name, short, valueName }): string => {
       const long = `--${name}${valueName ? ` <${valueName}>` : ''}`
@@ -102,99 +102,87 @@ export const CliOption = Val.companion<CliOption>()
   }))
   .build()
 
-const CliCommandSchema = v.object({
-  name: v.string(),
-  summary: v.string(),
-  usage: v.string(),
-  input: v.object({ name: v.string(), description: v.array(v.string()) }),
-  options: v.array(schemaFrom(CliOption.seal)),
-  examples: v.array(v.string()),
+const CliCommandSchema = type({
+  name: 'string',
+  summary: 'string',
+  usage: 'string',
+  input: { name: 'string', description: 'string[]' },
+  options: valSchema(CliOptionSchema, CliOption).array(),
+  examples: 'string[]',
 })
-export type CliCommand = Val<'CliCommand', v.InferOutput<typeof CliCommandSchema>>
-export const CliCommand = Val.companion<CliCommand>()
-  .implSeal(sealWith<CliCommand>()(CliCommandSchema))
-  .build()
+export type CliCommand = Val<'CliCommand', typeof CliCommandSchema.infer>
+export const CliCommand = Val.companion<CliCommand>().use(schema(CliCommandSchema, unwrap)).build()
 
-const CliReferenceModelSchema = v.object({
-  package: schemaFrom(PackageInfo.seal),
-  commands: v.array(schemaFrom(CliCommand.seal)),
-  source: v.object({ file: v.string(), url: v.string() }),
+const CliReferenceModelSchema = type({
+  package: valSchema(PackageInfoSchema, PackageInfo),
+  commands: valSchema(CliCommandSchema, CliCommand).array(),
+  source: { file: 'string', url: 'string' },
 })
-export type CliReferenceModel = Val<
-  'CliReferenceModel',
-  v.InferOutput<typeof CliReferenceModelSchema>
->
+export type CliReferenceModel = Val<'CliReferenceModel', typeof CliReferenceModelSchema.infer>
 export const CliReferenceModel = Val.companion<CliReferenceModel>()
-  .implSeal(sealWith<CliReferenceModel>()(CliReferenceModelSchema))
+  .use(schema(CliReferenceModelSchema, unwrap))
   .build()
 
-const YamlReferenceModelSchema = v.object({
-  title: v.string(),
+const YamlReferenceModelSchema = type({
+  title: 'string',
   /** What the YAML says, from the input model's own description. */
-  description: v.string(),
-  sections: v.array(
-    v.object({
-      id: v.string(),
-      title: v.string(),
-      description: v.string(),
-      fields: v.array(
-        v.object({
-          name: v.string(),
-          type: v.string(),
-          description: v.string(),
-          required: v.boolean(),
-          values: optionalField(v.array(v.string())),
-        }),
-      ),
-    }),
-  ),
-  example: v.object({ file: v.string(), contents: v.string() }),
-  source: v.object({ file: v.string(), url: v.string() }),
+  description: 'string',
+  sections: type({
+    id: 'string',
+    title: 'string',
+    description: 'string',
+    fields: type({
+      name: 'string',
+      type: 'string',
+      description: 'string',
+      required: 'boolean',
+      values: optionalField(type('string[]')),
+    }).array(),
+  }).array(),
+  example: { file: 'string', contents: 'string' },
+  source: { file: 'string', url: 'string' },
 })
-export type YamlReferenceModel = Val<
-  'YamlReferenceModel',
-  v.InferOutput<typeof YamlReferenceModelSchema>
->
+export type YamlReferenceModel = Val<'YamlReferenceModel', typeof YamlReferenceModelSchema.infer>
 export const YamlReferenceModel = Val.companion<YamlReferenceModel>()
-  .implSeal(sealWith<YamlReferenceModel>()(YamlReferenceModelSchema))
+  .use(schema(YamlReferenceModelSchema, unwrap))
   .build()
 
-const PluginFieldSchema = v.object({
-  name: v.string(),
-  type: v.string(),
-  title: v.string(),
-  required: v.boolean(),
-  secret: v.boolean(),
-  defaultValue: optionalField(v.string()),
-  help: optionalField(v.string()),
-  warning: optionalField(v.string()),
-  choices: optionalField(v.array(v.string())),
+const PluginFieldSchema = type({
+  name: 'string',
+  type: 'string',
+  title: 'string',
+  required: 'boolean',
+  secret: 'boolean',
+  defaultValue: optionalField(type('string')),
+  help: optionalField(type('string')),
+  warning: optionalField(type('string')),
+  choices: optionalField(type('string[]')),
 })
 
-const PluginReferenceSchema = v.object({
-  type: v.string(),
-  displayName: v.string(),
-  description: v.string(),
-  version: optionalField(v.string()),
-  capabilities: v.array(v.string()),
-  webhook: v.boolean(),
-  config: v.array(PluginFieldSchema),
-  options: v.array(PluginFieldSchema),
-  source: v.object({ file: v.string(), url: v.string() }),
+const PluginReferenceSchema = type({
+  type: 'string',
+  displayName: 'string',
+  description: 'string',
+  version: optionalField(type('string')),
+  capabilities: 'string[]',
+  webhook: 'boolean',
+  config: PluginFieldSchema.array(),
+  options: PluginFieldSchema.array(),
+  source: { file: 'string', url: 'string' },
 })
-export type PluginReference = Val<'PluginReference', v.InferOutput<typeof PluginReferenceSchema>>
+export type PluginReference = Val<'PluginReference', typeof PluginReferenceSchema.infer>
 export const PluginReference = Val.companion<PluginReference>()
-  .implSeal(sealWith<PluginReference>()(PluginReferenceSchema))
+  .use(schema(PluginReferenceSchema, unwrap))
   .build()
 
-const PluginsReferenceModelSchema = v.object({
-  schemaVersion: v.literal(1),
-  plugins: v.array(schemaFrom(PluginReference.seal)),
+export const PluginsReferenceModelSchema = type({
+  schemaVersion: '1',
+  plugins: valSchema(PluginReferenceSchema, PluginReference).array(),
 })
 export type PluginsReferenceModel = Val<
   'PluginsReferenceModel',
-  v.InferOutput<typeof PluginsReferenceModelSchema>
+  typeof PluginsReferenceModelSchema.infer
 >
 export const PluginsReferenceModel = Val.companion<PluginsReferenceModel>()
-  .implSeal(sealWith<PluginsReferenceModel>()(PluginsReferenceModelSchema))
+  .use(schema(PluginsReferenceModelSchema, unwrap))
   .build()

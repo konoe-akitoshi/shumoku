@@ -1,12 +1,12 @@
 import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import * as v from 'valibot'
+import { scope, type } from 'arktype'
 import { Val } from 'valof'
 import { loadPackageInfo } from '#lib/data/loaders.ts'
 import { PluginReference, PluginsReferenceModel } from '#lib/domain/reference.ts'
 import { repositoryFileUrl } from '#lib/domain/site.ts'
-import { optionalField, parse } from '#lib/shared/valibot.ts'
+import { parse } from '#lib/shared/schema.ts'
 
 const PLUGINS_DIRECTORY = 'libs/plugins'
 const MANUAL_PLUGIN_FILE = 'apps/server/api/src/plugins/manual-plugin.ts'
@@ -27,65 +27,65 @@ type ConfigProperty = Val<
 >
 const ConfigProperty = Val.companion<ConfigProperty>().build()
 
-const ConfigPropertySchema: v.GenericSchema<unknown, ConfigProperty> = v.pipe(
-  v.object({
-    type: v.optional(v.string(), 'unknown'),
-    title: optionalField(v.string()),
-    help: optionalField(v.string()),
-    warning: optionalField(v.string()),
-    format: optionalField(v.string()),
-    secret: v.optional(v.boolean(), false),
-    default: v.optional(v.unknown()),
-    oneOf: v.optional(
-      v.array(v.object({ const: v.optional(v.unknown()), title: optionalField(v.string()) })),
-      () => [],
-    ),
-    enum: v.optional(v.array(v.unknown()), () => []),
-    required: v.optional(v.array(v.string()), () => []),
-    properties: v.optional(
-      v.record(
-        v.string(),
-        v.lazy(() => ConfigPropertySchema),
-      ),
-      () => ({}),
-    ),
-  }),
-  v.transform((property) =>
-    ConfigProperty.seal({
-      type: property.type,
-      title: property.title,
-      help: property.help,
-      warning: property.warning,
-      secret: property.secret || property.format === 'password',
-      defaultValue: renderValue(property.default),
-      choices: [
-        ...property.oneOf.map(({ const: value, title }) =>
-          title ? `${renderValue(value) ?? ''} — ${title}` : (renderValue(value) ?? ''),
-        ),
-        ...property.enum.map((value) => renderValue(value) ?? ''),
-      ].filter((choice) => choice !== ''),
-      nested:
-        property.type === 'object'
-          ? describeProperties(property.properties, property.required)
-          : [],
-    }),
-  ),
-)
+const { configProperty: ConfigPropertySchema } = scope({
+  oneOfItem: {
+    'const?': 'unknown',
+    'title?': 'string | undefined',
+  },
+  configProperty: [
+    {
+      'type?': 'string',
+      'title?': 'string | undefined',
+      'help?': 'string | undefined',
+      'warning?': 'string | undefined',
+      'format?': 'string | undefined',
+      'secret?': 'boolean',
+      'default?': 'unknown',
+      'oneOf?': 'oneOfItem[]',
+      'enum?': 'unknown[]',
+      'required?': 'string[]',
+      'properties?': { '[string]': 'configProperty' },
+    },
+    '=>',
+    (property): ConfigProperty => {
+      const propertyType = property.type ?? 'unknown'
 
-const ConfigSchema = v.object({
-  properties: v.record(v.string(), ConfigPropertySchema),
-  required: v.optional(v.array(v.string()), () => []),
+      return ConfigProperty.seal({
+        type: propertyType,
+        title: property.title,
+        help: property.help,
+        warning: property.warning,
+        secret: (property.secret ?? false) || property.format === 'password',
+        defaultValue: renderValue(property.default),
+        choices: [
+          ...(property.oneOf ?? []).map(({ const: value, title }) =>
+            title ? `${renderValue(value) ?? ''} — ${title}` : (renderValue(value) ?? ''),
+          ),
+          ...(property.enum ?? []).map((value) => renderValue(value) ?? ''),
+        ].filter((choice) => choice !== ''),
+        nested:
+          propertyType === 'object'
+            ? describeProperties(property.properties ?? {}, property.required ?? [])
+            : [],
+      })
+    },
+  ],
+}).export()
+
+const ConfigSchema = type({
+  properties: { '[string]': ConfigPropertySchema },
+  required: type('string[]').default(() => []),
 })
 
-const DescriptorSchema = v.object({
-  type: v.pipe(v.string(), v.nonEmpty()),
-  displayName: v.pipe(v.string(), v.nonEmpty()),
-  description: v.optional(v.string(), ''),
-  version: v.optional(v.string()),
-  capabilities: v.array(v.string()),
-  webhook: v.optional(v.boolean(), false),
-  configSchema: v.optional(ConfigSchema),
-  optionsSchema: v.optional(ConfigSchema),
+const DescriptorSchema = type({
+  type: 'string > 0',
+  displayName: 'string > 0',
+  description: 'string = ""',
+  'version?': 'string',
+  capabilities: 'string[]',
+  webhook: 'boolean = false',
+  'configSchema?': ConfigSchema,
+  'optionsSchema?': ConfigSchema,
 })
 
 /**
@@ -162,7 +162,7 @@ async function readDescriptor(repoRoot: string, file: string): Promise<unknown> 
 }
 
 function describeSchema(
-  schema: v.InferOutput<typeof ConfigSchema> | undefined,
+  schema: typeof ConfigSchema.infer | undefined,
 ): PluginReference['config'][number][] {
   return schema ? describeProperties(schema.properties, schema.required) : []
 }

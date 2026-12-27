@@ -282,8 +282,8 @@ importers:
         specifier: 'catalog:'
         version: typescript@7.1.2
       valof:
-        specifier: ^0.13.0
-        version: 0.13.2(oxc-parser@0.163.0)
+        specifier: ^0.14.0
+        version: 0.14.2(oxc-parser@0.163.0)
       vite-plus:
         specifier: ^1.9.0
         version: 1.10.0(@types/node@26.6.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.3.0)(svelte@5.57.1)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
@@ -333,6 +333,9 @@ importers:
       '@sveltejs/vite-plugin-svelte':
         specifier: 'catalog:'
         version: 7.3.0(svelte@5.57.1)(vite@8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      arktype:
+        specifier: ^3.0.11
+        version: 3.0.11
       minisearch:
         specifier: ^7.2.0
         version: 7.2.0
@@ -375,9 +378,6 @@ importers:
       unified:
         specifier: ^11.0.5
         version: 11.0.5
-      valibot:
-        specifier: ^1.6.0
-        version: 1.6.0(typescript@6.0.3)
       vite:
         specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -2814,6 +2814,10 @@ packages:
     resolution: {integrity: sha512-Z/ZeOgVl7bcSYZ/u/rh0fOpvEpq//LZmdbkXyc7syVzjPAhfOa9ebsdTSjEBDU4vs5nC98Kfduj1uFo0qyET3g==}
     engines: {node: '>= 0.4'}
 
+  arktype@3.0.11:
+    resolution: {integrity: sha512-mkhguHJrbhTv6QOT4uJR4u/kvrSS33kpyU5ams9ZOTIQN6Nnv8OP3OjDFNjMd1PJJHsM+UYNqII0CO6t1TEknQ==}
+    hasBin: true
+
   array-iterate@2.0.1:
     resolution: {integrity: sha512-I1jXZMjAgCMmxT4qxXfPXa6SthSoE8h6gkSI9BGGNv8mP8G/v0blc+qFnZu6K42vTOiuME596QaLO0TP3Lk0xg==}
 
@@ -4166,16 +4170,8 @@ packages:
   unist-util-visit@5.2.0:
     resolution: {integrity: sha512-fpsYs/VVoZxfGY9/j3FQpZmN8wdLJaV1Pt38AaJNZu9uKIHcFU3halCdBveEq1HGKO1OEfJY65w1zvoFV1b3qQ==}
 
-  valibot@1.6.0:
-    resolution: {integrity: sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ==}
-    peerDependencies:
-      typescript: '>=5'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
-  valof@0.13.2:
-    resolution: {integrity: sha512-+ZpuPvb0xSkcjmc73sj5CiJsfslEBSoJnDNqXrE91rL0TKBs22PGoLuklbvHYBQ16L0/Cpj0oBJG0Mviv2vR0w==}
+  valof@0.14.2:
+    resolution: {integrity: sha512-/uUHn+NkayfhlOpYZTtQ8QFs1r+bsLYr4rxof4YQn1KOT+pOIgKIHlxfm+ObREuHHr9gOan1HQrWg4AUqwgr+A==}
     hasBin: true
     peerDependencies:
       oxc-parser: '>=0.148'
@@ -5848,6 +5844,8 @@ snapshots:
 
   aria-query@5.3.1: {}
 
+  arktype@3.0.11: {}
+
   array-iterate@2.0.1: {}
 
   asn1-ber@1.2.2: {}
@@ -7519,11 +7517,7 @@ snapshots:
       unist-util-is: 6.0.1
       unist-util-visit-parents: 6.1.0
 
-  valibot@1.6.0(typescript@6.0.3):
-    optionalDependencies:
-      typescript: 6.0.3
-
-  valof@0.13.2(oxc-parser@0.163.0):
+  valof@0.14.2(oxc-parser@0.163.0):
     optionalDependencies:
       oxc-parser: 0.163.0
 

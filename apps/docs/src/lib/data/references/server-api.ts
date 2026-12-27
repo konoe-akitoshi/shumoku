@@ -1,9 +1,9 @@
 import path from 'node:path'
-import * as v from 'valibot'
+import { scope, type } from 'arktype'
 import { readJsonFile } from '#lib/data/files.ts'
 import { ServerReferenceModel } from '#lib/domain/reference.ts'
 import { repositoryFileUrl } from '#lib/domain/site.ts'
-import { parse } from '#lib/shared/valibot.ts'
+import { parse } from '#lib/shared/schema.ts'
 
 /** The contract the Server serves; `openapi:check` in the Server's typecheck keeps it current. */
 export const OPENAPI_FILE = 'apps/server/api/openapi.json'
@@ -11,64 +11,67 @@ export const OPENAPI_FILE = 'apps/server/api/openapi.json'
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const
 
 /** A JSON Schema, read as the short type the reference shows. */
-const TypeTextSchema: v.GenericSchema<unknown, string | undefined> = v.pipe(
-  v.object({
-    $ref: v.optional(v.string()),
-    // OpenAPI 3.1 also allows a list of types, which the reference does not show.
-    type: v.optional(v.unknown()),
-    items: v.optional(v.lazy(() => TypeTextSchema)),
-    oneOf: v.optional(v.array(v.lazy(() => TypeTextSchema)), () => []),
-    anyOf: v.optional(v.array(v.lazy(() => TypeTextSchema)), () => []),
-    allOf: v.optional(v.array(v.lazy(() => TypeTextSchema)), () => []),
-  }),
-  v.transform(({ $ref, type, items, oneOf, anyOf, allOf }) => {
-    if ($ref) return $ref.split('/').at(-1)
-    if (type === 'array') return `${items ?? 'unknown'}[]`
-    if (typeof type === 'string') return type
+const { typeText: TypeTextSchema } = scope({
+  typeText: [
+    {
+      '$ref?': 'string',
+      // OpenAPI 3.1 also allows a list of types, which the reference does not show.
+      'type?': 'unknown',
+      'items?': 'typeText',
+      'oneOf?': 'typeText[]',
+      'anyOf?': 'typeText[]',
+      'allOf?': 'typeText[]',
+    },
+    '=>',
+    ({ $ref, type: schemaType, items, oneOf = [], anyOf = [], allOf = [] }): string | undefined => {
+      if ($ref) return $ref.split('/').at(-1)
+      if (schemaType === 'array') return `${items ?? 'unknown'}[]`
+      if (typeof schemaType === 'string') return schemaType
 
-    return joinTypes(oneOf, ' | ') ?? joinTypes(anyOf, ' | ') ?? joinTypes(allOf, ' & ')
-  }),
-)
+      return joinTypes(oneOf, ' | ') ?? joinTypes(anyOf, ' | ') ?? joinTypes(allOf, ' & ')
+    },
+  ],
+}).export()
 
-const ContentSchema = v.record(v.string(), v.object({ schema: v.optional(TypeTextSchema) }))
+const ContentSchema = type({ '[string]': { 'schema?': TypeTextSchema } })
 
-const OperationSchema = v.object({
-  operationId: v.optional(v.string()),
-  summary: v.optional(v.string()),
-  tags: v.optional(v.array(v.string()), () => []),
-  security: v.optional(v.array(v.record(v.string(), v.unknown())), () => []),
-  requestBody: v.optional(
-    v.object({
-      required: v.optional(v.boolean(), false),
-      content: v.optional(ContentSchema),
-    }),
-  ),
-  responses: v.record(
-    v.string(),
-    v.object({
-      description: v.optional(v.string(), ''),
-      content: v.optional(ContentSchema),
-    }),
-  ),
+const OperationSchema = type({
+  'operationId?': 'string',
+  'summary?': 'string',
+  tags: type('string[]').default(() => []),
+  security: type({ '[string]': 'unknown' })
+    .array()
+    .default(() => []),
+  'requestBody?': {
+    required: 'boolean = false',
+    'content?': ContentSchema,
+  },
+  responses: {
+    '[string]': {
+      description: 'string = ""',
+      'content?': ContentSchema,
+    },
+  },
 })
 
-const OpenapiDocumentSchema = v.object({
-  info: v.object({
-    title: v.optional(v.string(), 'Shumoku Server API'),
-    version: v.optional(v.string(), 'unknown'),
-    description: v.optional(v.string(), ''),
-  }),
-  servers: v.optional(v.array(v.object({ url: v.optional(v.string()) })), () => []),
-  paths: v.record(
-    v.string(),
-    v.object({
-      get: v.optional(OperationSchema),
-      post: v.optional(OperationSchema),
-      put: v.optional(OperationSchema),
-      patch: v.optional(OperationSchema),
-      delete: v.optional(OperationSchema),
-    }),
-  ),
+const OpenapiDocumentSchema = type({
+  info: {
+    title: 'string = "Shumoku Server API"',
+    version: 'string = "unknown"',
+    description: 'string = ""',
+  },
+  servers: type({ 'url?': 'string' })
+    .array()
+    .default(() => []),
+  paths: {
+    '[string]': {
+      'get?': OperationSchema,
+      'post?': OperationSchema,
+      'put?': OperationSchema,
+      'patch?': OperationSchema,
+      'delete?': OperationSchema,
+    },
+  },
 })
 
 /** Describes every operation with an `operationId` in the Server's OpenAPI contract. */
@@ -79,17 +82,14 @@ export async function loadServerApiReference(repoRoot: string): Promise<ServerRe
     OPENAPI_FILE,
   )
 
-  return ServerReferenceModel.seal({
+  return ServerReferenceModel.fromRaw({
     schemaVersion: 1,
     api: info,
     operations: describeOperations(paths, (servers[0]?.url ?? '').replace(/\/$/, '')),
   })
 }
 
-function describeOperations(
-  paths: v.InferOutput<typeof OpenapiDocumentSchema>['paths'],
-  prefix: string,
-) {
+function describeOperations(paths: (typeof OpenapiDocumentSchema.infer)['paths'], prefix: string) {
   return Object.entries(paths)
     .flatMap(([route, item]) =>
       METHODS.flatMap((method) => {
@@ -106,7 +106,7 @@ function describeOperation(
   id: string,
   method: string,
   route: string,
-  operation: v.InferOutput<typeof OperationSchema>,
+  operation: typeof OperationSchema.infer,
 ) {
   const { requestBody } = operation
   const bodySchema = contentSchema(requestBody?.content)
@@ -139,7 +139,7 @@ function describeOperation(
 }
 
 /** The type of the first media type, the only one the reference shows. */
-function contentSchema(content: v.InferOutput<typeof ContentSchema> | undefined) {
+function contentSchema(content: typeof ContentSchema.infer | undefined) {
   const mediaType = Object.values(content ?? {})[0]
   if (!mediaType) return undefined
 
@@ -147,5 +147,5 @@ function contentSchema(content: v.InferOutput<typeof ContentSchema> | undefined)
 }
 
 function joinTypes(types: ReadonlyArray<string | undefined>, separator: string) {
-  return types.filter((type) => type !== undefined).join(separator) || undefined
+  return types.filter((item) => item !== undefined).join(separator) || undefined
 }

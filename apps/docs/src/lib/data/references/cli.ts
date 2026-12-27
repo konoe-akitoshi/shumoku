@@ -7,7 +7,7 @@ const COMMAND_FILE = 'apps/cli/src/command.ts'
 
 /** Describes the CLI from the command definitions its argument parser and `--help` use. */
 export async function loadCliReference(repoRoot: string): Promise<CliReferenceModel> {
-  return CliReferenceModel.seal({
+  return CliReferenceModel.fromRaw({
     package: await loadPackageInfo(repoRoot, 'apps/cli'),
     commands: [renderCommand],
     source: {

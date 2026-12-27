@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import * as v from 'valibot'
+import { type } from 'arktype'
 import { readJsonFile, sha256 } from '#lib/data/files.ts'
 import { loadPluginsReference } from '#lib/data/references/plugins.ts'
 import { loadServerApiReference, OPENAPI_FILE } from '#lib/data/references/server-api.ts'
@@ -11,12 +11,12 @@ import { ServerDocsRelease, ServerGuideArtifact } from '#lib/domain/server-docs.
 import { ProductVersion, type ServerVersion } from '#lib/domain/server-version.ts'
 import { Lang } from '#lib/domain/site.ts'
 import { DocsNavigationItem } from '#lib/features/navigation/navigation.ts'
-import { parse } from '#lib/shared/valibot.ts'
+import { parse } from '#lib/shared/schema.ts'
 
 const SERVER_PACKAGE_FILE = 'apps/server/package.json'
 
-const PackageManifestSchema = v.object({
-  version: v.string(),
+const PackageManifestSchema = type({
+  version: 'string',
 })
 
 /**
@@ -108,7 +108,7 @@ function releaseOf(
     throw new Error('Set SHUMOKU_DOCS_COMMIT to the commit a Server release documents')
   }
 
-  return ServerDocsRelease.seal({
+  return ServerDocsRelease.fromRaw({
     version: options.release ? productVersion : 'next',
     productVersion,
     channel,
@@ -123,7 +123,22 @@ function navigationOf(
   sources: readonly ServerGuideSource[],
   pages: RepositoryPage[],
 ) {
-  const guides = sources.map((guide) => ServerGuideArtifact.seal(guide))
+  const guides = sources.map((guide) =>
+    ServerGuideArtifact.seal({
+      id: guide.id,
+      title: guide.title,
+      description: guide.description,
+      locale: guide.locale,
+      canonicalLocale: guide.canonicalLocale,
+      slug: guide.slug,
+      status: guide.status,
+      audience: guide.audience,
+      owner: guide.owner,
+      related: guide.related,
+      file: guide.file,
+      body: guide.body,
+    }),
+  )
 
   return Object.fromEntries(
     Lang.all().map((lang) => {

@@ -2,10 +2,9 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { RepositoryPage } from '#lib/domain/repository.ts'
 import { Lang } from '#lib/domain/site.ts'
-import { fromRaw } from '#lib/shared/testing-utils.ts'
 import { prepareRepositoryMarkdown, RepositoryLinks } from './article'
 
-const overviewPage = fromRaw(RepositoryPage.seal, {
+const overviewPage = RepositoryPage.fromRaw({
   id: 'project-overview',
   owner: 'project',
   route: 'overview',
@@ -43,7 +42,7 @@ describe('prepareRepositoryMarkdown', () => {
   })
 
   test('fails when a page has no sources', () => {
-    const emptyPage = fromRaw(RepositoryPage.seal, {
+    const emptyPage = RepositoryPage.fromRaw({
       id: 'empty-page',
       owner: 'project',
       route: 'empty',
