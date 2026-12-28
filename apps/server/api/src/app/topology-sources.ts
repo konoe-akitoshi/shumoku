@@ -5,8 +5,8 @@ import type { DataSourceService } from '../services/datasource.js'
 import { forgetReadStatus } from '../services/deep-read-service.js'
 import type { ObservationsService } from '../services/observations.js'
 import { fetchFromSource, resolveSeedsForAutoscan } from '../services/source-fetch.js'
-import type { TopologyService } from '../services/topology.js'
 import type { TopologySourcesService } from '../services/topology-sources.js'
+import type { TopologyService } from '../services/topology.js'
 import type { TopologySourceApplicationService, TopologySourceMutationResult } from './services.js'
 
 function failure(

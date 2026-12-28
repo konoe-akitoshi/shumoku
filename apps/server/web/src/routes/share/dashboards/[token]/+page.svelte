@@ -3,8 +3,8 @@
   import { api } from '$lib/api'
   import Logo from '$lib/components/Logo.svelte'
   import ThemeToggle from '$lib/components/ThemeToggle.svelte'
-  import DashboardGrid from '$lib/dashboard/DashboardGrid.svelte'
   import { DashboardState } from '$lib/dashboard/dashboard.svelte'
+  import DashboardGrid from '$lib/dashboard/DashboardGrid.svelte'
   import { type DashboardLayout, parseLayout } from '$lib/dashboard/layout'
   import { readerFor } from '$lib/dashboard/reader'
 
@@ -38,7 +38,7 @@
   })
 </script>
 
-<svelte:head> <title>{name || 'Shared Dashboard'} - Shumoku</title> </svelte:head>
+<svelte:head><title>{name || 'Shared Dashboard'} - Shumoku</title></svelte:head>
 
 <div class="h-screen flex flex-col bg-theme-bg-canvas">
   <!-- Header -->

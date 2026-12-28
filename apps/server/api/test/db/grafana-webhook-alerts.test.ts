@@ -14,8 +14,8 @@ import { DashboardService } from '../../src/services/dashboard.ts'
 import { DataSourceService } from '../../src/services/datasource.ts'
 import { GrafanaAlertService } from '../../src/services/grafana-alerts.ts'
 import type { ObservationsService } from '../../src/services/observations.ts'
-import type { TopologyService } from '../../src/services/topology.ts'
 import type { TopologySourcesService } from '../../src/services/topology-sources.ts'
+import type { TopologyService } from '../../src/services/topology.ts'
 import { setupTempDb, type TempDb } from './helper.ts'
 
 /**

@@ -192,4 +192,4 @@ look at, not a drawing to accept.
   - [upstream.test.ts](upstream.test.ts): the guess never reaches into a part that already has a
     named boundary.
 - Style: no `!`, no `any`, `for...of`, no mutated arguments, no pixels written in code. Run
-  `pnpm exec biome check <files>` before committing.
+  `pnpm exec vp check <files>` before committing.

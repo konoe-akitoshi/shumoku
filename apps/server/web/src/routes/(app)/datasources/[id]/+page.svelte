@@ -1,13 +1,4 @@
 <script lang="ts">
-  import { readNetworkModel, type SourceNetwork, writeNetworkModel } from '@shumoku/core'
-  import {
-    ArrowLeftIcon,
-    CheckCircleIcon,
-    CheckIcon,
-    CopyIcon,
-    WarningIcon,
-    XCircleIcon,
-  } from 'phosphor-svelte'
   import { goto } from '$app/navigation'
   import { page } from '$app/state'
   import { api } from '$lib/api'
@@ -21,6 +12,15 @@
     DataSourcePluginInfo,
     PluginConfigSchema,
   } from '$lib/types'
+  import { readNetworkModel, type SourceNetwork, writeNetworkModel } from '@shumoku/core'
+  import {
+    ArrowLeftIcon,
+    CheckCircleIcon,
+    CheckIcon,
+    CopyIcon,
+    WarningIcon,
+    XCircleIcon,
+  } from 'phosphor-svelte'
 
   // Get ID from route params (always defined for this route)
   // The route always has an id: `page.params.id` is typed by the route itself.
@@ -323,7 +323,7 @@ ${e instanceof Error ? e.message : String(e)}`)
   }
 </script>
 
-<svelte:head> <title>{dataSource?.name || 'Data Source'} - Shumoku</title> </svelte:head>
+<svelte:head><title>{dataSource?.name || 'Data Source'} - Shumoku</title></svelte:head>
 
 <div class="p-6">
   <!-- Back link -->
@@ -359,7 +359,13 @@ ${e instanceof Error ? e.message : String(e)}`)
           <div class="card-header">
             <h2 class="font-medium text-theme-text-emphasis">Configuration</h2>
           </div>
-          <form class="card-body space-y-4" onsubmit={(e) => { e.preventDefault(); handleSave(); }}>
+          <form
+            class="card-body space-y-4"
+            onsubmit={(e) => {
+              e.preventDefault()
+              handleSave()
+            }}
+          >
             {#if error}
               <div
                 class="p-3 bg-danger/10 border border-danger/20 rounded-lg text-danger text-sm whitespace-pre-line"
@@ -370,7 +376,7 @@ ${e instanceof Error ? e.message : String(e)}`)
 
             <div>
               <label for="name" class="label">Name</label>
-              <input type="text" id="name" class="input" bind:value={formName}>
+              <input type="text" id="name" class="input" bind:value={formName} />
             </div>
 
             {#if dataSource.type === 'manual'}
@@ -382,8 +388,7 @@ ${e instanceof Error ? e.message : String(e)}`)
                   id="manual-yaml"
                   class="input min-h-[400px] font-mono text-sm"
                   bind:value={yamlContent}
-                  placeholder="Enter YAML content..."
-                ></textarea>
+                  placeholder="Enter YAML content..."></textarea>
                 {#if attachedTopologies.length > 0}
                   <p class="text-xs text-theme-text-muted mt-2">
                     Used by:
@@ -426,7 +431,7 @@ ${e instanceof Error ? e.message : String(e)}`)
                     class="input flex-1 font-mono text-xs"
                     value={item.value}
                     readonly
-                  >
+                  />
                   {#if item.copyable}
                     <button
                       type="button"

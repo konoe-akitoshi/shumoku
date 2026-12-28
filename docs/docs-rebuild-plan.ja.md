@@ -202,7 +202,7 @@ Astro を正式な表示層として採用する。主要な構成は次のと�
 | コード表示 | Shiki または Expressive Code | TypeScript、YAML、CLI 例を表示する |
 | 操作検証 | Playwright | 操作 journey とスクリーンショットを同じシナリオから作れる |
 | API 互換性 | API Extractor | 公開 API の意図しない変更を検出する候補 |
-| 品質管理 | TypeDoc validation、Biome、リンク検査 | AI が修正可能な具体的エラーを返す |
+| 品質管理 | TypeDoc validation、Oxlint、リンク検査 | AI が修正可能な具体的エラーを返す |
 | CI/CD | GitHub Actions | 通常の PR、changeset、リリースフローへ統合する |
 | ホスティング | Cloudflare Pages | GitHub 連携、PR preview、世界分散の静的配信 |
 | 大規模配信 | Workers Static Assets | file 数や routing 要件が Pages の範囲を超えた場合の候補 |

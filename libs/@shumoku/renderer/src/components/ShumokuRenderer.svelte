@@ -436,9 +436,7 @@
   {/if}
 </div>
 
-{#snippet groupOverlaySnippet(
-    item: Scene['groups'][number],
-  )}
+{#snippet groupOverlaySnippet(item: Scene['groups'][number])}
   {@render subgraphOverlay?.(item.group, {
     selected: selection.has(item.group.id),
     interactive,
@@ -446,9 +444,7 @@
   })}
 {/snippet}
 
-{#snippet wireOverlaySnippet(
-    wire: Scene['wires'][number],
-  )}
+{#snippet wireOverlaySnippet(wire: Scene['wires'][number])}
   {#if linkOverlay}
     <LinkOverlayHost
       {svgElement}
@@ -462,9 +458,7 @@
   {/if}
 {/snippet}
 
-{#snippet nodeOverlaySnippet(
-    item: Scene['nodes'][number],
-  )}
+{#snippet nodeOverlaySnippet(item: Scene['nodes'][number])}
   {@render nodeOverlay?.(item.node, {
     selected: selection.has(item.node.id),
     interactive,
@@ -475,9 +469,7 @@
   })}
 {/snippet}
 
-{#snippet portOverlaySnippet(
-    port: ScenePort,
-  )}
+{#snippet portOverlaySnippet(port: ScenePort)}
   {@render portOverlay?.(port, {
     selected: selection.has(port.id),
     interactive,

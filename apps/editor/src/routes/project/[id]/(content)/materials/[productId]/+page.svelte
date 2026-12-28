@@ -1,9 +1,4 @@
 <script lang="ts">
-  import type { HardwareProperties } from '@shumoku/catalog'
-  import { classifyIcon } from '@shumoku/core'
-  import { sanitizeInlineIcon } from '@shumoku/renderer'
-  import { Dialog } from 'bits-ui'
-  import { ArrowClockwise, ArrowLeft, GitBranch, Trash, X } from 'phosphor-svelte'
   import { goto } from '$app/navigation'
   import { page } from '$app/stores'
   import ResyncDiffDialog from '$lib/components/ResyncDiffDialog.svelte'
@@ -15,6 +10,11 @@
   import { assetStore } from '$lib/state/assets.svelte'
   import type { ResyncPreview } from '$lib/state/resync-diff'
   import { productLabel } from '$lib/types'
+  import type { HardwareProperties } from '@shumoku/catalog'
+  import { classifyIcon } from '@shumoku/core'
+  import { sanitizeInlineIcon } from '@shumoku/renderer'
+  import { Dialog } from 'bits-ui'
+  import { ArrowClockwise, ArrowLeft, GitBranch, Trash, X } from 'phosphor-svelte'
 
   const projectId = $derived($page.params.id ?? '')
   const productId = $derived($page.params.productId ?? '')
@@ -204,16 +204,16 @@
             {@html sanitizeInlineIcon(headerIcon.svg)}
           </svg>
         {:else if headerIcon?.kind === 'url'}
-          <img src={headerIcon.url} alt="product icon" class="h-8 w-8 object-contain">
+          <img src={headerIcon.url} alt="product icon" class="h-8 w-8 object-contain" />
         {:else}
           <span class="text-[10px]">no icon</span>
         {/if}
       </div>
       <div class="min-w-0">
         <div class="mb-1 flex items-center gap-2">
-          <Badge variant="secondary"
-            >{product.kind === 'device' ? product.spec.kind : product.kind}</Badge
-          >
+          <Badge variant="secondary">
+            {product.kind === 'device' ? product.spec.kind : product.kind}
+          </Badge>
           {#if product.catalogId}
             <Badge variant="default" title={product.catalogId}>catalog</Badge>
           {:else}
@@ -226,7 +226,13 @@
         {/if}
       </div>
     </div>
-    <Button variant="outline" size="sm" onclick={() => { removeOpen = true }}>
+    <Button
+      variant="outline"
+      size="sm"
+      onclick={() => {
+        removeOpen = true
+      }}
+    >
       <Trash class="mr-1 h-3.5 w-3.5 text-destructive" />
       Remove
     </Button>
@@ -253,7 +259,7 @@
             class="w-20 rounded border border-input bg-background px-1.5 py-0.5 font-mono text-base font-semibold outline-none focus:ring-1 focus:ring-ring"
             value={product.requiredQty ?? ''}
             onchange={(e) => setRequiredQty((e.target as HTMLInputElement).value)}
-          >
+          />
         </div>
         <div class="mt-0.5 text-[10px] text-muted-foreground">empty = follow placed</div>
       </Card.Content>
@@ -372,8 +378,10 @@
           <div
             class="mt-2 rounded-md border border-emerald-500/30 bg-emerald-500/5 px-2 py-1.5 text-[11px] text-emerald-700 dark:text-emerald-400"
           >
-            Resynced. Updated <span class="font-mono">{resyncStatus.touched}</span> bound node{resyncStatus.touched === 1 ? '' : 's'}.
-            Existing port ids and edited labels preserved.
+            Resynced. Updated <span class="font-mono">{resyncStatus.touched}</span> bound node{resyncStatus.touched ===
+            1
+              ? ''
+              : 's'}. Existing port ids and edited labels preserved.
           </div>
         {/if}
       </Card.Content>
@@ -410,14 +418,14 @@
                 <Table.Row>
                   <Table.Cell class="font-mono">{row.faceplate ?? '—'}</Table.Cell>
                   <Table.Cell class="font-mono">{row.label || '—'}</Table.Cell>
-                  <Table.Cell class="font-mono text-muted-foreground"
-                    >{row.iface ?? '—'}</Table.Cell
-                  >
+                  <Table.Cell class="font-mono text-muted-foreground">
+                    {row.iface ?? '—'}
+                  </Table.Cell>
                   <Table.Cell class="text-muted-foreground">{row.role ?? '—'}</Table.Cell>
                   <Table.Cell class="font-mono">{row.speed ?? '—'}</Table.Cell>
-                  <Table.Cell class="font-mono"
-                    >{row.connectors.length ? row.connectors.join(' / ') : '—'}</Table.Cell
-                  >
+                  <Table.Cell class="font-mono">
+                    {row.connectors.length ? row.connectors.join(' / ') : '—'}
+                  </Table.Cell>
                   <Table.Cell>{row.poe ? '✓' : ''}</Table.Cell>
                 </Table.Row>
               {/each}
@@ -619,7 +627,9 @@
               {#if p.management.stackable !== undefined}
                 <dt class="text-muted-foreground">Stackable</dt>
                 <dd class="font-mono">
-                  {p.management.stackable ? `yes${p.management.stack_members_max ? ` (×${p.management.stack_members_max})` : ''}` : 'no'}
+                  {p.management.stackable
+                    ? `yes${p.management.stack_members_max ? ` (×${p.management.stack_members_max})` : ''}`
+                    : 'no'}
                 </dd>
               {/if}
               {#if p.management.image}
@@ -679,7 +689,7 @@
               {@html sanitizeInlineIcon(headerIcon.svg)}
             </svg>
           {:else if headerIcon?.kind === 'url'}
-            <img src={headerIcon.url} alt="icon preview" class="h-10 w-10 object-contain">
+            <img src={headerIcon.url} alt="icon preview" class="h-10 w-10 object-contain" />
           {:else}
             <span class="text-[10px]">none</span>
           {/if}
@@ -691,15 +701,14 @@
           onchange={(e) => {
             const v = (e.target as HTMLTextAreaElement).value.trim()
             diagramState.updateProduct(product.id, { icon: v || undefined })
-          }}
-        ></textarea>
+          }}></textarea>
       </div>
       <div class="mt-2 flex items-center gap-2">
         <label
           class="cursor-pointer rounded-md border border-input bg-background px-2 py-1 text-[11px] hover:bg-muted"
         >
           Upload SVG / image
-          <input type="file" accept=".svg,image/*" class="hidden" onchange={handleIconUpload}>
+          <input type="file" accept=".svg,image/*" class="hidden" onchange={handleIconUpload} />
         </label>
         {#if product.icon}
           <button
@@ -823,7 +832,15 @@
           </div>
         {/if}
         <div class="flex justify-end gap-2 pt-2">
-          <Button variant="outline" size="sm" onclick={() => { removeOpen = false }}>Cancel</Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onclick={() => {
+              removeOpen = false
+            }}
+          >
+            Cancel
+          </Button>
           <Button variant="destructive" size="sm" onclick={confirmRemove}>Remove</Button>
         </div>
       </div>

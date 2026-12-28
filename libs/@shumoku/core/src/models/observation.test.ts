@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 import type * as input from '../input/model.js'
-import type { ObservationLayer } from './network-model.js'
 import { toNetworkGraph } from './network-model-graph.js'
+import type { ObservationLayer } from './network-model.js'
 import type { Identity, Provenance } from './types.js'
 
 /**

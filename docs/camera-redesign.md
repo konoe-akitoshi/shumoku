@@ -530,7 +530,7 @@ camera は、閾値をまたいだ時だけ svg に `data-camera-lod` を書く�
 - wheel は `addEventListener('wheel', fn, { passive: false })` を core が自分で付ける。Svelte の event 属性には頼らない。listener は `AbortController` 1 つでまとめて外す。
 - SSR: core は `createCamera` の中でだけ DOM に触る。module の読み込み時に `window` / `navigator` を読まない（`navigator.hid` も `device.ts` の関数の中で読む）。
 - `ShumokuRenderer` は camera を持たない（host が付ける、今のまま）。規約は §5.6 の capture 段の `stopPropagation` だけ。
-- 規則: Biome、`!` なし、`any` なし（WebHID の型は `@types/w3c-web-hid` を devDependency に足すか、使う分だけ自前の interface を書く）、`for…of`、引数を書き換えない。
+- 規則: Oxlint、`!` なし、`any` なし（WebHID の型は `@types/w3c-web-hid` を devDependency に足すか、使う分だけ自前の interface を書く）、`for…of`、引数を書き換えない。
 
 ---
 

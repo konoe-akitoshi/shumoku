@@ -98,13 +98,15 @@
   <div class="card-body space-y-4">
     <p class="text-sm text-theme-text-muted">
       For automation such as Terraform, CI and scripts. Send it as
-      <code>Authorization: Bearer &lt;token&gt;</code>. Use HTTPS: a token is as good as a
-      password.
+      <code>Authorization: Bearer &lt;token&gt;</code>. Use HTTPS: a token is as good as a password.
     </p>
 
     <form
       class="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto_auto] gap-3 items-end"
-      onsubmit={(e) => { e.preventDefault(); void create() }}
+      onsubmit={(e) => {
+        e.preventDefault()
+        void create()
+      }}
     >
       <div>
         <label for="api-token-name" class="label">Name</label>
@@ -115,7 +117,7 @@
           maxlength="100"
           bind:value={name}
           disabled={creating}
-        >
+        />
       </div>
       <div>
         <label for="api-token-role" class="label">Role</label>
@@ -144,7 +146,7 @@
           Token “{issued.name}” issued. Copy it now: it is not shown again.
         </p>
         <div class="flex items-center gap-2">
-          <input class="input font-mono text-xs" readonly value={issued.token}>
+          <input class="input font-mono text-xs" readonly value={issued.token} />
           <button type="button" class="btn btn-primary" onclick={copy}>
             {copied ? 'Copied' : 'Copy'}
           </button>

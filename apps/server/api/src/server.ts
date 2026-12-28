@@ -72,8 +72,8 @@ import {
   stopSyncScheduler,
 } from './services/sync-scheduler.js'
 import { getBuildInfo, getSystemInfo } from './services/system-info.js'
-import { type ParsedTopology, TopologyService } from './services/topology.js'
 import { TopologySourcesService } from './services/topology-sources.js'
+import { type ParsedTopology, TopologyService } from './services/topology.js'
 import type { ClientMessage, ClientState, Config, MetricsData, MetricsMapping } from './types.js'
 import { readWebUiCsp, webUiCsp } from './web-ui-csp.js'
 

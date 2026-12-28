@@ -42,13 +42,11 @@ export function fromNetworkGraph(graph: NetworkGraph): NetworkModel {
   const nodes = graph.nodes.filter((n) => !isSegment(n)).map(toConfigNode)
   const links = graph.links.map(toConfigLink)
   const segments = [
-    ...graph.nodes.filter(isSegment).map(
-      (n): input.Segment => ({
-        id: n.id,
-        ...(typeof n.label === 'string' && n.label !== n.id && { label: n.label }),
-        ...(n.parent && { group: n.parent }),
-      }),
-    ),
+    ...graph.nodes.filter(isSegment).map((n): input.Segment => ({
+      id: n.id,
+      ...(typeof n.label === 'string' && n.label !== n.id && { label: n.label }),
+      ...(n.parent && { group: n.parent }),
+    })),
     ...vlanSegments.values(),
     ...linkSegments,
   ]
@@ -58,14 +56,12 @@ export function fromNetworkGraph(graph: NetworkGraph): NetworkModel {
     const drawing = pick({ style, spec })
     if (drawing) drawn.groups[sg.id] = drawing
   }
-  const terminations = (graph.terminations ?? []).map(
-    (t): input.Termination => ({
-      id: t.id,
-      ...(t.label && t.label !== t.id && { label: t.label }),
-      role: t.role,
-      ...(t.autoFor && { autoFor: t.autoFor }),
-    }),
-  )
+  const terminations = (graph.terminations ?? []).map((t): input.Termination => ({
+    id: t.id,
+    ...(t.label && t.label !== t.id && { label: t.label }),
+    role: t.role,
+    ...(t.autoFor && { autoFor: t.autoFor }),
+  }))
 
   const drawing = pick({
     nodes: nonEmpty(drawn.nodes),

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { Dialog } from 'bits-ui'
-  import { ArrowClockwise, ArrowRight, X } from 'phosphor-svelte'
   import { Button } from '$lib/components/ui/button'
   import type { ResyncPreview } from '$lib/state/resync-diff'
+  import { Dialog } from 'bits-ui'
+  import { ArrowClockwise, ArrowRight, X } from 'phosphor-svelte'
 
   let {
     open = $bindable(false),
@@ -38,13 +38,13 @@
       <div class="flex items-start justify-between px-5 py-4 border-b">
         <div>
           <Dialog.Title class="text-sm font-semibold">Resync from catalog</Dialog.Title>
-          <Dialog.Description class="mt-0.5 text-xs text-muted-foreground truncate"
-            >{productLabel}</Dialog.Description
-          >
+          <Dialog.Description class="mt-0.5 text-xs text-muted-foreground truncate">
+            {productLabel}
+          </Dialog.Description>
         </div>
-        <Dialog.Close class="p-1 rounded hover:bg-muted text-muted-foreground" aria-label="Close"
-          ><X class="w-4 h-4" /></Dialog.Close
-        >
+        <Dialog.Close class="p-1 rounded hover:bg-muted text-muted-foreground" aria-label="Close">
+          <X class="w-4 h-4" />
+        </Dialog.Close>
       </div>
 
       <div class="flex-1 overflow-y-auto px-5 py-4 text-xs space-y-4">
@@ -89,9 +89,9 @@
                   <li class="flex items-center gap-2 px-2 py-1 rounded bg-emerald-500/5">
                     <span class="font-mono font-semibold">{p.label || 'unnamed'}</span>
                     {#if p.faceplateLabel && p.faceplateLabel !== p.label}
-                      <span class="text-[10px] text-muted-foreground"
-                        >panel {p.faceplateLabel}</span
-                      >
+                      <span class="text-[10px] text-muted-foreground">
+                        panel {p.faceplateLabel}
+                      </span>
                     {/if}
                     <span class="text-muted-foreground">
                       {[p.speed, p.connectors?.join('/'), p.poe ? 'PoE' : '']
@@ -118,13 +118,13 @@
               <ul class="space-y-0.5">
                 {#each preview.removed as p (p.id)}
                   <li class="flex items-center gap-2 px-2 py-1 rounded bg-red-500/5">
-                    <span class="font-mono font-semibold line-through opacity-70"
-                      >{p.label || 'unnamed'}</span
-                    >
+                    <span class="font-mono font-semibold line-through opacity-70">
+                      {p.label || 'unnamed'}
+                    </span>
                     {#if p.faceplateLabel && p.faceplateLabel !== p.label}
-                      <span class="text-[10px] text-muted-foreground"
-                        >panel {p.faceplateLabel}</span
-                      >
+                      <span class="text-[10px] text-muted-foreground">
+                        panel {p.faceplateLabel}
+                      </span>
                     {/if}
                     <span class="text-muted-foreground">
                       {[p.speed, p.connectors?.join('/'), p.poe ? 'PoE' : '']

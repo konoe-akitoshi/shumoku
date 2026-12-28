@@ -50,18 +50,18 @@ const rendered = await renderVersionedGuide(overview.body, lang, artifact.releas
   <h2>{lang === 'en' ? 'Documentation' : 'ドキュメント'}</h2>
   <div class="cards">
     <a class="card" href={`${base}/api`}
-      ><strong>Server API</strong><br>OpenAPI · {artifact.references.api.operations.length}</a
+      ><strong>Server API</strong><br />OpenAPI · {artifact.references.api.operations.length}</a
     >
     <a class="card" href={`${base}/plugins`}
-      ><strong>Plugins</strong><br>Descriptors · {artifact.references.plugins.plugins.length}</a
+      ><strong>Plugins</strong><br />Descriptors · {artifact.references.plugins.plugins.length}</a
     >
   </div>
   <h2>{lang === 'en' ? 'Guides' : 'ガイド'}</h2>
   <div class="reference-list">
-    {guides.filter(({ id }) => id !== 'server.overview').map((guide) => (
-      <a class="card" href={`${base}/guides/${guideRouteSlug(guide)}`}>
+    {guides
+      .filter(({ id }) => id !== 'server.overview')
+      .map((guide) => <a class="card" href={`${base}/guides/${guideRouteSlug(guide)}`}>
         <strong>{guide.title}</strong><span>{guide.description}</span>
-      </a>
-    ))}
+      </a>)}
   </div>
 </DocsLayout>

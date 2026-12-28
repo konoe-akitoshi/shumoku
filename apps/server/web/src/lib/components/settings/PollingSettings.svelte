@@ -132,8 +132,8 @@
       {/if}
 
       <p class="text-xs text-theme-text-muted pt-2 border-t border-theme-border">
-        Kept on the Server for everyone. A data source can set its own alerts and metrics
-        intervals on its page (a cloud API with a tight rate limit, say).
+        Kept on the Server for everyone. A data source can set its own alerts and metrics intervals
+        on its page (a cloud API with a tight rate limit, say).
       </p>
     {/if}
   </div>

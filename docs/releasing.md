@@ -54,7 +54,7 @@ PR CI runs the real CLI against temporary pnpm workspaces to verify stable
 versioning, independent package versions, private-product exclusion, beta
 snapshots, empty changesets, invalid changesets, and the Action's tag output.
 These tests do not publish packages. Changesets' own formatting is disabled;
-repository formatting remains managed by Biome.
+repository formatting remains managed by Oxfmt.
 
 CLI v3 returns exit code 1 from `version` if there are no changesets. The stable
 Action selects its version/publish path itself. The beta workflow reads the CLI

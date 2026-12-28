@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { api, type PluginInfo } from '$lib/api'
+  import { Button } from '$lib/components/ui/button'
+  import * as Dialog from '$lib/components/ui/dialog'
   import {
     ArrowsClockwiseIcon,
     BellIcon,
@@ -14,9 +17,6 @@
     XIcon,
   } from 'phosphor-svelte'
   import { onMount } from 'svelte'
-  import { api, type PluginInfo } from '$lib/api'
-  import { Button } from '$lib/components/ui/button'
-  import * as Dialog from '$lib/components/ui/dialog'
 
   // State
   let plugins = $state<PluginInfo[]>([])
@@ -188,7 +188,7 @@
   }
 </script>
 
-<svelte:head> <title>Plugins - Shumoku</title> </svelte:head>
+<svelte:head><title>Plugins - Shumoku</title></svelte:head>
 
 <div class="p-6">
   <!-- Header -->
@@ -371,7 +371,7 @@
           class="flex-1 p-2 rounded-lg border transition-colors {addMethod === 'url'
             ? 'border-primary bg-primary/5'
             : 'border-theme-border hover:border-primary/50'}"
-          onclick={() => addMethod = 'url'}
+          onclick={() => (addMethod = 'url')}
         >
           <p class="font-medium text-theme-text-emphasis text-sm">URL</p>
           <p class="text-xs text-theme-text-muted mt-0.5">Download from URL</p>
@@ -381,7 +381,7 @@
           class="flex-1 p-2 rounded-lg border transition-colors {addMethod === 'path'
             ? 'border-primary bg-primary/5'
             : 'border-theme-border hover:border-primary/50'}"
-          onclick={() => addMethod = 'path'}
+          onclick={() => (addMethod = 'path')}
         >
           <p class="font-medium text-theme-text-emphasis text-sm">Local Path</p>
           <p class="text-xs text-theme-text-muted mt-0.5">Server filesystem</p>
@@ -391,7 +391,7 @@
           class="flex-1 p-2 rounded-lg border transition-colors {addMethod === 'upload'
             ? 'border-primary bg-primary/5'
             : 'border-theme-border hover:border-primary/50'}"
-          onclick={() => addMethod = 'upload'}
+          onclick={() => (addMethod = 'upload')}
         >
           <p class="font-medium text-theme-text-emphasis text-sm">Upload</p>
           <p class="text-xs text-theme-text-muted mt-0.5">ZIP file</p>
@@ -408,7 +408,7 @@
               class="input font-mono text-sm"
               placeholder="https://github.com/user/repo/archive/refs/heads/main.zip"
               bind:value={addUrl}
-            >
+            />
             <p class="text-xs text-theme-text-muted mt-1">
               ZIP file URL, tar.gz URL, or Git repository URL
             </p>
@@ -423,7 +423,7 @@
               class="input font-mono text-sm"
               placeholder="shumoku-plugin"
               bind:value={addSubdirectory}
-            >
+            />
             <p class="text-xs text-theme-text-muted mt-1">
               Path to plugin within the archive (if not at root)
             </p>
@@ -438,7 +438,7 @@
             class="input font-mono text-sm"
             placeholder="/path/to/plugin"
             bind:value={addPath}
-          >
+          />
           <p class="text-xs text-theme-text-muted mt-1">
             Absolute path to the plugin directory on the server
           </p>
@@ -447,7 +447,7 @@
         <div class="space-y-3">
           <div>
             <label for="file" class="label">Plugin ZIP File</label>
-            <input type="file" id="file" class="input" accept=".zip" onchange={handleFileSelect}>
+            <input type="file" id="file" class="input" accept=".zip" onchange={handleFileSelect} />
             {#if addFile}
               <p class="text-xs text-theme-text-muted mt-1">
                 Selected: {addFile.name} ({Math.round(addFile.size / 1024)}
@@ -465,7 +465,7 @@
               class="input font-mono text-sm"
               placeholder="shumoku-plugin"
               bind:value={addSubdirectory}
-            >
+            />
             <p class="text-xs text-theme-text-muted mt-1">
               Path to plugin within the ZIP (if not at root)
             </p>
@@ -475,7 +475,7 @@
     </Dialog.Body>
 
     <Dialog.Footer>
-      <Button variant="outline" onclick={() => showAddModal = false}>Cancel</Button>
+      <Button variant="outline" onclick={() => (showAddModal = false)}>Cancel</Button>
       <Button onclick={handleAdd} disabled={addSubmitting}>
         {#if addSubmitting}
           <span
@@ -491,7 +491,9 @@
 <!-- Delete Confirmation Modal -->
 <Dialog.Root
   open={deletePlugin !== null}
-  onOpenChange={(open) => { if (!open) deletePlugin = null }}
+  onOpenChange={(open) => {
+    if (!open) deletePlugin = null
+  }}
 >
   <Dialog.Content class="sm:max-w-md">
     <Dialog.Header>
@@ -507,13 +509,13 @@
           type="checkbox"
           class="w-4 h-4 rounded border-theme-border"
           bind:checked={deleteFiles}
-        >
+        />
         <span class="text-sm text-theme-text">Also delete plugin files from disk</span>
       </label>
     </Dialog.Body>
 
     <Dialog.Footer>
-      <Button variant="outline" onclick={() => deletePlugin = null}>Cancel</Button>
+      <Button variant="outline" onclick={() => (deletePlugin = null)}>Cancel</Button>
       <Button variant="destructive" onclick={handleDelete} disabled={deleting}>
         {#if deleting}
           <span

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { diagramState, editorState } from '$lib/context.svelte'
+  import { assetStore } from '$lib/state/assets.svelte'
+  import { productLabel } from '$lib/types'
   import { DropdownMenu, Popover, Tooltip } from 'bits-ui'
   import {
     ArrowsOutSimple,
@@ -11,9 +14,6 @@
     Ruler,
     Sun,
   } from 'phosphor-svelte'
-  import { diagramState, editorState } from '$lib/context.svelte'
-  import { assetStore } from '$lib/state/assets.svelte'
-  import { productLabel } from '$lib/types'
   import { sceneAuthoring } from './scene-authoring.svelte'
 
   let {
@@ -203,7 +203,7 @@
               aria-hidden="true"
             ></span>
           {/if}
-          <input type="file" accept="image/*" class="hidden" onchange={handleBackgroundUpload}>
+          <input type="file" accept="image/*" class="hidden" onchange={handleBackgroundUpload} />
         </label>
       </Tooltip.Trigger>
       <Tooltip.Content
@@ -343,7 +343,7 @@
               value={nodeScale}
               oninput={(e) =>
                 setDisplay({ nodeScale: Number((e.target as HTMLInputElement).value) })}
-            >
+            />
           </div>
           <div>
             <div class="mb-1 flex items-center justify-between text-[11px]">
@@ -359,7 +359,7 @@
               value={wireScale}
               oninput={(e) =>
                 setDisplay({ wireScale: Number((e.target as HTMLInputElement).value) })}
-            >
+            />
           </div>
           <button
             type="button"

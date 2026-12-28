@@ -1,22 +1,4 @@
 <script lang="ts">
-  import {
-    type Drawing,
-    type Node,
-    type NodeSpec,
-    newId,
-    type Subgraph,
-  } from '@shumoku/core'
-  import {
-    attachCamera,
-    attachSpaceMouse,
-    type Box,
-    type Camera,
-    layoutNetwork,
-  } from '@shumoku/renderer'
-  import ShumokuRenderer from '@shumoku/renderer/components/ShumokuRenderer.svelte'
-  import { renderNetworkSvg } from '@shumoku/renderer-svg'
-  import { untrack } from 'svelte'
-  import { SvelteSet } from 'svelte/reactivity'
   import { clearActionContext, provideActionContext } from '$lib/actions/context-provider.svelte'
   import type { ActionContext, CameraHandle, RendererHandle } from '$lib/actions/types'
   import CanvasContextMenu from '$lib/components/CanvasContextMenu.svelte'
@@ -34,6 +16,18 @@
   import { readDrop } from '$lib/state/order-hints'
   import { viewPrefs } from '$lib/state/view-prefs.svelte'
   import { preventBrowserZoom } from '$lib/utils/prevent-browser-zoom'
+  import { type Drawing, type Node, type NodeSpec, newId, type Subgraph } from '@shumoku/core'
+  import {
+    attachCamera,
+    attachSpaceMouse,
+    type Box,
+    type Camera,
+    layoutNetwork,
+  } from '@shumoku/renderer'
+  import { renderNetworkSvg } from '@shumoku/renderer-svg'
+  import ShumokuRenderer from '@shumoku/renderer/components/ShumokuRenderer.svelte'
+  import { untrack } from 'svelte'
+  import { SvelteSet } from 'svelte/reactivity'
 
   preventBrowserZoom()
 
@@ -295,8 +289,8 @@
       data-print-canvas
       class="absolute inset-0"
       ondblclick={() => {
-    if (selected) openDetail(selected.id, selected.type)
-  }}
+        if (selected) openDetail(selected.id, selected.type)
+      }}
     >
       <!-- Mount the renderer for any non-loading status, regardless of
            node count. The legacy `nodes.size > 0 || status !== 'Loading...'`
@@ -319,8 +313,8 @@
           theme={editorState.theme}
           mode={editorState.mode}
           onlabeledit={(portId: string, label: string, screenX: number, screenY: number) => {
-    labelEdit = { portId: diagramPortId(portId), label, x: screenX, y: screenY }
-  }}
+            labelEdit = { portId: diagramPortId(portId), label, x: screenX, y: screenY }
+          }}
         />
       {:else}
         <div class="flex items-center justify-center h-full text-neutral-400 dark:text-neutral-500">
@@ -346,8 +340,8 @@
       mode={editorState.mode}
       isDark={editorState.isDark}
       onmodechange={(m) => {
-    editorState.mode = m
-  }}
+        editorState.mode = m
+      }}
       onaddnode={(spec) => addNode({ id: newId('node'), ...(spec ? { spec } : {}) })}
       onaddsubgraph={() => addGroup({ id: newId('sg') })}
       onthemetoggle={() => editorState.toggleTheme()}
@@ -382,11 +376,11 @@
       x={labelEdit.x}
       y={labelEdit.y}
       oncommit={(portId, value) => {
-    diagramState.updatePortLabel(portId, value)
-  }}
+        diagramState.updatePortLabel(portId, value)
+      }}
       onclose={() => {
-    labelEdit = null
-  }}
+        labelEdit = null
+      }}
     />
   {/if}
 

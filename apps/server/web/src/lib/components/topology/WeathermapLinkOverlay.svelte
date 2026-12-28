@@ -1,6 +1,4 @@
 <script lang="ts">
-  import type { LinkOverlayContext } from '@shumoku/renderer'
-  import { polylineOffsetPath } from '@shumoku/renderer'
   import {
     bpsToDurationMs,
     computeLaneGeometry,
@@ -11,6 +9,8 @@
     utilizationFlowColor,
     utilizationToDurationMs,
   } from '$lib/weathermap'
+  import type { LinkOverlayContext } from '@shumoku/renderer'
+  import { polylineOffsetPath } from '@shumoku/renderer'
 
   export type WeathermapAnimation = 'full' | 'reduced' | 'off'
 
@@ -190,7 +190,7 @@
 
   /* The `in` lane streams the opposite way — via direction, not a negated
          calc() keyframe (which Chrome refuses to interpolate). */
-  .wm-flow[data-direction="in"] {
+  .wm-flow[data-direction='in'] {
     animation-direction: reverse;
   }
 

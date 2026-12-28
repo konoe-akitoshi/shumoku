@@ -1,12 +1,12 @@
 <script lang="ts">
-  import type { CableGrade } from '@shumoku/core'
-  import { BaseEdge, type Edge, type EdgeProps, useSvelteFlow } from '@xyflow/svelte'
-  import { onDestroy } from 'svelte'
   import { editorState } from '$lib/context.svelte'
   import { cableCategoryColor } from '$lib/scene/cable-colors'
   import { formatMeters } from '$lib/scene/cable-length'
   import { sceneWireWidth, WIRE_CORNER_RADIUS } from '$lib/scene/node-geometry'
   import type { WirePoint } from '$lib/scene/wire-drag'
+  import type { CableGrade } from '@shumoku/core'
+  import { BaseEdge, type Edge, type EdgeProps, useSvelteFlow } from '@xyflow/svelte'
+  import { onDestroy } from 'svelte'
   import { bendOnDrag, polylinePath, type Waypoint } from './wire-edit'
 
   // One Svelte Flow edge per visible cable segment. SceneCanvas
@@ -139,15 +139,22 @@
   path={pathD}
   {markerEnd}
   interactionWidth={0}
-  label={labelAnchor && data?.lengthMeters != null ? `${formatMeters(data.lengthMeters)}m` : undefined}
+  label={labelAnchor && data?.lengthMeters != null
+    ? `${formatMeters(data.lengthMeters)}m`
+    : undefined}
   labelX={labelAnchor?.x}
   labelY={labelAnchor?.y}
   labelStyle="background:rgba(255,255,255,0.8);padding:0 2px;font-size:12px;line-height:1.4;font-weight:400;color:#1e293b;pointer-events:none;"
-  style="stroke: {selected ? '#3b82f6' : cableCategoryColor(data?.cableCategory)}; stroke-width: {strokeWidth}; stroke-linecap: round; stroke-linejoin: round; {style ?? ''}"
+  style="stroke: {selected
+    ? '#3b82f6'
+    : cableCategoryColor(
+        data?.cableCategory,
+      )}; stroke-width: {strokeWidth}; stroke-linecap: round; stroke-linejoin: round; {style ?? ''}"
 />
 
 <!-- Wire-body hit path. nopan/nodrag opts out of d3-zoom so the
      line drag isn't hijacked into a pane pan. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <path
   d={pathD}
   class="nopan nodrag"

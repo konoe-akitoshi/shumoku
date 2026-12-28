@@ -51,7 +51,7 @@ describe('npm release workflow compatibility', () => {
 
   test('uses the v2 inputs and suppresses GitHub releases', () => {
     expect(changesets?.with).toEqual({
-      // biome-ignore lint/suspicious/noTemplateCurlyInString: literal GitHub Actions expression
+      // oxlint-disable-next-line eslint/no-template-curly-in-string -- literal GitHub Actions expression
       'github-token': '${{ secrets.GITHUB_TOKEN }}',
       'publish-script': 'pnpm run release',
       'version-script': 'pnpm run version-packages',
@@ -60,7 +60,7 @@ describe('npm release workflow compatibility', () => {
       'create-github-releases': false,
     })
     expect(changesets?.env?.GITHUB_TOKEN).toBeUndefined()
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: literal GitHub Actions expression
+    // oxlint-disable-next-line eslint/no-template-curly-in-string -- literal GitHub Actions expression
     expect(changesets?.env?.NODE_AUTH_TOKEN).toBe('${{ secrets.NPM_TOKEN }}')
   })
 
@@ -107,7 +107,7 @@ test('both release workflows install the mise.toml toolchain and configure npm a
     expect(auth).toBeGreaterThan(mise)
     expect(install).toBeGreaterThan(auth)
     // The token is resolved from NODE_AUTH_TOKEN when publishing, never written to the file.
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: literal npmrc environment reference
+    // oxlint-disable-next-line eslint/no-template-curly-in-string -- literal npmrc environment reference
     expect(steps[auth]?.run).toContain("'//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}'")
   }
 })
@@ -118,7 +118,7 @@ test('beta skips version, build, and publish without pending releases', () => {
     expect(step?.if).toBe("steps.pending.outputs.has-releases == 'true'")
   }
   const publish = beta.jobs.publish.steps.find((step) => step.name === 'Publish beta packages')
-  // biome-ignore lint/suspicious/noTemplateCurlyInString: literal GitHub Actions expression
+  // oxlint-disable-next-line eslint/no-template-curly-in-string -- literal GitHub Actions expression
   expect(publish?.env?.NODE_AUTH_TOKEN).toBe('${{ secrets.NPM_TOKEN }}')
 })
 

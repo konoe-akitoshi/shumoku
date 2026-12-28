@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { CaretRightIcon } from 'phosphor-svelte'
   import { page } from '$app/state'
   import { dashboardNames } from '$lib/dashboard/names.svelte'
   import { topologiesList } from '$lib/stores/topologies'
+  import { CaretRightIcon } from 'phosphor-svelte'
   import ThemeToggle from './ThemeToggle.svelte'
 
   // Generate breadcrumbs from current path

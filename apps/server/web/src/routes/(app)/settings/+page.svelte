@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { ArrowsClockwiseIcon, FileTextIcon, GithubLogoIcon } from 'phosphor-svelte'
-  import { onMount } from 'svelte'
   import { api, auth } from '$lib/api'
   import ApiTokenSettings from '$lib/components/settings/ApiTokenSettings.svelte'
   import PollingSettings from '$lib/components/settings/PollingSettings.svelte'
   import { preferences } from '$lib/stores'
   import { authAccess } from '$lib/stores/auth'
   import type { SystemInfo } from '$lib/types'
+  import { ArrowsClockwiseIcon, FileTextIcon, GithubLogoIcon } from 'phosphor-svelte'
+  import { onMount } from 'svelte'
 
   let loading = true
 
@@ -109,7 +109,7 @@
   }
 </script>
 
-<svelte:head> <title>Settings - Shumoku</title> </svelte:head>
+<svelte:head><title>Settings - Shumoku</title></svelte:head>
 
 <div class="p-6">
   {#if loading}
@@ -227,7 +227,8 @@
             </div>
           {:else if systemInfo?.update.status === 'current'}
             <p class="text-sm text-success">
-              This server is running the latest stable release ({systemInfo.update.latestVersion ?? systemInfo.build.version}).
+              This server is running the latest stable release ({systemInfo.update.latestVersion ??
+                systemInfo.build.version}).
             </p>
           {:else if systemInfo?.update.status === 'disabled'}
             <p class="text-sm text-theme-text-muted">
@@ -263,7 +264,10 @@
           </div>
           <div class="card-body">
             <form
-              onsubmit={(e) => { e.preventDefault(); handleChangePassword() }}
+              onsubmit={(e) => {
+                e.preventDefault()
+                handleChangePassword()
+              }}
               class="max-w-sm space-y-4"
             >
               <div>
@@ -274,7 +278,7 @@
                   class="input"
                   bind:value={currentPassword}
                   disabled={passwordLoading}
-                >
+                />
               </div>
               <div>
                 <label for="newPassword" class="label">New Password</label>
@@ -285,7 +289,7 @@
                   placeholder="Min 8 characters"
                   bind:value={newPassword}
                   disabled={passwordLoading}
-                >
+                />
               </div>
               <div>
                 <label for="confirmNewPassword" class="label">Confirm New Password</label>
@@ -295,7 +299,7 @@
                   class="input"
                   bind:value={confirmNewPassword}
                   disabled={passwordLoading}
-                >
+                />
               </div>
 
               {#if passwordError}

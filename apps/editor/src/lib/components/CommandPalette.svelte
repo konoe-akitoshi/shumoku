@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { Dialog } from 'bits-ui'
-  import { tick } from 'svelte'
   import { getActionContext } from '$lib/actions/context-provider.svelte'
   import { closePalette, isPaletteOpen } from '$lib/actions/palette.svelte'
   import { runAction, visibleActions } from '$lib/actions/registry'
   import type { Action } from '$lib/actions/types'
+  import { Dialog } from 'bits-ui'
+  import { tick } from 'svelte'
 
   // Cmd+K-style command palette. Renders into +layout.svelte so it
   // works on every page; consumes the action registry directly.
@@ -86,7 +86,7 @@
         class="w-full border-b border-neutral-200 bg-transparent px-4 py-3 text-sm outline-none placeholder:text-neutral-400 dark:border-neutral-700"
         autocomplete="off"
         spellcheck="false"
-      >
+      />
       <div class="max-h-[60vh] overflow-y-auto py-1">
         {#if filtered.length === 0}
           <div class="px-4 py-6 text-center text-xs text-neutral-500">No matching commands.</div>
@@ -109,9 +109,9 @@
                 {/if}
                 <span class="truncate">{a.label}</span>
                 {#if a.group}
-                  <span class="text-[10px] uppercase tracking-wider text-neutral-400"
-                    >{a.group}</span
-                  >
+                  <span class="text-[10px] uppercase tracking-wider text-neutral-400">
+                    {a.group}
+                  </span>
                 {/if}
               </span>
               {#if a.shortcut || a.shortcutHint}
