@@ -1,0 +1,62 @@
+name: Triage digest
+
+# Every Monday morning (09:00 JST), sends the issues and pull requests still waiting for a first
+# reply to the maintainers' Discord channel. Sends nothing when the queue is empty, and is
+# skipped until the webhook is configured. Titles reach the payload only through jq, and
+# allowed_mentions lets nothing but the configured user or role ping.
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: read
+      pull-requests: read
+    env:
+      WEBHOOK: ${{ secrets.DISCORD_TRIAGE_WEBHOOK }}
+    steps:
+      - name: Send the needs-triage queue
+        if: env.WEBHOOK != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MENTION_USER: ${{ vars.DISCORD_TRIAGE_USER_ID }}
+          MENTION_ROLE: ${{ vars.DISCORD_TRIAGE_ROLE_ID }}
+        run: |
+          # Issues and pull requests alike, oldest first.
+          gh api "repos/$REPO/issues?state=open&labels=needs-triage&sort=created&direction=asc&per_page=100" \
+            > queue.json
+          count=$(jq length queue.json)
+          [ "$count" -gt 0 ] || { echo "Nothing waiting"; exit 0; }
+          mention=""
+          [ -n "$MENTION_USER" ] && mention="<@${MENTION_USER}> "
+          [ -n "$MENTION_ROLE" ] && mention="${mention}<@&${MENTION_ROLE}> "
+          jq --arg content "${mention}${count} waiting for a first reply" \
+            --arg user "$MENTION_USER" --arg role "$MENTION_ROLE" \
+            --arg queue "https://github.com/$REPO/issues?q=is%3Aopen+label%3Aneeds-triage+sort%3Acreated-asc" \
+            --argjson now "$(date +%s)" '{
+              content: $content,
+              embeds: [{
+                title: "needs-triage",
+                url: $queue,
+                description: (
+                  [ .[0:20][] |
+                    "[#\(.number)](\(.html_url)) \(.title | .[0:90]) — "
+                    + (if .pull_request then "PR, " else "" end)
+                    + "\((($now - (.created_at | fromdateiso8601)) / 86400) | floor) days"
+                  ] | join("\n")
+                ) + (if length > 20 then "\n…and \(length - 20) more" else "" end)
+              }],
+              allowed_mentions: {
+                parse: [],
+                users: (if $user == "" then [] else [$user] end),
+                roles: (if $role == "" then [] else [$role] end)
+              }
+            }' queue.json |
+            curl -fsS -X POST -H 'Content-Type: application/json' --data-binary @- "$WEBHOOK"
