@@ -20,8 +20,8 @@
     "format": "vp check --fix"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.11",
-    "@hono/zod-openapi": "^1.6.3",
+    "@hono/node-server": "^2.2.0",
+    "@hono/zod-openapi": "^1.7.0",
     "@node-rs/argon2": "^2.2.2",
     "@shumoku/catalog": "workspace:*",
     "@shumoku/core": "workspace:*",
@@ -29,13 +29,13 @@
     "@shumoku/renderer-html": "workspace:*",
     "@shumoku/renderer-png": "workspace:*",
     "adm-zip": "^0.6.1",
-    "dompurify": "^3.5.0",
+    "dompurify": "^3.5.2",
     "hono": "^4.13.23",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "jsdom": "^26.0.0",
     "nanoid": "^5.1.16",
     "net-snmp": "^3.29.3",
-    "quickjs-wasi": "^3.7.1",
+    "quickjs-wasi": "^3.10.0",
     "shumoku-plugin-arista-cv-cue": "workspace:*",
     "shumoku-plugin-aruba-instant-on": "workspace:*",
     "shumoku-plugin-grafana": "workspace:*",
@@ -46,7 +46,7 @@
     "shumoku-plugin-prometheus": "workspace:*",
     "shumoku-plugin-zabbix": "workspace:*",
     "tar": "^7.5.22",
-    "ws": "^8.22.2",
+    "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
