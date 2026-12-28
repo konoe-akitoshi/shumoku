@@ -60,7 +60,7 @@
   },
   "dependencies": {
     "dompurify": "^3.5.0",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "nanoid": "^5.1.16",
     "zod": "^4.6.7"
   },
