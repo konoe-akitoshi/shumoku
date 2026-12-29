@@ -342,7 +342,7 @@ wrong-by-default or stuffed with opt-out props.
 ```mermaid
 flowchart LR
   subgraph RND[@shumoku/renderer]
-    SVG[SVG output<br/>stable DOM:<br/>g.viewport, g.node[data-id], path.link]
+    SVG["SVG output<br/>stable DOM:<br/>g.viewport, g.node[data-id], path.link"]
     AC[attachCamera<br/>utility<br/>opt-in]
   end
 

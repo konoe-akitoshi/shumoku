@@ -92,6 +92,9 @@ jobs:
           pnpm exec rsvelte lint
           pnpm exec rsvelte format --check '**/*.svelte'
 
+      - name: Lint Mermaid diagrams
+        run: pnpm run lint:mermaid
+
   test:
     needs: build
     runs-on: ubuntu-latest

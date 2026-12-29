@@ -15,8 +15,8 @@ flowchart LR
   P[Products<br/>requiredQty?] --> R
   N[Diagram nodes<br/>Node.productId] -->|placedCount| R
   L[Link Module/Cable<br/>productId] -->|placedCount| R
-  R[RequirementLine[]] --> G[group by productId / matching key]
-  G --> B[BomLine[]]
+  R["RequirementLine[]"] --> G[group by productId / matching key]
+  G --> B["BomLine[]"]
 ```
 
 ### 1.1 RequirementLine（中間表現）

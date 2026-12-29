@@ -78,7 +78,7 @@ flowchart TB
     direction TB
     D[subgraph を depth で sort<br/>leaf-most から処理]
     D --> LF["各 subgraph で<br/>layoutFlat(直接の子)<br/>→ 子の bounds 確定"]
-    LF --> SU[親レベルでは<br/>子 subgraph を<br/>"compound node" として扱う<br/>size = 子の bounds + padding + label]
+    LF --> SU["親レベルでは<br/>子 subgraph を<br/>#quot;compound node#quot; として扱う<br/>size = 子の bounds + padding + label"]
     SU --> P[親レベルで layoutFlat<br/>→ 親の中での position 確定]
     P --> SH[各 subgraph 内の中身を<br/>shift して整合]
   end

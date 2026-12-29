@@ -25,6 +25,7 @@
     "build:all": "vp run --filter '!{.}' build",
     "test": "vp run --filter '!{.}' --filter '!@shumoku/docs' --filter '!@shumoku/cli' build && vp run --filter '!{.}' test",
     "lint": "vp run build:deps && vp run --filter '!{.}' lint",
+    "lint:mermaid": "mermaid-lint",
     "format": "vp check --fix && rsvelte lint --fix && rsvelte format \"**/*.svelte\"",
     "typecheck": "vp run build:deps && vp run --filter '!{.}' typecheck",
     "changeset": "changeset",
@@ -46,6 +47,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
+    "@mermaid-lint/cli": "0.87.0",
     "@rsvelte/cli": "^0.7.6",
     "@types/node": "^26.6.2",
     "knip": "^6.37.0",
