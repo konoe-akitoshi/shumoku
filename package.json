@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
-    "@mermaid-lint/cli": "0.86.3",
+    "@mermaid-lint/cli": "0.87.0",
     "@rsvelte/cli": "^0.7.6",
     "@types/node": "^26.6.2",
     "knip": "^6.37.0",

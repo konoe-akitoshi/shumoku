@@ -189,8 +189,8 @@ importers:
         specifier: ^3.0.3
         version: 3.0.3
       '@mermaid-lint/cli':
-        specifier: 0.86.3
-        version: 0.86.3
+        specifier: 0.87.0
+        version: 0.87.0
       '@rsvelte/cli':
         specifier: ^0.7.6
         version: 0.7.6(tsrs@7.1.0-rc.1)
@@ -1829,13 +1829,13 @@ packages:
     peerDependencies:
       '@mermaid-js/core': 13.0.0
 
-  '@mermaid-lint/cli@0.86.3':
-    resolution: {integrity: sha512-KmdsmThj4kozBHVgI7ARrhp1gtl9oL09Ol8riofuBlaWqFB66U3aujEY0O52V/dppBdAFi4zNvYKTHZtgHBc7w==}
+  '@mermaid-lint/cli@0.87.0':
+    resolution: {integrity: sha512-aZ3WaSQbS7TLuqqvE7MqfQBNyG7Xq2Qfnz/lLl/dId9UTl5cILsBYWscnCyeIz5efFDgoEAGO12GxsfZ6LajjA==}
     engines: {node: '>=22.12.0'}
     hasBin: true
 
-  '@mermaid-lint/core@0.86.3':
-    resolution: {integrity: sha512-9xxyMMHstLzgjnuCP0UNECzyp6+gKj+dg4cZL+zK7HubRiCoF0zPZ/kFckh85rCBYH1LK76c1iGHs/DUMJHGXA==}
+  '@mermaid-lint/core@0.87.0':
+    resolution: {integrity: sha512-xCbWB8qrp4+0gLlHDm+soFMNmDL5CfunOs/GR3UyItxTjUqGE4L/rUoH/0CR+ztqRl/xL6Hu8Xxbksvjkbz8vg==}
     engines: {node: '>=22.12.0'}
 
   '@mixmark-io/domino@2.2.0':
@@ -7084,13 +7084,13 @@ snapshots:
     dependencies:
       '@mermaid-js/core': 13.0.0
 
-  '@mermaid-lint/cli@0.86.3':
+  '@mermaid-lint/cli@0.87.0':
     dependencies:
-      '@mermaid-lint/core': 0.86.3
+      '@mermaid-lint/core': 0.87.0
       chalk: 5.6.2
       fast-glob: 3.3.3
 
-  '@mermaid-lint/core@0.86.3':
+  '@mermaid-lint/core@0.87.0':
     dependencies:
       lilconfig: 3.1.5
       mermaid: 13.0.0
