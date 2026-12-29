@@ -1,4 +1,16 @@
 <script lang="ts">
+  import EndpointModulePicker from '$lib/components/EndpointModulePicker.svelte'
+  import IssuesBanner, { type RowIssue } from '$lib/components/IssuesBanner.svelte'
+  import PortPicker from '$lib/components/PortPicker.svelte'
+  import StandardImpliedBlock from '$lib/components/StandardImpliedBlock.svelte'
+  import { Badge } from '$lib/components/ui/badge'
+  import { Button } from '$lib/components/ui/button'
+  import * as Card from '$lib/components/ui/card'
+  import * as Table from '$lib/components/ui/table'
+  import ValidationCell from '$lib/components/ValidationCell.svelte'
+  import { diagramState } from '$lib/context.svelte'
+  import { formatMeters } from '$lib/scene/cable-length'
+  import { nodeDisplayLabel } from '$lib/utils/labels'
   import {
     type CableGrade,
     cableGradesForStandard,
@@ -15,18 +27,6 @@
     validateLinkCompatibility,
   } from '@shumoku/core'
   import { Info, MagnifyingGlass, Plus, Trash, Warning, WarningCircle } from 'phosphor-svelte'
-  import EndpointModulePicker from '$lib/components/EndpointModulePicker.svelte'
-  import IssuesBanner, { type RowIssue } from '$lib/components/IssuesBanner.svelte'
-  import PortPicker from '$lib/components/PortPicker.svelte'
-  import StandardImpliedBlock from '$lib/components/StandardImpliedBlock.svelte'
-  import { Badge } from '$lib/components/ui/badge'
-  import { Button } from '$lib/components/ui/button'
-  import * as Card from '$lib/components/ui/card'
-  import * as Table from '$lib/components/ui/table'
-  import ValidationCell from '$lib/components/ValidationCell.svelte'
-  import { diagramState } from '$lib/context.svelte'
-  import { formatMeters } from '$lib/scene/cable-length'
-  import { nodeDisplayLabel } from '$lib/utils/labels'
 
   // =========================================================================
   // Derived: nodes, ports, connections
@@ -549,7 +549,11 @@
       </div>
       <Button
         size="sm"
-        disabled={!addFromNode || !addToNode || addFromNode === addToNode || !addFromPortId || !addToPortId}
+        disabled={!addFromNode ||
+          !addToNode ||
+          addFromNode === addToNode ||
+          !addFromPortId ||
+          !addToPortId}
         onclick={handleAdd}
       >
         <Plus class="w-4 h-4 mr-1" />
@@ -648,7 +652,8 @@
           <div class="mt-2 space-y-1.5">
             {#each addDraftIssues as issue}
               <div
-                class="flex items-start gap-2 rounded-md border bg-muted/20 px-2 py-1.5 text-[10px] {issue.severity === 'error'
+                class="flex items-start gap-2 rounded-md border bg-muted/20 px-2 py-1.5 text-[10px] {issue.severity ===
+                'error'
                   ? 'border-destructive/25 text-destructive'
                   : issue.severity === 'warning'
                     ? 'border-amber-500/25 text-amber-700 dark:text-amber-300'
@@ -734,7 +739,7 @@
           class="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-xs outline-none focus:ring-1 focus:ring-ring"
           placeholder="Search node, port, VLAN, standard..."
           bind:value={searchQuery}
-        >
+        />
       </div>
       <Button
         variant={showOnlyIssues ? 'default' : 'outline'}
@@ -768,10 +773,12 @@
         {#each visibleRows as row (row.id)}
           {@const fromConnectors = getPort(row.fromNode, row.fromPort)?.connectors}
           {@const toConnectors = getPort(row.toNode, row.toPort)?.connectors}
-          {@const referenceStandard = row.link.from.plug?.module?.standard ?? row.link.to.plug?.module?.standard}
+          {@const referenceStandard =
+            row.link.from.plug?.module?.standard ?? row.link.to.plug?.module?.standard}
           {@const gradeOptions = cableGradesForStandard(referenceStandard)}
-          {@const rowSeverity = row.issues.find((i) => i.severity === 'error')?.severity
-            ?? row.issues.find((i) => i.severity === 'warning')?.severity}
+          {@const rowSeverity =
+            row.issues.find((i) => i.severity === 'error')?.severity ??
+            row.issues.find((i) => i.severity === 'warning')?.severity}
           <Table.Row
             id={`connection-row-${row.id}`}
             class={`transition-colors ${
@@ -792,8 +799,16 @@
                 />
                 <ValidationCell
                   issues={[
-                    ...issuesForTarget(row.issues, { kind: 'endpoint', side: 'source', field: 'plug.cage' }),
-                    ...issuesForTarget(row.issues, { kind: 'endpoint', side: 'source', field: 'plug.module' }),
+                    ...issuesForTarget(row.issues, {
+                      kind: 'endpoint',
+                      side: 'source',
+                      field: 'plug.cage',
+                    }),
+                    ...issuesForTarget(row.issues, {
+                      kind: 'endpoint',
+                      side: 'source',
+                      field: 'plug.module',
+                    }),
                     ...issuesForTarget(row.issues, { kind: 'port', side: 'source', field: 'poe' }),
                   ]}
                 >
@@ -816,8 +831,16 @@
                 />
                 <ValidationCell
                   issues={[
-                    ...issuesForTarget(row.issues, { kind: 'endpoint', side: 'target', field: 'plug.cage' }),
-                    ...issuesForTarget(row.issues, { kind: 'endpoint', side: 'target', field: 'plug.module' }),
+                    ...issuesForTarget(row.issues, {
+                      kind: 'endpoint',
+                      side: 'target',
+                      field: 'plug.cage',
+                    }),
+                    ...issuesForTarget(row.issues, {
+                      kind: 'endpoint',
+                      side: 'target',
+                      field: 'plug.module',
+                    }),
                     ...issuesForTarget(row.issues, { kind: 'port', side: 'target', field: 'poe' }),
                   ]}
                 >
@@ -867,7 +890,9 @@
                          Tooltip names the segment endpoints for clarity. -->
                     <div
                       class="font-mono text-xs text-neutral-700 dark:text-neutral-200"
-                      title={row.cableSegments.map((s) => `${s.from} ↔ ${s.to}: ${s.meters.toFixed(1)}m`).join(' / ')}
+                      title={row.cableSegments
+                        .map((s) => `${s.from} ↔ ${s.to}: ${s.meters.toFixed(1)}m`)
+                        .join(' / ')}
                     >
                       {#each row.cableSegments as s, i (i)}
                         {#if i > 0}
@@ -891,11 +916,12 @@
                     class={cellInput}
                     value={row.cableLength}
                     placeholder="—"
-                    onblur={(e) => updateField(row.link, 'cableLength', (e.target as HTMLInputElement).value)}
+                    onblur={(e) =>
+                      updateField(row.link, 'cableLength', (e.target as HTMLInputElement).value)}
                     onkeydown={(e) => {
-    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-  }}
-                  >
+                      if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+                    }}
+                  />
                 {/if}
               </ValidationCell>
             </Table.Cell>
@@ -907,9 +933,9 @@
                 placeholder="—"
                 onblur={(e) => updateField(row.link, 'vlan', (e.target as HTMLInputElement).value)}
                 onkeydown={(e) => {
-    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-  }}
-              >
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+                }}
+              />
             </Table.Cell>
             <Table.Cell>
               <input
@@ -917,11 +943,12 @@
                 class={cellInput}
                 value={row.fromIp}
                 placeholder="—"
-                onblur={(e) => updateEndpointIp(row.link, 'from', (e.target as HTMLInputElement).value)}
+                onblur={(e) =>
+                  updateEndpointIp(row.link, 'from', (e.target as HTMLInputElement).value)}
                 onkeydown={(e) => {
-    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-  }}
-              >
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+                }}
+              />
             </Table.Cell>
             <Table.Cell>
               <input
@@ -929,11 +956,12 @@
                 class={cellInput}
                 value={row.toIp}
                 placeholder="—"
-                onblur={(e) => updateEndpointIp(row.link, 'to', (e.target as HTMLInputElement).value)}
+                onblur={(e) =>
+                  updateEndpointIp(row.link, 'to', (e.target as HTMLInputElement).value)}
                 onkeydown={(e) => {
-    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-  }}
-              >
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+                }}
+              />
             </Table.Cell>
             <Table.Cell>
               <input
@@ -943,9 +971,9 @@
                 placeholder="—"
                 onblur={(e) => updateField(row.link, 'label', (e.target as HTMLInputElement).value)}
                 onkeydown={(e) => {
-    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-  }}
-              >
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+                }}
+              />
             </Table.Cell>
             <Table.Cell>
               <Button
@@ -953,8 +981,8 @@
                 size="icon"
                 class="h-7 w-7"
                 onclick={() => {
-    if (row.link.id) diagramState.removeLink(row.link.id)
-  }}
+                  if (row.link.id) diagramState.removeLink(row.link.id)
+                }}
               >
                 <Trash class="w-3.5 h-3.5 text-destructive" />
               </Button>
@@ -1004,16 +1032,20 @@
                     (r.toNode === node.id && r.toPort === port.id),
                 )}
                 <div
-                  class="flex items-center justify-between px-2 py-1 rounded text-[10px] {connected ? 'bg-emerald-50 dark:bg-emerald-900/10' : 'bg-neutral-50 dark:bg-neutral-800'}"
+                  class="flex items-center justify-between px-2 py-1 rounded text-[10px] {connected
+                    ? 'bg-emerald-50 dark:bg-emerald-900/10'
+                    : 'bg-neutral-50 dark:bg-neutral-800'}"
                 >
                   <span
-                    class="font-mono font-medium {connected ? 'text-emerald-700 dark:text-emerald-400' : 'text-neutral-500'}"
+                    class="font-mono font-medium {connected
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-neutral-500'}"
                   >
                     {getPortLabel(port)}
                   </span>
-                  <span class="text-muted-foreground"
-                    >{port.connectors.join('/') || port.speed || 'port'}</span
-                  >
+                  <span class="text-muted-foreground">
+                    {port.connectors.join('/') || port.speed || 'port'}
+                  </span>
                 </div>
               {/each}
             </div>

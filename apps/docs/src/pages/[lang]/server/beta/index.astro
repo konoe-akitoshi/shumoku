@@ -18,12 +18,12 @@ const destination = `/${lang}/server/${version}`
 <!doctype html>
 <html lang={lang}>
   <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
     <SiteIdentity />
-    <meta name="robots" content="noindex">
-    <meta http-equiv="refresh" content={`0;url=${destination}`}>
-    <link rel="canonical" href={new URL(destination, Astro.site)}>
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content={`0;url=${destination}`} />
+    <link rel="canonical" href={new URL(destination, Astro.site)} />
     <title>Shumoku Server beta</title>
   </head>
   <body>

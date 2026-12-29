@@ -3,8 +3,8 @@ import { timingSafeEqualStr } from '../lib/webhook-guard.js'
 import type { DataSourceService } from '../services/datasource.js'
 import type { GrafanaAlertService } from '../services/grafana-alerts.js'
 import type { ObservationsService } from '../services/observations.js'
-import type { TopologyService } from '../services/topology.js'
 import type { TopologySourcesService } from '../services/topology-sources.js'
+import type { TopologyService } from '../services/topology.js'
 import type { WebhookApplicationService, WebhookResult } from './services.js'
 
 function failure(status: 400 | 401 | 404 | 500, error: string): WebhookResult {

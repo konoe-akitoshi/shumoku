@@ -1,4 +1,7 @@
 <script lang="ts">
+  import TopologyView from '$lib/components/topology/TopologyView.svelte'
+  import type { AlertSeverity } from '$lib/types'
+  import { nodeLabel } from '$lib/utils/node-label'
   import type { NetworkGraph } from '@shumoku/core'
   /**
    * A topology on the dashboard: the same view as the topology's own page, compact. It marks the
@@ -16,9 +19,6 @@
   import { severityRank } from '@shumoku/core/plugin-kit'
   import { ArrowSquareOutIcon, TreeStructureIcon } from 'phosphor-svelte'
   import { untrack } from 'svelte'
-  import TopologyView from '$lib/components/topology/TopologyView.svelte'
-  import type { AlertSeverity } from '$lib/types'
-  import { nodeLabel } from '$lib/utils/node-label'
   import { useDashboard } from '../dashboard.svelte'
   import type { HostNodes } from '../reader'
   import { configBoolean, configNumber, configString, type WidgetProps } from '../widget-types'
@@ -33,7 +33,9 @@
   const followMinRank = $derived(
     severityRank((configString(config, 'followMinSeverity') || 'high') as AlertSeverity),
   )
-  const returnAfterIdleMs = $derived(Math.max(0, configNumber(config, 'returnAfterIdle', 120)) * 1000)
+  const returnAfterIdleMs = $derived(
+    Math.max(0, configNumber(config, 'returnAfterIdle', 120)) * 1000,
+  )
 
   /** How long a flight to new alerts holds before flying back. */
   const HOLD_MS = 20_000

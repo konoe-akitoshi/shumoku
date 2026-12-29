@@ -5,7 +5,7 @@
 # ============================================
 # The build installs with pnpm on Node.js. The versions here and in the production stage
 # follow mise.lock; scripts/toolchain-versions.test.ts checks them.
-FROM node:26.14.0-bookworm-slim AS builder
+FROM node:26.15.0-bookworm-slim AS builder
 
 RUN npm install -g pnpm@12.25.1
 
@@ -92,7 +92,7 @@ RUN node scripts/materialize-runtime.js
 # ============================================
 # Production stage - Node.js runtime
 # ============================================
-FROM node:26.14.0-bookworm-slim
+FROM node:26.15.0-bookworm-slim
 
 ARG SHUMOKU_VERSION=dev
 ARG SHUMOKU_COMMIT=unknown

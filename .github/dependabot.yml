@@ -9,7 +9,7 @@ updates:
     # public plugin SDK Node minimum and require a separate runtime migration.
     ignore:
       # TypeScript 7 removes the legacy compiler API. svelte2tsx emitDts rejects
-      # it; svelte-check and TypeDoc support only TS 5/6 (#768).
+      # it; TypeDoc supports only TS 5/6 (#768).
       # Resume when the Svelte/TypeDoc migration checklist in #771 is satisfied.
       - dependency-name: "typescript"
         versions: ["7.x"]

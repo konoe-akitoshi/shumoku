@@ -43,7 +43,7 @@ export function languagePreferenceCookie(locale: Locale, url: URL): string {
 /** Called only for explicit selection, never just because a localized URL was visited. */
 export function rememberLanguage(locale: Locale): void {
   try {
-    // biome-ignore lint/suspicious/noDocumentCookie: Save synchronously before the native link navigates, including browsers without Cookie Store.
+    // oxlint-disable-next-line unicorn/no-document-cookie -- Save synchronously before the native link navigates, including browsers without Cookie Store.
     document.cookie = languagePreferenceCookie(locale, new URL(window.location.href))
   } catch {
     /* Explicit links still work when cookies are unavailable. */

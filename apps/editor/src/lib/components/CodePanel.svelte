@@ -1,7 +1,7 @@
 <script lang="ts">
+  import { diagramState } from '$lib/context.svelte'
   import { readNetworkModel, writeNetworkModel } from '@shumoku/core'
   import { CaretLeft, Code, Play } from 'phosphor-svelte'
-  import { diagramState } from '$lib/context.svelte'
 
   let {
     isOpen = $bindable(false),
@@ -72,8 +72,7 @@
         spellcheck="false"
         placeholder={'nodes: []\nlinks: []'}
         value={draft}
-        oninput={(e) => onInput((e.target as HTMLTextAreaElement).value)}
-      ></textarea>
+        oninput={(e) => onInput((e.target as HTMLTextAreaElement).value)}></textarea>
 
       {#if error}
         <div

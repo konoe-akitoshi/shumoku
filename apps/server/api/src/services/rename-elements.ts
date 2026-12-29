@@ -98,7 +98,7 @@ function taken(
     const next = wanted.get(id)
     if (next !== undefined && next !== id) accepted.set(id, next)
   }
-  for (let collided = true; collided; ) {
+  for (let collided = true; collided;) {
     collided = false
     const holder = new Map<string, string>()
     for (const id of current) {

@@ -169,7 +169,7 @@
    ```sh
    cd libs/@shumoku/core
    node src/icons/build-icons.ts
-   pnpm exec biome check src/icons
+   pnpm exec vp check src/icons
    pnpm run typecheck
    ```
 5. PR の説明には、どのキーラインに整列させたか / どの archetype を参考にしたかを書く
@@ -188,7 +188,7 @@
    ```
 5. **Verify**:
    ```sh
-   pnpm exec biome check src/icons
+   pnpm exec vp check src/icons
    pnpm run typecheck
    ```
 

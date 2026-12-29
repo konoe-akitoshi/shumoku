@@ -3,8 +3,8 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import type * as input from '../input/model.js'
-import type { NetworkModel } from './network-model.js'
 import { fromNetworkGraph } from './network-model-from-graph.js'
+import type { NetworkModel } from './network-model.js'
 import type { Link, NetworkGraph } from './types.js'
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] }

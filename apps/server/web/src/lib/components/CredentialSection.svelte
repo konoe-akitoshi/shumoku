@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte'
   import type { AccessMethod, TopologyCredential } from '$lib/api'
   import { Button } from '$lib/components/ui/button'
   import { usageSummary } from '$lib/device-actions'
   import { TONE_CLASS } from '$lib/devices'
+  import type { Snippet } from 'svelte'
 
   /**
    * The credentials this topology uses, at the top of the Devices card. A row
@@ -52,9 +52,9 @@
             <span class="block truncate text-xs text-muted-foreground">
               {methodLabel(c.method)}
               ·
-              <span class={usageSummary(c.usage).warn ? TONE_CLASS.warn : ''}
-                >{usageSummary(c.usage).text}</span
-              >
+              <span class={usageSummary(c.usage).warn ? TONE_CLASS.warn : ''}>
+                {usageSummary(c.usage).text}
+              </span>
             </span>
           </button>
           {#if admin}

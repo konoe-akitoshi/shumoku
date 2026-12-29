@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nanoid } from '$lib/utils/id'
   /**
    * A dashboard's widgets on its grid: the same for a workspace dashboard and a shared one, which
    * differ only in the `DashboardState` given (its reader, and whether it can be edited).
@@ -7,13 +8,12 @@
    * and, while editing, moves and resizes them (by the header) into `layout`, which is bound.
    */
   import Grid, { type GridController, GridItem } from '@appulsauce/svelte-grid'
-  import { nanoid } from '$lib/utils/id'
   import { type DashboardState, provideDashboard } from './dashboard.svelte'
   import { type DashboardLayout, rowBelow } from './layout'
-  import WidgetFrame from './WidgetFrame.svelte'
-  import WidgetSettings from './WidgetSettings.svelte'
   import { type WidgetDefinition, withDefaults } from './widget-types'
+  import WidgetFrame from './WidgetFrame.svelte'
   import { widgetDefinition } from './widgets'
+  import WidgetSettings from './WidgetSettings.svelte'
 
   interface Props {
     layout: DashboardLayout
@@ -79,11 +79,7 @@
         <div class="dashboard-move-handle" onpointerdown={moveStart} aria-hidden="true"></div>
       {/snippet}
       {#snippet resizeHandle({ resizeStart })}
-        <div
-          class="dashboard-resize-handle"
-          onpointerdown={resizeStart}
-          aria-hidden="true"
-        ></div>
+        <div class="dashboard-resize-handle" onpointerdown={resizeStart} aria-hidden="true"></div>
       {/snippet}
       <WidgetFrame
         {widget}
@@ -97,9 +93,12 @@
 
 {#if settingsWidget && settingsDefinition}
   <WidgetSettings
-    bind:open={() => settingsFor !== null, (open) => {
-      if (!open) settingsFor = null
-    }}
+    bind:open={
+      () => settingsFor !== null,
+      (open) => {
+        if (!open) settingsFor = null
+      }
+    }
     widget={settingsWidget}
     definition={settingsDefinition}
     onapply={(config) => {

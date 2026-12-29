@@ -182,7 +182,7 @@ export function routesOf(problem: Problem, layers: Layers, corridors: Corridors)
         const ns: number[] = [n]
         const ds: number[] = []
         const ws: Side[] = [win]
-        for (let at = st; !isStart.has(at); ) {
+        for (let at = st; !isStart.has(at);) {
           const p = prev.get(at)
           if (!p) break
           ds.unshift(p.door)

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { getDeviceIcon, type Link, type Node, type NodeSpec, specDeviceType } from '@shumoku/core'
-  import { X } from 'phosphor-svelte'
   import { diagramState } from '$lib/context.svelte'
   import type { PoEBudget } from '$lib/poe-analysis'
+  import { getDeviceIcon, type Link, type Node, type NodeSpec, specDeviceType } from '@shumoku/core'
+  import { X } from 'phosphor-svelte'
 
   let {
     node,
@@ -180,8 +180,9 @@
       <div class="flex items-center gap-1.5 text-[11px]">
         <span
           class="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-700 text-[9px] font-medium uppercase text-neutral-500 dark:text-neutral-400"
-          >{node.spec.kind}</span
         >
+          {node.spec.kind}
+        </span>
         <span class="text-neutral-600 dark:text-neutral-300">{specSummary(node.spec)}</span>
       </div>
     {:else}
@@ -202,12 +203,12 @@
       {#each portConnections as conn}
         <div class="px-2.5 py-1.5 rounded-lg bg-neutral-50 dark:bg-neutral-700/30 text-[10px]">
           <div class="flex items-center gap-1.5">
-            <span class="font-mono font-semibold text-blue-600 dark:text-blue-400"
-              >{conn.portLabel}</span
-            >
-            <span class="text-neutral-300 dark:text-neutral-600"
-              >{conn.direction === 'out' ? '\u2192' : '\u2190'}</span
-            >
+            <span class="font-mono font-semibold text-blue-600 dark:text-blue-400">
+              {conn.portLabel}
+            </span>
+            <span class="text-neutral-300 dark:text-neutral-600">
+              {conn.direction === 'out' ? '\u2192' : '\u2190'}
+            </span>
             <span class="font-mono text-neutral-700 dark:text-neutral-200">{conn.peerNode}</span>
             {#if conn.peerPort}
               <span class="text-neutral-400">:{conn.peerPort}</span>
@@ -215,8 +216,9 @@
             {#if conn.bandwidth}
               <span
                 class="ml-auto px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-mono text-[9px]"
-                >{conn.bandwidth}</span
               >
+                {conn.bandwidth}
+              </span>
             {/if}
           </div>
           {#if conn.ip || conn.vlan || conn.linkLabel}
@@ -257,14 +259,15 @@
         <div
           class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-neutral-50 dark:bg-neutral-700/30 text-[10px]"
         >
-          <span class="font-mono font-semibold text-neutral-700 dark:text-neutral-200 truncate"
-            >{display}</span
-          >
+          <span class="font-mono font-semibold text-neutral-700 dark:text-neutral-200 truncate">
+            {display}
+          </span>
           {#if showPanel}
             <span
               class="px-1 py-0.5 rounded bg-neutral-200 dark:bg-neutral-600 text-neutral-500 dark:text-neutral-300 text-[9px] font-mono"
-              >panel {port.faceplateLabel}</span
             >
+              panel {port.faceplateLabel}
+            </span>
           {/if}
           {#if meta}
             <span class="text-neutral-500 dark:text-neutral-400 truncate">{meta}</span>
@@ -273,14 +276,16 @@
             {#if inUse}
               <span
                 class="px-1 py-0 rounded text-[9px] uppercase tracking-wider text-emerald-600 dark:text-emerald-400"
-                >linked</span
               >
+                linked
+              </span>
             {/if}
             {#if port.source}
               <span
                 class="px-1 py-0 rounded text-[9px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500"
-                >{port.source}</span
               >
+                {port.source}
+              </span>
             {/if}
             {#if port.source === 'custom' && !inUse}
               <button
@@ -324,8 +329,9 @@
     <div class="flex items-center justify-between mb-1.5">
       <span
         class="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500"
-        >PoE Budget</span
       >
+        PoE Budget
+      </span>
       <span class="text-[10px] font-mono text-neutral-600 dark:text-neutral-300">
         <span class="text-emerald-600 dark:text-emerald-400">{poeBudget.draw_w}W</span>
         <span class="text-neutral-400 dark:text-neutral-500"> / </span>
@@ -380,8 +386,9 @@
               {#if link.effective_class !== undefined}
                 <span
                   class="ml-1 px-1 py-0 rounded bg-neutral-200 dark:bg-neutral-600 text-[8px] text-neutral-600 dark:text-neutral-300"
-                  >C{link.effective_class}</span
                 >
+                  C{link.effective_class}
+                </span>
               {/if}
             </span>
             <span class="font-mono">

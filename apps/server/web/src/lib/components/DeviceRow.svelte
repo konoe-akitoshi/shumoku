@@ -50,12 +50,14 @@
       aria-label="{d.label} を選択"
       checked={selected}
       onchange={(e) => onSelect(d, e.currentTarget.checked)}
-    >
+    />
   </label>
   <div class="min-w-0 flex-1 pr-3 @lg:flex @lg:items-center @lg:gap-3">
     <button
       type="button"
-      class="block min-h-11 w-full min-w-0 py-2 text-left hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none @lg:flex-1 {d.enabled ? '' : 'text-muted-foreground'}"
+      class="block min-h-11 w-full min-w-0 py-2 text-left hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none @lg:flex-1 {d.enabled
+        ? ''
+        : 'text-muted-foreground'}"
       onclick={() => onOpen(d)}
     >
       <span class="block truncate text-sm font-medium">{d.label}</span>
@@ -69,9 +71,9 @@
         <span class="block truncate text-xs text-muted-foreground">{formatAgo(d.lastReadAt)}</span>
       {/if}
       {#if meta.showsError && d.lastError}
-        <span class="line-clamp-2 block break-words text-xs {TONE_CLASS[meta.tone]}"
-          >{d.lastError}</span
-        >
+        <span class="line-clamp-2 block break-words text-xs {TONE_CLASS[meta.tone]}">
+          {d.lastError}
+        </span>
       {/if}
     </button>
     <div class="flex items-center gap-2 pb-2 @lg:w-64 @lg:shrink-0 @lg:pb-0">

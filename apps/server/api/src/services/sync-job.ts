@@ -32,8 +32,8 @@ import { planSyncSteps, type SyncJobStep } from './sync-plan.js'
 export { resolvePullableSourceIds } from './sync-plan.js'
 
 import { fetchFromSource, resolveSeedsForAutoscan } from './source-fetch.js'
-import type { TopologyService } from './topology.js'
 import type { TopologySourcesService } from './topology-sources.js'
+import type { TopologyService } from './topology.js'
 
 export type { StoredCounters, SyncJobStep, SyncStepStatus } from './sync-plan.js'
 export { planSyncSteps } from './sync-plan.js'

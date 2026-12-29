@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { goto } from '$app/navigation'
+  import { api } from '$lib/api'
+  import { Button } from '$lib/components/ui/button'
+  import { liveConnection, preferences, topologies } from '$lib/stores'
   import type { WheelChoice } from '@shumoku/renderer'
   /**
    * Settings — display preferences + danger zone for a topology.
@@ -17,14 +21,6 @@
    */
   import { TrashIcon } from 'phosphor-svelte'
   import { onMount } from 'svelte'
-  import { goto } from '$app/navigation'
-  import { api } from '$lib/api'
-  import { Button } from '$lib/components/ui/button'
-  import {
-    liveConnection,
-    preferences,
-    topologies,
-  } from '$lib/stores'
   import { useTopologyCtx } from '../_context.svelte'
 
   const ctx = useTopologyCtx()
@@ -145,16 +141,17 @@
           class="toggle"
           checked={hideDisconnected}
           onchange={(e) => updateHideDisconnected(e.currentTarget.checked)}
-        >
+        />
       </label>
 
-      <hr class="border-theme-border">
+      <hr class="border-theme-border" />
 
       <label class="flex items-center justify-between gap-4">
         <div>
           <p class="text-sm text-theme-text">Mouse Wheel</p>
           <p class="text-xs text-theme-text-muted">
-            Scroll moves the diagram (as on a trackpad); Ctrl/⌘ + wheel and pinch zoom either way. Dashboard widgets leave the wheel to the page. Saved in this browser.
+            Scroll moves the diagram (as on a trackpad); Ctrl/⌘ + wheel and pinch zoom either way.
+            Dashboard widgets leave the wheel to the page. Saved in this browser.
           </p>
         </div>
         <select
@@ -167,7 +164,7 @@
         </select>
       </label>
 
-      <hr class="border-theme-border">
+      <hr class="border-theme-border" />
 
       <div class="flex items-center justify-between">
         <div>
@@ -195,11 +192,13 @@
           class="toggle"
           checked={preferences.liveUpdates}
           onchange={(e) => (preferences.liveUpdates = e.currentTarget.checked)}
-        >
+        />
       </label>
 
       <label
-        class="flex items-center justify-between cursor-pointer {!preferences.liveUpdates ? 'opacity-50' : ''}"
+        class="flex items-center justify-between cursor-pointer {!preferences.liveUpdates
+          ? 'opacity-50'
+          : ''}"
       >
         <div>
           <p class="text-sm text-theme-text">Traffic Flow</p>
@@ -211,11 +210,13 @@
           checked={preferences.showTrafficFlow}
           disabled={!preferences.liveUpdates}
           onchange={(e) => (preferences.showTrafficFlow = e.currentTarget.checked)}
-        >
+        />
       </label>
 
       <label
-        class="flex items-center justify-between cursor-pointer {!preferences.liveUpdates ? 'opacity-50' : ''}"
+        class="flex items-center justify-between cursor-pointer {!preferences.liveUpdates
+          ? 'opacity-50'
+          : ''}"
       >
         <div>
           <p class="text-sm text-theme-text">Node Status</p>
@@ -227,7 +228,7 @@
           checked={preferences.showNodeStatus}
           disabled={!preferences.liveUpdates}
           onchange={(e) => (preferences.showNodeStatus = e.currentTarget.checked)}
-        >
+        />
       </label>
     </div>
   </div>
@@ -259,7 +260,7 @@
         </Button>
       </div>
 
-      <hr class="border-danger/20">
+      <hr class="border-danger/20" />
 
       <div>
         <p class="text-xs text-theme-text-muted mb-3">

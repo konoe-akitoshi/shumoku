@@ -275,15 +275,13 @@ export function allocateWireChannels(
     return groupGaps.flatMap((gap) => {
       const firstLaneTop =
         stretchY(group, gap.top) + offset.y + (gap.height - gap.requiredHeight) / 2
-      return gap.spans.map(
-        (span): WireSpan => ({
-          ...span,
-          group,
-          left: span.left + offset.x,
-          right: span.right + offset.x,
-          y: firstLaneTop + (span.lane + 0.5) * pitch,
-        }),
-      )
+      return gap.spans.map((span): WireSpan => ({
+        ...span,
+        group,
+        left: span.left + offset.x,
+        right: span.right + offset.x,
+        y: firstLaneTop + (span.lane + 0.5) * pitch,
+      }))
     })
   })
 

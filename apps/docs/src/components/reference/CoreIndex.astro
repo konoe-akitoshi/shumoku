@@ -19,10 +19,10 @@ const description =
 <h1>{title}</h1>
 <p class="lead">{description}</p>
 <div class="reference-list">
-  {model.symbols.map((symbol) => (
-    <a class="card" href={`${basePath}/${symbol.name}`}>
-      <strong><code>{symbol.name}</code></strong>
-      <span>{symbol.summary || (lang === 'en' ? 'No summary.' : '英語の追加説明はありません。')}</span>
-    </a>
-  ))}
+  {model.symbols.map((symbol) => <a class="card" href={`${basePath}/${symbol.name}`}>
+    <strong><code>{symbol.name}</code></strong>
+    <span
+      >{symbol.summary || (lang === 'en' ? 'No summary.' : '英語の追加説明はありません。')}</span
+    >
+  </a>)}
 </div>

@@ -38,8 +38,8 @@
     "dev": "tsc --watch",
     "test": "vitest --passWithNoTests",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check .",
-    "format": "biome check --write ."
+    "lint": "vp check",
+    "format": "vp check --fix"
   },
   "dependencies": {
     "undici": "^6.29.1"

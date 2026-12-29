@@ -170,9 +170,9 @@ function migrateFromSchemaVersion(db: Database): void {
   }
 
   // Check if old schema_version exists
-  const versionResult = db.query("SELECT value FROM settings WHERE key = 'schema_version'").get() as
-    | { value: string }
-    | undefined
+  const versionResult = db
+    .query("SELECT value FROM settings WHERE key = 'schema_version'")
+    .get() as { value: string } | undefined
 
   if (!versionResult) {
     return // No old system or already migrated

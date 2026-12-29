@@ -15,7 +15,7 @@ import type { CatalogEntry } from './types.js'
  * Performs minimal validation (id and spec.kind are required).
  */
 export function parseCatalogYaml(content: string): CatalogEntry {
-  // biome-ignore lint/suspicious/noExplicitAny: YAML parse returns unknown shape
+  // oxlint-disable-next-line typescript/no-explicit-any -- YAML parse returns unknown shape
   const raw = yaml.load(content) as any
   if (!raw?.id) throw new Error('Catalog entry missing "id"')
   if (!raw?.spec?.kind) throw new Error(`Catalog entry "${raw.id}" missing "spec.kind"`)
@@ -36,7 +36,7 @@ export function parseCatalogYaml(content: string): CatalogEntry {
  * Parse multiple YAML documents (separated by ---) from a single string.
  */
 export function parseCatalogYamlMulti(content: string): CatalogEntry[] {
-  // biome-ignore lint/suspicious/noExplicitAny: YAML parse returns unknown shape
+  // oxlint-disable-next-line typescript/no-explicit-any -- YAML parse returns unknown shape
   const docs = yaml.loadAll(content) as any[]
   return docs.filter(Boolean).map((raw) => {
     if (!raw?.id) throw new Error('Catalog entry missing "id"')

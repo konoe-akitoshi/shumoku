@@ -5,9 +5,9 @@
   // text / uri / password / email / number / select(oneOf|enum) / checkbox /
   // string[] (free entry) / nested object, plus visibleWhen, warning, help.
   //
-  // Recursion (nested objects) is a self-import — types live in $props (biome
-  // can't parse typed {#snippet} params). Nested-object bags are created in an
-  // $effect, not during render, to avoid Svelte's state_unsafe_mutation.
+  // Recursion (nested objects) is a self-import — types live in $props.
+  // Nested-object bags are created in an $effect, not during render, to
+  // avoid Svelte's state_unsafe_mutation.
   // Dynamic `optionsSource` candidates degrade to free entry (the documented F2
   // fallback); wiring getConfigOptions is a later step.
   import { isSecretProp, type PluginConfigProperty, type PluginConfigSchema } from '@shumoku/core'
@@ -164,7 +164,7 @@
             checked={value[key] === true}
             {disabled}
             onchange={(e) => onCheckbox(key, e)}
-          >
+          />
           <span class="text-sm">{prop.title ?? key}</span>
         </label>
       {:else}
@@ -194,7 +194,7 @@
             {disabled}
             value={(value[key] ?? prop.default ?? '') as number | string}
             oninput={(e) => onNumber(key, e)}
-          >
+          />
         {:else if prop.type === 'array'}
           <div class="tag-input" class:opacity-50={disabled}>
             {#each asArray(key) as tag (tag)}
@@ -212,7 +212,7 @@
               placeholder={prop.placeholder ?? 'Type and press Enter'}
               {disabled}
               onkeydown={(e) => addTag(key, e)}
-            >
+            />
           </div>
           {#if prop.optionsSource && (candidates[prop.optionsSource]?.length ?? 0) > 0}
             <select class="input mt-1" {disabled} onchange={(e) => addFromSelect(key, e)}>
@@ -266,7 +266,7 @@
               {disabled}
               value={(value[key] ?? prop.default ?? '') as string}
               oninput={(e) => onText(key, e)}
-            >
+            />
             <!-- Eye sits inside the field's right edge. Stable accessible name +
                  aria-pressed conveys state; the icon swaps for sighted users. -->
             <button
@@ -296,7 +296,7 @@
             {disabled}
             value={(value[key] ?? prop.default ?? '') as string}
             oninput={(e) => onText(key, e)}
-          >
+          />
         {/if}
       {/if}
 

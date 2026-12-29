@@ -96,11 +96,11 @@ export class ShumokuRendererElement extends HTMLElement {
       'onshumokulabeledit',
     ] as const) {
       if (Object.hasOwn(this, prop)) {
-        // biome-ignore lint/suspicious/noExplicitAny: pre-upgrade property migration requires dynamic access
+        // oxlint-disable-next-line typescript/no-explicit-any -- pre-upgrade property migration requires dynamic access
         const value = (this as any)[prop]
-        // biome-ignore lint/suspicious/noExplicitAny: pre-upgrade property migration requires dynamic access
+        // oxlint-disable-next-line typescript/no-explicit-any -- pre-upgrade property migration requires dynamic access
         delete (this as any)[prop]
-        // biome-ignore lint/suspicious/noExplicitAny: pre-upgrade property migration requires dynamic access
+        // oxlint-disable-next-line typescript/no-explicit-any -- pre-upgrade property migration requires dynamic access
         ;(this as any)[prop] = value
       }
     }

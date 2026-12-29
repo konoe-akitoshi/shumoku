@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Link, Node } from '@shumoku/core'
   import { Badge } from '$lib/components/ui/badge'
+  import type { Link, Node } from '@shumoku/core'
 
   let {
     link,

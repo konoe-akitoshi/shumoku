@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { editorState } from '$lib/context.svelte'
   import type { NodeSpec } from '@shumoku/core'
   import {
     Handle,
@@ -9,7 +10,6 @@
     Position,
   } from '@xyflow/svelte'
   import { ArrowsOut, PencilSimple, Trash } from 'phosphor-svelte'
-  import { editorState } from '$lib/context.svelte'
   import SceneNodeIcon from './SceneNodeIcon.svelte'
   import SceneNodeLabel from './SceneNodeLabel.svelte'
 
@@ -145,8 +145,8 @@
         aria-pressed={resizing}
         title="Resize node"
         onclick={() => {
-    resizing = !resizing
-  }}
+          resizing = !resizing
+        }}
       >
         <ArrowsOut class="h-3.5 w-3.5" />
       </button>

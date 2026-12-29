@@ -1,9 +1,9 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { newId } from '@shumoku/core'
 import { diagramState } from '$lib/context.svelte'
 import { moveWireDrag, planWireDrag, type WirePoint } from '$lib/scene/wire-drag'
+import { newId } from '@shumoku/core'
 
 export type Waypoint = { x: number; y: number }
 

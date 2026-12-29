@@ -95,9 +95,10 @@ export function layoutNetwork(model: NetworkModel, options: DrawOptions): Drawin
     layers,
     hints: { siblings: model.drawing?.order },
   })
-  const unknown = boundaryNamed(model).unknown.map(
-    (id): DrawingIssue => ({ code: 'unknown-boundary', id }),
-  )
+  const unknown = boundaryNamed(model).unknown.map((id): DrawingIssue => ({
+    code: 'unknown-boundary',
+    id,
+  }))
   const issues = [...unknown, ...(parts.scene.issues ?? [])]
   const scene = issues.length > 0 ? { ...parts.scene, issues } : parts.scene
   return { scene, arrangement: parts.arrangement }

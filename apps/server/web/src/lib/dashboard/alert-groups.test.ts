@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
 import type { Alert } from '$lib/types'
+import { describe, expect, it } from 'vitest'
 import { type AlertChange, changeLines, groupAlerts, isNew, severityCounts } from './alert-groups'
 
 const HOUR = 3_600_000
