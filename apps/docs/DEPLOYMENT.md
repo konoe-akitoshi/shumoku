@@ -76,10 +76,11 @@ again or add another redirect as a workaround.
 
 Open `https://docs.shumoku.dev/recover` directly in the affected browser. Its
 `Clear-Site-Data: "cache"` header requests clearing only this origin's HTTP cache,
-not cookies or storage. The page is outside ClientRouter, not linked for prefetch,
-and uses `no-store`. If the browser does not support cache clearing, clear cached
-files manually. This is a recovery step, not a header to apply to every page.
-Cloudflare cache purges do not clear redirects stored in visitors' browsers.
+not cookies or storage. The page disables client-side routing (`csr = false`), is not
+linked for prefetch, and uses `no-store`. If the browser does not support cache
+clearing, clear cached files manually. This is a recovery step, not a header to apply
+to every page. Cloudflare cache purges do not clear redirects stored in visitors'
+browsers.
 
 ## Server release discovery
 
