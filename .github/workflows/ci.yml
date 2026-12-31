@@ -223,6 +223,44 @@ jobs:
       - name: Unused code detection (knip)
         run: pnpm run knip
 
+  # Run the published packages on the oldest Node.js their `engines` accept and on the active LTS.
+  # The toolchain's Node.js builds them; the other runs only scripts/check-runtime-support.mjs.
+  runtime-support:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup toolchain (mise.toml)
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.5
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore Vite+ task cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.vite/task-cache
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-
+
+      - name: Build the published packages
+        run: pnpm run build:packages
+
+      - name: Run them on Node.js ${{ matrix.node }}
+        env:
+          NODE_MAJOR: ${{ matrix.node }}
+        run: mise exec "node@${NODE_MAJOR}" -- node scripts/check-runtime-support.mjs
+
   # Fail a PR that changes a published package (@shumoku/renderer or @shumoku/cli),
   # or a private package one of them carries, without declaring a release intent. Escape hatch for non-release changes
   # (tests, internal refactors): `pnpm exec changeset add --empty`.
