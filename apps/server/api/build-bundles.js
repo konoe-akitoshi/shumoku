@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { build } from 'rolldown'
+import { build } from 'vite-plus/pack'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -12,24 +12,31 @@ const buildInfoDefines = {
   __SHUMOKU_CHANNEL__: JSON.stringify(process.env.SHUMOKU_CHANNEL ?? 'development'),
 }
 
-await build({
-  input: 'dist/api/src/index.js',
+// Bundle `dependencies` too: Vite+ Pack leaves them external by default.
+const bundleOptions = {
+  config: false,
+  cwd: __dirname,
   platform: 'node',
-  external: ['@resvg/resvg-js', '@node-rs/argon2', 'jsdom'],
-  moduleTypes: { '.sql': 'text' },
-  resolve: {
-    alias: {
-      '@shumoku/renderer-html/iife-string': path.resolve(
-        __dirname,
-        '../../../libs/@shumoku/renderer-html/dist/iife-string.js',
-      ),
-    },
-  },
-  transform: { define: buildInfoDefines },
-  output: {
-    file: 'dist/bundle.js',
-    format: 'esm',
-    codeSplitting: false,
+  define: buildInfoDefines,
+  // `dist/<name>.js`, beside what `tsc` writes there.
+  fixedExtension: false,
+  clean: false,
+  dts: false,
+  sourcemap: false,
+  deps: { alwaysBundle: () => true, onlyBundle: false },
+  outputOptions: { codeSplitting: false },
+}
+
+await build({
+  ...bundleOptions,
+  entry: { bundle: 'dist/api/src/index.js' },
+  deps: { ...bundleOptions.deps, neverBundle: ['@resvg/resvg-js', '@node-rs/argon2', 'jsdom'] },
+  loader: { '.sql': 'text' },
+  alias: {
+    '@shumoku/renderer-html/iife-string': path.resolve(
+      __dirname,
+      '../../../libs/@shumoku/renderer-html/dist/iife-string.js',
+    ),
   },
 })
 
@@ -38,14 +45,8 @@ await build({
 // pick it up. Ship it as a sibling bundle — derivation.ts resolves
 // `./derive-worker.js` next to the running entry in production.
 await build({
-  input: 'dist/api/src/services/derive-worker.js',
-  platform: 'node',
-  transform: { define: buildInfoDefines },
-  output: {
-    file: 'dist/derive-worker.js',
-    format: 'esm',
-    codeSplitting: false,
-  },
+  ...bundleOptions,
+  entry: { 'derive-worker': 'dist/api/src/services/derive-worker.js' },
 })
 
 // The sandbox engine, its native extensions and its guest prelude are loaded

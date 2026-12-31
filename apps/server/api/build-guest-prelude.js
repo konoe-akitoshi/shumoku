@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { build } from 'rolldown'
+import { build } from 'vite-plus/pack'
 
 /**
  * Bundles the sandbox's guest prelude (Buffer, AbortController, and shims for
@@ -15,15 +15,23 @@ import { build } from 'rolldown'
  */
 export default async function buildGuestPrelude() {
   await build({
-    input: fileURLToPath(new URL('./src/plugins/sandbox/guest-prelude-entry.ts', import.meta.url)),
+    config: false,
+    cwd: fileURLToPath(new URL('.', import.meta.url)),
+    entry: { 'guest-prelude': 'src/plugins/sandbox/guest-prelude-entry.ts' },
     platform: 'neutral',
-    resolve: { mainFields: ['main'] },
+    format: 'iife',
+    // `dist/guest-prelude.js` (no `.iife` suffix), beside what `tsc` writes there.
+    outputOptions: { entryFileNames: '[name].js' },
+    clean: false,
+    dts: false,
+    sourcemap: false,
+    // The VM has no module loader: bundle every import, `dependencies` too.
+    deps: { alwaysBundle: () => true, onlyBundle: false },
     logLevel: 'warn',
-    output: {
-      file: fileURLToPath(new URL('./dist/guest-prelude.js', import.meta.url)),
-      format: 'iife',
-      codeSplitting: false,
-    },
+    inputOptions: (options) => ({
+      ...options,
+      resolve: { ...options.resolve, mainFields: ['main'] },
+    }),
   })
 }
 
