@@ -3,12 +3,12 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { placeAll } from './geometry.js'
-import { layoutParts, type Parts } from './layout.js'
-import { heldLevels } from './level.js'
-import { needsOf } from './needs.js'
-import { networkOf, testMetrics } from './testing/support.js'
-import { tracksOf } from './tracks.js'
+import { placeAll } from '../../../drawing/geometry.js'
+import { layoutParts, type Parts } from '../../../drawing/layout.js'
+import { heldLevels } from '../../../drawing/level.js'
+import { needsOf } from '../../../drawing/needs.js'
+import { networkOf, testMetrics } from '../../../drawing/testing/support.js'
+import { tracksOf } from '../../../drawing/tracks.js'
 
 /**
  * Two switches of one type level with each other, `f` left of `l`, joined by four lines. `l` also has a line to

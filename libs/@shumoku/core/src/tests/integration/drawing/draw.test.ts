@@ -3,10 +3,10 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { readNetworkModel } from '../models/network-yaml.js'
-import { boundaryOf, drawNetwork } from './draw.js'
-import { randomYaml } from './testing/random.js'
-import { testMetrics } from './testing/support.js'
+import { boundaryOf, drawNetwork } from '../../../drawing/draw.js'
+import { randomYaml } from '../../../drawing/testing/random.js'
+import { testMetrics } from '../../../drawing/testing/support.js'
+import { readNetworkModel } from '../../../models/network-yaml.js'
 
 const wan = `
 nodes:

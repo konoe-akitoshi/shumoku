@@ -4,7 +4,7 @@
 
 import { isDeepStrictEqual } from 'node:util'
 import { describe, expect, it } from 'vitest'
-import { layoutParts } from './layout.js'
+import { layoutParts } from '../../../drawing/layout.js'
 import {
   decisionsOf,
   generatedYaml,
@@ -12,7 +12,7 @@ import {
   jittered,
   networkOf,
   testMetrics,
-} from './testing/support.js'
+} from '../../../drawing/testing/support.js'
 
 /**
  * What is decided from relations must not move when a length moves a little: the order of

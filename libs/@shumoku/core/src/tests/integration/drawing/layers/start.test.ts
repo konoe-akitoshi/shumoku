@@ -3,9 +3,9 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { layerStagesOf } from '../testing/stages.js'
-import { generatedYaml } from '../testing/support.js'
-import { pinned } from './start.js'
+import { pinned } from '../../../../drawing/layers/start.js'
+import { layerStagesOf } from '../../../../drawing/testing/stages.js'
+import { generatedYaml } from '../../../../drawing/testing/support.js'
 
 const twoRoots = `
 nodes:

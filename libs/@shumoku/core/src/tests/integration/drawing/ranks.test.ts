@@ -3,11 +3,11 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { sampleNetworkYaml } from '../fixtures/index.js'
-import { frameKey } from './keys.js'
-import { ranksOf } from './ranks.js'
-import { randomYaml } from './testing/random.js'
-import { generatedYaml, problemOf } from './testing/support.js'
+import { frameKey } from '../../../drawing/keys.js'
+import { ranksOf } from '../../../drawing/ranks.js'
+import { randomYaml } from '../../../drawing/testing/random.js'
+import { generatedYaml, problemOf } from '../../../drawing/testing/support.js'
+import { sampleNetworkYaml } from '../../../fixtures/index.js'
 
 const networks: [string, string, string[]][] = [
   ['sample', sampleNetworkYaml, []],

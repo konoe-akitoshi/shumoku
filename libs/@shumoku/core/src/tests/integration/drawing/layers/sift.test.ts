@@ -3,13 +3,13 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { randomYaml } from '../testing/random.js'
-import { layerStagesOf } from '../testing/stages.js'
-import { generatedYaml } from '../testing/support.js'
-import { total } from './cost.js'
-import { flatten } from './flatten.js'
-import { siftFrom } from './sift.js'
-import { sweepFrom } from './sweep.js'
+import { total } from '../../../../drawing/layers/cost.js'
+import { flatten } from '../../../../drawing/layers/flatten.js'
+import { siftFrom } from '../../../../drawing/layers/sift.js'
+import { sweepFrom } from '../../../../drawing/layers/sweep.js'
+import { randomYaml } from '../../../../drawing/testing/random.js'
+import { layerStagesOf } from '../../../../drawing/testing/stages.js'
+import { generatedYaml } from '../../../../drawing/testing/support.js'
 
 const networks: [string, string, string[]][] = [
   ['gen:30', generatedYaml(30), ['top']],

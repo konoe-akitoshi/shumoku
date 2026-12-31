@@ -3,14 +3,14 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { sampleNetworkYaml } from '../../fixtures/index.js'
-import { readNetworkModel } from '../../models/network-yaml.js'
-import { solveAxis } from '../axis.js'
-import { boundaryOf, drawNetwork } from '../draw.js'
-import { axesOf } from '../geometry.js'
-import { planningOf } from '../testing/stages.js'
-import { testMetrics } from '../testing/support.js'
-import { BALANCE_WEIGHT, balanceOf, headsOf } from './balance.js'
+import { solveAxis } from '../../../../drawing/axis.js'
+import { boundaryOf, drawNetwork } from '../../../../drawing/draw.js'
+import { axesOf } from '../../../../drawing/geometry.js'
+import { BALANCE_WEIGHT, balanceOf, headsOf } from '../../../../drawing/geometry/balance.js'
+import { planningOf } from '../../../../drawing/testing/stages.js'
+import { testMetrics } from '../../../../drawing/testing/support.js'
+import { sampleNetworkYaml } from '../../../../fixtures/index.js'
+import { readNetworkModel } from '../../../../models/network-yaml.js'
 
 const fan = `
 nodes:

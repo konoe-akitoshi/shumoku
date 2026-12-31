@@ -3,9 +3,9 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { layoutParts } from './layout.js'
-import { routesOf } from './routes.js'
-import { networkOf, testMetrics } from './testing/support.js'
+import { layoutParts } from '../../../drawing/layout.js'
+import { routesOf } from '../../../drawing/routes.js'
+import { networkOf, testMetrics } from '../../../drawing/testing/support.js'
 
 const yaml = `
 nodes:

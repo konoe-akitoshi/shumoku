@@ -3,9 +3,9 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { layoutDrawing } from './layout.js'
-import { drawingReport } from './testing/report.js'
-import { networkOf, problemOf, testMetrics } from './testing/support.js'
+import { layoutDrawing } from '../../../drawing/layout.js'
+import { drawingReport } from '../../../drawing/testing/report.js'
+import { networkOf, problemOf, testMetrics } from '../../../drawing/testing/support.js'
 
 const yaml = `
 name: t

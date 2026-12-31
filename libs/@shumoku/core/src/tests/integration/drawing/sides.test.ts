@@ -3,9 +3,9 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { ranksOf } from './ranks.js'
-import { sidesByRank } from './sides.js'
-import { problemOf } from './testing/support.js'
+import { ranksOf } from '../../../drawing/ranks.js'
+import { sidesByRank } from '../../../drawing/sides.js'
+import { problemOf } from '../../../drawing/testing/support.js'
 
 // top reaches a and b one cable away, and a and b are level; c hangs off a, and x and y are
 // cabled to each other only.

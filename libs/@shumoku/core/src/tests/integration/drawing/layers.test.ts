@@ -3,10 +3,10 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { sampleNetworkYaml } from '../fixtures/index.js'
-import { layersOf } from './layers.js'
-import { ranksOf } from './ranks.js'
-import { generatedYaml, problemOf } from './testing/support.js'
+import { layersOf } from '../../../drawing/layers.js'
+import { ranksOf } from '../../../drawing/ranks.js'
+import { generatedYaml, problemOf } from '../../../drawing/testing/support.js'
+import { sampleNetworkYaml } from '../../../fixtures/index.js'
 
 /**
  * Sifting counts again only the gaps beside the rows a move changed. `verify` counts every gap
