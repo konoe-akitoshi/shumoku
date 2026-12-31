@@ -203,7 +203,7 @@ Data-source plugins live in [`libs/plugins`](libs/plugins), all bundled in the S
 ### Contributing
 
 Setup, tests and pull requests are in [CONTRIBUTING.md](CONTRIBUTING.md). The repository is a pnpm workspaces
-monorepo with tasks run by Vite+. Sample network YAML files and a sample plugin are in [`examples/`](examples/README.md).
+monorepo with tasks run by Vite+. Sample network YAML files are in [`libs/@shumoku/core/examples/`](libs/@shumoku/core/examples) and a sample plugin is in [`apps/server/examples/sample-plugin/`](apps/server/examples/sample-plugin); [Examples](apps/docs/content/library/examples.md) lists them.
 
 ## Documentation
 
