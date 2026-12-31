@@ -1,8 +1,0 @@
-{
-  "extends": "../../libs/@shumoku/renderer/tsconfig.json",
-  "compilerOptions": {
-    "rootDir": "../../libs/@shumoku",
-    "paths": { "@shumoku/core": ["../../libs/@shumoku/core/src/index.ts"] }
-  },
-  "include": ["../../libs/@shumoku/renderer/src/**/*"]
-}

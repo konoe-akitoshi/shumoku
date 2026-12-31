@@ -3,7 +3,7 @@
   "sources": [
     {
       "id": "core-api",
-      "kind": "typedoc",
+      "kind": "typescript-api",
       "source": "libs/@shumoku/renderer/src/static.ts",
       "generated": "apps/docs/.generated/core.json"
     },

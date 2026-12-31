@@ -51,8 +51,9 @@ by URL or invent labels and groups. The Start here section uses the same model
 as Library, CLI, and Server. Released Server artifacts retain their own navigation
 snapshot; legacy group-only snapshots remain supported without rewriting releases.
 
-The Core reference publishes every public function exposed by TypeDoc, and the
-Server reference publishes every operation in the checked-in OpenAPI contract.
+The Core reference publishes every public function that `@shumoku/renderer/static`
+exports, and the Server reference publishes every operation in the checked-in
+OpenAPI contract.
 Plugin reference pages are generated from bundled plugin descriptors and the
 Manual source descriptor, including capabilities and configuration schemas.
 The CLI reference comes from the same typed command model used by argument
@@ -87,7 +88,9 @@ to match every English MDX page still served by the website.
 `pnpm run generate` (`pnpm run docs:generate` from the repository root) runs the scripts in
 `scripts/generate/` and writes these files to `.generated/`, which is not committed:
 
-- `core.json`: every function TypeDoc finds exported from `@shumoku/core` (`typedoc.core.json`);
+- `core.json`: every function `libs/@shumoku/renderer/src/static.ts` exports, read with the
+  JavaScript API of TypeScript 7.1 (`typescript7/sync`); a function it re-exports from core is
+  read from core's source;
 - `server.json`: every operation in the Server OpenAPI contract, after checking that the
   checked-in `openapi.json` is current;
 - `cli.json`: the typed CLI command model;
@@ -101,10 +104,6 @@ to match every English MDX page still served by the website.
 The scripts import only the plain TypeScript model in `src/lib/`, never `.astro` files or
 `astro:*` modules. `scripts/tsconfig.json` type-checks them without Astro's types, so such an
 import fails `typecheck`. `pnpm run test` runs the tests of both.
-
-TypeDoc warnings are visible during generation. They point at exported declarations that refer to
-non-exported types or links outside the reference; treat them as public-contract backlog rather
-than suppressing them globally.
 
 `docs.sources.json` lists every generated file with its sources. `scripts/check/` holds the checks
 that `docs:check` and `check:versions` run. `scripts/upload-server-docs.ts` attaches the Server
