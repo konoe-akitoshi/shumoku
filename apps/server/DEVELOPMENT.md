@@ -76,7 +76,7 @@ apps/server/
 
 ### マイグレーション
 
-マイグレーションの仕組みと足し方は、[docs/database.md の「Migrations」](docs/database.md#migrations) を参照する。
+マイグレーションの仕組みと足し方は、[docs/database.md の「Migrations」](../docs/content/server/database.md#migrations) を参照する。
 
 ## Docker ビルド
 
@@ -282,5 +282,5 @@ SQLITE_BUSY: database is locked
 
 - [README.md](./README.md) - ユーザー向けドキュメント
 - [CLAUDE.md](../../CLAUDE.md) - プロジェクト全体の説明
-- [docs/grafana-integration.md](./docs/grafana-integration.md) - Grafana連携（Webhook設定手順含む）
-- [docs/zabbix-integration.md](./docs/zabbix-integration.md) - Zabbix連携
+- [docs/grafana-integration.md](../docs/content/server/grafana-integration.md) - Grafana連携（Webhook設定手順含む）
+- [docs/zabbix-integration.md](../docs/content/server/zabbix-integration.md) - Zabbix連携

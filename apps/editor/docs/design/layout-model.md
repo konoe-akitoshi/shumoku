@@ -4,7 +4,7 @@
 
 > この文書は旧レイアウト構成の設計記録を含む。本文の libavoid とそのファイル参照は現行仕様ではない。
 > 現在の `route-edges.ts` は端点情報を生成し、描画側が曲線を描く。
-> 画面の操作は [Diagram](../pages/diagram.md)、今後の設計は [auto-layout-redesign.md](./auto-layout-redesign.md) を参照。
+> 画面の操作は [Diagram](../../../docs/content/editor/diagram.md)、今後の設計は [auto-layout-redesign.md](./auto-layout-redesign.md) を参照。
 
 
 ノードを画面上に置く仕組み。"画面のどこに何を置くか" を決める入口は **二つだけ** に整理されていて、その下に Sugiyama スタイルのパイプラインと libavoid のエッジルータが入っている。
@@ -234,4 +234,4 @@ classDiagram
 - `libs/@shumoku/core/src/layout/resolved-types.ts` — `ResolvedLayout` / `ResolvedEdge` / `ResolvedPort`。
 - `libs/@shumoku/core/src/models/types.ts` — `Position` / `Bounds` / `Size` / `Direction` の幾何共有型。
 - `apps/editor/src/lib/context.svelte.ts` — `autoArrange`（`layoutNetwork` 直接呼び出し）、`placeProductAsNode` / `addEmptyNode`（`resolvePosition` 経由で新規ノードの配置）、`switchSheet`（child sheet で `computeNetworkLayout`）。
-- `docs/ARCHITECTURE.md` — レイアウトエンジンの bird's-eye view。
+- `apps/docs/content/project/architecture.md` — レイアウトエンジンの bird's-eye view。

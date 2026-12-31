@@ -326,14 +326,14 @@ Proxy mode ignores local cookies and development bearer credentials. Without a
 role header it grants authenticated identities `viewer` by default; with a role
 header it denies missing or unrecognized groups. Local login and password changes
 are disabled, and logout belongs to the upstream identity provider. Bootstrap
-credentials remain required. See the [SSO installation guide](docs/installation.guide.en.md)
+credentials remain required. See the [SSO installation guide](../docs/content/server/guides/installation.guide.en.md)
 for group mapping, WebSocket limitations, and emergency local access.
 
 Internally, sessions and proxy headers resolve to a provider-neutral principal and routes authorize
 permissions rather than cookie presence. The authenticated `viewer` and `user`
 roles are available through proxy authentication; persistent user management and
 native OIDC remain future work; see the
-[authentication and authorization model](docs/design/authentication-authorization.md).
+[authentication and authorization model](../docs/content/server/authentication-authorization.md).
 
 ## Deployment
 

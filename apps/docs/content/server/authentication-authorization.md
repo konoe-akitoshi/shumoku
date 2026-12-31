@@ -1,3 +1,12 @@
+---
+id: server-authentication
+route: concepts/authentication
+locale: en
+title: Authentication and authorization
+description: Principal resolution, proxy SSO, permissions, and future identity providers.
+kind: reference
+audience: developer
+---
 # Authentication and authorization model
 
 Shumoku separates authentication (who made the request) from authorization

@@ -33,7 +33,7 @@ register(pluginRegistry)
 
 `register(registry)`, `NetworkScanPlugin`, `spikeBunCompat`.
 
-Uses `net-snmp` for the SNMP transport and depends on [`@shumoku/core`](../../@shumoku/core). See [Plugin Authoring](../../../docs/plugin-authoring.md).
+Uses `net-snmp` for the SNMP transport and depends on [`@shumoku/core`](../../@shumoku/core). See [Plugin Authoring](../../../apps/docs/content/project/plugin-authoring.md).
 
 ## License
 
