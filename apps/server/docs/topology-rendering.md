@@ -860,7 +860,6 @@ Ctrl+ホイールとピンチ(ブラウザは Ctrl+ホイールとして渡す)�
 「Mouse Wheel」(この browser に保存)で Scroll / Zoom を選ぶ。dashboard の widget は `wheel="cooperative"`
 (Grafana の Node Graph・Google Maps の埋め込みと同じ)で、素のホイールはページのスクロールに回し、
 図の上では「Ctrl + scroll to zoom」と出す。
-設計は `docs/camera-redesign.md`。
 
 **DOM 操作**: svgElement 上の wheel / pointerdown / pointermove
 listener と、`g.viewport` の `transform` 属性。renderer の class 名
