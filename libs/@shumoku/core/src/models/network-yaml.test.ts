@@ -13,7 +13,7 @@ const yamlIn = (path: string) =>
     .map((file) => [`${path}${file}`, readFileSync(dir(`${path}${file}`), 'utf8')] as const)
 
 const saved = [
-  ...yamlIn('../input/fixtures/pass/'),
+  ...yamlIn('../tests/fixtures/input/pass/'),
   ...yamlIn('../../examples/'),
   ['sample', sampleNetworkYaml] as const,
 ]
