@@ -285,6 +285,6 @@ import { sampleNetworkModel, sampleNetworkYaml, toNetworkGraph } from '@shumoku/
 const graph = toNetworkGraph(sampleNetworkModel()) // YAML text is `sampleNetworkYaml`
 ```
 
-`libs/@shumoku/core/test/golden/golden.test.ts` pins the drawing of fixed networks. A PR that
+`libs/@shumoku/core/src/tests/golden/golden.test.ts` pins the drawing of fixed networks. A PR that
 changes a drawing on purpose runs `pnpm run test:golden -u` in `libs/@shumoku/core` and checks
 which drawings changed; a pure refactor must pass it unchanged.

@@ -7,13 +7,17 @@ export default defineConfig({
     testTimeout: 30_000,
     projects: [
       {
-        test: { name: 'unit', include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'] },
+        test: {
+          name: 'unit',
+          include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+          exclude: ['src/tests/**'],
+        },
       },
       {
-        test: { name: 'integration', include: ['test/integration/**/*.test.ts'] },
+        test: { name: 'integration', include: ['src/tests/integration/**/*.test.ts'] },
       },
       {
-        test: { name: 'golden', include: ['test/golden/**/*.test.ts'] },
+        test: { name: 'golden', include: ['src/tests/golden/**/*.test.ts'] },
       },
     ],
   },

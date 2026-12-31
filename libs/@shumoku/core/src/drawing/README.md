@@ -165,7 +165,7 @@ look at, not a drawing to accept.
 
 ## Changing it safely
 
-- [golden.test.ts](../../test/golden/golden.test.ts) pins the whole scene (a hash and a few plain
+- [golden.test.ts](../tests/golden/golden.test.ts) pins the whole scene (a hash and a few plain
   numbers) of the sample, the examples, the input fixtures, seeded random networks and generated
   ones. A refactor must pass it **unchanged**. For an intended change to a drawing, run
   `pnpm run test:golden -u` from `libs/@shumoku/core`, and read the snapshot diff to check that
