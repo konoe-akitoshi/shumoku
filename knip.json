@@ -18,12 +18,7 @@
       "ignoreDependencies": ["@resvg/resvg-js"]
     },
     "apps/docs": {
-      "entry": [
-        "scripts/generate/*.ts",
-        "scripts/check/*.ts",
-        "scripts/check/collect-legacy.mjs",
-        "../../functions/[[path]].ts"
-      ],
+      "entry": ["scripts/generate/*.ts", "scripts/check/*.ts", "../../functions/[[path]].ts"],
       "ignoreDependencies": ["@astrojs/check"]
     },
     "apps/editor": {
