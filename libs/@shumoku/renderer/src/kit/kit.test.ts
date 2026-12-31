@@ -123,6 +123,21 @@ describe('measures', () => {
     expect(text.width('abcd', 'nodeTitle')).toBe(ascii)
   })
 
+  it('measures each character as wide or narrow by its code point', () => {
+    const { text } = createKit()
+    const one = (char: string) => text.width(char, 'nodeTitle')
+    const narrow = one('a')
+    const wide = one('ル')
+    // Hangul, CJK compatibility ideographs, an emoji, CJK extension B.
+    for (const char of ['가', '豈', '\u{1F600}', '\u{20000}']) {
+      expect(one(char), char).toBe(wide)
+    }
+    // Vai, Hangul Jamo extended-B, private use, mathematical bold.
+    for (const char of ['ꔀ', 'ힰ', '', '\u{1D400}']) {
+      expect(one(char), char).toBe(narrow)
+    }
+  })
+
   it('floors short labels and grows with content', () => {
     const kit = createKit()
     const { minWidth, minHeight } = kit.tokens.card
