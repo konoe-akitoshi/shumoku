@@ -4,3 +4,5 @@ minimum_release_age = "3d"
 [tools]
 node = "26"
 pnpm = "12.25.1"
+arbitre = "3.1.0"
+shellcheck = "0.12.0"

@@ -13,14 +13,22 @@ on:
   push:
     branches: [main]
 
-# Read-only by default; the job below elevates only what it needs.
-permissions: read-all
+# No permissions by default; the job below grants only what it needs.
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   analysis:
     name: Scorecard analysis
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
+      # Needed to check out the code and to read the workflow runs.
+      contents: read
+      actions: read
       # Needed to upload SARIF results to the code-scanning dashboard.
       security-events: write
       # Needed to publish results to the public OpenSSF API (enables the badge).
@@ -28,7 +36,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -45,6 +53,7 @@ jobs:
         with:
           name: SARIF file
           path: results.sarif
+          if-no-files-found: error
           retention-days: 5
 
       - name: Upload to code-scanning

@@ -7,16 +7,27 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Cancel a superseded run of a pull request only: a run for main or a tag always finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -38,13 +49,16 @@ jobs:
   docs:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -66,13 +80,16 @@ jobs:
   typecheck:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -93,13 +110,16 @@ jobs:
 
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -122,16 +142,28 @@ jobs:
           pnpm exec rsvelte lint
           pnpm exec rsvelte format --check '**/*.svelte'
 
+      # The online checks also catch a pinned commit from a fork, a version comment that does not
+      # match its commit and an action with a published advisory. A lookup that GitHub does not
+      # answer only warns; the daily audit (workflow-audit.yml) runs them strictly.
+      - name: Lint workflows
+        env:
+          ARBITRE_ONLINE: 1
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm run lint:workflows
+
   test:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -159,13 +191,16 @@ jobs:
   knip:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -193,18 +228,22 @@ jobs:
     # changesets and bumped versions, which this check would otherwise flag.
     if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup toolchain (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.5
+          version: 2026.12.12
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Require a changeset for published-package changes
-        run: pnpm exec changeset status --since=origin/${{ github.base_ref }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pnpm exec changeset status --since="origin/${BASE_REF}"
