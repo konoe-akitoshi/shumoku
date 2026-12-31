@@ -157,13 +157,6 @@ export const lint = {
   // As Biome did, report a suppression comment that suppresses nothing.
   options: { reportUnusedDisableDirectives: 'warn' },
   rules,
-  overrides: [
-    {
-      // Archived experiment scripts, kept as they ran.
-      files: ['docs/experiments/*/archive/**'],
-      rules: { 'eslint/prefer-const': 'off' },
-    },
-  ],
   ignorePatterns: [
     '**/dist/**',
     '**/build/**',
