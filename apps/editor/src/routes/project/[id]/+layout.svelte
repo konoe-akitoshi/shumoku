@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { page } from '$app/stores'
-  import NavBar from '$lib/components/NavBar.svelte'
-  import { diagramState } from '$lib/context.svelte'
-  import { cache } from '$lib/state/cache.svelte'
+  import { page } from '$app/state'
+  import NavBar from '#lib/components/NavBar.svelte'
+  import { diagramState } from '#lib/context.svelte.js'
+  import { cache } from '#lib/state/cache.svelte.js'
 
   let { children } = $props()
 
-  const projectId = $derived($page.params.id)
+  const projectId = $derived(page.params.id)
 
   // Load project data when ID changes
   let currentProjectId = $state('')

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { WithoutChildrenOrChild } from '$lib/utils.js'
-  import { cn } from '$lib/utils.js'
   import { ContextMenu as ContextMenuPrimitive } from 'bits-ui'
   import type { ComponentProps } from 'svelte'
+  import type { WithoutChildrenOrChild } from '#lib/utils.js'
+  import { cn } from '#lib/utils.js'
   import ContextMenuPortal from './context-menu-portal.svelte'
 
   let {

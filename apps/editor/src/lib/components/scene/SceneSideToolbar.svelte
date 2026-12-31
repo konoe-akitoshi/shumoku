@@ -1,7 +1,4 @@
 <script lang="ts">
-  import { diagramState, editorState } from '$lib/context.svelte'
-  import { assetStore } from '$lib/state/assets.svelte'
-  import { productLabel } from '$lib/types'
   import { DropdownMenu, Popover, Tooltip } from 'bits-ui'
   import {
     ArrowsOutSimple,
@@ -14,6 +11,9 @@
     Ruler,
     Sun,
   } from 'phosphor-svelte'
+  import { diagramState, editorState } from '#lib/context.svelte.js'
+  import { assetStore } from '#lib/state/assets.svelte.js'
+  import { productLabel } from '#lib/types.js'
   import { sceneAuthoring } from './scene-authoring.svelte'
 
   let {

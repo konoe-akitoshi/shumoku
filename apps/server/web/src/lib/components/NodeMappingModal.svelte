@@ -1,20 +1,4 @@
 <script lang="ts">
-  import { api } from '$lib/api'
-  import { Button } from '$lib/components/ui/button'
-  import * as Dialog from '$lib/components/ui/dialog'
-  import { resolveNodeMetricsTarget } from '$lib/metrics-discovery'
-  import {
-    type EdgeMetrics,
-    liveSourceOf,
-    mappingHosts,
-    mappingStore,
-    metricsSources,
-    preferences,
-    sourceMappings,
-    watchTopologyLive,
-  } from '$lib/stores'
-  import type { DiscoveredMetric, MetricsMapping } from '$lib/types'
-  import { formatTraffic } from '$lib/utils/format'
   import {
     ArrowLeftIcon,
     ArrowSquareOutIcon,
@@ -29,6 +13,22 @@
     MagnifyingGlassIcon,
     WarningIcon,
   } from 'phosphor-svelte'
+  import { api } from '#lib/api.js'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import * as Dialog from '#lib/components/ui/dialog/index.js'
+  import { resolveNodeMetricsTarget } from '#lib/metrics-discovery.js'
+  import {
+    type EdgeMetrics,
+    liveSourceOf,
+    mappingHosts,
+    mappingStore,
+    metricsSources,
+    preferences,
+    sourceMappings,
+    watchTopologyLive,
+  } from '#lib/stores/index.js'
+  import type { DiscoveredMetric, MetricsMapping } from '#lib/types.js'
+  import { formatTraffic } from '#lib/utils/format.js'
   import type { NodeSelectEvent } from './topology/TopologyView.svelte'
 
   interface Props {

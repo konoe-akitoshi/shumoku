@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { api, auth } from '$lib/api'
-  import ApiTokenSettings from '$lib/components/settings/ApiTokenSettings.svelte'
-  import PollingSettings from '$lib/components/settings/PollingSettings.svelte'
-  import { preferences } from '$lib/stores'
-  import { authAccess } from '$lib/stores/auth'
-  import type { SystemInfo } from '$lib/types'
   import { ArrowsClockwiseIcon, FileTextIcon, GithubLogoIcon } from 'phosphor-svelte'
   import { onMount } from 'svelte'
+  import { api, auth } from '#lib/api.js'
+  import ApiTokenSettings from '#lib/components/settings/ApiTokenSettings.svelte'
+  import PollingSettings from '#lib/components/settings/PollingSettings.svelte'
+  import { authAccess } from '#lib/stores/auth.js'
+  import { preferences } from '#lib/stores/index.js'
+  import type { SystemInfo } from '#lib/types.js'
 
   let loading = true
 

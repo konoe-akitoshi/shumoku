@@ -1,21 +1,4 @@
 <script lang="ts">
-  import { api } from '$lib/api'
-  import { copyTextToClipboard } from '$lib/clipboard'
-  import SchemaForm from '$lib/components/SchemaForm.svelte'
-  import { Button } from '$lib/components/ui/button'
-  import * as Dialog from '$lib/components/ui/dialog'
-  import { topologies } from '$lib/stores'
-  import type {
-    CompositionMode,
-    DataSourcePluginInfo,
-    MembershipCriterion,
-    PluginConfigProperty,
-    PluginConfigSchema,
-    ScopeMode,
-    SyncJob,
-    SyncMode,
-    TopologyDataSource,
-  } from '$lib/types'
   import { DropdownMenu } from 'bits-ui'
   /**
    * Sources (zone ①) — the input end-to-end: which sources feed this topology
@@ -41,6 +24,23 @@
     SlidersHorizontalIcon,
     TrashIcon,
   } from 'phosphor-svelte'
+  import { api } from '#lib/api.js'
+  import { copyTextToClipboard } from '#lib/clipboard.js'
+  import SchemaForm from '#lib/components/SchemaForm.svelte'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import * as Dialog from '#lib/components/ui/dialog/index.js'
+  import { topologies } from '#lib/stores/index.js'
+  import type {
+    CompositionMode,
+    DataSourcePluginInfo,
+    MembershipCriterion,
+    PluginConfigProperty,
+    PluginConfigSchema,
+    ScopeMode,
+    SyncJob,
+    SyncMode,
+    TopologyDataSource,
+  } from '#lib/types.js'
   import { useTopologyCtx } from '../_context.svelte'
 
   const ctx = useTopologyCtx()

@@ -4,10 +4,10 @@
    * for the exceptions (a cloud API with a tight rate limit, alerts not wanted from this one).
    * Only what the source can do is shown: alerts if it reports alerts, metrics if it has them.
    */
-  import { api } from '$lib/api'
-  import { ALERTS_CHOICES, METRICS_CHOICES } from '$lib/polling'
-  import { readOnlyAccess } from '$lib/stores/auth'
-  import type { DataSource } from '$lib/types'
+  import { api } from '#lib/api.js'
+  import { ALERTS_CHOICES, METRICS_CHOICES } from '#lib/polling.js'
+  import { readOnlyAccess } from '#lib/stores/auth.js'
+  import type { DataSource } from '#lib/types.js'
 
   interface Props {
     dataSource: DataSource

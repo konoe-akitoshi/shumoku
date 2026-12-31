@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { getActionContext } from '$lib/actions/context-provider.svelte'
-  import { runAction } from '$lib/actions/registry'
   import { DeviceType, type NodeSpec } from '@shumoku/core'
   import { DropdownMenu, Tooltip } from 'bits-ui'
   import {
@@ -13,6 +11,8 @@
     SquaresFour,
     Sun,
   } from 'phosphor-svelte'
+  import { getActionContext } from '#lib/actions/context-provider.svelte.js'
+  import { runAction } from '#lib/actions/registry.js'
 
   let {
     mode = 'view',

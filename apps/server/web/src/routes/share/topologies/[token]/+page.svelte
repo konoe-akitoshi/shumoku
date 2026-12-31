@@ -1,9 +1,9 @@
 <script lang="ts">
   import { page } from '$app/state'
-  import { api, sharedTopologyStreamUrl } from '$lib/api'
-  import Logo from '$lib/components/Logo.svelte'
-  import ThemeToggle from '$lib/components/ThemeToggle.svelte'
-  import TopologyView from '$lib/components/topology/TopologyView.svelte'
+  import { api, sharedTopologyStreamUrl } from '#lib/api.js'
+  import Logo from '#lib/components/Logo.svelte'
+  import ThemeToggle from '#lib/components/ThemeToggle.svelte'
+  import TopologyView from '#lib/components/topology/TopologyView.svelte'
 
   let name = $state('')
   let loading = $state(true)

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { Button } from '$lib/components/ui/button'
-  import type { ResyncPreview } from '$lib/state/resync-diff'
   import { Dialog } from 'bits-ui'
   import { ArrowClockwise, ArrowRight, X } from 'phosphor-svelte'
+  import { Button } from '#lib/components/ui/button/index.js'
+  import type { ResyncPreview } from '#lib/state/resync-diff.js'
 
   let {
     open = $bindable(false),

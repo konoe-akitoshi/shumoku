@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { AccessMethod } from '$lib/api'
-  import { Input } from '$lib/components/ui/input'
-  import { Label } from '$lib/components/ui/label'
+  import type { AccessMethod } from '#lib/api.js'
+  import { Input } from '#lib/components/ui/input/index.js'
+  import { Label } from '#lib/components/ui/label/index.js'
 
   /**
    * The fields of one credential: name, method, and the method's own fields

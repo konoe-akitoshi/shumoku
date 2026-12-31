@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { Credential, UpdateCredentialResult } from '$lib/api'
+  import type { Credential, UpdateCredentialResult } from '#lib/api.js'
 
   /** What happened in the editor, for the page to report and refresh. */
   export type CredentialOutcome =
@@ -9,9 +9,9 @@
 </script>
 
 <script lang="ts">
-  import { type AccessMethod, api, type TestCredentialResult } from '$lib/api'
-  import CredentialForm from '$lib/components/CredentialForm.svelte'
-  import { Button } from '$lib/components/ui/button'
+  import { type AccessMethod, api, type TestCredentialResult } from '#lib/api.js'
+  import CredentialForm from '#lib/components/CredentialForm.svelte'
+  import { Button } from '#lib/components/ui/button/index.js'
   import {
     impactOf,
     impactText,
@@ -20,8 +20,8 @@
     unlinkImpactText,
     usageTotal,
     withoutTopology,
-  } from '$lib/device-actions'
-  import { errorMessage } from '$lib/devices'
+  } from '#lib/device-actions.js'
+  import { errorMessage } from '#lib/devices.js'
 
   /**
    * Create or edit one server-wide credential: fields, the topologies that use

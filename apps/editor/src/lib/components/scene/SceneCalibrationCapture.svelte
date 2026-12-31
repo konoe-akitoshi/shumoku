@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { diagramState } from '$lib/context.svelte'
   import { useSvelteFlow, ViewportPortal } from '@xyflow/svelte'
   import { onDestroy, onMount } from 'svelte'
+  import { diagramState } from '#lib/context.svelte.js'
   import { sceneAuthoring } from './scene-authoring.svelte'
 
   // Lives inside <SvelteFlow> so screenToFlowPosition is available.

@@ -1,7 +1,4 @@
 <script lang="ts">
-  import TopologyView from '$lib/components/topology/TopologyView.svelte'
-  import type { AlertSeverity } from '$lib/types'
-  import { nodeLabel } from '$lib/utils/node-label'
   import type { NetworkGraph } from '@shumoku/core'
   /**
    * A topology on the dashboard: the same view as the topology's own page, compact. It marks the
@@ -19,6 +16,9 @@
   import { severityRank } from '@shumoku/core/plugin-kit'
   import { ArrowSquareOutIcon, TreeStructureIcon } from 'phosphor-svelte'
   import { untrack } from 'svelte'
+  import TopologyView from '#lib/components/topology/TopologyView.svelte'
+  import type { AlertSeverity } from '#lib/types.js'
+  import { nodeLabel } from '#lib/utils/node-label.js'
   import { useDashboard } from '../dashboard.svelte'
   import type { HostNodes } from '../reader'
   import { configBoolean, configNumber, configString, type WidgetProps } from '../widget-types'
