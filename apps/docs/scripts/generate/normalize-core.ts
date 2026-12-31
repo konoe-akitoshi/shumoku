@@ -36,10 +36,10 @@ interface PackageReferenceModel {
   symbols: ReferenceSymbol[]
 }
 
-const toolingDirectory = path.dirname(fileURLToPath(import.meta.url))
-const toolingRoot = path.resolve(toolingDirectory, '..')
-const repositoryRoot = path.resolve(toolingRoot, '../..')
-const typedocPath = path.join(toolingRoot, '.generated/typedoc/core.json')
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
+const docsRoot = path.resolve(scriptDirectory, '../..')
+const repositoryRoot = path.resolve(docsRoot, '../..')
+const typedocPath = path.join(docsRoot, '.generated/typedoc/core.json')
 const outputDirectory = path.join(repositoryRoot, 'apps/docs/.generated')
 const outputPath = path.join(outputDirectory, 'core.json')
 const packagePath = path.join(repositoryRoot, 'libs/@shumoku/core/package.json')

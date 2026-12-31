@@ -61,7 +61,7 @@ jobs:
         run: pnpm run docs:check
 
       - name: Verify multiple documentation versions
-        run: pnpm --dir tooling/docs run check:versions
+        run: pnpm --dir apps/docs run check:versions
 
   typecheck:
     needs: build

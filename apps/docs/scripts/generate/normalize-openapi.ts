@@ -39,8 +39,8 @@ interface ServerReferenceModel {
   operations: ApiOperation[]
 }
 
-const toolingDirectory = path.dirname(fileURLToPath(import.meta.url))
-const repositoryRoot = path.resolve(toolingDirectory, '../../..')
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
+const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
 const openApiPath = path.join(repositoryRoot, 'apps/server/api/openapi.json')
 const outputDirectory = path.join(repositoryRoot, 'apps/docs/.generated')
 const outputPath = path.join(outputDirectory, 'server.json')

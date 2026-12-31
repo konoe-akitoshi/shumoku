@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import type { RepositoryDocsModel, ServerDocsArtifact } from './model/docs-model'
-import { docsNavigation, docsSections } from './model/navigation'
+import type { RepositoryDocsModel, ServerDocsArtifact } from './docs-model'
+import { docsNavigation, docsSections } from './navigation'
 
 const repository: RepositoryDocsModel = { schemaVersion: 2, sourceCommit: 'test', pages: [] }
 

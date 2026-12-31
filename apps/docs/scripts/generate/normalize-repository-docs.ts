@@ -26,8 +26,8 @@ interface DocsManifest {
   documents: ManifestDocument[]
 }
 
-const toolingDirectory = path.dirname(fileURLToPath(import.meta.url))
-const repositoryRoot = path.resolve(toolingDirectory, '../../..')
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
+const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
 const outputPath = path.join(repositoryRoot, 'apps/docs/.generated/repository-docs.json')
 // `.claude` holds agents' git worktrees: whole copies of the repository, whose manifests would
 // declare every page a second time.
