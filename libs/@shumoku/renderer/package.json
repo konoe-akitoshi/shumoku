@@ -13,6 +13,11 @@
   "svelte": "./src/index.ts",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "sideEffects": [
+    "*.css",
+    "./dist/wc/wc.js",
+    "./dist/wc.svelte.js"
+  ],
   "exports": {
     ".": {
       "svelte": "./src/index.ts",
