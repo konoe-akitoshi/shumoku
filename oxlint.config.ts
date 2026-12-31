@@ -164,7 +164,6 @@ export const lint = {
     '**/.generated/**',
     '**/.svelte-kit/**',
     '**/.vercel/**',
-    'apps/server/web/src/lib/api.generated.ts',
   ],
 } satisfies OxlintConfig
 
