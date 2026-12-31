@@ -29,7 +29,6 @@
   "devDependencies": {
     "@shumoku/core": "workspace:*",
     "@shumoku/renderer": "workspace:*",
-    "@shumoku/renderer-html": "workspace:*",
     "@shumoku/renderer-png": "workspace:*"
   },
   "publishConfig": {

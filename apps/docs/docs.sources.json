@@ -4,7 +4,7 @@
     {
       "id": "core-api",
       "kind": "typedoc",
-      "source": "libs/@shumoku/core/src/index.ts",
+      "source": "libs/@shumoku/renderer/src/static.ts",
       "generated": "apps/docs/.generated/core.json"
     },
     {
@@ -41,8 +41,7 @@
         "apps/cli/docs.manifest.json",
         "apps/server/docs.manifest.json",
         "examples/docs.manifest.json",
-        "libs/docs.manifest.json",
-        "libs/shumoku/docs.manifest.json"
+        "libs/docs.manifest.json"
       ],
       "generated": "apps/docs/.generated/repository-docs.json"
     },

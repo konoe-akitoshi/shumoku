@@ -4,7 +4,7 @@
  * Canonical source of truth for logo and brand assets. See ./README.md for
  * the full consumer map (symlinks, copies, mirror) and the update checklist.
  *
- * Known mirror: libs/@shumoku/renderer-svg/src/brand.ts duplicates
+ * Known mirror: libs/@shumoku/renderer/src/brand.ts duplicates
  * LOGO_VIEWBOX / LOGO_PATHS because tsc's rootDir prevents that package from
  * importing outside its own src. Any edit here must be applied there too —
  * CI enforces this via `pnpm run check:brand-assets` (scripts/check-brand-assets.ts).

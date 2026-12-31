@@ -1,13 +1,6 @@
 ---
-'@shumoku/core': minor
-'@shumoku/renderer': patch
-'@shumoku/renderer-svg': patch
-'@shumoku/renderer-png': patch
-'@shumoku/renderer-html': patch
+'@shumoku/renderer': minor
 '@shumoku/cli': patch
-'shumoku': patch
-'shumoku-plugin-zabbix': patch
-'shumoku-plugin-netbox': patch
 ---
 
 Device attributes are configuration. A node's `address`, `sysName`, `chassisId` and `mac` and a

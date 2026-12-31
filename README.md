@@ -9,7 +9,7 @@
 Shumoku draws your network from NetBox, Zabbix, SNMP/LLDP or YAML,
 and shows live traffic and alerts on the same map. Self-hosted and open source.
 
-[![npm version](https://img.shields.io/npm/v/shumoku.svg)](https://www.npmjs.com/package/shumoku)
+[![npm version](https://img.shields.io/npm/v/@shumoku/renderer.svg)](https://www.npmjs.com/package/@shumoku/renderer)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](./LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/13294/badge)](https://www.bestpractices.dev/projects/13294)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/konoe-akitoshi/shumoku/badge)](https://scorecard.dev/viewer/?uri=github.com/konoe-akitoshi/shumoku)
@@ -115,7 +115,7 @@ See [Architecture](docs/ARCHITECTURE.md).
 | Product | What it does | Path |
 |---|---|---|
 | **Server** | Maps with live traffic and alerts, dashboards, share links | [`apps/server`](apps/server) |
-| **Library + CLI** | A network YAML to SVG / HTML in Node or the browser, PNG in Node | [`libs/shumoku`](libs/shumoku) |
+| **Library + CLI** | A network YAML to SVG / HTML in Node or the browser, PNG in Node | [`libs/@shumoku/renderer`](libs/@shumoku/renderer), [`apps/cli`](apps/cli) |
 | **Editor** | Design a network visually and derive a bill of materials: [editor.shumoku.dev](https://editor.shumoku.dev/) | [`apps/editor`](apps/editor) |
 
 ### YAML
@@ -148,30 +148,26 @@ links:
 
 ### Library
 
-The rendering engine is also published to npm as standalone packages.
+The renderer is published to npm as `@shumoku/renderer`, with the drawing engine inside.
 
 ```bash
-npm install shumoku
+npm install @shumoku/renderer
 ```
 
 ```typescript
-import { readNetworkModel, renderHtml } from 'shumoku'
+import { readNetworkModel, renderNetworkSvg } from '@shumoku/renderer/static'
+import { renderHtml, setIIFE } from '@shumoku/renderer/html'
+import { INTERACTIVE_IIFE } from '@shumoku/renderer/html/iife-string'
 
 const model = readNetworkModel(yamlString)
+const svg = renderNetworkSvg(model)
 
 // Interactive HTML (pan / zoom / tooltips)
+setIIFE(INTERACTIVE_IIFE)
 const html = renderHtml(model, { title: 'My Network' })
 ```
 
-Need SVG or PNG instead? Use the dedicated renderers:
-
-```typescript
-import { renderNetworkSvg } from '@shumoku/renderer-svg'
-import { renderNetworkPng } from '@shumoku/renderer-png' // Node.js only
-
-const svg = renderNetworkSvg(model)
-const png = await renderNetworkPng(model, { scale: 2 })
-```
+For PNG, use the CLI.
 
 ### CLI
 
@@ -184,19 +180,23 @@ npx @shumoku/cli render network.yaml -f png -o diagram.png --scale 3
 <details>
 <summary>Packages</summary>
 
+Published to npm:
+
 | Package | Path | Description |
 |---------|------|-------------|
-| [`shumoku`](libs/shumoku) | `libs/shumoku` | All-in-one — core + SVG/HTML renderers |
+| [`@shumoku/renderer`](libs/@shumoku/renderer) | `libs/@shumoku/renderer` | SVG, standalone HTML and the Svelte renderer, with the drawing engine inside |
+| [`@shumoku/cli`](apps/cli) | `apps/cli` | `shumoku render` command-line tool, PNG included |
+
+Private to the workspace:
+
+| Package | Path | Description |
+|---------|------|-------------|
 | [`@shumoku/core`](libs/@shumoku/core) | `libs/@shumoku/core` | Models, YAML reader, the drawing engine (`drawNetwork`), themes, plugin kit |
-| [`@shumoku/renderer-svg`](libs/@shumoku/renderer-svg) | `libs/@shumoku/renderer-svg` | Thin wrapper: re-exports `@shumoku/renderer/static` (`renderNetworkSvg`, `renderSceneSvg`, `drawNetworkScene`) plus `renderGraphToSvg` and icon fetch helpers |
-| [`@shumoku/renderer-html`](libs/@shumoku/renderer-html) | `libs/@shumoku/renderer-html` | Interactive HTML output |
-| [`@shumoku/renderer-png`](libs/@shumoku/renderer-png) | `libs/@shumoku/renderer-png` | PNG output (Node.js, via resvg) |
-| [`@shumoku/renderer`](libs/@shumoku/renderer) | `libs/@shumoku/renderer` | Canonical Svelte + static SVG renderer |
+| [`@shumoku/renderer-png`](libs/@shumoku/renderer-png) | `libs/@shumoku/renderer-png` | PNG output (Node.js, via resvg), for the CLI and the Server |
 | [`@shumoku/catalog`](libs/@shumoku/catalog) | `libs/@shumoku/catalog` | Device / service catalog (vendor, model, sysObjectID) |
 | [`@shumoku/plugin-sdk`](libs/@shumoku/plugin-sdk) | `libs/@shumoku/plugin-sdk` | HTTP client + pagination for data-source plugins |
-| [`@shumoku/cli`](apps/cli) | `apps/cli` | `shumoku render` command-line tool |
 
-Data-source plugins live in [`libs/plugins`](libs/plugins): `zabbix`, `prometheus`, `netbox`, `grafana`, `aruba-instant-on`, `arista-cv-cue`, `huawei-nce-campus`, `newrelic`, `network-scan`.
+Data-source plugins live in [`libs/plugins`](libs/plugins), all bundled in the Server: `zabbix`, `prometheus`, `netbox`, `grafana`, `aruba-instant-on`, `arista-cv-cue`, `huawei-nce-campus`, `newrelic`, `network-scan`.
 
 </details>
 

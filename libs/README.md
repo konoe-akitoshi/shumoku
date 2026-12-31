@@ -6,18 +6,15 @@ The Shumoku libraries — the rendering engine, its supporting packages, and the
 
 | Package | What it is |
 |---------|-----------|
-| [`shumoku`](shumoku) | All-in-one — re-exports core + the SVG/HTML renderers. Start here. |
-| [`@shumoku/core`](@shumoku/core) | Models, YAML reader, the drawing engine (`drawNetwork`), themes, plugin kit. Browser-safe and render-agnostic. |
-| [`@shumoku/renderer-svg`](@shumoku/renderer-svg) | Thin wrapper re-exporting `@shumoku/renderer/static` (`renderNetworkSvg`, `renderSceneSvg`, `drawNetworkScene`), plus `renderGraphToSvg` and icon fetch helpers. |
-| [`@shumoku/renderer-html`](@shumoku/renderer-html) | Interactive HTML output. |
-| [`@shumoku/renderer-png`](@shumoku/renderer-png) | PNG output (Node.js, via resvg). |
-| [`@shumoku/renderer`](@shumoku/renderer) | Svelte kit + static SVG renderer that draws core's Scene (pan/zoom camera, overlays) — used by the editor and the server web UI. |
-| [`@shumoku/catalog`](@shumoku/catalog) | Device / service catalog (vendor, model, SNMP sysObjectID). |
-| [`@shumoku/plugin-sdk`](@shumoku/plugin-sdk) | Node HTTP client + pagination for data-source plugins. |
+| [`@shumoku/renderer`](@shumoku/renderer) | The one published library: SVG (`/static`), standalone HTML (`/html`) and the Svelte kit that draws core's Scene (pan/zoom camera, overlays). Publishes core inside it. Start here. |
+| [`@shumoku/core`](@shumoku/core) | Models, YAML reader, the drawing engine (`drawNetwork`), themes, plugin kit. Browser-safe and render-agnostic. Private. |
+| [`@shumoku/renderer-png`](@shumoku/renderer-png) | PNG output (Node.js, via resvg), for the CLI and the Server. Private. |
+| [`@shumoku/catalog`](@shumoku/catalog) | Device / service catalog (vendor, model, SNMP sysObjectID). Private. |
+| [`@shumoku/plugin-sdk`](@shumoku/plugin-sdk) | Node HTTP client + pagination for data-source plugins. Private. |
 
 ## Data-source plugins
 
-[`plugins/`](plugins) — each implements `DataSourcePlugin` and translates its upstream vocabulary into core's neutral types at the boundary:
+[`plugins/`](plugins) — all private and bundled in the Server; each implements `DataSourcePlugin` and translates its upstream vocabulary into core's neutral types at the boundary:
 
 | Plugin | Capabilities |
 |--------|--------------|
@@ -27,8 +24,8 @@ The Shumoku libraries — the rendering engine, its supporting packages, and the
 | [`grafana`](plugins/grafana) | alerts |
 | [`aruba-instant-on`](plugins/aruba-instant-on) | hosts, metrics, alerts |
 | [`network-scan`](plugins/network-scan) | autoscan (SNMP / LLDP discovery) |
-| [`arista-cv-cue`](plugins/arista-cv-cue) | topology, hosts, metrics, alerts (private, bundled in the server) |
-| [`huawei-nce-campus`](plugins/huawei-nce-campus) | topology, hosts, metrics, alerts (private, bundled in the server) |
-| [`newrelic`](plugins/newrelic) | topology, hosts, metrics, alerts (private, bundled in the server) |
+| [`arista-cv-cue`](plugins/arista-cv-cue) | topology, hosts, metrics, alerts |
+| [`huawei-nce-campus`](plugins/huawei-nce-campus) | topology, hosts, metrics, alerts |
+| [`newrelic`](plugins/newrelic) | topology, hosts, metrics, alerts |
 
 See [Plugin Authoring](../docs/plugin-authoring.md) to write your own.

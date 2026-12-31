@@ -1,6 +1,7 @@
 {
   "name": "shumoku-plugin-prometheus",
   "version": "0.2.32",
+  "private": true,
   "description": "Prometheus data source plugin for Shumoku",
   "license": "AGPL-3.0-only",
   "author": "konoe-akitoshi",
@@ -44,10 +45,7 @@
     "format": "vp check --fix"
   },
   "dependencies": {
-    "@shumoku/core": "workspace:^0.6.0"
+    "@shumoku/core": "workspace:*"
   },
-  "devDependencies": {},
-  "publishConfig": {
-    "access": "public"
-  }
+  "devDependencies": {}
 }

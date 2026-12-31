@@ -1,6 +1,6 @@
 import { darkTheme, readNetworkModel } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
-import { renderNetworkSvg } from './index.js'
+import { renderGraphToSvg, renderNetworkSvg } from './static.js'
 
 const model = readNetworkModel(`
 nodes:
@@ -43,7 +43,6 @@ links: []
 
 describe('renderGraphToSvg', () => {
   it('draws a graph through the same engine, in the graph theme', async () => {
-    const { renderGraphToSvg } = await import('./index.js')
     const svg = await renderGraphToSvg({
       version: '1',
       nodes: [{ id: 'n', label: 'Node' }],

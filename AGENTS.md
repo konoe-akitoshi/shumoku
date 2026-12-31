@@ -48,15 +48,12 @@ cd libs/@shumoku/core && pnpm run dev
 ### Monorepo Structure
 ```
 libs/
-  @shumoku/core              ← models, YAML reader, drawing engine, themes, plugin-types, plugin-kit, fixtures, icons
-  @shumoku/renderer          ← Svelte kit + static SVG; draws core's Scene (ShumokuRenderer, camera, overlays)
-  @shumoku/renderer-svg      ← thin wrapper: re-exports @shumoku/renderer/static + renderGraphToSvg, icon fetch helpers
-  @shumoku/renderer-png      ← PNG renderer (depends on renderer, renderer-svg, @resvg/resvg-js)
-  @shumoku/renderer-html     ← HTML renderer (depends on renderer, renderer-svg)
-  @shumoku/catalog           ← device / service catalog (vendor, model, sysObjectID)
-  @shumoku/plugin-sdk        ← HTTP client + pagination for data-source plugins
-  shumoku                    ← Main wrapper (re-exports core + renderer-svg + renderer-html)
-  plugins/
+  @shumoku/core              ← (private) models, YAML reader, drawing engine, themes, plugin-types, plugin-kit, fixtures, icons
+  @shumoku/renderer          ← (published) Svelte kit, static SVG, standalone HTML; draws core's Scene. Publishes core inside it
+  @shumoku/renderer-png      ← (private) PNG renderer for the CLI and the Server (depends on renderer, @resvg/resvg-js)
+  @shumoku/catalog           ← (private) device / service catalog (vendor, model, sysObjectID)
+  @shumoku/plugin-sdk        ← (private) HTTP client + pagination for data-source plugins
+  plugins/                   ← (private) all bundled in the Server
     grafana/                 ← Grafana plugin (alerts)
     netbox/                  ← NetBox plugin (topology, hosts)
     prometheus/              ← Prometheus plugin (metrics, hosts, alerts)
@@ -128,25 +125,25 @@ other parts have a boundary; a lone node gets nothing.
 **Static** (`@shumoku/renderer/static`, no Svelte needed): the kit draws core's `Scene`
 - `drawNetworkScene(model, options)` - model → `Scene` with the kit's metrics
 - `renderNetworkSvg(model, options)` / `renderSceneSvg(scene, options)` - SVG string
+- `renderGraphToSvg(graph)` - takes a `NetworkGraph`. The SVG functions' `theme` option is a
+  `Theme` object (e.g. `darkTheme`); `@shumoku/renderer/html`'s `theme` is `'light' | 'dark'`
+- Also in the static entry: icon fetch (`fetchIconAsDataUrl`, `src/icon-fetch.ts`) for the PNG
+  renderer, and the brand logo, theme CSS and interactive runtime types for the HTML renderer
 - `ShumokuRenderer` (Svelte) draws a scene interactively (pan/zoom, selection)
 
-### Renderer SVG (`@shumoku/renderer-svg`)
+**HTML** (`@shumoku/renderer/html`, no Svelte needed; built with `static` by `vite.static.config.ts`)
+- `render(svg, options)` - the drawn SVG in a standalone page with pan/zoom, tooltips
+- `renderHtml(model)`, `renderSceneHtml(scene)`, `renderGraphToHtml(graph)` - convenience wrappers
+- IIFE bundle for interactive features (`@shumoku/renderer/html/iife-string`). Hierarchical sheets were removed; the whole network is one page
 
-- A thin wrapper: re-exports `renderNetworkSvg`, `renderSceneSvg`, `drawNetworkScene` from
-  `@shumoku/renderer/static`; `renderGraphToSvg(graph)` takes a `NetworkGraph`. Its `theme`
-  option is a `Theme` object (e.g. `darkTheme`); renderer-html's `theme` is `'light' | 'dark'`.
-  Icon fetch (`fetchIconAsDataUrl`) lives in `src/icon-fetch.ts`.
+**Publishing**: npm gets `pack/` (`publishConfig.directory`), which `scripts/pack.ts` (`build:publish`,
+run by the root `build:packages`) assembles from `dist/` with core's build as `dist/core/`. The
+workspace uses `dist/` with core as a package
 
-### Renderer PNG (`@shumoku/renderer-png`)
+### Renderer PNG (`@shumoku/renderer-png`, private)
 
 - `renderNetworkPng(model, options)` - model → PNG `Buffer` (Node.js only, requires @resvg/resvg-js)
 - `renderSvgToPng(svg, options)` - rasterize an SVG string; `renderGraphToPng(graph)` for a graph
-
-### Renderer HTML (`@shumoku/renderer-html`)
-
-- `render(svg, options)` - the drawn SVG in a standalone page with pan/zoom, tooltips
-- `renderHtml(model)`, `renderSceneHtml(scene)`, `renderGraphToHtml(graph)` - convenience wrappers
-- IIFE bundle for interactive features. Hierarchical sheets were removed; the whole network is one page
 
 ### Plugins (`libs/plugins/`)
 
@@ -200,16 +197,20 @@ Server: resolveNetwork(project, snapshots) → NetworkModel → drawNetworkScene
 - **PR をマージしても何も publish/deploy されない。** リリースは別の意図的な操作
   （npm は release PR のマージ、Server は `server-v*` タグ push、Editor は main マージ）。
   普段の機能 PR では「リリース予約」を積むだけ。
-- **公開パッケージ（`libs/@shumoku/*` か `apps/cli`）を変更したら、同じ PR に
+- **npm に公開するのは `@shumoku/renderer` と `@shumoku/cli` だけ。** ほかのパッケージは
+  private で、changeset に名前を書けない（書くと release PR がその changeset を消費しない）。
+- **公開パッケージか、それが取り込む private なパッケージを変更したら、同じ PR に
   changeset を必ず入れる**：`pnpm run changeset`（対象パッケージ + bump 種別を選ぶ）。
-  CI の `changeset` ジョブが未添付の PR を落とす。リリース不要な変更（テスト・内部
+  core を変えたら `@shumoku/renderer` と `@shumoku/cli` を、`renderer-png` を変えたら
+  `@shumoku/cli` を名指しする。CI の `changeset` ジョブ（`changeset status` と
+  `scripts/bundled-release.ts`）が未添付の PR を落とす。リリース不要な変更（テスト・内部
   リファクタ）は `pnpm exec changeset add --empty` で明示する。
 - **バージョンを手で書き換えない。** Server/Editor は必ず
   `pnpm run version:server <X.Y.Z>` / `pnpm run version:editor <X.Y.Z>` を使う
   （`package.json` + Helm Chart を一括同期）。CI の
   `version:products:check` が不整合を落とす。
-- **`shumoku` ラッパーから露出するライブラリ群は独立バージョン**（`linked: []`）。
-  番号は揃わなくてよい。内部依存は `updateInternalDependencies: patch` で追従する。
+- **`@shumoku/renderer` と `@shumoku/cli` は独立バージョン**（`linked: []`）。
+  番号は揃わなくてよい。
 
 ### bump 種別の選び方
 
@@ -260,8 +261,8 @@ display projection `toNetworkGraph(model)` makes for the drawing and the rendere
 ```typescript
 // Draw a model
 import { readNetworkModel } from '@shumoku/core'
-import { renderNetworkSvg } from '@shumoku/renderer-svg'
-import { renderHtml } from '@shumoku/renderer-html'
+import { renderNetworkSvg } from '@shumoku/renderer/static'
+import { renderHtml } from '@shumoku/renderer/html'
 import { renderNetworkPng } from '@shumoku/renderer-png'
 
 const model = readNetworkModel(yamlText)
@@ -270,7 +271,7 @@ const html = renderHtml(model)
 const png = await renderNetworkPng(model, { scale: 2 })
 
 // Only when a NetworkGraph is already in hand (a display projection, not an input)
-import { renderGraphToSvg } from '@shumoku/renderer-svg'
+import { renderGraphToSvg } from '@shumoku/renderer/static'
 const svg2 = await renderGraphToSvg(graph)
 ```
 

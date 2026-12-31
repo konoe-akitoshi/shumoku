@@ -6,9 +6,7 @@ PNG renderer for [Shumoku](https://github.com/konoe-akitoshi/shumoku). Rasterize
 
 ## Install
 
-```bash
-npm install @shumoku/renderer-png @shumoku/core
-```
+This package is private to the workspace and is not published to npm. `@shumoku/cli` (`shumoku render -f png`) and the Server build it in.
 
 ## Quick start
 

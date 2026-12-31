@@ -13,16 +13,11 @@
       ]
     },
     "libs/@shumoku/core": {},
-    "libs/@shumoku/renderer-svg": {},
     "libs/@shumoku/renderer-png": {},
-    "libs/@shumoku/renderer-html": {
-      "entry": ["src/html/iife-entry.ts"]
-    },
     "libs/@shumoku/renderer": {
-      "entry": ["catalog/specimens.js"],
-      "ignoreDependencies": ["typescript7"]
+      "entry": ["catalog/specimens.js", "scripts/*.ts"],
+      "ignoreDependencies": ["dompurify", "js-yaml", "nanoid", "typescript7", "zod"]
     },
-    "libs/shumoku": {},
     "libs/plugins/grafana": {},
     "libs/plugins/netbox": { "entry": ["live/*.ts"] },
     "libs/plugins/prometheus": {},

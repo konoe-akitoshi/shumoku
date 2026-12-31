@@ -6,9 +6,7 @@ This is **layer 2** of the shared plugin toolkit: it needs Node (fetch dispatche
 
 ## Install
 
-```bash
-npm install @shumoku/plugin-sdk
-```
+This package is private to the workspace and is not published to npm. The bundled plugins build it in.
 
 ## Quick start
 

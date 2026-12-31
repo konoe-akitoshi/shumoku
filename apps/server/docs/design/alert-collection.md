@@ -335,11 +335,8 @@ export interface AlertWebhookCapable {
 ### 3.4 公開パッケージと changeset
 
 - `@shumoku/core`: 任意フィールドと任意インターフェースの追加。**patch** の changeset。
-- `shumoku-plugin-zabbix` / `-prometheus` / `-grafana`: `private` ではない。変更する PR では
-  changeset を入れる前提で進める（CI の `changeset` ジョブがプラグインも対象にしているかは
-  未確認。CLAUDE.md が名指しするのは `libs/@shumoku/*` と `apps/cli`）。
-- `shumoku-plugin-aruba-instant-on` / `-arista-cv-cue` / `-huawei-nce-campus` / `-newrelic`:
-  `private: true`。changeset 不要。
+- プラグイン（`libs/plugins/*`）: すべて `private: true`。changeset に名前を書かない。
+  Server に取り込まれて、Server のリリースで出る。
 - ルート `docs/plugin-authoring.md` に §2.1・§3.2 の契約を書く（同じ PR）。
 
 ## 4. コレクタ
