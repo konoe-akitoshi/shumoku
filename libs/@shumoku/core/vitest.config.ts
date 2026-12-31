@@ -10,7 +10,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
-          exclude: ['src/tests/**'],
+          exclude: ['src/tests/{integration,golden}/**'],
         },
       },
       {

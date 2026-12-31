@@ -3,10 +3,10 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import type * as input from '../input/model.js'
-import { toNetworkGraph } from './network-model-graph.js'
-import type { ObservationLayer } from './network-model.js'
-import type { Identity, Provenance } from './types.js'
+import type * as input from '../../../input/model.js'
+import { toNetworkGraph } from '../../../models/network-model-graph.js'
+import type { ObservationLayer } from '../../../models/network-model.js'
+import type { Identity, Provenance } from '../../../models/types.js'
 
 /**
  * Shape tests for the observation record and the device attributes: what identifies a device is

@@ -3,12 +3,12 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { nodeIdentityQuality, portIdentityQuality } from './index.js'
+import { nodeIdentityQuality, portIdentityQuality } from '../../../observation/index.js'
 import {
   type ObservedGraph as NetworkGraph,
   resolve,
   type SnapshotEntry,
-} from './observed-graph.test-support.js'
+} from '../../../observation/observed-graph.test-support.js'
 
 /**
  * resolve() behavior. Covers the four end-state cases (confirmed /

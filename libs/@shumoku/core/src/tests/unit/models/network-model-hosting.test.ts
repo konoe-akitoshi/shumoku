@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { applyGraphEdits } from './network-model-edit.js'
-import { toNetworkGraph } from './network-model-graph.js'
-import type { NetworkModel } from './network-model.js'
-import { readNetworkModel } from './network-yaml.js'
+import { applyGraphEdits } from '../../../models/network-model-edit.js'
+import { toNetworkGraph } from '../../../models/network-model-graph.js'
+import type { NetworkModel } from '../../../models/network-model.js'
+import { readNetworkModel } from '../../../models/network-yaml.js'
 
 const model = readNetworkModel(`
 groups:

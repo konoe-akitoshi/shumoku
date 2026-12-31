@@ -179,9 +179,10 @@ look at, not a drawing to accept.
     a discrete decision" rule, tested.
   - [layers.test.ts](../tests/integration/drawing/layers.test.ts): the incremental cost of sifting
     equals the cost of the whole order.
-  - [layout.test.ts](../tests/integration/drawing/layout.test.ts), [report.test.ts](report.test.ts),
-    [wiring-report.test.ts](wiring-report.test.ts): a drawing breaks no rule of containment,
-    overlap, flow or level, and the report counts what it says.
+  - [layout.test.ts](../tests/integration/drawing/layout.test.ts),
+    [report.test.ts](testing/report.test.ts),
+    [wiring-report.test.ts](../tests/unit/drawing/wiring-report.test.ts): a drawing breaks no rule of
+    containment, overlap, flow or level, and the report counts what it says.
   - [ledger.test.ts](ledger.test.ts), [axis.test.ts](axis.test.ts): the equality ledger agrees
     with solving; `solveAxis` keeps every separation and equality on random solvable systems.
   - [geometry/y.test.ts](../tests/integration/drawing/geometry/y.test.ts): rank bands do not overlap
