@@ -16,7 +16,7 @@ import { siteName } from '../lib/site'
     <p><a href="/en" lang="en">English</a> · <a href="/ja" lang="ja">日本語</a></p>
     <script>
       // Static-only previews/fail-open fallback. Production negotiates before HTML is served.
-      import { preferredLanguage } from '@shumoku/site-i18n'
+      import { preferredLanguage } from '../lib/site-i18n'
 
       const locale = preferredLanguage(navigator.languages.join(','), document.cookie)
       location.replace(`/${locale}${location.search}${location.hash}`)

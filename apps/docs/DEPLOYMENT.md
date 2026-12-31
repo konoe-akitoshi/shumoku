@@ -78,7 +78,7 @@ Create a separate Vercel project with `apps/docs` as its Root Directory. The
 committed `vercel.json` installs the monorepo from the repository root, builds
 Astro and Pagefind, and serves `dist`. Keep “Include source files outside of the
 Root Directory in the Build Step” enabled because reference generation reads
-`libs/`, `tooling/`, and `apps/server/`.
+`libs/` and `apps/server/`.
 
 Before attaching a production domain, verify both locales, Pagefind search, the
 Core and Server indexes, the YAML example, and the Server topology guide on the
