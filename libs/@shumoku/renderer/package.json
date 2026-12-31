@@ -72,7 +72,7 @@
   },
   "devDependencies": {
     "@shumoku/core": "workspace:*",
-    "@sveltejs/package": "^2.5.8",
+    "@sveltejs/package": "^3.0.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
     "svelte": "^5.57.1",
     "typescript": "^6.0.3",
