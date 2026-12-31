@@ -11,7 +11,7 @@ import ts from 'typescript'
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
-const outputPath = path.join(repositoryRoot, 'apps/docs/.generated/yaml.json')
+const outputPath = path.join(repositoryRoot, 'apps/docs/references/yaml.json')
 const exampleFile = 'examples/getting-started.yaml'
 const schemaFile = 'libs/@shumoku/core/src/input/model.ts'
 

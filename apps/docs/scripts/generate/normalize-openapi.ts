@@ -42,7 +42,7 @@ interface ServerReferenceModel {
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = path.resolve(scriptDirectory, '../../../..')
 const openApiPath = path.join(repositoryRoot, 'apps/server/api/openapi.json')
-const outputDirectory = path.join(repositoryRoot, 'apps/docs/.generated')
+const outputDirectory = path.join(repositoryRoot, 'apps/docs/references')
 const outputPath = path.join(outputDirectory, 'server.json')
 const sourceFile = 'apps/server/api/openapi.json'
 const sourceUrl = `https://github.com/konoe-akitoshi/shumoku/blob/main/${sourceFile}`

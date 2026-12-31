@@ -1,0 +1,4789 @@
+{
+  "schemaVersion": 1,
+  "api": {
+    "title": "Shumoku Server API",
+    "version": "0.0.0-development",
+    "description": "Authoritative machine-readable contract for Shumoku management, automation, and diagnostics."
+  },
+  "operations": [
+    {
+      "id": "deleteAdminApiTokensById",
+      "method": "DELETE",
+      "path": "/api/admin/api-tokens/{id}",
+      "summary": "Revoke an API token",
+      "tags": [
+        "API tokens"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "API token revoked",
+          "schema": "object"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "API token not found",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteCredentialsById",
+      "method": "DELETE",
+      "path": "/api/credentials/{id}",
+      "summary": "Delete a credential; its devices become un-assigned",
+      "tags": [
+        "Credentials"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Credential deleted",
+          "schema": "DeleteCredentialResult"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Credential or topology not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Conflict, e.g. a credential with this name already exists",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Credential operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteDashboardsById",
+      "method": "DELETE",
+      "path": "/api/dashboards/{id}",
+      "summary": "Delete a dashboard",
+      "tags": [
+        "Dashboards"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Dashboard deleted",
+          "schema": "Success"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The dashboard does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteDashboardsByIdShare",
+      "method": "DELETE",
+      "path": "/api/dashboards/{id}/share",
+      "summary": "Disable dashboard sharing",
+      "tags": [
+        "Dashboards"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Sharing disabled",
+          "schema": "Success"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The dashboard does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteDatasourcesById",
+      "method": "DELETE",
+      "path": "/api/datasources/{id}",
+      "summary": "Delete a data source",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Data source deleted",
+          "schema": "DeleteDataSourceResult"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The data source does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deletePluginsById",
+      "method": "DELETE",
+      "path": "/api/plugins/{id}",
+      "summary": "Remove an external plugin",
+      "tags": [
+        "Plugins"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Plugin removed",
+          "schema": "PluginSuccess"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Plugin not found",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Plugin operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteSettingsByKey",
+      "method": "DELETE",
+      "path": "/api/settings/{key}",
+      "summary": "Delete a setting",
+      "tags": [
+        "Settings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Setting deleted",
+          "schema": "SettingsSuccess"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The setting does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteTopologiesById",
+      "method": "DELETE",
+      "path": "/api/topologies/{id}",
+      "summary": "Delete a topology",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Topology deleted",
+          "schema": "DeleteTopologyResult"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The topology does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteTopologiesByIdDevicesReadings",
+      "method": "DELETE",
+      "path": "/api/topologies/{id}/devices/readings",
+      "summary": "Take every device reading out of the topology; credentials and which devices they read are kept",
+      "tags": [
+        "Devices"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "How many stored snapshots went",
+          "schema": "ClearReadingsResult"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology or credential not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Conflict",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Device operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteTopologiesByIdDiscoveryPolicyExclusions",
+      "method": "DELETE",
+      "path": "/api/topologies/{id}/discovery-policy/exclusions",
+      "summary": "Remove a node identity exclusion",
+      "tags": [
+        "Discovery Policy"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Current exclusions",
+          "schema": "object"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology or node not found",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteTopologiesByIdMappingLinks",
+      "method": "DELETE",
+      "path": "/api/topologies/{id}/mapping/links",
+      "summary": "Delete link mappings",
+      "tags": [
+        "Topology Mappings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Deleted mapping count",
+          "schema": "object"
+        },
+        {
+          "status": "400",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteTopologiesByIdMappingNodes",
+      "method": "DELETE",
+      "path": "/api/topologies/{id}/mapping/nodes",
+      "summary": "Delete node mappings",
+      "tags": [
+        "Topology Mappings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Deleted mapping count",
+          "schema": "object"
+        },
+        {
+          "status": "400",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteTopologiesByIdMappingOrphansByEntityId",
+      "method": "DELETE",
+      "path": "/api/topologies/{id}/mapping/orphans/{entityId}",
+      "summary": "Discard an orphaned mapping",
+      "tags": [
+        "Topology Mappings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Mapping discarded",
+          "schema": "MappingSuccess"
+        },
+        {
+          "status": "400",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteTopologiesByIdShare",
+      "method": "DELETE",
+      "path": "/api/topologies/{id}/share",
+      "summary": "Disable topology sharing",
+      "tags": [
+        "Topology Sharing"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Sharing disabled",
+          "schema": "UnshareTopologyResult"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "deleteTopologiesByTopologyIdSourcesBySourceId",
+      "method": "DELETE",
+      "path": "/api/topologies/{topologyId}/sources/{sourceId}",
+      "summary": "Detach a topology source",
+      "tags": [
+        "Topology Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Source detached",
+          "schema": "TopologySourceSuccess"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Resource not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Source already attached",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getAdminApiTokens",
+      "method": "GET",
+      "path": "/api/admin/api-tokens",
+      "summary": "List API tokens",
+      "tags": [
+        "API tokens"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "API tokens, newest first",
+          "schema": "ApiTokens"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getAdminStatus",
+      "method": "GET",
+      "path": "/api/admin/status",
+      "summary": "Inspect server runtime status",
+      "tags": [
+        "Admin"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Current runtime status",
+          "schema": "AdminStatus"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getAuthStatus",
+      "method": "GET",
+      "path": "/api/auth/status",
+      "summary": "Get authentication status",
+      "tags": [
+        "Authentication"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Authentication state",
+          "schema": "AuthStatus"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getCredentials",
+      "method": "GET",
+      "path": "/api/credentials",
+      "summary": "List credentials and the topologies that use them",
+      "tags": [
+        "Credentials"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Credentials",
+          "schema": "Credentials"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Credential or topology not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Conflict, e.g. a credential with this name already exists",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Credential operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDashboards",
+      "method": "GET",
+      "path": "/api/dashboards",
+      "summary": "List dashboards",
+      "tags": [
+        "Dashboards"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Configured dashboards",
+          "schema": "DashboardList"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDashboardsById",
+      "method": "GET",
+      "path": "/api/dashboards/{id}",
+      "summary": "Get a dashboard",
+      "tags": [
+        "Dashboards"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Dashboard",
+          "schema": "Dashboard"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The dashboard does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasources",
+      "method": "GET",
+      "path": "/api/datasources",
+      "summary": "List data sources",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Configured data sources ordered by creation time",
+          "schema": "DataSourceList"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesByCapabilityByCapability",
+      "method": "GET",
+      "path": "/api/datasources/by-capability/{capability}",
+      "summary": "List data sources by capability",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Configured data sources supporting the capability",
+          "schema": "DataSourceList"
+        },
+        {
+          "status": "400",
+          "description": "The capability is not supported",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesById",
+      "method": "GET",
+      "path": "/api/datasources/{id}",
+      "summary": "Get a data source",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Configured data source",
+          "schema": "DataSource"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The data source does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesByIdAlerts",
+      "method": "GET",
+      "path": "/api/datasources/{id}/alerts",
+      "summary": "Get alerts from a data source",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Alerts returned by the plugin",
+          "schema": "AlertList"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "The upstream data source request failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesByIdAlertsCollection",
+      "method": "GET",
+      "path": "/api/datasources/{id}/alerts/collection",
+      "summary": "How the Server's collection of a data source's alerts goes",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Collection state",
+          "schema": "AlertCollection"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The data source does not report alerts",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesByIdConfigOptionsByKey",
+      "method": "GET",
+      "path": "/api/datasources/{id}/config-options/{key}",
+      "summary": "Get dynamic configuration options",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Available values for the requested plugin schema field",
+          "schema": "ConfigOptionsResult"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The data source does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesByIdConnectionInfo",
+      "method": "GET",
+      "path": "/api/datasources/{id}/connection-info",
+      "summary": "Get derived connection information",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Display-only connection information supplied by the plugin",
+          "schema": "ConnectionInfoResult"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesByIdFilterOptions",
+      "method": "GET",
+      "path": "/api/datasources/{id}/filter-options",
+      "summary": "Get legacy topology filter options",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Available sites and tags",
+          "schema": "FilterOptions"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "The upstream data source request failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesByIdHosts",
+      "method": "GET",
+      "path": "/api/datasources/{id}/hosts",
+      "summary": "List hosts from a data source",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Hosts exposed by the plugin",
+          "schema": "HostList"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "The upstream data source request failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesByIdHostsByHostIdItems",
+      "method": "GET",
+      "path": "/api/datasources/{id}/hosts/{hostId}/items",
+      "summary": "List metric items for a host",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Host metric items",
+          "schema": "HostItemList"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "The upstream data source request failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesByIdHostsByHostIdMetrics",
+      "method": "GET",
+      "path": "/api/datasources/{id}/hosts/{hostId}/metrics",
+      "summary": "Discover metrics for a host",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Metrics currently exposed for the host",
+          "schema": "DiscoveredMetricList"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "The upstream data source request failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesByIdHostsByHostIdNeighbors",
+      "method": "GET",
+      "path": "/api/datasources/{id}/hosts/{hostId}/neighbors",
+      "summary": "List interface neighbors for a host",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "LLDP or CDP interface neighbors",
+          "schema": "InterfaceNeighborList"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "The upstream data source request failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesByIdTopologies",
+      "method": "GET",
+      "path": "/api/datasources/{id}/topologies",
+      "summary": "List attached topologies",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Topologies currently using the data source",
+          "schema": "AttachedTopologyList"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The data source does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getDatasourcesTypes",
+      "method": "GET",
+      "path": "/api/datasources/types",
+      "summary": "List available data source plugin types",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Registered plugin types and their form schemas",
+          "schema": "DataSourcePluginList"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getHealth",
+      "method": "GET",
+      "path": "/api/health",
+      "summary": "Check server liveness",
+      "tags": [
+        "System"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "The server process is running",
+          "schema": "Health"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getPlugins",
+      "method": "GET",
+      "path": "/api/plugins",
+      "summary": "List installed plugins",
+      "tags": [
+        "Plugins"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Installed plugins",
+          "schema": "PluginList"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getPluginsByIdManifest",
+      "method": "GET",
+      "path": "/api/plugins/{id}/manifest",
+      "summary": "Get an external plugin manifest",
+      "tags": [
+        "Plugins"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Plugin manifest",
+          "schema": "PluginManifest"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Plugin not found",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Plugin operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getSettings",
+      "method": "GET",
+      "path": "/api/settings",
+      "summary": "List settings",
+      "tags": [
+        "Settings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "All settings",
+          "schema": "Settings"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getSettingsByKey",
+      "method": "GET",
+      "path": "/api/settings/{key}",
+      "summary": "Get a setting",
+      "tags": [
+        "Settings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Setting",
+          "schema": "Setting"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The setting does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getShareDashboardsByToken",
+      "method": "GET",
+      "path": "/api/share/dashboards/{token}",
+      "summary": "Get a shared dashboard",
+      "tags": [
+        "Public Shares"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Shared dashboard",
+          "schema": "PublicDashboard"
+        },
+        {
+          "status": "400",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getShareDashboardsByTokenDatasourcesByIdAlerts",
+      "method": "GET",
+      "path": "/api/share/dashboards/{token}/datasources/{id}/alerts",
+      "summary": "Get alerts for a shared dashboard widget",
+      "tags": [
+        "Public Shares"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Projected alerts",
+          "schema": "PublicAlert[]"
+        },
+        {
+          "status": "400",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getShareDashboardsByTokenTopologiesById",
+      "method": "GET",
+      "path": "/api/share/dashboards/{token}/topologies/{id}",
+      "summary": "Get shared dashboard topology metadata",
+      "tags": [
+        "Public Shares"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Topology metadata",
+          "schema": "PublicTopologyMetadata"
+        },
+        {
+          "status": "400",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getShareDashboardsByTokenTopologiesByIdContext",
+      "method": "GET",
+      "path": "/api/share/dashboards/{token}/topologies/{id}/context",
+      "summary": "Get shared dashboard topology context",
+      "tags": [
+        "Public Shares"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Topology context",
+          "schema": "TopologyContext"
+        },
+        {
+          "status": "400",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getShareDashboardsByTokenTopologiesByIdMetricsStream",
+      "method": "GET",
+      "path": "/api/share/dashboards/{token}/topologies/{id}/metrics/stream",
+      "summary": "Stream shared dashboard topology metrics",
+      "tags": [
+        "Public Shares"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Metrics event stream",
+          "schema": "string"
+        },
+        {
+          "status": "404",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "503",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getShareDashboardsByTokenTopologiesByIdView",
+      "method": "GET",
+      "path": "/api/share/dashboards/{token}/topologies/{id}/view",
+      "summary": "Get a shared dashboard topology graph and the server-baked drawing",
+      "tags": [
+        "Public Shares"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Topology view",
+          "schema": "TopologyView"
+        },
+        {
+          "status": "400",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getShareTopologiesByToken",
+      "method": "GET",
+      "path": "/api/share/topologies/{token}",
+      "summary": "Get shared topology context",
+      "tags": [
+        "Public Shares"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Shared topology context",
+          "schema": "TopologyContext"
+        },
+        {
+          "status": "400",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getShareTopologiesByTokenMetricsStream",
+      "method": "GET",
+      "path": "/api/share/topologies/{token}/metrics/stream",
+      "summary": "Stream shared topology metrics",
+      "tags": [
+        "Public Shares"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Metrics event stream",
+          "schema": "string"
+        },
+        {
+          "status": "404",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "503",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getShareTopologiesByTokenRender",
+      "method": "GET",
+      "path": "/api/share/topologies/{token}/render",
+      "summary": "Render a shared topology",
+      "tags": [
+        "Public Shares"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Shared topology render",
+          "schema": "TopologyRender"
+        },
+        {
+          "status": "400",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getShareTopologiesByTokenView",
+      "method": "GET",
+      "path": "/api/share/topologies/{token}/view",
+      "summary": "Get shared topology graph and the server-baked drawing",
+      "tags": [
+        "Public Shares"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Shared topology view",
+          "schema": "TopologyView"
+        },
+        {
+          "status": "400",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Shared resource unavailable",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getSystem",
+      "method": "GET",
+      "path": "/api/system",
+      "summary": "Get build and update information",
+      "tags": [
+        "System"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Build and release information",
+          "schema": "SystemInfo"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologies",
+      "method": "GET",
+      "path": "/api/topologies",
+      "summary": "List topologies",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Topology shells ordered by name",
+          "schema": "TopologyList"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesById",
+      "method": "GET",
+      "path": "/api/topologies/{id}",
+      "summary": "Get a topology",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Topology shell",
+          "schema": "Topology"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The topology does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdComposition",
+      "method": "GET",
+      "path": "/api/topologies/{id}/composition",
+      "summary": "Get topology composition policy",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Topology composition policy",
+          "schema": "TopologyComposition"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdContext",
+      "method": "GET",
+      "path": "/api/topologies/{id}/context",
+      "summary": "Get simplified topology context",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Get simplified topology context",
+          "schema": "TopologyContext"
+        },
+        {
+          "status": "202",
+          "description": "The initial topology derivation is still running",
+          "schema": "TopologyDeriving"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdDevices",
+      "method": "GET",
+      "path": "/api/topologies/{id}/devices",
+      "summary": "List devices with their credential and last read outcome, and the credentials the topology uses",
+      "tags": [
+        "Devices"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Devices",
+          "schema": "Devices"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology or credential not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Conflict",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Device operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdDisplaySettings",
+      "method": "GET",
+      "path": "/api/topologies/{id}/display-settings",
+      "summary": "Get topology display settings",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Display settings",
+          "schema": "TopologyDisplaySettings"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdExport",
+      "method": "GET",
+      "path": "/api/topologies/{id}/export",
+      "summary": "Download a rendered topology",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Rendered topology file",
+          "schema": "string"
+        },
+        {
+          "status": "202",
+          "description": "The initial topology derivation is still running",
+          "schema": "TopologyDeriving"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdMapping",
+      "method": "GET",
+      "path": "/api/topologies/{id}/mapping",
+      "summary": "Get a topology metrics mapping",
+      "tags": [
+        "Topology Mappings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Metrics mapping",
+          "schema": "MetricsMapping"
+        },
+        {
+          "status": "400",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdMappingOrphans",
+      "method": "GET",
+      "path": "/api/topologies/{id}/mapping/orphans",
+      "summary": "List orphaned metrics mappings",
+      "tags": [
+        "Topology Mappings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Mapping orphans",
+          "schema": "object"
+        },
+        {
+          "status": "400",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdMappingSources",
+      "method": "GET",
+      "path": "/api/topologies/{id}/mapping/sources",
+      "summary": "List source-qualified metrics mappings",
+      "tags": [
+        "Topology Mappings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Source mappings",
+          "schema": "object[]"
+        },
+        {
+          "status": "400",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdObservations",
+      "method": "GET",
+      "path": "/api/topologies/{id}/observations",
+      "summary": "List recent topology observations",
+      "tags": [
+        "Topology Observations"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Observation summaries",
+          "schema": "object[]"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdObservationsByObsId",
+      "method": "GET",
+      "path": "/api/topologies/{id}/observations/{obsId}",
+      "summary": "Get a topology observation",
+      "tags": [
+        "Topology Observations"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Observation",
+          "schema": "TopologyObservation"
+        },
+        {
+          "status": "404",
+          "description": "Resource not found",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdParsed",
+      "method": "GET",
+      "path": "/api/topologies/{id}/parsed",
+      "summary": "Get parsed topology and node positions",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Get parsed topology and node positions",
+          "schema": "ParsedTopology"
+        },
+        {
+          "status": "202",
+          "description": "The initial topology derivation is still running",
+          "schema": "TopologyDeriving"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdRender",
+      "method": "GET",
+      "path": "/api/topologies/{id}/render",
+      "summary": "Render a topology for embedding",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Render a topology for embedding",
+          "schema": "TopologyRender"
+        },
+        {
+          "status": "202",
+          "description": "The initial topology derivation is still running",
+          "schema": "TopologyDeriving"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdResolved",
+      "method": "GET",
+      "path": "/api/topologies/{id}/resolved",
+      "summary": "Get the resolved topology graph",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Resolved graph",
+          "schema": "ResolvedTopology"
+        },
+        {
+          "status": "404",
+          "description": "Resource not found",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdSyncJob",
+      "method": "GET",
+      "path": "/api/topologies/{id}/sync-job",
+      "summary": "Get the current or last sync job",
+      "tags": [
+        "Topology Sync"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Sync job state",
+          "schema": "TopologySyncJobResult"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByIdView",
+      "method": "GET",
+      "path": "/api/topologies/{id}/view",
+      "summary": "Get graph and the server-baked drawing",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Get graph and the server-baked drawing",
+          "schema": "TopologyView"
+        },
+        {
+          "status": "202",
+          "description": "The initial topology derivation is still running",
+          "schema": "TopologyDeriving"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByTopologyIdSources",
+      "method": "GET",
+      "path": "/api/topologies/{topologyId}/sources",
+      "summary": "List attached topology data sources",
+      "tags": [
+        "Topology Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Attached sources",
+          "schema": "TopologyDataSource[]"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Resource not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Source already attached",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getTopologiesByTopologyIdSourcesBySourceIdLatestSnapshot",
+      "method": "GET",
+      "path": "/api/topologies/{topologyId}/sources/{sourceId}/latest-snapshot",
+      "summary": "Get the latest snapshot from a topology source",
+      "tags": [
+        "Topology Observations"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Latest snapshot",
+          "schema": "LatestTopologySnapshot"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "getWebhooksHealth",
+      "method": "GET",
+      "path": "/api/webhooks/health",
+      "summary": "Check webhook ingress health",
+      "tags": [
+        "Webhooks"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Webhook ingress is healthy",
+          "schema": "WebhookHealth"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "patchCredentialsById",
+      "method": "PATCH",
+      "path": "/api/credentials/{id}",
+      "summary": "Rename a credential, change its parameters, or set the topologies that use it",
+      "tags": [
+        "Credentials"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "UpdateCredential"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Credential updated, with what the change touches",
+          "schema": "UpdateCredentialResult"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Credential or topology not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Conflict, e.g. a credential with this name already exists",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Credential operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "patchPluginsById",
+      "method": "PATCH",
+      "path": "/api/plugins/{id}",
+      "summary": "Enable or disable an external plugin",
+      "tags": [
+        "Plugins"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "SetPluginEnabled"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Plugin state updated",
+          "schema": "PluginSuccess"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Plugin not found",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Plugin operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "patchTopologiesByIdDevices",
+      "method": "PATCH",
+      "path": "/api/topologies/{id}/devices",
+      "summary": "Assign a credential to, or enable/disable, many devices",
+      "tags": [
+        "Devices"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "AssignDevices"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Devices updated",
+          "schema": "object"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology or credential not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Conflict",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Device operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "patchTopologiesByIdDiscoveryPolicy",
+      "method": "PATCH",
+      "path": "/api/topologies/{id}/discovery-policy",
+      "summary": "Rename or remove an attachment on a discovered node",
+      "tags": [
+        "Discovery Policy"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Node updated",
+          "schema": "object"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology or node not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "The node cannot be safely updated",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Discovery policy operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "patchTopologiesByIdMappingLinksByLinkId",
+      "method": "PATCH",
+      "path": "/api/topologies/{id}/mapping/links/{linkId}",
+      "summary": "Replace one link mapping",
+      "tags": [
+        "Topology Mappings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Updated link mapping",
+          "schema": "object"
+        },
+        {
+          "status": "400",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "patchTopologiesByIdMappingNodesByNodeId",
+      "method": "PATCH",
+      "path": "/api/topologies/{id}/mapping/nodes/{nodeId}",
+      "summary": "Replace one node mapping",
+      "tags": [
+        "Topology Mappings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Updated node mapping",
+          "schema": "object"
+        },
+        {
+          "status": "400",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postAdminApiTokens",
+      "method": "POST",
+      "path": "/api/admin/api-tokens",
+      "summary": "Issue an API token; its secret is returned once",
+      "tags": [
+        "API tokens"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "CreateApiToken"
+      },
+      "responses": [
+        {
+          "status": "201",
+          "description": "API token issued",
+          "schema": "CreateApiTokenResult"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postAuthChangePassword",
+      "method": "POST",
+      "path": "/api/auth/change-password",
+      "summary": "Change the administrator password",
+      "tags": [
+        "Authentication"
+      ],
+      "authentication": [
+        "sessionCookie"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "ChangePasswordRequest"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Operation completed",
+          "schema": "AuthSuccess"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication or current password is invalid",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postAuthLogin",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "summary": "Create an administrator session",
+      "tags": [
+        "Authentication"
+      ],
+      "authentication": [],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "PasswordRequest"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Operation completed",
+          "schema": "AuthSuccess"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "The password is invalid",
+          "schema": "Error"
+        },
+        {
+          "status": "429",
+          "description": "Too many login attempts",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postAuthLogout",
+      "method": "POST",
+      "path": "/api/auth/logout",
+      "summary": "End the current administrator session",
+      "tags": [
+        "Authentication"
+      ],
+      "authentication": [],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Operation completed",
+          "schema": "AuthSuccess"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postAuthSetup",
+      "method": "POST",
+      "path": "/api/auth/setup",
+      "summary": "Configure the initial administrator password",
+      "tags": [
+        "Authentication"
+      ],
+      "authentication": [],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "PasswordRequest"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Operation completed",
+          "schema": "AuthSuccess"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "403",
+          "description": "Browser-driven setup is disabled",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postCredentials",
+      "method": "POST",
+      "path": "/api/credentials",
+      "summary": "Create a credential, or link an identical existing one to the topologies",
+      "tags": [
+        "Credentials"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "CreateCredential"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "An identical credential existed; the topologies were linked to it",
+          "schema": "CreateCredentialResult"
+        },
+        {
+          "status": "201",
+          "description": "Credential created",
+          "schema": "CreateCredentialResult"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Credential or topology not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Conflict, e.g. a credential with this name already exists",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Credential operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postCredentialsTest",
+      "method": "POST",
+      "path": "/api/credentials/test",
+      "summary": "Probe a sample of a topology's devices with a credential; stores nothing",
+      "tags": [
+        "Credentials"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "TestCredential"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "How many probes were sent and answered",
+          "schema": "TestCredentialResult"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Credential or topology not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Conflict, e.g. a credential with this name already exists",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Credential operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postDashboards",
+      "method": "POST",
+      "path": "/api/dashboards",
+      "summary": "Create a dashboard",
+      "tags": [
+        "Dashboards"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "CreateDashboard"
+      },
+      "responses": [
+        {
+          "status": "201",
+          "description": "Created dashboard",
+          "schema": "Dashboard"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postDashboardsByIdShare",
+      "method": "POST",
+      "path": "/api/dashboards/{id}/share",
+      "summary": "Enable dashboard sharing",
+      "tags": [
+        "Dashboards"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Generated share token",
+          "schema": "DashboardShareResult"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The dashboard does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postDatasources",
+      "method": "POST",
+      "path": "/api/datasources",
+      "summary": "Create a data source",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "CreateDataSource"
+      },
+      "responses": [
+        {
+          "status": "201",
+          "description": "Created data source",
+          "schema": "DataSource"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postDatasourcesByIdAlertsRefresh",
+      "method": "POST",
+      "path": "/api/datasources/{id}/alerts/refresh",
+      "summary": "Collect a data source's alerts now",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Collection state after the poll",
+          "schema": "AlertCollection"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The data source does not report alerts",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postDatasourcesByIdNative",
+      "method": "POST",
+      "path": "/api/datasources/{id}/_native",
+      "summary": "Call a plugin native API method",
+      "tags": [
+        "Development"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "NativeApiRequest"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Raw upstream result",
+          "schema": "NativeApiResult"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Unavailable outside development or data source not found",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "The upstream data source request failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postDatasourcesByIdScan",
+      "method": "POST",
+      "path": "/api/datasources/{id}/scan",
+      "summary": "Run an ad-hoc topology scan",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": false,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "DataSourceScanRequest"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Scan snapshot and optional persisted observation",
+          "schema": "DataSourceScanResult"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The data source does not exist",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "The scan failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postDatasourcesByIdTest",
+      "method": "POST",
+      "path": "/api/datasources/{id}/test",
+      "summary": "Test a data source connection",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Connection test result",
+          "schema": "ConnectionResult"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postPlugins",
+      "method": "POST",
+      "path": "/api/plugins",
+      "summary": "Install an external plugin",
+      "tags": [
+        "Plugins"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "InstallPlugin"
+      },
+      "responses": [
+        {
+          "status": "201",
+          "description": "Installed plugin",
+          "schema": "PluginInfo"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Plugin not found",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Plugin operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postPluginsReload",
+      "method": "POST",
+      "path": "/api/plugins/reload",
+      "summary": "Reload external plugins",
+      "tags": [
+        "Plugins"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Reload result",
+          "schema": "ReloadPluginsResult"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Plugin not found",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Plugin operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postPluginsUpload",
+      "method": "POST",
+      "path": "/api/plugins/upload",
+      "summary": "Install an external plugin from a ZIP archive",
+      "tags": [
+        "Plugins"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "multipart/form-data"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "201",
+          "description": "Installed plugin",
+          "schema": "PluginInfo"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Plugin not found",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Plugin operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologies",
+      "method": "POST",
+      "path": "/api/topologies",
+      "summary": "Create a topology",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "CreateTopology"
+      },
+      "responses": [
+        {
+          "status": "201",
+          "description": "Created topology shell",
+          "schema": "Topology"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByIdDevicesRead",
+      "method": "POST",
+      "path": "/api/topologies/{id}/devices/read",
+      "summary": "Read devices now; devices without a credential are tried with each credential the topology uses first",
+      "tags": [
+        "Devices"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": false,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "ReadDevices"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Read outcome per device",
+          "schema": "ReadDevicesResult"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology or credential not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Conflict",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Device operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByIdDiscoveryPolicyExclusions",
+      "method": "POST",
+      "path": "/api/topologies/{id}/discovery-policy/exclusions",
+      "summary": "Exclude a node identity from discovery",
+      "tags": [
+        "Discovery Policy"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Current exclusions",
+          "schema": "object"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology or node not found",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByIdMappingAutoMapLinks",
+      "method": "POST",
+      "path": "/api/topologies/{id}/mapping/auto-map-links",
+      "summary": "Automatically map topology links",
+      "tags": [
+        "Topology Mappings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": false,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Auto-map result",
+          "schema": "object"
+        },
+        {
+          "status": "400",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByIdMappingOrphansByEntityIdReassign",
+      "method": "POST",
+      "path": "/api/topologies/{id}/mapping/orphans/{entityId}/reassign",
+      "summary": "Reassign an orphaned mapping",
+      "tags": [
+        "Topology Mappings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Mapping reassigned",
+          "schema": "MappingSuccess"
+        },
+        {
+          "status": "400",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByIdRebuild",
+      "method": "POST",
+      "path": "/api/topologies/{id}/rebuild",
+      "summary": "Clear pull-source observations and rebuild",
+      "tags": [
+        "Topology Sync"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "202",
+          "description": "Sync job started",
+          "schema": "StartedTopologySyncJobResult"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "A sync job is already running",
+          "schema": "StartedTopologySyncJobResult"
+        },
+        {
+          "status": "500",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByIdRegistryReset",
+      "method": "POST",
+      "path": "/api/topologies/{id}/registry/reset",
+      "summary": "Reset the topology entity registry and mappings",
+      "tags": [
+        "Topology Mappings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Registry reset",
+          "schema": "MappingSuccess"
+        },
+        {
+          "status": "400",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByIdShare",
+      "method": "POST",
+      "path": "/api/topologies/{id}/share",
+      "summary": "Enable topology sharing",
+      "tags": [
+        "Topology Sharing"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Share token",
+          "schema": "ShareTopologyResult"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByIdSyncFromSource",
+      "method": "POST",
+      "path": "/api/topologies/{id}/sync-from-source",
+      "summary": "Synchronize all topology sources",
+      "tags": [
+        "Topology Sync"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "202",
+          "description": "Sync job started",
+          "schema": "StartedTopologySyncJobResult"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "A sync job is already running",
+          "schema": "StartedTopologySyncJobResult"
+        },
+        {
+          "status": "500",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByIdSyncJobCancel",
+      "method": "POST",
+      "path": "/api/topologies/{id}/sync-job/cancel",
+      "summary": "Cancel the current sync job",
+      "tags": [
+        "Topology Sync"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Sync job state",
+          "schema": "TopologySyncJobResult"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByTopologyIdSources",
+      "method": "POST",
+      "path": "/api/topologies/{topologyId}/sources",
+      "summary": "Attach a data source to a topology",
+      "tags": [
+        "Topology Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "AddTopologySource"
+      },
+      "responses": [
+        {
+          "status": "201",
+          "description": "Attached source",
+          "schema": "TopologyDataSource | object"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Resource not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Source already attached",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByTopologyIdSourcesBySourceIdClear",
+      "method": "POST",
+      "path": "/api/topologies/{topologyId}/sources/{sourceId}/clear",
+      "summary": "Clear a source contribution without detaching it",
+      "tags": [
+        "Topology Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Contribution cleared",
+          "schema": "TopologySourceSuccess & object"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Resource not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Source already attached",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByTopologyIdSourcesBySourceIdObservation",
+      "method": "POST",
+      "path": "/api/topologies/{topologyId}/sources/{sourceId}/observation",
+      "summary": "Record a pushed topology observation",
+      "tags": [
+        "Topology Observations"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "201",
+          "description": "Recorded observation",
+          "schema": "object"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postTopologiesByTopologyIdSourcesBySourceIdSync",
+      "method": "POST",
+      "path": "/api/topologies/{topologyId}/sources/{sourceId}/sync",
+      "summary": "Synchronize one attached topology source",
+      "tags": [
+        "Topology Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "responses": [
+        {
+          "status": "200",
+          "description": "Source snapshot and observation",
+          "schema": "SyncTopologySourceResult"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Resource not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Source already attached",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "postWebhooksByTypeById",
+      "method": "POST",
+      "path": "/api/webhooks/{type}/{id}",
+      "summary": "Receive a data source webhook",
+      "tags": [
+        "Webhooks"
+      ],
+      "authentication": [
+        "webhookHeader",
+        "webhookQuery"
+      ],
+      "requestBody": {
+        "required": false,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Webhook processed",
+          "schema": "WebhookResult"
+        },
+        {
+          "status": "400",
+          "description": "Webhook rejected",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Webhook rejected",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Webhook rejected",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Webhook rejected",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "putDashboardsById",
+      "method": "PUT",
+      "path": "/api/dashboards/{id}",
+      "summary": "Update a dashboard",
+      "tags": [
+        "Dashboards"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "UpdateDashboard"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Updated dashboard",
+          "schema": "Dashboard"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The dashboard does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "putDatasourcesById",
+      "method": "PUT",
+      "path": "/api/datasources/{id}",
+      "summary": "Update a data source",
+      "tags": [
+        "Data Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "UpdateDataSource"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Updated data source",
+          "schema": "DataSource"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The data source does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "putSettings",
+      "method": "PUT",
+      "path": "/api/settings",
+      "summary": "Update settings",
+      "tags": [
+        "Settings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "Settings"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Settings updated",
+          "schema": "SettingsSuccess"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "putSettingsByKey",
+      "method": "PUT",
+      "path": "/api/settings/{key}",
+      "summary": "Update a setting",
+      "tags": [
+        "Settings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "SettingValue"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Updated setting",
+          "schema": "Setting"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "putTopologiesById",
+      "method": "PUT",
+      "path": "/api/topologies/{id}",
+      "summary": "Update a topology",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "UpdateTopology"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Updated topology shell",
+          "schema": "Topology"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "401",
+          "description": "Authentication is required",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "The topology does not exist",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "putTopologiesByIdComposition",
+      "method": "PUT",
+      "path": "/api/topologies/{id}/composition",
+      "summary": "Update topology composition policy",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Updated composition policy",
+          "schema": "TopologyComposition"
+        },
+        {
+          "status": "400",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Topology operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "putTopologiesByIdDisplaySettings",
+      "method": "PUT",
+      "path": "/api/topologies/{id}/display-settings",
+      "summary": "Update topology display settings",
+      "tags": [
+        "Topologies"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "UpdateTopologyDisplaySettings"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Settings updated",
+          "schema": "OkResult"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "putTopologiesByIdMapping",
+      "method": "PUT",
+      "path": "/api/topologies/{id}/mapping",
+      "summary": "Replace a topology metrics mapping",
+      "tags": [
+        "Topology Mappings"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Updated mapping",
+          "schema": "Topology & object"
+        },
+        {
+          "status": "400",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "422",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Mapping operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "putTopologiesByTopologyIdSources",
+      "method": "PUT",
+      "path": "/api/topologies/{topologyId}/sources",
+      "summary": "Replace all attached sources",
+      "tags": [
+        "Topology Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "object"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Attached sources",
+          "schema": "TopologyDataSource[]"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Resource not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Source already attached",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    },
+    {
+      "id": "putTopologiesByTopologyIdSourcesBySourceId",
+      "method": "PUT",
+      "path": "/api/topologies/{topologyId}/sources/{sourceId}",
+      "summary": "Update a topology source attachment",
+      "tags": [
+        "Topology Sources"
+      ],
+      "authentication": [
+        "sessionCookie",
+        "bearerAuth"
+      ],
+      "requestBody": {
+        "required": true,
+        "contentTypes": [
+          "application/json"
+        ],
+        "schema": "UpdateTopologySource"
+      },
+      "responses": [
+        {
+          "status": "200",
+          "description": "Updated source",
+          "schema": "TopologyDataSource"
+        },
+        {
+          "status": "400",
+          "description": "The request did not match the API contract",
+          "schema": "Error"
+        },
+        {
+          "status": "404",
+          "description": "Resource not found",
+          "schema": "Error"
+        },
+        {
+          "status": "409",
+          "description": "Source already attached",
+          "schema": "Error"
+        },
+        {
+          "status": "500",
+          "description": "Operation failed",
+          "schema": "Error"
+        }
+      ],
+      "source": {
+        "file": "apps/server/api/openapi.json",
+        "url": "https://github.com/konoe-akitoshi/shumoku/blob/main/apps/server/api/openapi.json"
+      }
+    }
+  ]
+}

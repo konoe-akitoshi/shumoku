@@ -148,13 +148,15 @@ for (const entry of inventory) {
   before.set(entry.generated, await digest(path.join(repositoryRoot, entry.generated)))
 }
 
-const generation = spawnSync('pnpm', ['run', 'generate'], {
-  cwd: docsRoot,
-  stdio: 'inherit',
-  // pnpm is a .cmd shim on Windows, which only a shell runs.
-  shell: process.platform === 'win32',
-})
-if (generation.status !== 0) throw new Error('Second documentation generation failed')
+for (const script of ['generate:references', 'generate']) {
+  const generation = spawnSync('pnpm', ['run', script], {
+    cwd: docsRoot,
+    stdio: 'inherit',
+    // pnpm is a .cmd shim on Windows, which only a shell runs.
+    shell: process.platform === 'win32',
+  })
+  if (generation.status !== 0) throw new Error(`Second documentation generation failed (${script})`)
+}
 
 for (const entry of inventory) {
   const after = await digest(path.join(repositoryRoot, entry.generated))
