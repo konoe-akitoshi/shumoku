@@ -15,13 +15,14 @@ files help retrieval tools; they do not guarantee AI citations or search ranking
 Existing crawler policy remains unchanged. Check the Cloudflare/WAF bot policy
 separately if a specific crawler cannot retrieve otherwise public pages.
 
-The public Website is a separate repository and deployable unit. Do not configure
-either deployment from this repository root.
+The public Website is a separate repository and deployable unit, configured from its own
+repository root. Docs is configured from this repository root, so that Cloudflare Pages finds
+the Pages Function in `functions/`.
 
 | Unit | Root directory | Build command | Output | Purpose |
 | --- | --- | --- | --- | --- |
 | Website | [`shumoku-dev/shumoku-website`](https://github.com/shumoku-dev/shumoku-website) | `pnpm run build` | `.vercel/output` | SvelteKit homepage and Playground; compatibility routes |
-| Docs | `apps/docs` | `pnpm exec vp run -t @shumoku/docs#build` | `dist` | Fully static Astro documentation and Pagefind index |
+| Docs | repository root | `pnpm exec vp run -t @shumoku/docs#build` | `apps/docs/dist` | Fully static Astro documentation and Pagefind index |
 
 Install Docs dependencies from this repository root with `pnpm install --frozen-lockfile`.
 The Website installs from its own repository. Give each deployment its own cache and
@@ -126,7 +127,7 @@ names its language (`/en/...`, `/ja/...`) is never redirected: Google advises ag
 a reader from one language version to another, and its crawler names no language, so it
 reads the English page behind an unprefixed link.
 
-`scripts/write-routes.ts` writes `dist/_routes.json` from the built sections, so only those
+`scripts/generate/write-routes.ts` writes `dist/_routes.json` from the built sections, so only those
 paths invoke the Function; localized documents, search and assets remain static. Do not add
 a blanket `/*` invocation. `404.astro` builds the top-level `404.html`: without it Pages
 answers an unknown path with the root `index.html` and status 200.
