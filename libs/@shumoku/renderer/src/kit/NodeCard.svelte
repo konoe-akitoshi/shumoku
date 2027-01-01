@@ -2,7 +2,7 @@
   import type { Node } from '@shumoku/core'
   import { cardLook } from './card-look.js'
   import type { KitColors } from './colors.js'
-  import type { Kit } from './measure.js'
+  import type { Kit } from './kit.js'
   import type { Box } from './scene.js'
 
   let {

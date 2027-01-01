@@ -3,22 +3,23 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import type { Corridors } from './corridors.js'
-import { auditCrossings } from './geometry/audit.js'
+import { auditCrossings, type CrossingAudit } from './geometry/audit.js'
 import { type Plan, planOf } from './geometry/plan.js'
 import { type Axis, axisOf, shortOf } from './geometry/system.js'
 import { placeX } from './geometry/x.js'
 import { placeY } from './geometry/y.js'
+import { ROOT } from './ids.js'
 import { frameKey } from './keys.js'
 import { lanesOf } from './lane-order.js'
 import type { Layers } from './layers.js'
 import type { Box, Point } from './metrics.js'
-import { type Geometry, type Problem, ROOT } from './problem.js'
+import type { Geometry, Problem } from './problem.js'
 import type { Ranks } from './ranks.js'
 import type { Scene } from './scene.js'
 import type { Tracks, Var } from './tracks.js'
 import { wiresOf } from './wires.js'
 
-export interface Placed {
+export interface Placed extends CrossingAudit {
   geometry: Geometry
   wires: Map<string, Point[]>
   ports: NonNullable<Scene['ports']>
@@ -26,18 +27,6 @@ export interface Placed {
   unmet: { separations: number; bounds: number }
   /** What the orders of the runs along the rows cost in crossings. */
   laneCrossings: number
-  /** By gap, what each stage counts as crossings (a check: the stages should agree). */
-  table: { gap: number; layers: number; lanesLeast: number; lanes: number; drawn: number }[]
-  /** Each drawn crossing: the horizontal and the vertical line, the band, and where. */
-  crossingList: {
-    h: string
-    v: string
-    gap: number
-    x: number
-    y: number
-    vFrom: number
-    vTo: number
-  }[]
 }
 
 /** The boxes of the items, the members of the units and the frames, from the solved axes. */

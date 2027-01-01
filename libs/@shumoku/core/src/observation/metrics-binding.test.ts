@@ -3,7 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import type { MetricsBindingAttachment } from '../models/types.js'
+import type { MetricsBindingAttachment } from '../models/index.js'
 import { deriveMapping, metricsBindingOf } from './metrics-binding.js'
 import {
   type ObservedGraph as NetworkGraph,

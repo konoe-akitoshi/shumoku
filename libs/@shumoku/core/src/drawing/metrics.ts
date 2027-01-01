@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type { Link } from '../models/types.js'
-import type { GroupId, NodeId, RoutingDomainId, SegmentId } from '../structure/types.js'
+import type { Link } from '../models/index.js'
+import type { GroupId, NodeId, RoutingDomainId, SegmentId } from '../structure/index.js'
 
 /** An edge of a box. */
 export type PortSide = 'top' | 'bottom' | 'left' | 'right'

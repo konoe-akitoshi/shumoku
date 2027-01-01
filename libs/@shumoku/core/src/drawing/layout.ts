@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type * as input from '../input/model.js'
-import type { NetworkModel } from '../models/network-model.js'
-import type { Structure } from '../structure/types.js'
+import type * as input from '../input/index.js'
+import type { NetworkModel } from '../models/index.js'
+import type { Structure } from '../structure/index.js'
 import { type Arrangement, arrangementOf, type OrderIntent, orderKeysOf } from './arrangement.js'
 import { assemble } from './assemble.js'
 import { CycleError } from './axis.js'

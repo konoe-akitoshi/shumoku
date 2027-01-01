@@ -4,7 +4,7 @@
 import { describe, expect, test } from 'vitest'
 import type { Scene } from '../types'
 import { migrateBendNodesToLinkBends } from './bend-nodes-to-link-bends'
-import type { LegacyLink as Link, LegacyNode as Node } from './legacy-network'
+import type { LegacyLink as Link, LegacyNode as Node } from './legacy-graph'
 
 function scene(id: string, placements: Array<{ nodeId: string; x: number; y: number }>): Scene {
   return {

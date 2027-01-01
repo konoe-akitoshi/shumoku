@@ -3,7 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { createKit } from './measure.js'
+import { createKit } from './kit.js'
 import { headCut, needOf, portSides } from './port-sides.js'
 
 const kit = createKit()

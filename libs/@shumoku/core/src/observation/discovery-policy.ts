@@ -23,8 +23,7 @@
  *     its output.
  */
 
-import type { ObservationLayer } from '../models/network-model.js'
-import type { Attachment, DiscoveryMode, NetworkGraph } from '../models/types.js'
+import type { Attachment, DiscoveryMode, NetworkGraph, ObservationLayer } from '../models/index.js'
 
 /**
  * The fully-resolved policy actually applied at a node — every field

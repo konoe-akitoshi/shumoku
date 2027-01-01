@@ -4,6 +4,7 @@
 
 import type { Corridors } from '../corridors.js'
 import { haloOf } from '../ground.js'
+import type { FrameId } from '../ids.js'
 import {
   type FrameKey,
   frameKey,
@@ -16,14 +17,7 @@ import {
 import { cornerOf, keepOff, snapOf, whiteOf } from '../kin.js'
 import type { Layers } from '../layers.js'
 import { must } from '../must.js'
-import {
-  type Frame,
-  type FrameId,
-  type Item,
-  type Line,
-  linesById,
-  type Problem,
-} from '../problem.js'
+import { type Frame, type Item, type Line, linesById, type Problem } from '../problem.js'
 import type { Ranks } from '../ranks.js'
 import type { Tracks } from '../tracks.js'
 import { treeOf } from '../tree.js'

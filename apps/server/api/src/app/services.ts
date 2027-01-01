@@ -747,6 +747,8 @@ export interface AdminStatus {
  *
  * New route modules receive services through this object instead of importing
  * route-level singletons. Existing routes will move here incrementally.
+ *
+ * @public
  */
 export interface AppServices {
   system: {

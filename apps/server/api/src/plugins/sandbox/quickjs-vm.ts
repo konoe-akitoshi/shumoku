@@ -106,6 +106,7 @@ export const SANDBOX_RUNTIME_ASSET_SOURCES: readonly { file: string; package?: s
   ...NATIVE_EXTENSIONS.map((name) => ({ file: `${name}.so`, package: `quickjs-wasi/${name}.so` })),
 ]
 
+/** @public */
 export const SANDBOX_RUNTIME_ASSETS: readonly string[] = SANDBOX_RUNTIME_ASSET_SOURCES.map(
   (asset) => asset.file,
 )

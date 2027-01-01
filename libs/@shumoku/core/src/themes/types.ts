@@ -8,15 +8,8 @@
 
 import type { DeviceType } from '../models/index.js'
 
-import type { GroupTone } from './group-tone.js'
+import type { GroupTone, SurfaceColors } from './group-tone.js'
 import type { LineTone } from './tone.js'
-
-/** What a group is drawn in: its fill, its edge and its heading. */
-export interface SurfaceColors {
-  fill: string
-  stroke: string
-  text: string
-}
 
 export interface ThemeColors {
   /**

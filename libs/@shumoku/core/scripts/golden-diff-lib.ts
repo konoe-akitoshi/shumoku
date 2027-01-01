@@ -4,15 +4,19 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Box, Point } from '../src/drawing/metrics.js'
-import type { DrawingIssue, Scene, Side } from '../src/drawing/scene.js'
 import {
   type GoldenCase,
   goldenCases,
   sceneOf,
   sceneSummary,
 } from '../src/drawing/testing/cases.js'
-import type { Link } from '../src/models/types.js'
+import type {
+  DrawingBox as Box,
+  DrawingIssue,
+  DrawingPoint as Point,
+  DrawingScene as Scene,
+  DrawingSide as Side,
+} from '../src/index.js'
 
 const MAX_LIST_ITEMS = 20
 
@@ -679,7 +683,7 @@ function keyedMap<T>(items: readonly T[], baseKey: (item: T) => string): Map<str
   return result
 }
 
-function linkKey(link: Link): string {
+function linkKey(link: Scene['wires'][number]['link']): string {
   if (link.id) {
     return link.id
   }

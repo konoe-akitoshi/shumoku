@@ -6,7 +6,7 @@ import { readNetworkModel } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
 import { drawNetworkScene, renderNetworkSvg } from '../static.js'
 import { kitColors } from './colors.js'
-import { createKit } from './measure.js'
+import { createKit } from './kit.js'
 import { portCaptionLook, portLook } from './port-look.js'
 
 /** A switch with `n` ports named the way an H3C switch names them, each cabled to its own host. */

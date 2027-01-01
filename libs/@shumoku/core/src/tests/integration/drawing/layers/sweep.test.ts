@@ -7,8 +7,8 @@ import { total } from '../../../../drawing/layers/cost.js'
 import { flatten } from '../../../../drawing/layers/flatten.js'
 import { median } from '../../../../drawing/layers/median.js'
 import { sweepFrom } from '../../../../drawing/layers/sweep.js'
+import { layerStagesOf } from '../../../../drawing/layers/testing.js'
 import { randomYaml } from '../../../../drawing/testing/random.js'
-import { layerStagesOf } from '../../../../drawing/testing/stages.js'
 import { generatedYaml } from '../../../../drawing/testing/support.js'
 
 describe('the median', () => {

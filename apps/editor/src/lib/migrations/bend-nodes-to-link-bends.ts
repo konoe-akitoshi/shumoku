@@ -25,7 +25,7 @@
  */
 
 import type { Scene, WireBend } from '../types'
-import type { LegacyLink, LegacyNode } from './legacy-network'
+import type { LegacyLink, LegacyNode } from './legacy-graph'
 
 export interface BendMigrationStats {
   /** Bend Nodes removed from `nodes`. */

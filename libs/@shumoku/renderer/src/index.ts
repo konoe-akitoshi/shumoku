@@ -6,11 +6,19 @@ export { type DrawOptions, drawNetworkScene, layoutNetwork } from './draw.js'
 export * from './model.js'
 // The kit: draws a drawing scene (`drawNetwork` in core makes one) as SVG, the same component
 // for the interactive viewer and, rendered on the server, for `@shumoku/renderer/static`.
-export { default as Diagram } from './kit/Diagram.svelte'
-export { drawingMetrics } from './kit/drawing-metrics.js'
-export { createKit, type Kit, type Size, type TextMetrics } from './kit/measure.js'
-export type { Box, Point, Scene, Side } from './kit/scene.js'
-export type { Base } from './kit/tokens.js'
+export {
+  type Base,
+  type Box,
+  createKit,
+  Diagram,
+  drawingMetrics,
+  type Kit,
+  type Point,
+  type Scene,
+  type Side,
+  type Size,
+  type TextMetrics,
+} from './kit/index.js'
 // Camera (pan/zoom) — opt-in for host apps
 export {
   attachCamera,
@@ -20,7 +28,7 @@ export {
   type MotionHandle,
   type WheelBehavior,
   type WheelChoice,
-} from './lib/camera.js'
+} from './lib/index.js'
 // Utilities for consuming apps
 export type {
   LinkOverlayContext,
@@ -33,9 +41,9 @@ export type {
   ScenePort,
   SubgraphOverlayContext,
   SubgraphOverlaySnippet,
-} from './lib/overlays.js'
+} from './lib/index.js'
 // Browser {@html} icon sanitization (defense-in-depth)
-export { sanitizeInlineIcon } from './lib/sanitize-icon.js'
+export { sanitizeInlineIcon } from './sanitize-icon.js'
 // SpaceMouse (WebHID) as a camera input, for every diagram on the page
 export {
   attachSpaceMouse,
@@ -43,7 +51,7 @@ export {
   onSpaceMouseChange,
   spaceMouseConnected,
   spaceMouseOffer,
-} from './lib/spacemouse-input.js'
+} from './lib/index.js'
 export {
   offsetPolyline,
   polylineOffsetPath,
@@ -52,4 +60,4 @@ export {
   svgPointToContainer,
   svgRectToContainer,
   svgToScreen,
-} from './lib/svg-coords.js'
+} from './lib/index.js'

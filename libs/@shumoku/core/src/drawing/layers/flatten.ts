@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
+import type { FrameId } from '../ids.js'
 import { dummyIn, frameIn, type PortKey, type SideKey } from '../keys.js'
-import type { FrameId } from '../problem.js'
 import { endsOf, portsOf } from './ports.js'
 import type { Lookup, State, Whole } from './types.js'
 

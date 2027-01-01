@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type { NodeId } from '../../structure/types.js'
+import type { NodeId } from '../../structure/index.js'
+import type { FrameId, ItemId } from '../ids.js'
 import type { DummyKey, FrameKey, PortKey, SideKey } from '../keys.js'
-import type { FrameId, Item, ItemId, Problem } from '../problem.js'
+import type { Item, Problem } from '../problem.js'
 import type { Hints, Ranks } from '../ranks.js'
 import type { Tree } from '../tree.js'
 

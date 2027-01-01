@@ -26,7 +26,7 @@ const unpublished = [
   /\.test\.(js|d\.ts)$/,
   /\.fixture\.json$/,
   /[\\/]dist[\\/]dev\.(js|d\.ts)$/,
-  /[\\/]drawing[\\/]testing($|[\\/])/,
+  /[\\/]drawing[\\/]([^\\/]+[\\/])?testing($|[\\/]|\.(js|d\.ts)$)/,
   /[\\/]structure[\\/]fixtures\.(js|d\.ts)$/,
   /[\\/]icons[\\/]build-icons\.(js|d\.ts)$/,
 ]

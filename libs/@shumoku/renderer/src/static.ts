@@ -19,9 +19,8 @@ import {
   type Theme,
 } from '@shumoku/core'
 import { drawNetworkScene, layoutNetwork } from './draw.js'
-import type { TextMetrics } from './kit/measure.js'
-import { renderScene } from './kit/static.js'
-import type { Base } from './kit/tokens.js'
+import type { Base, TextMetrics } from './kit/index.js'
+import { renderScene } from './render-scene.js'
 
 export { BRANDING_ICON_SVG, LOGO_PATHS, LOGO_VIEWBOX } from './brand.js'
 export { clearIconCache, DEFAULT_ICON_FETCH_TIMEOUT, fetchIconAsDataUrl } from './icon-fetch.js'

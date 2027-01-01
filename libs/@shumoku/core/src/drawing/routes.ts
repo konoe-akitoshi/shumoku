@@ -3,10 +3,11 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { type CNode, type Corridors, opposite } from './corridors.js'
+import type { FrameId } from './ids.js'
 import { dummyKey } from './keys.js'
 import type { Layers } from './layers.js'
 import { must } from './must.js'
-import { boxKey, type FrameId, type Line, type Problem } from './problem.js'
+import { allowedFrames, boxKey, type Line, type Problem } from './problem.js'
 import type { Side } from './scene.js'
 import { sidesByRank } from './sides.js'
 
@@ -37,23 +38,6 @@ export interface Routes {
    * relaxation tried (`placeBending`), by id; none from the routing itself.
    */
   cyclic: readonly string[]
-}
-
-/** The frames a line may be in without cost: those that hold either of its ends. */
-export function allowedFrames(problem: Problem, line: Line): Set<FrameId> {
-  const itemOf = new Map(problem.items.map((i) => [i.id, i]))
-  const parent = new Map(problem.frames.map((f) => [f.id, f.parent]))
-  const allowed = new Set<FrameId>()
-  for (const end of [line.a, line.b]) {
-    for (
-      let f: FrameId | undefined = itemOf.get(end.item)?.frame;
-      f !== undefined;
-      f = parent.get(f)
-    ) {
-      allowed.add(f)
-    }
-  }
-  return allowed
 }
 
 const WALLS: Side[] = ['top', 'right', 'bottom', 'left']

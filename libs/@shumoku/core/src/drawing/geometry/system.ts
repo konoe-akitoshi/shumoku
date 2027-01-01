@@ -3,10 +3,10 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { type AxisInput, CycleError, midpoint, packEarly, packLate, solveAxis } from '../axis.js'
+import { type FrameId, ROOT } from '../ids.js'
 import { frameIn, frameKey, hasFrame, splitSide, varKey } from '../keys.js'
 import { InvariantError, must } from '../must.js'
 import { gapsOf, marginsOf } from '../ports.js'
-import { type FrameId, ROOT } from '../problem.js'
 import type { Var } from '../tracks.js'
 import type { Plan } from './plan.js'
 

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { compare } from '../structure/keys.js'
-import type { ItemId, Level } from './problem.js'
+import { compare } from '../structure/index.js'
+import type { ItemId } from './ids.js'
+import type { Level } from './problem.js'
 
 /**
  * Which items stand level with each other, and how they are held there. The structure puts two

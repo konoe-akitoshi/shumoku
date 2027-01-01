@@ -14,9 +14,7 @@ import {
   layoutNetwork as layoutNetworkWith,
   type NetworkModel,
 } from '@shumoku/core'
-import { drawingMetrics } from './kit/drawing-metrics.js'
-import { createKit, type TextMetrics } from './kit/measure.js'
-import type { Base } from './kit/tokens.js'
+import { type Base, createKit, drawingMetrics, type TextMetrics } from './kit/index.js'
 
 export interface DrawOptions {
   /** Body font size and base line width; every size follows from them. */

@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { compare } from '../../structure/keys.js'
-import type { NodeId } from '../../structure/types.js'
+import { compare, type NodeId } from '../../structure/index.js'
+import { inHintOrder } from '../hint-order.js'
+import type { FrameId, ItemId } from '../ids.js'
 import { dummyIn, frameIn, frameKey } from '../keys.js'
 import { must } from '../must.js'
-import type { FrameId, ItemId } from '../problem.js'
-import { inHintOrder } from './order.js'
 import type { Basis, Cluster, Row, State, Wires } from './types.js'
 
 /**

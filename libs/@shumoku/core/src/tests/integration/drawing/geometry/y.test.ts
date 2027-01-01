@@ -5,9 +5,9 @@
 import { describe, expect, it } from 'vitest'
 import { solveAxes } from '../../../../drawing/geometry.js'
 import { after, type Sep } from '../../../../drawing/geometry/system.js'
+import { planningOf } from '../../../../drawing/geometry/testing.js'
 import { flowRoom } from '../../../../drawing/kin.js'
 import { randomYaml } from '../../../../drawing/testing/random.js'
-import { planningOf } from '../../../../drawing/testing/stages.js'
 import { generatedYaml } from '../../../../drawing/testing/support.js'
 import { sampleNetworkYaml } from '../../../../fixtures/index.js'
 

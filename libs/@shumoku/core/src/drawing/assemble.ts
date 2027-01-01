@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type { Node } from '../models/types.js'
-import { compare } from '../structure/keys.js'
-import type { NodeId } from '../structure/types.js'
+import type { Node } from '../models/index.js'
+import { compare, type NodeId } from '../structure/index.js'
+import { ROOT } from './ids.js'
 import { frameKey, splitSide } from './keys.js'
 import type { Box, Point } from './metrics.js'
 import { assertNever } from './must.js'
-import { type Geometry, type Guest, type Problem, ROOT } from './problem.js'
+import type { Geometry, Guest, Problem } from './problem.js'
 import type { Scene, Side } from './scene.js'
 import { shapeWires } from './shape.js'
 import type { Turn } from './turns.js'

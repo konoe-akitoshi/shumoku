@@ -22,7 +22,7 @@
  */
 
 import type { Scene } from '../types'
-import type { LegacyNode, LegacyTermination } from './legacy-network'
+import type { LegacyNode, LegacyTermination } from './legacy-graph'
 
 export interface TerminationMigrationStats {
   /** Termination Nodes removed from `nodes`. */

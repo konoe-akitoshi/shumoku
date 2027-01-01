@@ -3,7 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import type * as input from '../input/model.js'
+import type * as input from '../input/index.js'
 import { upstreamOf } from './upstream.js'
 
 const link = (a: string, b: string, speed?: input.Rate): input.Link => ({

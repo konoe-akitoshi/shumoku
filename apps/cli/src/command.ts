@@ -24,6 +24,7 @@ export interface CliCommand {
   examples: string[]
 }
 
+/** @public */
 export const renderCommand = {
   name: 'render',
   summary: 'Render a network YAML to SVG/HTML/PNG',

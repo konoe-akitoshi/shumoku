@@ -3,7 +3,19 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 export * from './discovery-policy.js'
-export * from './identity.js'
+export {
+  addressKey,
+  type DeviceKeys,
+  deviceKeysOfIdentity,
+  type IdentityKey,
+  keyHash,
+  nodeIdentityKeys,
+  nodeIdentityQuality,
+  portIdentityKeys,
+  portIdentityQuality,
+  type PortKeys,
+  segmentAddressesOf,
+} from './identity.js'
 export * from './interface-name.js'
 export * from './metrics-binding.js'
 export * from './resolve-network.js'

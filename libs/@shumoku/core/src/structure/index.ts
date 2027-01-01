@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type * as input from '../input/model.js'
+import type * as input from '../input/index.js'
 import { analysisGraph, routingDomainRef, segmentRef } from './analysis-graph.js'
 import { boundaryCandidates, orientPlanes } from './orientation.js'
 import { derivePlanes } from './planes.js'
@@ -95,7 +95,7 @@ export function deriveStructure(network: input.Network, options: DeriveOptions =
 }
 
 export { analysisGraph } from './analysis-graph.js'
-export { setKey } from './keys.js'
+export { compare, joinKey, setKey, sorted, splitKey } from './keys.js'
 export { boundaryCandidates, orientPlanes } from './orientation.js'
 export { derivePlanes } from './planes.js'
 export type {

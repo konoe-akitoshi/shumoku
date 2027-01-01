@@ -139,6 +139,10 @@ jobs:
       - name: Verify brand asset copies
         run: pnpm run check:brand-assets
 
+      # `pnpm run lint` runs it too; this step comes first and annotates the pull request.
+      - name: Lint import boundaries
+        run: pnpm run lint:imports --format github
+
       - name: Lint+Format
         run: pnpm run lint
 

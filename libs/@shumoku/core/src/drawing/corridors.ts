@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
+import type { FrameId, ItemId } from './ids.js'
 import {
   type CellSlotKey,
   type ColumnSlotKey,
@@ -20,7 +21,7 @@ import {
 } from './keys.js'
 import type { Layers } from './layers.js'
 import { must } from './must.js'
-import type { FrameId, ItemId, Problem } from './problem.js'
+import type { Problem } from './problem.js'
 import type { Side } from './scene.js'
 
 /**

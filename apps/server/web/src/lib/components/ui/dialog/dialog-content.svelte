@@ -3,8 +3,8 @@
   import { XIcon } from 'phosphor-svelte'
   import type { ComponentProps, Snippet } from 'svelte'
   import { cn, type WithoutChildrenOrChild } from '#lib/utils.js'
+  import DialogOverlay from './dialog-overlay.svelte'
   import DialogPortal from './dialog-portal.svelte'
-  import * as Dialog from './index.js'
 
   let {
     ref = $bindable(null),
@@ -21,7 +21,7 @@
 </script>
 
 <DialogPortal {...portalProps}>
-  <Dialog.Overlay />
+  <DialogOverlay />
   <DialogPrimitive.Content
     bind:ref
     data-slot="dialog-content"

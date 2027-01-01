@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
+import type { FrameId } from '../ids.js'
 import { dummyIn, frameIn, hasDummy } from '../keys.js'
-import { boxKey, type FrameId } from '../problem.js'
+import { boxKey } from '../problem.js'
 import type { Costs, Flat, Lookup, State } from './types.js'
 
 /**

@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/@import-lint/cli/config.schema.json",
+  // Every directory is a package: what it exports is open to its own files and its subdirectories.
+  // The rest import it through the directory's index.ts. Each app in `packageDirectory` is one
+  // package as a whole.
+  "include": ["libs", "apps", "scripts"],
+  // The tests of the drawing stages and of the structure read their internals on purpose.
+  "exclude": ["libs/@shumoku/core/src/tests/**"],
+  "rules": {
+    "package-access": {
+      "defaultImportability": "package",
+      "indexLoophole": true,
+      // `!app/**` leaves the app's own directory a package, and its subdirectories part of it.
+      "packageDirectory": [
+        "**",
+        "!apps/docs/**",
+        "!apps/editor/**",
+        "!apps/server/api/**",
+        "!apps/server/web/**",
+      ],
+      // A stage of the drawing (layers.ts) is the entry to the directory of its steps (layers/).
+      "filenameLoophole": true,
+    },
+  },
+}

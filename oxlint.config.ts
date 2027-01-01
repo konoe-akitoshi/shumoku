@@ -8,6 +8,10 @@ import type { OxlintConfig } from 'vite-plus/lint'
 const error = 'error'
 const warn = 'warn'
 
+// A relative path into another package: from the repository root (`../libs/`, `../apps/`), or into a
+// directory that has sources of its own (`../cli/src/`, `../../core/dist/`).
+const anotherPackage = String.raw`^(\.\./)+((libs|apps)/|([^./][^/]*/)+(src|dist|test|scripts)/)`
+
 const rules: OxlintConfig['rules'] = {
   // correctness
   'eslint/constructor-super': error,
@@ -41,6 +45,7 @@ const rules: OxlintConfig['rules'] = {
   'eslint/no-nonoctal-decimal-escape': error,
   'eslint/no-obj-calls': error,
   'eslint/no-redeclare': error,
+  'eslint/no-restricted-imports': relativeImportsOutside(anotherPackage),
   'eslint/no-script-url': error,
   'eslint/no-self-assign': error,
   'eslint/no-self-compare': error,
@@ -70,6 +75,8 @@ const rules: OxlintConfig['rules'] = {
   'eslint/require-yield': error,
   'eslint/use-isnan': error,
   'eslint/valid-typeof': error,
+  // `ignoreTypes` is on by default and would let a cycle through with one type-only import in it.
+  'import/no-cycle': [error, { ignoreTypes: false }],
   'oxc/bad-min-max-func': error,
   'typescript/no-misused-new': error,
   'typescript/no-non-null-asserted-optional-chain': error,
@@ -152,12 +159,23 @@ const rules: OxlintConfig['rules'] = {
   'unicorn/prefer-node-protocol': warn,
 }
 
+const serverWebImports = {
+  files: ['apps/server/web/**'],
+  rules: {
+    'eslint/no-restricted-imports': relativeImportsOutside(
+      anotherPackage,
+      String.raw`^(\.\./)+api/`,
+    ),
+  },
+} satisfies NonNullable<OxlintConfig['overrides']>[number]
+
 const baseLint = {
-  plugins: ['eslint', 'typescript', 'unicorn', 'oxc'],
+  plugins: ['eslint', 'import', 'typescript', 'unicorn', 'oxc'],
   categories: { correctness: 'off' },
   // As Biome did, report a suppression comment that suppresses nothing.
   options: { reportUnusedDisableDirectives: 'warn' },
   rules,
+  overrides: [serverWebImports],
   ignorePatterns: [
     '**/dist/**',
     '**/build/**',
@@ -179,6 +197,22 @@ export const lint = {
     },
   },
   overrides: [
+    ...baseLint.overrides,
+    {
+      // These read the source of a package that does not export what they need: the docs describe
+      // the CLI's command, the Pages Function runs the docs' language negotiation, the Server's
+      // scripts read the API, and the brand check compares the renderer's copy.
+      files: [
+        'apps/docs/src/lib/data/references/cli.ts',
+        'apps/server/scripts/openapi.ts',
+        'apps/server/scripts/runtime-assets.test.ts',
+        'functions/*.ts',
+        'scripts/check-brand-assets.ts',
+      ],
+      rules: {
+        'eslint/no-restricted-imports': 'off',
+      },
+    },
     {
       files: ['apps/docs/src/**/*.ts'],
       rules: {
@@ -214,3 +248,8 @@ export default {
   },
   ignorePatterns: [...baseLint.ignorePatterns, '**/*.{js,mjs,cjs,ts,mts,cts}'],
 } satisfies OxlintConfig
+
+function relativeImportsOutside(...regexes: string[]): [typeof error, object] {
+  const message = 'Import another package by its name, not by a relative path.'
+  return [error, { patterns: regexes.map((regex) => ({ regex, message })) }]
+}

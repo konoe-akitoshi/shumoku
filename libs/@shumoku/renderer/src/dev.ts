@@ -4,7 +4,7 @@
 
 import { lightTheme, sampleNetworkModel } from '@shumoku/core'
 import { mount, unmount } from 'svelte'
-import ShumokuRenderer from './components/ShumokuRenderer.svelte'
+import { ShumokuRenderer } from './components/index.js'
 import { drawNetworkScene } from './draw.js'
 
 let currentInstance: ReturnType<typeof mount> | null = null

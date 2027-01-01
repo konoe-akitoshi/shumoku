@@ -18,12 +18,18 @@
  */
 
 import { colorDistance, OK_JND, oklchToHex } from './tone.js'
-import type { SurfaceColors } from './types.js'
 
 /** How far apart two groups' edges are, which carry their colour: a frame's edge is a line. */
 export const GROUP_EDGE_DISTINCT = 3 * OK_JND
 /** How far apart two groups' fills are: a faint tint, only noticed. */
 export const GROUP_FILL_DISTINCT = OK_JND
+
+/** What a group is drawn in: its fill, its edge and its heading. */
+export interface SurfaceColors {
+  fill: string
+  stroke: string
+  text: string
+}
 
 /** The tone a theme colours groups in. */
 export interface GroupTone {

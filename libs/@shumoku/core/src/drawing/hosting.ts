@@ -15,9 +15,9 @@
  * The network is not changed.
  */
 
-import type * as input from '../input/model.js'
-import type { Node } from '../models/types.js'
-import { compare, sorted } from '../structure/keys.js'
+import type * as input from '../input/index.js'
+import type { Node } from '../models/index.js'
+import { compare, sorted } from '../structure/index.js'
 
 export interface Hosting {
   /** By host node, the guests drawn inside its box, in id order. */

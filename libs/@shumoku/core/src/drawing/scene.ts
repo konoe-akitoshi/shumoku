@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type { Link, Node, Subgraph } from '../models/types.js'
+import type { Link, Node, Subgraph } from '../models/index.js'
 import type { Box, Point } from './metrics.js'
 
 export type Side = 'top' | 'bottom' | 'left' | 'right'

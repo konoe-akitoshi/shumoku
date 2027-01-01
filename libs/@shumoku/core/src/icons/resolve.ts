@@ -15,8 +15,7 @@
  * `kind`/`type` still gets a recognizable shape.
  */
 
-import type { NodeSpec } from '../models/types.js'
-import { specDeviceType } from '../models/types.js'
+import { type NodeSpec, specDeviceType } from '../models/index.js'
 import { getDeviceIcon } from './generated-icons.js'
 
 export type ResolvedIcon = { kind: 'inline'; svg: string } | { kind: 'url'; url: string }

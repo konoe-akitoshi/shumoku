@@ -12,10 +12,11 @@
  */
 
 import { type Node, resolveIcon, specDeviceType } from '@shumoku/core'
-import { sanitizeInlineIcon } from '../lib/sanitize-icon.js'
+import { sanitizeInlineIcon } from '../sanitize-icon.js'
 import type { KitColors } from './colors.js'
 import { type LabelRole, nodeContent } from './content.js'
-import { cardMetrics, contentWidth, type Kit } from './measure.js'
+import type { Kit } from './kit.js'
+import { cardMetrics, contentWidth } from './measure.js'
 import type { Box } from './scene.js'
 import { dashOf } from './tokens.js'
 

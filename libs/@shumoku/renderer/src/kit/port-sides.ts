@@ -21,7 +21,8 @@
  */
 
 import type { DrawingPortBox, DrawingPortLabelSpec, DrawingPortSideLayout } from '@shumoku/core'
-import { type Kit, portLabelSize } from './measure.js'
+import type { Kit } from './kit.js'
+import { portLabelSize } from './measure.js'
 import { commonPrefix, displayPortNames } from './port-name.js'
 
 type Side = 'top' | 'bottom' | 'left' | 'right'

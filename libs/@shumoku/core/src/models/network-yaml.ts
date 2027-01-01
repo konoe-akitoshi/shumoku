@@ -3,8 +3,8 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { CORE_SCHEMA, dump, load, mergeTag } from 'js-yaml'
-import { checkNetwork, NetworkInputError } from '../input/check.js'
-import type * as input from '../input/model.js'
+import { checkNetwork, NetworkInputError } from '../input/index.js'
+import type * as input from '../input/index.js'
 import type { NetworkModel } from './network-model.js'
 
 /** YAML 1.2's core schema, with the merge keys (`<<`) js-yaml 4 read by default. */

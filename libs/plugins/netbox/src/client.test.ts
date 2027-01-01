@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NetBoxClient, resolveNetboxAuth } from './client.js'
 import { convertToSourceNetwork } from './converter.js'
-import { fictionalCorp, fixtureFetch } from './fixtures/load.js'
+import { fictionalCorp, fixtureFetch } from './fixtures/index.js'
 
 // Synthetic fixtures with the documented v1/v2 shapes, never live credentials.
 const V1 = 'a'.repeat(40)

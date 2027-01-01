@@ -18,7 +18,8 @@ import {
   toNetworkGraph,
 } from '@shumoku/core'
 import { groupInsets } from './group-look.js'
-import { type Kit, nodeSize } from './measure.js'
+import type { Kit } from './kit.js'
+import { nodeSize } from './measure.js'
 import { portSides } from './port-sides.js'
 import { lineWidth, medianWireWidth } from './wire-width.js'
 

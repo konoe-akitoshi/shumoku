@@ -260,6 +260,9 @@ importers:
       '@changesets/cli':
         specifier: ^3.0.3
         version: 3.0.3
+      '@import-lint/cli':
+        specifier: ^0.2.0
+        version: 0.2.0
       '@rsvelte/cli':
         specifier: ^0.7.6
         version: 0.7.6(tsrs@7.1.0-rc.1)
@@ -1072,6 +1075,44 @@ packages:
     peerDependencies:
       hono: '>=4.11.2'
       zod: ^3.25.0 || ^4.0.0
+
+  '@import-lint/cli@0.2.0':
+    resolution: {integrity: sha512-YHF5MU2AdPlAwXRm7H/Y7nFgXteRXM5Eg2dY1NNQHo6CRoAketGdXW4JdyT//xUkEFKWY3I9VA9v6Fdt5dLfiA==}
+    engines: {node: '>=18'}
+    hasBin: true
+
+  '@import-lint/darwin-arm64@0.2.0':
+    resolution: {integrity: sha512-HFdc2Ni6heIwzobamcQR62UhsyBKP8kXi+5rElGvCFqCXZhJSP7uKCeOl45cFG+QR5AB0jhN+ZqznAxQe7H6Lg==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@import-lint/darwin-x64@0.2.0':
+    resolution: {integrity: sha512-TMfJP0kKBxqk9MLCmAcqXHnZ+yNMBkvzHlfj/7f5CbmKLMOwtzSP+9ba2bz442iwJdF668kycSpFwPtou0qhHw==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@import-lint/linux-arm64-gnu@0.2.0':
+    resolution: {integrity: sha512-jWPV7UYh+EGDFA9nv5XGQW+7gJwowRDSR6yGAIcQGy2oE5Iz/LYK2eAEiM5nmNv/WBb81FnLqETjEy4IJWo8Bw==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@import-lint/linux-x64-gnu@0.2.0':
+    resolution: {integrity: sha512-zvGlm0QpnYebwFGDodlg4RplB9vz377HHf5VIpqJJfkfiNpsSNNqnLj95V6b1vCqSDWRHe+9ayxqNAKpD7uAEw==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@import-lint/linux-x64-musl@0.2.0':
+    resolution: {integrity: sha512-MB/2yzYUyxSXc4hABb24GrgjzK6iB1O5PqCfSEUMgpckxs2ewdk+pttLmr52iexdc/i1j9vaAua9Xbz++Y1yMQ==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@import-lint/win32-x64@0.2.0':
+    resolution: {integrity: sha512-UV56/XFsc6tdyqW+lmXuzMxAyI3xM9MjOXifJ+CN1ZKPUXE7xyF3CPdlnh8J/ThvCcC8isDtvEMdUdLrZMoB1Q==}
+    cpu: [x64]
+    os: [win32]
 
   '@internationalized/date@3.12.4':
     resolution: {integrity: sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ==}
@@ -4437,6 +4478,33 @@ snapshots:
     dependencies:
       hono: 5.0.2
       zod: 4.6.7
+
+  '@import-lint/cli@0.2.0':
+    optionalDependencies:
+      '@import-lint/darwin-arm64': 0.2.0
+      '@import-lint/darwin-x64': 0.2.0
+      '@import-lint/linux-arm64-gnu': 0.2.0
+      '@import-lint/linux-x64-gnu': 0.2.0
+      '@import-lint/linux-x64-musl': 0.2.0
+      '@import-lint/win32-x64': 0.2.0
+
+  '@import-lint/darwin-arm64@0.2.0':
+    optional: true
+
+  '@import-lint/darwin-x64@0.2.0':
+    optional: true
+
+  '@import-lint/linux-arm64-gnu@0.2.0':
+    optional: true
+
+  '@import-lint/linux-x64-gnu@0.2.0':
+    optional: true
+
+  '@import-lint/linux-x64-musl@0.2.0':
+    optional: true
+
+  '@import-lint/win32-x64@0.2.0':
+    optional: true
 
   '@internationalized/date@3.12.4':
     dependencies:

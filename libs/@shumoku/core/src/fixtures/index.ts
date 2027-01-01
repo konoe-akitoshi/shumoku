@@ -6,8 +6,7 @@
  * Sample network fixtures for testing and playground
  */
 
-import type { DrawingLayer, NetworkModel } from '../models/network-model.js'
-import { readNetworkModel } from '../models/network-yaml.js'
+import { type DrawingLayer, type NetworkModel, readNetworkModel } from '../models/index.js'
 
 /**
  * Sample network as people write it: HA routers, firewalls, a VPN to the cloud, a DMZ and a

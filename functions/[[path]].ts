@@ -5,6 +5,7 @@ import { languageRedirect, unprefixedPage } from '../apps/docs/src/lib/features/
 
 type Context = { request: Request; env: { ASSETS: { fetch(request: Request): Promise<Response> } } }
 
+/** @public */
 export const onRequest = ({ request, env }: Context) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request)
   return new URL(request.url).pathname === '/'

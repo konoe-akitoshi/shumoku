@@ -2,7 +2,7 @@
  * SVG ↔ Screen coordinate conversion, and the lane geometry overlays draw beside a wire.
  */
 
-import { polylinePath as roundedPath } from '../kit/wire-look.js'
+import { polylinePath as roundedPath } from '../kit/index.js'
 
 type Point = { x: number; y: number }
 

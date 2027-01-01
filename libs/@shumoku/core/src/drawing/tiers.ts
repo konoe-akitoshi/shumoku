@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { deviceTypeOf } from '../models/network-model-graph.js'
+import { deviceTypeOf } from '../models/index.js'
 
 /**
  * Device types by how near the way out of a network they usually stand, nearest first: what lies

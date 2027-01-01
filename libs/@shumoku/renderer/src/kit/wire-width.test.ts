@@ -4,7 +4,7 @@
 
 import type { Link } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
-import { createKit } from './measure.js'
+import { createKit } from './kit.js'
 import { lineWidth, medianWireWidth } from './wire-width.js'
 
 const kit = createKit()

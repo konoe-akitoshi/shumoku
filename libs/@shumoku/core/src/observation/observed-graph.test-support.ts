@@ -11,23 +11,24 @@
  * onto the drawn graph so the assertions read as before. Not built or published.
  */
 
-import { fromNetworkGraph } from '../models/network-model-from-graph.js'
-import { toNetworkGraph } from '../models/network-model-graph.js'
-import type { ObservationLayer, SourceNetwork } from '../models/network-model.js'
-import type {
-  Attachment,
-  Identity,
-  Link,
-  LinkObservation,
-  NetworkGraph,
-  Node,
-  NodeExclusion,
-  NodeObservation,
-  NodePort,
-  PortObservation,
-  Subgraph,
-  SubgraphObservation,
-} from '../models/types.js'
+import {
+  type Attachment,
+  fromNetworkGraph,
+  type Identity,
+  type Link,
+  type LinkObservation,
+  type NetworkGraph,
+  type Node,
+  type NodeExclusion,
+  type NodeObservation,
+  type NodePort,
+  type ObservationLayer,
+  type PortObservation,
+  type SourceNetwork,
+  type Subgraph,
+  type SubgraphObservation,
+  toNetworkGraph,
+} from '../models/index.js'
 import { type ResolvedNetwork, resolveNetwork, type SourceSnapshot } from './resolve-network.js'
 import type { ResolveOptions } from './types.js'
 

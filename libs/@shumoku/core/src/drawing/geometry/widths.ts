@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
+import { ROOT } from '../ids.js'
 import { frameKey, type LaneKey } from '../keys.js'
 import { keepOff, pitchOf, whiteOf } from '../kin.js'
 import { must } from '../must.js'
-import { ROOT } from '../problem.js'
 import type { Lane, Var } from '../tracks.js'
 import type { Plan } from './plan.js'
 import { type Axis, after, type Constraints, join, portChain, type Sep } from './system.js'

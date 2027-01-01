@@ -10,7 +10,8 @@
 import type { Link } from '@shumoku/core'
 import type { KitColors } from './colors.js'
 import { captionContent } from './content.js'
-import { captionSize, type Kit } from './measure.js'
+import type { Kit } from './kit.js'
+import { captionSize } from './measure.js'
 import type { Point } from './scene.js'
 
 export interface CaptionLook {

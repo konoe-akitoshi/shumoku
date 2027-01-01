@@ -65,10 +65,11 @@ import type {
 import { buildNetwork, ingestNetwork } from './contribution-store.js'
 import type { DataSourceService } from './datasource.js'
 import { isDeriving, kickDerivation } from './derivation.js'
+import type { DeriveResult } from './derive.js'
 import { shownModel } from './display-filter.js'
 import { adoptOrMintForGraph, readLinkEntities, resolveEntityAlias } from './entity-registry.js'
 import { planLinkAutoMap, unionInterfacesAcrossSources } from './link-automap.js'
-import type { ResolvedEntities, ResolvedRecord } from './resolved-record.js'
+import type { ResolvedRecord } from './resolved-record.js'
 import { computeScopeSources } from './scope-sources.js'
 import { TopologySourcesService } from './topology-sources.js'
 
@@ -481,17 +482,6 @@ export interface ParsedTopology {
   /** Served from an artifact older than the current composition revision —
    *  a background bake is (re)building the fresh one. */
   stale?: boolean
-}
-
-/** What the derive worker sends back (apps/server/api/src/services/derive-worker.ts). */
-export interface DeriveResult {
-  /** The whole merged model, every element named by its registry entity. */
-  model: NetworkModel
-  scene: DrawingScene
-  /** The merge's record, keyed by the model's element ids. */
-  observation: ObservationLayer
-  /** The registry entity of each element; every element is already named by it. */
-  entities: ResolvedEntities
 }
 
 export class TopologyService {

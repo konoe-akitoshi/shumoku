@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
+import { type FrameId, ROOT } from './ids.js'
 import { frameKey } from './keys.js'
-import { type Frame, type FrameId, type Item, type Problem, ROOT } from './problem.js'
+import type { Frame, Item, Problem } from './problem.js'
 
 /** The nesting of frames and items, looked up both ways. */
 export interface Tree {

@@ -3,7 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, test } from 'vitest'
-import type { SourceNetwork } from '../models/network-model.js'
+import type { SourceNetwork } from '../models/index.js'
 import { resolveNetwork } from './resolve-network.js'
 
 test('the order a person chose rides through the merge with the settings', () => {

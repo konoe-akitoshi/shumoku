@@ -2,7 +2,7 @@ import { readNetworkModel, sampleNetworkModel } from '@shumoku/core'
 import { render } from 'svelte/server'
 import { describe, expect, it } from 'vitest'
 import { drawNetworkScene } from '../draw.js'
-import { drawnPortKey } from '../kit/port-look.js'
+import { drawnPortKey } from '../kit/index.js'
 import ShumokuRenderer from './ShumokuRenderer.svelte'
 
 describe('ShumokuRenderer', () => {

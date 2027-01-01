@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { inversions } from '../../../../drawing/layers/cost.js'
 import { flatten } from '../../../../drawing/layers/flatten.js'
-import { layerStagesOf } from '../../../../drawing/testing/stages.js'
+import { layerStagesOf } from '../../../../drawing/layers/testing.js'
 import { generatedYaml } from '../../../../drawing/testing/support.js'
 
 type Pairs = { p: number; q: number; w: number }[]

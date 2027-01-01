@@ -107,6 +107,7 @@ function createContractApi(services: AppServices) {
 /** Every route of the API under `/api`, typed for the Web UI's `hc` client. */
 export type AppType = ReturnType<typeof createContractApi>
 
+/** @public */
 export function createOpenApiDocument(
   services: AppServices,
   options: OpenApiDocumentOptions,
