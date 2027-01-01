@@ -16,7 +16,8 @@ import {
   Trash,
 } from 'phosphor-svelte'
 import { diagramState } from '../context.svelte'
-import { clipboard, detailPanel } from '../state'
+import { clipboard } from '../state/clipboard.svelte'
+import { detailPanel } from '../state/detail-panel.svelte'
 import { openPalette } from './palette.svelte'
 import { defineAction } from './registry'
 import type { Action, ActionContext } from './types'

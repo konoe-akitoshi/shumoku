@@ -16,7 +16,6 @@
   import { ArrowRightIcon, CheckCircleIcon } from 'phosphor-svelte'
   import { api } from '#lib/api.js'
   import { Button } from '#lib/components/ui/button/index.js'
-  import type { MetricsData } from '#lib/metrics.js'
   import {
     hostInterfaces,
     linkMapping,
@@ -25,6 +24,7 @@
     mappingStore,
     nodeMapping,
   } from '#lib/stores/index.js'
+  import type { MetricsData } from '#lib/stores/metrics.js'
   import type { EdgeEndpoint, Identity, MetricsMapping } from '#lib/types.js'
   import { nodeLabelById, nodeLabel as resolveNodeLabel } from '#lib/utils/node-label.js'
   import { useTopologyCtx } from '../_context.svelte'

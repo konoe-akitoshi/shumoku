@@ -11,9 +11,9 @@
 // =========================================================================
 
 import type { Link, Node, Termination } from '@shumoku/core'
-import { cableLengthMeters, cableSegmentLengths, formatMeters } from '../scene'
+import { cableLengthMeters, cableSegmentLengths, formatMeters } from '../scene/cable-length'
 import type { AssignmentRow, Scene } from '../types'
-import { nodeDisplayLabel } from '../utils/index'
+import { nodeDisplayLabel } from '../utils/labels'
 
 function formatLength(m: number): string {
   return `${formatMeters(m)}m`

@@ -3,7 +3,7 @@
 
 import { newId } from '@shumoku/core'
 import { diagramState } from '#lib/context.svelte.js'
-import { moveWireDrag, planWireDrag, type WirePoint } from '#lib/scene/index.js'
+import { moveWireDrag, planWireDrag, type WirePoint } from '#lib/scene/wire-drag.js'
 
 export type Waypoint = { x: number; y: number }
 

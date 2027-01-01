@@ -6,7 +6,7 @@ vi.mock('./state/cache.svelte', async (importOriginal) => {
 })
 
 import { diagramState } from './context.svelte'
-import { cache } from './state'
+import { cache } from './state/cache.svelte'
 import { NETED_FORMAT_VERSION } from './types'
 
 test('settings edits, undo and redo retain presentation and each schedule persistence', async () => {

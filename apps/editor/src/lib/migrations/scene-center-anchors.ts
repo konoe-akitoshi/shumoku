@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { Node, Termination } from '@shumoku/core'
-import { effectiveNodeScale, sceneNodeSize } from '../scene'
+import { effectiveNodeScale, sceneNodeSize } from '../scene/node-geometry'
 import type { Scene } from '../types'
 
 export interface SceneAnchorMigrationStats {
