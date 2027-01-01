@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type * as input from '../../input/model.js'
-import { readNetworkModel } from '../../models/network-yaml.js'
-import { deriveStructure } from '../../structure/index.js'
-import type { Structure } from '../../structure/types.js'
+import type * as input from '../../input/index.js'
+import { readNetworkModel } from '../../models/index.js'
+import { deriveStructure, type Structure } from '../../structure/index.js'
 import { splitSide } from '../keys.js'
 import type { Parts } from '../layout.js'
 import type { Metrics, PortSideLayout } from '../metrics.js'

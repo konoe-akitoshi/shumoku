@@ -3,8 +3,8 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import type * as input from '../input/model.js'
-import type { Node } from '../models/types.js'
+import type * as input from '../input/index.js'
+import type { Node } from '../models/index.js'
 import { drawnInPlace, hostBox, hostingOf } from './hosting.js'
 
 const net = (n: Partial<input.Network>): input.Network =>

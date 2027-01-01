@@ -2,12 +2,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type * as input from '../input/model.js'
-import { toNetworkGraph } from '../models/network-model-graph.js'
-import type { NetworkModel } from '../models/network-model.js'
-import type { Link, Node, Subgraph } from '../models/types.js'
-import { compare, joinKey, sorted } from '../structure/keys.js'
-import type { NodeId, Structure, Vertex } from '../structure/types.js'
+import type * as input from '../input/index.js'
+import {
+  type Link,
+  type NetworkModel,
+  type Node,
+  type Subgraph,
+  toNetworkGraph,
+} from '../models/index.js'
+import {
+  compare,
+  joinKey,
+  type NodeId,
+  sorted,
+  type Structure,
+  type Vertex,
+} from '../structure/index.js'
 import { slotOf } from './ground.js'
 import { drawnInPlace, hostBox, hostingOf, poolFrameId, poolsByPlace } from './hosting.js'
 import type { SideKey } from './keys.js'

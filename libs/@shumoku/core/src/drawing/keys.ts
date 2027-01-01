@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { joinKey, splitKey } from '../structure/keys.js'
+import { joinKey, splitKey } from '../structure/index.js'
 import { InvariantError } from './must.js'
 import type { FrameId } from './problem.js'
 import type { Side } from './scene.js'

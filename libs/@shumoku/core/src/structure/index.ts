@@ -95,7 +95,7 @@ export function deriveStructure(network: input.Network, options: DeriveOptions =
 }
 
 export { analysisGraph } from './analysis-graph.js'
-export { setKey } from './keys.js'
+export { compare, joinKey, setKey, sorted, splitKey } from './keys.js'
 export { boundaryCandidates, orientPlanes } from './orientation.js'
 export { derivePlanes } from './planes.js'
 export type {

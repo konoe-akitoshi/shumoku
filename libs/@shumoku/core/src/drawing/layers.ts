@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { compare } from '../structure/keys.js'
-import type { NodeId } from '../structure/types.js'
+import { compare, type NodeId } from '../structure/index.js'
 import { type DummyKey, dummyIn, type PortKey, type SideKey } from './keys.js'
 import { basisOf } from './layers/basis.js'
 import { judgeOf, total } from './layers/cost.js'

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
+import { inHintOrder } from './hint-order.js'
 import { frameIn, frameKey, isDummyKey } from './keys.js'
 import type { Layers } from './layers.js'
-import { inHintOrder } from './layers/order.js'
 import type { FrameId, ItemId, Problem } from './problem.js'
 import type { Ranks } from './ranks.js'
 

@@ -3,8 +3,8 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import type { Link, Node, Subgraph } from '../../models/types.js'
-import type { Structure } from '../../structure/types.js'
+import type { Link, Node, Subgraph } from '../../models/index.js'
+import type { Structure } from '../../structure/index.js'
 import type { Box, Point } from '../metrics.js'
 import type { Scene } from '../scene.js'
 import { drawingReport } from './report.js'

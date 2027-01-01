@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type * as input from '../../input/model.js'
-import type { Link } from '../../models/types.js'
-import { compare, joinKey } from '../../structure/keys.js'
-import type { Structure, Vertex } from '../../structure/types.js'
+import type * as input from '../../input/index.js'
+import type { Link } from '../../models/index.js'
+import { compare, joinKey, type Structure, type Vertex } from '../../structure/index.js'
 import { type SideKey, sideKey, splitSide } from '../keys.js'
 import { type Keeps, keepOff, keepsOf } from '../kin.js'
 import type { Box, Metrics, Point } from '../metrics.js'

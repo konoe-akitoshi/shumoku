@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { compare, joinKey } from '../../structure/keys.js'
+import { compare, joinKey } from '../../structure/index.js'
 import { dummyIn, dummyKey, frameIn, frameKey, hasDummy } from '../keys.js'
 import { InvariantError } from '../must.js'
 import type { FrameId } from '../problem.js'
