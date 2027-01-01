@@ -3,12 +3,12 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import type { Link, Node, Subgraph } from '../models/types.js'
-import type { Structure } from '../structure/types.js'
-import type { Box, Point } from './metrics.js'
-import type { Scene } from './scene.js'
-import { drawingReport } from './testing/report.js'
-import { testMetrics } from './testing/support.js'
+import type { Link, Node, Subgraph } from '../../models/types.js'
+import type { Structure } from '../../structure/types.js'
+import type { Box, Point } from '../metrics.js'
+import type { Scene } from '../scene.js'
+import { drawingReport } from './report.js'
+import { testMetrics } from './support.js'
 
 const node = (id: string, parent?: string): Node => ({ id, label: id, ...(parent && { parent }) })
 const group = (id: string, parent?: string): Subgraph => ({

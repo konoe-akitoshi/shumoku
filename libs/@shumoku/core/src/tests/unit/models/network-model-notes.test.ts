@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { fromNetworkGraph } from './network-model-from-graph.js'
-import { toNetworkGraph } from './network-model-graph.js'
-import { readNetworkModel } from './network-yaml.js'
+import { fromNetworkGraph } from '../../../models/network-model-from-graph.js'
+import { toNetworkGraph } from '../../../models/network-model-graph.js'
+import { readNetworkModel } from '../../../models/network-yaml.js'
 
 const graph = toNetworkGraph(
   readNetworkModel(`
