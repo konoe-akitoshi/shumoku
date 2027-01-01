@@ -17,7 +17,7 @@
     "build": "tsc --build --force",
     "build:data": "tsx src/build-data.ts",
     "dev": "tsc --watch",
-    "test": "vitest --passWithNoTests",
+    "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
