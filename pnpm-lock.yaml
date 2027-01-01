@@ -748,6 +748,8 @@ importers:
         specifier: workspace:*
         version: link:../../@shumoku/plugin-sdk
 
+  libs/utils: {}
+
 packages:
 
   '@appulsauce/svelte-grid@2.3.0':
