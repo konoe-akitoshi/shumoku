@@ -41,9 +41,9 @@
         id: node.id,
         label,
         spec: {
-          type,
-          vendor: hardware?.vendor,
-          model: hardware?.model,
+          ...(type !== undefined ? { type } : {}),
+          ...(hardware?.vendor !== undefined ? { vendor: hardware.vendor } : {}),
+          ...(hardware?.model !== undefined ? { model: hardware.model } : {}),
         },
       }
     })

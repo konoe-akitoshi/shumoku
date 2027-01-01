@@ -254,21 +254,30 @@
   // Closed needs to know WHICH source, so switching to it without a choice yet
   // pins the one Auto would have picked — the boundary does not move until the
   // operator says so, it just stops depending on priority.
+  function withScope(
+    topology: NonNullable<typeof ctx.topology>,
+    scopeMode: ScopeMode,
+    scopeSourceId: string | null | undefined,
+  ): NonNullable<typeof ctx.topology> {
+    if (scopeSourceId) return { ...topology, scopeMode, scopeSourceId }
+    const { scopeSourceId: _removed, ...rest } = topology
+    return { ...rest, scopeMode }
+  }
+
   function setScopeMode(mode: ScopeMode, sourceId?: string) {
     const scopeSourceId =
       mode === 'closed' ? (sourceId ?? ctx.topology?.scopeSourceId ?? autoScopeSourceId) : null
     if (ctx.topology) {
-      ctx.topology = { ...ctx.topology, scopeMode: mode, scopeSourceId: scopeSourceId ?? undefined }
+      ctx.topology = withScope(ctx.topology, mode, scopeSourceId)
     }
     api.topologies.composition
-      .set(ctx.topologyId, { scopeMode: mode, scopeSourceId })
+      .set(ctx.topologyId, {
+        scopeMode: mode,
+        ...(scopeSourceId !== undefined ? { scopeSourceId } : {}),
+      })
       .then((res) => {
         if (ctx.topology) {
-          ctx.topology = {
-            ...ctx.topology,
-            scopeMode: res.scopeMode,
-            scopeSourceId: res.scopeSourceId,
-          }
+          ctx.topology = withScope(ctx.topology, res.scopeMode, res.scopeSourceId)
         }
         ctx.bumpRevision()
       })
@@ -485,7 +494,9 @@
           status: result.snapshot.status,
           nodeCount: observed?.nodes.length ?? 0,
           linkCount: observed?.links.length ?? 0,
-          message: result.snapshot.statusMessage,
+          ...(result.snapshot.statusMessage !== undefined
+            ? { message: result.snapshot.statusMessage }
+            : {}),
           at: Date.now(),
         },
       }

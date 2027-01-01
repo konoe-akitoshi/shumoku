@@ -19,7 +19,9 @@ export function createTopologyObservationApplicationService(
         sourceId: observation.sourceId,
         capturedAt: observation.capturedAt,
         status: observation.status,
-        statusMessage: observation.statusMessage,
+        ...(observation.statusMessage !== undefined
+          ? { statusMessage: observation.statusMessage }
+          : {}),
         nodeCount: observation.nodeCount,
         linkCount: observation.linkCount,
         portCount: observation.portCount,

@@ -32,7 +32,8 @@ export class ShumokuRendererElement extends HTMLElement {
   // --- Props (setter updates $state, Svelte auto-reacts, no remount) ---
 
   set scene(value: Scene | undefined) {
-    this._props.scene = value
+    if (value !== undefined) this._props.scene = value
+    else delete this._props.scene
     if (value && !this._mounted) this._mount()
   }
   get scene(): Scene | undefined {
@@ -40,7 +41,8 @@ export class ShumokuRendererElement extends HTMLElement {
   }
 
   set theme(value: Theme | undefined) {
-    this._props.theme = value
+    if (value !== undefined) this._props.theme = value
+    else delete this._props.theme
   }
   get theme() {
     return this._props.theme
@@ -56,21 +58,24 @@ export class ShumokuRendererElement extends HTMLElement {
   // --- Callbacks (prefixed to avoid HTMLElement conflicts) ---
 
   set onshumokuselect(fn: RendererProps['onselect']) {
-    this._props.onselect = fn
+    if (fn !== undefined) this._props.onselect = fn
+    else delete this._props.onselect
   }
   get onshumokuselect() {
     return this._props.onselect
   }
 
   set onshumokucontextmenu(fn: RendererProps['oncontextmenu']) {
-    this._props.oncontextmenu = fn
+    if (fn !== undefined) this._props.oncontextmenu = fn
+    else delete this._props.oncontextmenu
   }
   get onshumokucontextmenu() {
     return this._props.oncontextmenu
   }
 
   set onshumokulabeledit(fn: RendererProps['onlabeledit']) {
-    this._props.onlabeledit = fn
+    if (fn !== undefined) this._props.onlabeledit = fn
+    else delete this._props.onlabeledit
   }
   get onshumokulabeledit() {
     return this._props.onlabeledit

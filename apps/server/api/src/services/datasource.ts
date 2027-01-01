@@ -72,18 +72,19 @@ export interface AttachedTopology {
 }
 
 function rowToDataSource(row: DataSourceRow): DataSource {
+  const polling = parsePolling(row.polling_json)
   return {
     id: row.id,
     name: row.name,
     type: row.type as DataSourceType,
     configJson: row.config_json,
     status: row.status as DataSourceStatus,
-    statusMessage: row.status_message ?? undefined,
-    lastCheckedAt: row.last_checked_at ?? undefined,
+    ...(row.status_message !== null ? { statusMessage: row.status_message } : {}),
+    ...(row.last_checked_at !== null ? { lastCheckedAt: row.last_checked_at } : {}),
     failCount: row.fail_count,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    polling: parsePolling(row.polling_json),
+    ...(polling !== undefined ? { polling } : {}),
   }
 }
 

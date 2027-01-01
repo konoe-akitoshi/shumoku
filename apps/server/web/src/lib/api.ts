@@ -1063,7 +1063,13 @@ export const shared = {
           query: alertQuery(options),
         }),
       )
-      return (data as PublicAlert[]).map((alert) => ({ ...alert, source: 'shared' }))
+      return (data as PublicAlert[]).map(({ host, nodeId, endTime, ...rest }) => ({
+        ...rest,
+        ...(host !== undefined ? { host } : {}),
+        ...(nodeId !== undefined ? { nodeId } : {}),
+        ...(endTime !== undefined ? { endTime } : {}),
+        source: 'shared',
+      }))
     },
   },
 }

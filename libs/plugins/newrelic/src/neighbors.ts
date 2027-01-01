@@ -64,11 +64,12 @@ export function resolveNeighbors(
       warnings.push(`Unresolved neighbor for ${device.host.name}/${local.name}`)
       continue
     }
+    const localInterfaceIdentity = interfaceIdentity(local)
     const neighbor: InterfaceNeighbor = {
       localInterface: local.name,
-      localInterfaceIdentity: interfaceIdentity(local),
-      remoteSysName: remoteName,
-      remoteChassisId: remoteChassis,
+      ...(localInterfaceIdentity !== undefined && { localInterfaceIdentity }),
+      ...(remoteName !== undefined && { remoteSysName: remoteName }),
+      ...(remoteChassis !== undefined && { remoteChassisId: remoteChassis }),
       remotePortId: port.name,
     }
     adjacencies.push({

@@ -65,7 +65,7 @@ export function groupAlerts(
       key,
       alerts: sorted,
       latest,
-      host: latest.host,
+      ...(latest.host !== undefined ? { host: latest.host } : {}),
       title: latest.title,
       severity,
       status: latest.status,

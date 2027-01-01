@@ -207,6 +207,7 @@ export class HuaweiNceCampusPlugin
     for (const ifName of ifNames) {
       if (seen.has(ifName)) continue
       seen.add(ifName)
+      const interfaceIdentity = buildIdentity({ ifName })
       for (const direction of ['in', 'out'] as const) {
         out.push({
           id: `${hostId}:${ifName}:${direction}`,
@@ -214,7 +215,7 @@ export class HuaweiNceCampusPlugin
           name: `${ifName} ${direction === 'in' ? 'received' : 'sent'}`,
           key: `nce.if.${direction}`,
           interfaceName: ifName,
-          interfaceIdentity: buildIdentity({ ifName }),
+          ...(interfaceIdentity ? { interfaceIdentity } : {}),
           direction,
         })
       }
@@ -376,9 +377,10 @@ export class HuaweiNceCampusPlugin
   private async fetchLinkFactsByPort(): Promise<Map<string, NcePortLinkFacts>> {
     const byPort = new Map<string, NcePortLinkFacts>()
     for (const l of await this.fetchNetworkLinks()) {
+      const capacityBps = linkCapacityBps(l)
       const facts: NcePortLinkFacts = {
         ...(l.linkstatus !== undefined ? { status: l.linkstatus } : {}),
-        ...(linkCapacityBps(l) !== undefined ? { capacityBps: linkCapacityBps(l) } : {}),
+        ...(capacityBps !== undefined ? { capacityBps } : {}),
       }
       if (facts.status === undefined && facts.capacityBps === undefined) continue
       if (l.anedn && l.aportname) byPort.set(`${l.anedn}|${l.aportname}`, facts)

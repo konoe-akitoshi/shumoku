@@ -540,6 +540,8 @@ export class ZabbixPlugin
       const direction = ZabbixPlugin.trafficDirection(item.key_)
       if (!direction) return [] // search is a substring match — drop incidental hits
       const interfaceName = ZabbixPlugin.interfaceNameOf(item.key_, item.name)
+      const unit = (item as ZabbixItem & { units?: string }).units
+      const interfaceIdentity = interfaceName ? buildIdentity({ ifName: interfaceName }) : undefined
       return [
         {
           id: item.itemid,
@@ -547,11 +549,11 @@ export class ZabbixPlugin
           name: item.name,
           key: item.key_,
           lastValue: item.lastvalue,
-          unit: (item as ZabbixItem & { units?: string }).units,
+          ...(unit !== undefined ? { unit } : {}),
           interfaceName,
           // Durable interface key for link-metric binding (Zabbix LLDP exposes
           // only ifName — no ifIndex/mac through the API).
-          ...(interfaceName ? { interfaceIdentity: buildIdentity({ ifName: interfaceName }) } : {}),
+          ...(interfaceIdentity ? { interfaceIdentity } : {}),
           direction,
         } satisfies HostItem,
       ]
@@ -565,13 +567,16 @@ export class ZabbixPlugin
    */
   async getInterfaceNeighbors(hostId: string): Promise<InterfaceNeighbor[]> {
     const { neighborsByHostId } = await this.fetchLldpData([hostId])
-    return (neighborsByHostId.get(hostId) ?? []).map((n) => ({
-      localInterface: n.localIf,
-      ...(n.localIf ? { localInterfaceIdentity: buildIdentity({ ifName: n.localIf }) } : {}),
-      ...(n.remSysname ? { remoteSysName: n.remSysname } : {}),
-      ...(n.remChassisId ? { remoteChassisId: n.remChassisId } : {}),
-      ...(n.remPortId ? { remotePortId: n.remPortId } : {}),
-    }))
+    return (neighborsByHostId.get(hostId) ?? []).map((n) => {
+      const localInterfaceIdentity = n.localIf ? buildIdentity({ ifName: n.localIf }) : undefined
+      return {
+        localInterface: n.localIf,
+        ...(localInterfaceIdentity ? { localInterfaceIdentity } : {}),
+        ...(n.remSysname ? { remoteSysName: n.remSysname } : {}),
+        ...(n.remChassisId ? { remoteChassisId: n.remChassisId } : {}),
+        ...(n.remPortId ? { remotePortId: n.remPortId } : {}),
+      }
+    })
   }
 
   async searchHosts(query: string): Promise<Host[]> {
@@ -654,7 +659,7 @@ export class ZabbixPlugin
         name: item.name,
         labels,
         value: Number.parseFloat(item.lastvalue) || 0,
-        help: item.description || undefined,
+        ...(item.description ? { help: item.description } : {}),
       }
     })
   }
@@ -734,20 +739,26 @@ export class ZabbixPlugin
 
     const visible = events.sort((a, b) => Number(b.clock) - Number(a.clock))
 
-    return visible.map((e) => ({
-      id: e.eventid,
-      severity: this.mapZabbixSeverity(e.severity),
-      title: e.name,
-      host: e.hosts?.[0]?.host,
-      hostId: e.hosts?.[0]?.hostid,
-      startTime: Number.parseInt(e.clock, 10) * 1000,
-      // value=1 with no recovery event = active; otherwise resolved.
-      status: e.value === '1' && (!e.r_eventid || e.r_eventid === '0') ? 'active' : 'resolved',
-      source: 'zabbix' as const,
-      url: this.config
-        ? `${this.config.url.replace(/\/$/, '')}/tr_events.php?triggerid=${e.objectid}&eventid=${e.eventid}`
-        : undefined,
-    }))
+    return visible.map((e) => {
+      const host = e.hosts?.[0]?.host
+      const hostId = e.hosts?.[0]?.hostid
+      return {
+        id: e.eventid,
+        severity: this.mapZabbixSeverity(e.severity),
+        title: e.name,
+        ...(host !== undefined ? { host } : {}),
+        ...(hostId !== undefined ? { hostId } : {}),
+        startTime: Number.parseInt(e.clock, 10) * 1000,
+        // value=1 with no recovery event = active; otherwise resolved.
+        status: e.value === '1' && (!e.r_eventid || e.r_eventid === '0') ? 'active' : 'resolved',
+        source: 'zabbix' as const,
+        ...(this.config
+          ? {
+              url: `${this.config.url.replace(/\/$/, '')}/tr_events.php?triggerid=${e.objectid}&eventid=${e.eventid}`,
+            }
+          : {}),
+      }
+    })
   }
 
   private mapZabbixSeverity(severity: string): AlertSeverity {
@@ -849,10 +860,12 @@ export class ZabbixPlugin
     return convertZabbixToGraph(hosts, neighborsByHostId, sysDescrByHostId, {
       sourceId,
       observedAt: Date.now(),
-      groupBy: opts?.groupBy,
-      groupExclude: opts?.groupExclude,
-      includeExternalNeighbors: opts?.includeExternalNeighbors,
-      parentTag: opts?.parentTag,
+      ...(opts?.groupBy !== undefined ? { groupBy: opts.groupBy } : {}),
+      ...(opts?.groupExclude !== undefined ? { groupExclude: opts.groupExclude } : {}),
+      ...(opts?.includeExternalNeighbors !== undefined
+        ? { includeExternalNeighbors: opts.includeExternalNeighbors }
+        : {}),
+      ...(opts?.parentTag !== undefined ? { parentTag: opts.parentTag } : {}),
     })
   }
 
@@ -940,12 +953,14 @@ export class ZabbixPlugin
           Number(f['lldp.loc.if.ifSpeed']) ||
           Number(f['lldp.loc.if.ifHighSpeed']) * 1_000_000 ||
           undefined
+        const remPortId = f['lldp.rem.port.id']
+        const remChassisId = f['lldp.rem.chassisid']
         neighbors.push({
           localIf: ifName,
           remSysname,
-          remPortId: f['lldp.rem.port.id'],
-          remChassisId: f['lldp.rem.chassisid'],
-          speedBps,
+          ...(remPortId !== undefined ? { remPortId } : {}),
+          ...(remChassisId !== undefined ? { remChassisId } : {}),
+          ...(speedBps !== undefined ? { speedBps } : {}),
         })
       }
       if (neighbors.length > 0) neighborsByHostId.set(hostId, neighbors)
@@ -998,7 +1013,7 @@ export class ZabbixPlugin
       method: 'POST',
       headers,
       body: { jsonrpc: '2.0', method, params, id },
-      timeoutMs: opts?.timeoutMs,
+      ...(opts?.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}),
     })
 
     if (result.error) {
@@ -1160,7 +1175,7 @@ export class ZabbixPlugin
     if (host?.maintenance_status === '1') return { health: 'paused' }
     const failingIface = host?.interfaces?.find((i) => i.available === '2')
     if (failingIface) {
-      return { health: 'failing', error: failingIface.error || undefined }
+      return { health: 'failing', ...(failingIface.error ? { error: failingIface.error } : {}) }
     }
     const hasFreshData = items.some((i) => ZabbixPlugin.isFreshClock(i.lastclock, nowSec))
     return { health: hasFreshData ? 'healthy' : 'pending' }

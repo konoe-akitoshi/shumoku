@@ -53,15 +53,15 @@ function rowToAlert(row: GrafanaAlertRow): Alert & { receivedAt: number } {
     id: row.id,
     severity: row.severity as AlertSeverity,
     title: row.title,
-    description: row.description ?? undefined,
-    host: row.host ?? undefined,
+    ...(row.description !== null ? { description: row.description } : {}),
+    ...(row.host !== null ? { host: row.host } : {}),
     startTime: row.started_at,
-    endTime: row.ended_at ?? undefined,
+    ...(row.ended_at !== null ? { endTime: row.ended_at } : {}),
     receivedAt: row.received_at,
     status: row.status as 'active' | 'resolved',
     source: 'grafana',
-    url: row.source_url ?? undefined,
-    labels: row.labels_json ? JSON.parse(row.labels_json) : undefined,
+    ...(row.source_url !== null ? { url: row.source_url } : {}),
+    ...(row.labels_json ? { labels: JSON.parse(row.labels_json) } : {}),
   }
 }
 

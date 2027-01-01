@@ -17,7 +17,7 @@
     colors: KitColors
     kit: Kit
     /** For a host holding its guests: the height of the card's own part at the top of the box. */
-    header?: number
+    header?: number | undefined
   } = $props()
 
   const look = $derived(cardLook(node, box, kit, colors, header))

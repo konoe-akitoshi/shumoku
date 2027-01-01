@@ -46,7 +46,7 @@ export function derive(
 ): DeriveResult {
   onStage('resolve')
   const resolved = resolveNetwork(req.project, req.snapshots, {
-    scope: req.scope,
+    ...(req.scope !== undefined ? { scope: req.scope } : {}),
     ...(req.projectEntities && { projectEntities: req.projectEntities }),
   })
   // Every element is named by its registry entity before anything is drawn, so the model, the

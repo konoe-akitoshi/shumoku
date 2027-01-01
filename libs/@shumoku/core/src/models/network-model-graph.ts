@@ -312,6 +312,8 @@ export function toNetworkGraph(model: NetworkModel): NetworkGraph {
     const length = link.length && meters(link.length)
     const cable = typeof link.cable === 'string' ? { type: link.cable } : link.cable
     const annotations = linkAnnotations(link)
+    const speedBps =
+      standardSpeedBps([a.plug, b.plug]) === undefined ? speedOf(link, a, b) : undefined
     return [
       {
         ...(link.id && { id: link.id }),
@@ -319,10 +321,9 @@ export function toNetworkGraph(model: NetworkModel): NetworkGraph {
         to: b,
         // The ends' module standards already name the speed; the rate is for links without one.
         // With neither, the slower of the ends' port speeds stands.
-        ...(standardSpeedBps([a.plug, b.plug]) === undefined &&
-          speedOf(link, a, b) && { speedBps: speedOf(link, a, b) }),
+        ...(speedBps ? { speedBps } : {}),
         ...(vlan.length > 0 && { vlan }),
-        ...(kind && { redundancy: kind as Link['redundancy'] }),
+        ...(kind && { redundancy: kind as NonNullable<Link['redundancy']> }),
         // A virtual link is dashed; one that is assumed rather than confirmed is dotted.
         ...(link.virtual
           ? { type: 'dashed' as const }

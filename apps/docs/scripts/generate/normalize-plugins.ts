@@ -80,17 +80,18 @@ function normalizeSchema(value: unknown, context: string): PluginField[] {
       }),
       ...enumValues.map((choice) => renderValue(choice) ?? ''),
     ].filter(Boolean)
+    const defaultValue = renderValue(property['default'])
+    const help = readString(property, 'help')
+    const warning = readString(property, 'warning')
     fields.push({
       name,
       type: type === 'array' ? 'string[]' : type,
       title: readString(property, 'title') ?? name,
       required: isRequired,
       secret: property['secret'] === true || property['format'] === 'password',
-      ...(renderValue(property['default']) === undefined
-        ? {}
-        : { defaultValue: renderValue(property['default']) }),
-      ...(readString(property, 'help') ? { help: readString(property, 'help') } : {}),
-      ...(readString(property, 'warning') ? { warning: readString(property, 'warning') } : {}),
+      ...(defaultValue !== undefined ? { defaultValue } : {}),
+      ...(help ? { help } : {}),
+      ...(warning ? { warning } : {}),
       ...(choices.length > 0 ? { choices } : {}),
     })
     if (type === 'object' && property['properties']) {
@@ -152,13 +153,12 @@ for (const sourcePath of await pluginSources()) {
   const packageValue = packagePath
     ? asRecord(JSON.parse(await readFile(packagePath, 'utf8')), `${source} package`)
     : undefined
+  const version = readString(descriptor, 'version') ?? readString(packageValue ?? {}, 'version')
   plugins.push({
     type,
     displayName,
     description: readString(descriptor, 'description') ?? '',
-    ...((readString(descriptor, 'version') ?? readString(packageValue ?? {}, 'version'))
-      ? { version: readString(descriptor, 'version') ?? readString(packageValue ?? {}, 'version') }
-      : {}),
+    ...(version ? { version } : {}),
     capabilities: descriptor['capabilities'].filter(
       (capability): capability is string => typeof capability === 'string',
     ),

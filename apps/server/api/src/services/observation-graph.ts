@@ -40,8 +40,15 @@ import {
 import { z } from 'zod'
 import { sanitizeObservationIcon } from './sanitize-icon.js'
 
+// Zod's `.optional()` produces `T | undefined` under `exactOptionalPropertyTypes: true`.
+type ZodOutput<T> = T extends readonly (infer U)[]
+  ? ZodOutput<U>[]
+  : T extends object
+    ? { [K in keyof T]: ZodOutput<T[K]> | (undefined extends T[K] ? undefined : never) }
+    : T
+
 // Require every model key, including optional keys, so a core model addition
-// cannot silently bypass validation. `satisfies ZodType<T>` also checks outputs.
+// cannot silently bypass validation. `satisfies ZodType<ZodOutput<T>>` also checks outputs.
 function modelObject<T>() {
   return <S extends z.ZodRawShape & Record<keyof T, z.ZodType>>(shape: S) => z.looseObject(shape)
 }
@@ -60,7 +67,7 @@ const hardwareSpecSchema = modelObject<HardwareSpec>()({
   kind: z.literal('hardware'),
   type: deviceTypeSchema.optional(),
   model: z.string().optional(),
-}) satisfies z.ZodType<HardwareSpec>
+}) satisfies z.ZodType<ZodOutput<HardwareSpec>>
 
 const computeSpecSchema = modelObject<ComputeSpec>()({
   icon: iconFieldSchema,
@@ -68,7 +75,7 @@ const computeSpecSchema = modelObject<ComputeSpec>()({
   kind: z.literal('compute'),
   type: deviceTypeSchema.optional(),
   platform: z.string().optional(),
-}) satisfies z.ZodType<ComputeSpec>
+}) satisfies z.ZodType<ZodOutput<ComputeSpec>>
 
 const serviceSpecSchema = modelObject<ServiceSpec>()({
   icon: iconFieldSchema,
@@ -76,19 +83,19 @@ const serviceSpecSchema = modelObject<ServiceSpec>()({
   kind: z.literal('service'),
   service: z.string(),
   resource: z.string().optional(),
-}) satisfies z.ZodType<ServiceSpec>
+}) satisfies z.ZodType<ZodOutput<ServiceSpec>>
 
 const nodeSpecSchema = z.union([
   hardwareSpecSchema,
   computeSpecSchema,
   serviceSpecSchema,
-]) satisfies z.ZodType<NodeSpec>
+]) satisfies z.ZodType<ZodOutput<NodeSpec>>
 
 const provenanceSchema = modelObject<Provenance>()({
   source: z.string(),
   state: z.enum(['confirmed', 'intrinsic-only', 'discovered-only', 'conflicting']).optional(),
   observedAt: z.number().optional(),
-}) satisfies z.ZodType<Provenance>
+}) satisfies z.ZodType<ZodOutput<Provenance>>
 
 /** The keys a hosts / metrics source reports (a metrics binding's `interfaceIdentity`). */
 const identitySchema = modelObject<Identity>()({
@@ -99,11 +106,11 @@ const identitySchema = modelObject<Identity>()({
   ifName: z.string().optional(),
   mac: z.string().optional(),
   vendorIds: z.record(z.string(), z.string()).optional(),
-}) satisfies z.ZodType<Identity>
+}) satisfies z.ZodType<ZodOutput<Identity>>
 
 const attachmentMetaSchema = modelObject<AttachmentMeta>()({
   provenance: provenanceSchema.optional(),
-}) satisfies z.ZodType<AttachmentMeta>
+}) satisfies z.ZodType<ZodOutput<AttachmentMeta>>
 
 const accessAttachmentSchema = z.intersection(
   z.union([
@@ -125,7 +132,7 @@ const accessAttachmentSchema = z.intersection(
     }),
   ]),
   attachmentMetaSchema,
-) satisfies z.ZodType<AccessAttachment>
+) satisfies z.ZodType<ZodOutput<AccessAttachment>>
 
 const discoveryModeSchema = z.enum([
   'auto',
@@ -138,7 +145,7 @@ const policyAttachmentSchema = modelObject<PolicyAttachment>()({
   kind: z.literal('policy'),
   mode: discoveryModeSchema.optional(),
   intervalMs: z.number().optional(),
-}) satisfies z.ZodType<PolicyAttachment>
+}) satisfies z.ZodType<ZodOutput<PolicyAttachment>>
 
 const metricsBindingAttachmentSchema = modelObject<MetricsBindingAttachment>()({
   provenance: provenanceSchema.optional(),
@@ -149,27 +156,27 @@ const metricsBindingAttachmentSchema = modelObject<MetricsBindingAttachment>()({
   interfaceIdentity: identitySchema.optional(),
   interfaceName: z.string().optional(),
   bandwidth: z.number().optional(),
-}) satisfies z.ZodType<MetricsBindingAttachment>
+}) satisfies z.ZodType<ZodOutput<MetricsBindingAttachment>>
 
 const attachmentSchema = z.union([
   accessAttachmentSchema,
   policyAttachmentSchema,
   metricsBindingAttachmentSchema,
-]) satisfies z.ZodType<Attachment>
+]) satisfies z.ZodType<ZodOutput<Attachment>>
 
 const entityIdSchema = z.string().transform(asEntityId) satisfies z.ZodType<EntityId>
 
 const regionIdentitySchema = modelObject<RegionIdentity>()({
   name: z.string().optional(),
   keys: z.record(z.string(), z.string()).optional(),
-}) satisfies z.ZodType<RegionIdentity>
+}) satisfies z.ZodType<ZodOutput<RegionIdentity>>
 
 const directionSchema = z.enum(['TB', 'BT', 'LR', 'RL']) satisfies z.ZodType<Direction>
 
 // A group's look is the drawing's; a source says only its padding (other keys pass through unread).
 const subgraphStyleSchema = modelObject<SubgraphStyle>()({
   padding: z.number().optional(),
-}) satisfies z.ZodType<SubgraphStyle>
+}) satisfies z.ZodType<ZodOutput<SubgraphStyle>>
 
 const themeTypeSchema = z.enum(['light', 'dark']) satisfies z.ZodType<ThemeType>
 
@@ -202,7 +209,7 @@ const canvasSettingsSchema = modelObject<CanvasSettings>()({
   dpi: z.number().optional(),
   fit: z.boolean().optional(),
   padding: z.number().optional(),
-}) satisfies z.ZodType<CanvasSettings>
+}) satisfies z.ZodType<ZodOutput<CanvasSettings>>
 
 const legendSettingsSchema = modelObject<LegendSettings>()({
   enabled: z.boolean().optional(),
@@ -211,7 +218,7 @@ const legendSettingsSchema = modelObject<LegendSettings>()({
   showBandwidth: z.boolean().optional(),
   showCableTypes: z.boolean().optional(),
   showVlans: z.boolean().optional(),
-}) satisfies z.ZodType<LegendSettings>
+}) satisfies z.ZodType<ZodOutput<LegendSettings>>
 
 const graphSettingsSchema = modelObject<GraphSettings>()({
   direction: directionSchema.optional(),
@@ -223,13 +230,13 @@ const graphSettingsSchema = modelObject<GraphSettings>()({
   legend: z.union([z.boolean(), legendSettingsSchema]).optional(),
   hideDisconnected: z.boolean().optional(),
   boundary: z.array(z.string()).optional(),
-}) satisfies z.ZodType<GraphSettings>
+}) satisfies z.ZodType<ZodOutput<GraphSettings>>
 
 const nodeExclusionSchema = modelObject<NodeExclusion>()({
   mgmtIp: z.string().optional(),
   chassisId: z.string().optional(),
   sysName: z.string().optional(),
-}) satisfies z.ZodType<NodeExclusion>
+}) satisfies z.ZodType<ZodOutput<NodeExclusion>>
 
 // --- What a source observed, in the network model's shape -------------------
 

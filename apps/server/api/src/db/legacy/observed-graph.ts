@@ -52,7 +52,7 @@ export interface ObservedGraph extends NetworkGraph {
 
 type NodeEntry = NonNullable<ObservationLayer['nodes']>[string]
 
-function pick<T extends object>(fields: T): T | undefined {
+function pick<T extends object>(fields: { [K in keyof T]?: T[K] | undefined }): T | undefined {
   const set = Object.entries(fields).filter(([, v]) => v !== undefined)
   return set.length > 0 ? (Object.fromEntries(set) as T) : undefined
 }
@@ -64,21 +64,28 @@ const portName = (p: ObservedPort): string => p.identity?.ifName ?? p.id
 export function observedGraphToSource(graph: ObservedGraph): SourceNetwork {
   const renamed: NetworkGraph = {
     ...graph,
-    nodes: graph.nodes.map((n) => ({
-      ...n,
-      // Only what the configuration's port says: the record rides apart.
-      ports: n.ports?.map((p) => {
-        const {
-          identity,
-          provenance: _p,
-          attachments: _a,
-          suppressedAttachments: _s,
-          entityId: _e,
-          ...port
-        } = p
-        return { ...port, id: portName(p), ...(identity?.mac && { mac: identity.mac }) }
-      }),
-    })),
+    nodes: graph.nodes.map((n) => {
+      const { ports, ...rest } = n
+      return {
+        ...rest,
+        // Only what the configuration's port says: the record rides apart.
+        ...(ports !== undefined
+          ? {
+              ports: ports.map((p) => {
+                const {
+                  identity,
+                  provenance: _p,
+                  attachments: _a,
+                  suppressedAttachments: _s,
+                  entityId: _e,
+                  ...port
+                } = p
+                return { ...port, id: portName(p), ...(identity?.mac && { mac: identity.mac }) }
+              }),
+            }
+          : {}),
+      }
+    }),
     links: graph.links.map((l) => {
       const rename = (end: Link['from']) => {
         const port = graph.nodes
@@ -128,7 +135,7 @@ export function observedGraphToSource(graph: ObservedGraph): SourceNetwork {
   })
   const links: Record<string, NonNullable<ObservationLayer['links']>[string]> = {}
   for (const [i, l] of graph.links.entries()) {
-    const entry = pick({
+    const entry = pick<NonNullable<ObservationLayer['links']>[string]>({
       presence: l.presence,
       provenance: l.provenance,
       entityId: l.entityId,
@@ -139,7 +146,7 @@ export function observedGraphToSource(graph: ObservedGraph): SourceNetwork {
   const groups: Record<string, SubgraphObservation> = {}
   for (const sg of graph.subgraphs ?? []) {
     const { identity, scope, provenance, attachments } = sg
-    const entry = pick({ identity, scope, provenance, attachments })
+    const entry = pick<SubgraphObservation>({ identity, scope, provenance, attachments })
     if (entry) groups[sg.id] = entry
   }
   const observation = pick<ObservationLayer>({

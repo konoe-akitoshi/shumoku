@@ -380,28 +380,44 @@
       .map((l) => {
         const fromId = l.from.node
         const toId = l.to.node
+        const standard = l.from.plug?.module?.standard ?? l.to.plug?.module?.standard
         return {
           id: l.id ?? `${fromId}->${toId}`,
           from: { id: fromId, label: nodeLabelById(nodes, fromId) },
           to: { id: toId, label: nodeLabelById(nodes, toId) },
-          standard: l.from.plug?.module?.standard ?? l.to.plug?.module?.standard,
+          ...(standard !== undefined ? { standard } : {}),
         }
       })
+    const spec = node.spec
+      ? {
+          ...('type' in node.spec && node.spec.type !== undefined ? { type: node.spec.type } : {}),
+          ...('vendor' in node.spec && node.spec.vendor !== undefined
+            ? { vendor: node.spec.vendor }
+            : {}),
+          ...('model' in node.spec && node.spec.model !== undefined
+            ? { model: node.spec.model }
+            : {}),
+        }
+      : undefined
+    const rawProv = record?.nodes[node.id]?.provenance
+    const provenance = rawProv
+      ? {
+          source: rawProv.source,
+          ...(rawProv.state !== undefined ? { state: rawProv.state } : {}),
+          ...(rawProv.observedAt !== undefined ? { observedAt: rawProv.observedAt } : {}),
+        }
+      : undefined
+    const identity = identityOf(record?.nodes[node.id])
+    const metadata = record?.nodes[node.id]?.metadata
     onNodeSelect({
       node: {
         id: node.id,
         label: nodeLabel(node),
-        spec: node.spec
-          ? {
-              type: 'type' in node.spec ? node.spec.type : undefined,
-              vendor: 'vendor' in node.spec ? node.spec.vendor : undefined,
-              model: 'model' in node.spec ? node.spec.model : undefined,
-            }
-          : undefined,
-        provenance: record?.nodes[node.id]?.provenance,
-        identity: identityOf(record?.nodes[node.id]),
-        ports: node.ports,
-        metadata: record?.nodes[node.id]?.metadata,
+        ...(spec !== undefined ? { spec } : {}),
+        ...(provenance !== undefined ? { provenance } : {}),
+        ...(identity !== undefined ? { identity } : {}),
+        ...(node.ports !== undefined ? { ports: node.ports } : {}),
+        ...(metadata !== undefined ? { metadata } : {}),
       },
       connectedLinks,
     })
@@ -453,7 +469,9 @@
   // --- Tooltip content: live metrics-aware for links ---
 
   function annotationDetails(item: Pick<Node, 'annotations'>): string {
-    const text = diagramTitle({ annotations: item.annotations })
+    const text = diagramTitle(
+      item.annotations !== undefined ? { annotations: item.annotations } : {},
+    )
     return text
       ? `<div style="white-space: pre-line; overflow-wrap: anywhere">${escapeHtml(text)}</div>`
       : ''

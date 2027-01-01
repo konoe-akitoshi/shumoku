@@ -72,8 +72,11 @@ const NodeExclusionSchema = z
     sysName: z.string().min(1).optional(),
   })
   .refine(
-    (input: { mgmtIp?: string; chassisId?: string; sysName?: string }) =>
-      input.mgmtIp || input.chassisId || input.sysName,
+    (input: {
+      mgmtIp?: string | undefined
+      chassisId?: string | undefined
+      sysName?: string | undefined
+    }) => input.mgmtIp || input.chassisId || input.sysName,
     {
       message: 'At least one identity key is required',
     },
@@ -219,7 +222,9 @@ export function createDiscoveryPolicyApi(services: Pick<AppServices, 'discoveryP
         // No label = no name claim; the observed name shows.
         const { addresses: _held, ...attributes } = anchored
         nodes.push({ id: nodeId, ...attributes, ...(wantLabel && { label: opts.labelTrimmed }) })
-        if (wantSuppress) observed[nodeId] = { suppressedAttachments: opts.suppressed }
+        if (opts.suppressedProvided && opts.suppressed) {
+          observed[nodeId] = { suppressedAttachments: opts.suppressed }
+        }
         await write()
       }
       return null
@@ -330,7 +335,12 @@ export function createDiscoveryPolicyApi(services: Pick<AppServices, 'discoveryP
 
     .openapi(addExclusionRoute, async (c) => {
       const topologyId = c.req.param('id')
-      const ex: NodeExclusion = c.req.valid('json')
+      const raw = c.req.valid('json')
+      const ex: NodeExclusion = {
+        ...(raw.mgmtIp !== undefined ? { mgmtIp: raw.mgmtIp } : {}),
+        ...(raw.chassisId !== undefined ? { chassisId: raw.chassisId } : {}),
+        ...(raw.sysName !== undefined ? { sysName: raw.sysName } : {}),
+      }
       const topology = service.getTopology(topologyId)
       if (!topology) return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
       const authored: SourceNetwork = service.readOverlay(topologyId) ?? {
@@ -348,7 +358,12 @@ export function createDiscoveryPolicyApi(services: Pick<AppServices, 'discoveryP
 
     .openapi(removeExclusionRoute, async (c) => {
       const topologyId = c.req.param('id')
-      const ex: NodeExclusion = c.req.valid('json')
+      const raw = c.req.valid('json')
+      const ex: NodeExclusion = {
+        ...(raw.mgmtIp !== undefined ? { mgmtIp: raw.mgmtIp } : {}),
+        ...(raw.chassisId !== undefined ? { chassisId: raw.chassisId } : {}),
+        ...(raw.sysName !== undefined ? { sysName: raw.sysName } : {}),
+      }
       const topology = service.getTopology(topologyId)
       if (!topology) return c.json(apiErrorPayload(c, 'Topology not found', 404), 404)
       const authored = service.readOverlay(topologyId)

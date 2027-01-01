@@ -122,13 +122,15 @@ export class NetworkScanPlugin implements DataSourcePlugin, AutoscanCapable {
       const result = await discover({
         targets,
         sourceId,
-        includeClients: this.config.includeClients,
+        ...(this.config.includeClients !== undefined
+          ? { includeClients: this.config.includeClients }
+          : {}),
       })
       return {
         status: result.source.network.nodes.length === 0 ? 'empty' : 'ok',
         capturedAt,
         source: result.source,
-        warnings: result.warnings.length > 0 ? result.warnings : undefined,
+        ...(result.warnings.length > 0 ? { warnings: result.warnings } : {}),
       }
     } catch (err) {
       return {

@@ -108,7 +108,7 @@ export async function syncSource(
     sourceId,
     capturedAt,
     status,
-    statusMessage,
+    ...(statusMessage !== undefined ? { statusMessage } : {}),
     source,
   })
   deps.observationsService.updateHysteresis(
@@ -131,7 +131,7 @@ export async function syncSource(
 
   return {
     status: recorded.status,
-    statusMessage: recorded.statusMessage,
+    ...(recorded.statusMessage !== undefined ? { statusMessage: recorded.statusMessage } : {}),
     nodeCount: source?.network.nodes.length ?? 0,
     linkCount: source?.network.links.length ?? 0,
   }
@@ -259,8 +259,8 @@ export class SyncScheduler {
         // its whole reachable surface — partial-scan is out of scope).
         const topologyDefault = await this.readTopologyDefault(topology.id)
         const effective = computeEffectivePolicy({
-          node: { attachments: undefined, parent: undefined },
-          topologyDefault,
+          node: {},
+          ...(topologyDefault !== undefined ? { topologyDefault } : {}),
         })
         if (effective.mode === 'disabled') continue
 

@@ -79,8 +79,8 @@ export function getBuildInfo(): BuildInfo {
     version,
     channel:
       compiledChannel === 'stable' || compiledChannel === 'beta' ? compiledChannel : 'development',
-    commit,
-    builtAt,
+    ...(commit !== undefined ? { commit } : {}),
+    ...(builtAt !== undefined ? { builtAt } : {}),
     deployment: deploymentType(process.env['SHUMOKU_DEPLOYMENT']),
   }
 }
@@ -219,8 +219,8 @@ export class UpdateChecker {
         status: comparison === null ? 'unknown' : comparison < 0 ? 'available' : 'current',
         currentVersion,
         latestVersion,
-        releaseUrl: typeof release.html_url === 'string' ? release.html_url : undefined,
-        publishedAt: typeof release.published_at === 'string' ? release.published_at : undefined,
+        ...(typeof release.html_url === 'string' ? { releaseUrl: release.html_url } : {}),
+        ...(typeof release.published_at === 'string' ? { publishedAt: release.published_at } : {}),
         checkedAt,
       }
     } catch (error) {

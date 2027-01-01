@@ -3,11 +3,12 @@ import { fresh, num, type Row, str } from './values.js'
 /** No device-state inference from collection health alone. */
 export function nodeMetrics(row: Row, now: number, freshness = 180): NodeMetrics {
   const lastSeen = num(row['healthSeen'])
+  const seenPart = lastSeen !== undefined ? { lastSeen } : {}
   if (!fresh(lastSeen, now, freshness))
     return {
       status: 'unknown',
       monitoring: 'pending',
-      lastSeen,
+      ...seenPart,
       monitoringError: 'No recent SNMP collection result',
     }
   if (row['health'] === 'GOOD') {
@@ -15,15 +16,15 @@ export function nodeMetrics(row: Row, now: number, freshness = 180): NodeMetrics
       return {
         status: 'unknown',
         monitoring: 'pending',
-        lastSeen,
+        ...seenPart,
         monitoringError: 'Collector heartbeat received, but no recent usable device telemetry',
       }
-    return { status: 'unknown', monitoring: 'healthy', lastSeen }
+    return { status: 'unknown', monitoring: 'healthy', ...seenPart }
   }
   return {
     status: 'unknown',
     monitoring: 'failing',
-    lastSeen,
+    ...seenPart,
     monitoringError: str(row['reason']) ?? 'SNMP collection failed',
   }
 }

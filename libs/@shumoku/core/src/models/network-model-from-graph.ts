@@ -182,10 +182,14 @@ function nonEmpty<T>(record: Record<string, T>): Record<string, T> | undefined {
   return Object.keys(record).length > 0 ? record : undefined
 }
 
+type StripUndefined<T extends object> = {
+  [K in keyof T]?: Exclude<T[K], undefined>
+}
+
 /** Keeps the fields that are set; undefined when none is. */
-function pick<T extends object>(fields: T): T | undefined {
+function pick<T extends object>(fields: T): StripUndefined<T> | undefined {
   const set = Object.entries(fields).filter(([, v]) => v !== undefined)
-  return set.length > 0 ? (Object.fromEntries(set) as T) : undefined
+  return set.length > 0 ? (Object.fromEntries(set) as StripUndefined<T>) : undefined
 }
 
 function nestGroups(subgraphs: readonly Subgraph[], parent?: string): input.Group[] {

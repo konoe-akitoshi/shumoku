@@ -56,7 +56,13 @@ export const DataSourceCapabilityParamsSchema = z.object({
     .openapi({ param: { name: 'capability', in: 'path' } }),
 })
 
-export const PluginConfigPropertySchema: z.ZodType<PluginConfigProperty> = z
+type LoosePluginConfigProperty = {
+  [K in keyof PluginConfigProperty]: K extends 'properties'
+    ? Record<string, LoosePluginConfigProperty> | undefined
+    : PluginConfigProperty[K] | (undefined extends PluginConfigProperty[K] ? undefined : never)
+}
+
+export const PluginConfigPropertySchema: z.ZodType<LoosePluginConfigProperty> = z
   .lazy(() =>
     z.object({
       type: z.enum(['string', 'number', 'boolean', 'object', 'array']),

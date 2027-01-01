@@ -257,7 +257,12 @@ export function createDataSourceRuntimeApi(services: {
     })
     .openapi(alertsRoute, async (c) => {
       try {
-        const alerts = await service.getAlerts(c.req.valid('param').id, c.req.valid('query'))
+        const query = c.req.valid('query')
+        const alerts = await service.getAlerts(c.req.valid('param').id, {
+          ...(query.timeRange !== undefined ? { timeRange: query.timeRange } : {}),
+          ...(query.activeOnly !== undefined ? { activeOnly: query.activeOnly } : {}),
+          ...(query.minSeverity !== undefined ? { minSeverity: query.minSeverity } : {}),
+        })
         if (!alerts)
           return c.json(apiErrorPayload(c, 'Data source does not support alerts', 400), 400)
         return c.json(alerts, 200)
