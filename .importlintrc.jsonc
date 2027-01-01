@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/@import-lint/cli/config.schema.json",
+  // Every directory is a package: what it exports is open to its own files and its subdirectories.
+  // The rest import it through the directory's index.ts.
+  "include": ["libs/@shumoku/core/src/drawing"],
+  "rules": {
+    "package-access": {
+      "defaultImportability": "package",
+      "indexLoophole": true,
+      // A stage of the drawing (layers.ts) is the entry to the directory of its steps (layers/).
+      "filenameLoophole": true,
+    },
+  },
+}
