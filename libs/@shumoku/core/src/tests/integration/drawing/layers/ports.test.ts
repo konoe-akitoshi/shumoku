@@ -3,9 +3,9 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { readNetworkModel } from '../../models/network-yaml.js'
-import { drawNetwork } from '../draw.js'
-import { testMetrics } from '../testing/support.js'
+import { drawNetwork } from '../../../../drawing/draw.js'
+import { testMetrics } from '../../../../drawing/testing/support.js'
+import { readNetworkModel } from '../../../../models/network-yaml.js'
 
 describe('two lines between the same two boxes', () => {
   it('stand in one order at both ends, so they do not cross', () => {

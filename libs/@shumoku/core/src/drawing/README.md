@@ -174,21 +174,22 @@ look at, not a drawing to accept.
   `apps/server/api/src/services/topology.ts`; otherwise a deployed Server keeps serving the old
   baked layout.
 - What each other test guards:
-  - [stability.test.ts](stability.test.ts): decisions (sibling order, cells, door order,
-    crossings) do not move when lengths move a little. This is the "no length in a discrete
-    decision" rule, tested.
-  - [layers.test.ts](layers.test.ts): the incremental cost of sifting equals the cost of the whole
-    order.
-  - [layout.test.ts](layout.test.ts), [report.test.ts](report.test.ts),
+  - [stability.test.ts](../tests/integration/drawing/stability.test.ts): decisions (sibling order,
+    cells, door order, crossings) do not move when lengths move a little. This is the "no length in
+    a discrete decision" rule, tested.
+  - [layers.test.ts](../tests/integration/drawing/layers.test.ts): the incremental cost of sifting
+    equals the cost of the whole order.
+  - [layout.test.ts](../tests/integration/drawing/layout.test.ts), [report.test.ts](report.test.ts),
     [wiring-report.test.ts](wiring-report.test.ts): a drawing breaks no rule of containment,
     overlap, flow or level, and the report counts what it says.
   - [ledger.test.ts](ledger.test.ts), [axis.test.ts](axis.test.ts): the equality ledger agrees
     with solving; `solveAxis` keeps every separation and equality on random solvable systems.
-  - [geometry/y.test.ts](geometry/y.test.ts): rank bands do not overlap and each box lies in the
-    band of its rank; the band constraints can be read as data.
-  - [invariance.test.ts](invariance.test.ts): the order a network is written in does not change
-    the drawing, whether the nodes or the links are shuffled. A known gap is marked `it.fails`
-    in `axis.test.ts`; when it stops failing, the test says so and the marker should go.
+  - [geometry/y.test.ts](../tests/integration/drawing/geometry/y.test.ts): rank bands do not overlap
+    and each box lies in the band of its rank; the band constraints can be read as data.
+  - [invariance.test.ts](../tests/integration/drawing/invariance.test.ts): the order a network is
+    written in does not change the drawing, whether the nodes or the links are shuffled. A known gap
+    is marked `it.fails` in `axis.test.ts`; when it stops failing, the test says so and the marker
+    should go.
   - [upstream.test.ts](upstream.test.ts): the guess never reaches into a part that already has a
     named boundary.
 - Style: no `!`, no `any`, `for...of`, no mutated arguments, no pixels written in code. Run

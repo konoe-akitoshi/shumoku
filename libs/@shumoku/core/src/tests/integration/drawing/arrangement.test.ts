@@ -3,10 +3,10 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { readNetworkModel } from '../models/index.js'
-import { drawNetwork, layoutNetwork } from './draw.js'
-import { layoutParts } from './layout.js'
-import { networkOf, testMetrics } from './testing/support.js'
+import { drawNetwork, layoutNetwork } from '../../../drawing/draw.js'
+import { layoutParts } from '../../../drawing/layout.js'
+import { networkOf, testMetrics } from '../../../drawing/testing/support.js'
+import { readNetworkModel } from '../../../models/index.js'
 
 const yaml = `
 groups:

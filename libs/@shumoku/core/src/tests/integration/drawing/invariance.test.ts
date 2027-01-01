@@ -4,11 +4,11 @@
 
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { deriveStructure } from '../structure/index.js'
-import { layoutDrawing } from './layout.js'
-import type { Scene } from './scene.js'
-import { randomYaml } from './testing/random.js'
-import { generatedYaml, networkOf, testMetrics } from './testing/support.js'
+import { layoutDrawing } from '../../../drawing/layout.js'
+import type { Scene } from '../../../drawing/scene.js'
+import { randomYaml } from '../../../drawing/testing/random.js'
+import { generatedYaml, networkOf, testMetrics } from '../../../drawing/testing/support.js'
+import { deriveStructure } from '../../../structure/index.js'
 
 /** A shuffle that gives the same order for the same seed (Fisher-Yates over a small generator). */
 function shuffled<T>(list: readonly T[], seed: number): T[] {

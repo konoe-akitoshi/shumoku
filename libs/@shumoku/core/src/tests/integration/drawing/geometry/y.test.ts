@@ -3,13 +3,13 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { sampleNetworkYaml } from '../../fixtures/index.js'
-import { solveAxes } from '../geometry.js'
-import { flowRoom } from '../kin.js'
-import { randomYaml } from '../testing/random.js'
-import { planningOf } from '../testing/stages.js'
-import { generatedYaml } from '../testing/support.js'
-import { after, type Sep } from './system.js'
+import { solveAxes } from '../../../../drawing/geometry.js'
+import { after, type Sep } from '../../../../drawing/geometry/system.js'
+import { flowRoom } from '../../../../drawing/kin.js'
+import { randomYaml } from '../../../../drawing/testing/random.js'
+import { planningOf } from '../../../../drawing/testing/stages.js'
+import { generatedYaml } from '../../../../drawing/testing/support.js'
+import { sampleNetworkYaml } from '../../../../fixtures/index.js'
 
 const networks: [string, string, string[]][] = [
   ['sample', sampleNetworkYaml, []],

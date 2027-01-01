@@ -3,13 +3,13 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { randomYaml } from '../testing/random.js'
-import { layerStagesOf } from '../testing/stages.js'
-import { generatedYaml } from '../testing/support.js'
-import { total } from './cost.js'
-import { flatten } from './flatten.js'
-import { median } from './median.js'
-import { sweepFrom } from './sweep.js'
+import { total } from '../../../../drawing/layers/cost.js'
+import { flatten } from '../../../../drawing/layers/flatten.js'
+import { median } from '../../../../drawing/layers/median.js'
+import { sweepFrom } from '../../../../drawing/layers/sweep.js'
+import { randomYaml } from '../../../../drawing/testing/random.js'
+import { layerStagesOf } from '../../../../drawing/testing/stages.js'
+import { generatedYaml } from '../../../../drawing/testing/support.js'
 
 describe('the median', () => {
   it('is the middle of an odd count and the mean of the two middles of an even one', () => {

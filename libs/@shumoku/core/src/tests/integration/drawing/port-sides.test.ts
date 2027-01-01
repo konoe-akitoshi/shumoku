@@ -3,10 +3,10 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { layoutDrawing } from './layout.js'
-import type { Metrics, PortSideLayout } from './metrics.js'
-import { extentOf, gapsOf } from './ports.js'
-import { networkOf, testMetrics } from './testing/support.js'
+import { layoutDrawing } from '../../../drawing/layout.js'
+import type { Metrics, PortSideLayout } from '../../../drawing/metrics.js'
+import { extentOf, gapsOf } from '../../../drawing/ports.js'
+import { networkOf, testMetrics } from '../../../drawing/testing/support.js'
 
 const EPS = 1e-6
 

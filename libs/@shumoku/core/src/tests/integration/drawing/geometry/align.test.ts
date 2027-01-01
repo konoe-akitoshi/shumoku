@@ -3,15 +3,15 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { sampleNetworkYaml } from '../../fixtures/index.js'
-import { axesOf } from '../geometry.js'
-import { ledgerOf } from '../ledger.js'
-import { randomYaml } from '../testing/random.js'
-import { planningOf } from '../testing/stages.js'
-import { generatedYaml } from '../testing/support.js'
-import { alignDown } from './align.js'
-import { frameSpans, shortOf, solveCompact, systemOf } from './system.js'
-import { layWidths, stepsOf } from './widths.js'
+import { axesOf } from '../../../../drawing/geometry.js'
+import { alignDown } from '../../../../drawing/geometry/align.js'
+import { frameSpans, shortOf, solveCompact, systemOf } from '../../../../drawing/geometry/system.js'
+import { layWidths, stepsOf } from '../../../../drawing/geometry/widths.js'
+import { ledgerOf } from '../../../../drawing/ledger.js'
+import { randomYaml } from '../../../../drawing/testing/random.js'
+import { planningOf } from '../../../../drawing/testing/stages.js'
+import { generatedYaml } from '../../../../drawing/testing/support.js'
+import { sampleNetworkYaml } from '../../../../fixtures/index.js'
 
 const networks: [string, string, string[]][] = [
   ['sample', sampleNetworkYaml, []],

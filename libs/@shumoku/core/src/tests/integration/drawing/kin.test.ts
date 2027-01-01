@@ -3,8 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { joinKey } from '../structure/keys.js'
-import { slotOf } from './ground.js'
+import { slotOf } from '../../../drawing/ground.js'
 import {
   above,
   below,
@@ -17,11 +16,12 @@ import {
   snapOf,
   twin,
   whiteOf,
-} from './kin.js'
-import type { Metrics } from './metrics.js'
-import { type Line, readProblem } from './problem.js'
-import { narrowest } from './testing/report.js'
-import { networkOf, testMetrics } from './testing/support.js'
+} from '../../../drawing/kin.js'
+import type { Metrics } from '../../../drawing/metrics.js'
+import { type Line, readProblem } from '../../../drawing/problem.js'
+import { narrowest } from '../../../drawing/testing/report.js'
+import { networkOf, testMetrics } from '../../../drawing/testing/support.js'
+import { joinKey } from '../../../structure/keys.js'
 
 const line = (id: string, a: string, b: string, width = 0): Line => ({
   id,

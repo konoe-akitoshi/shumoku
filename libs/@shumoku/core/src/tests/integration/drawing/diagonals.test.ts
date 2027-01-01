@@ -3,13 +3,13 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { diagonalsOf } from './diagonals.js'
-import { frameKey } from './keys.js'
-import { cornerOf, labelBandOf, pitchOf, whiteOf } from './kin.js'
-import type { Point } from './metrics.js'
-import { shapeWires } from './shape.js'
-import { problemOf } from './testing/support.js'
-import { quarterLegOf, sampled, tangentOf } from './turns.js'
+import { diagonalsOf } from '../../../drawing/diagonals.js'
+import { frameKey } from '../../../drawing/keys.js'
+import { cornerOf, labelBandOf, pitchOf, whiteOf } from '../../../drawing/kin.js'
+import type { Point } from '../../../drawing/metrics.js'
+import { shapeWires } from '../../../drawing/shape.js'
+import { problemOf } from '../../../drawing/testing/support.js'
+import { quarterLegOf, sampled, tangentOf } from '../../../drawing/turns.js'
 
 const yaml = `
 nodes:

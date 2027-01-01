@@ -3,10 +3,10 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { layerStagesOf } from '../testing/stages.js'
-import { generatedYaml } from '../testing/support.js'
-import { inversions } from './cost.js'
-import { flatten } from './flatten.js'
+import { inversions } from '../../../../drawing/layers/cost.js'
+import { flatten } from '../../../../drawing/layers/flatten.js'
+import { layerStagesOf } from '../../../../drawing/testing/stages.js'
+import { generatedYaml } from '../../../../drawing/testing/support.js'
 
 type Pairs = { p: number; q: number; w: number }[]
 

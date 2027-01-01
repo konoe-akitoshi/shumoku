@@ -3,11 +3,11 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { FAN_FOLD, FAN_WIDTH, foldsOf } from './fold.js'
-import { layoutParts } from './layout.js'
-import { ranksOf } from './ranks.js'
-import type { Scene } from './scene.js'
-import { networkOf, problemOf, testMetrics } from './testing/support.js'
+import { FAN_FOLD, FAN_WIDTH, foldsOf } from '../../../drawing/fold.js'
+import { layoutParts } from '../../../drawing/layout.js'
+import { ranksOf } from '../../../drawing/ranks.js'
+import type { Scene } from '../../../drawing/scene.js'
+import { networkOf, problemOf, testMetrics } from '../../../drawing/testing/support.js'
 
 /** `leaves` terminals on one switch `sw`, under `core`; one `side` switch with a single leaf. */
 const fanYaml = (leaves: number, extra = ''): string => {
