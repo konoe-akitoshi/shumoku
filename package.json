@@ -16,7 +16,7 @@
   "type": "module",
   "packageManager": "pnpm@12.25.1",
   "scripts": {
-    "dev": "vp run --filter '!{.}' --parallel --no-cache dev",
+    "dev": "vp run --filter '!{.}' --filter '!@shumoku/server' --parallel --no-cache dev",
     "dev:server": "vp run --no-cache @shumoku/server#dev",
     "dev:server:request": "tsx apps/server/scripts/dev-api-request.ts",
     "openapi:generate": "pnpm --dir apps/server run openapi:generate",
