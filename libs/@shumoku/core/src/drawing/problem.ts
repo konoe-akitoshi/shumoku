@@ -20,6 +20,7 @@ import {
 } from '../structure/index.js'
 import { slotOf } from './ground.js'
 import { drawnInPlace, hostBox, hostingOf, poolFrameId, poolsByPlace } from './hosting.js'
+import { type FrameId, type ItemId, ROOT } from './ids.js'
 import type { SideKey } from './keys.js'
 import type { Box, Insets, Metrics, PortSideLayout, Size } from './metrics.js'
 import { tierOfType } from './tiers.js'
@@ -29,13 +30,6 @@ import { tierOfType } from './tiers.js'
  * the levels and the lines between them. Only `readProblem` knows what a network is; every later
  * layer reads this and nothing else, so each can be replaced without the others noticing.
  */
-
-/** A card's id; a bus is its segment's id, a cloud its routing domain's, a unit `unit:<id>`. */
-export type ItemId = string
-/** A group's id; the root, which holds the whole drawing, is the empty string. */
-export type FrameId = string
-
-export const ROOT: FrameId = ''
 
 export interface Frame {
   id: FrameId
@@ -672,6 +666,23 @@ export function linesById(problem: Pick<Problem, 'lines'>): ReadonlyMap<string, 
 
 /** The box an end is on: its node, else its item. */
 export const boxKey = (end: End): string => end.node ?? end.item
+
+/** The frames a line may be in without cost: those that hold either of its ends. */
+export function allowedFrames(problem: Problem, line: Line): Set<FrameId> {
+  const itemOf = new Map(problem.items.map((i) => [i.id, i]))
+  const parent = new Map(problem.frames.map((f) => [f.id, f.parent]))
+  const allowed = new Set<FrameId>()
+  for (const end of [line.a, line.b]) {
+    for (
+      let f: FrameId | undefined = itemOf.get(end.item)?.frame;
+      f !== undefined;
+      f = parent.get(f)
+    ) {
+      allowed.add(f)
+    }
+  }
+  return allowed
+}
 
 function slotsOf(lines: readonly Line[], metrics: Metrics): Map<string, number> {
   const at = new Map<string, Line[]>()

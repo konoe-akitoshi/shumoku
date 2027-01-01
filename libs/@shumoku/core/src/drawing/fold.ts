@@ -3,7 +3,8 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { compare } from '../structure/index.js'
-import type { FrameId, ItemId, Problem } from './problem.js'
+import type { FrameId, ItemId } from './ids.js'
+import type { Problem } from './problem.js'
 import type { Ranks } from './ranks.js'
 
 /**

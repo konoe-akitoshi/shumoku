@@ -15,7 +15,7 @@ import {
   labelText,
   type Node,
 } from '@shumoku/core'
-import type { Kit } from './measure.js'
+import type { Kit } from './kit.js'
 import type { TextRole } from './tokens.js'
 
 /** How a title line is set: the first as the name, the rest quieter, any that is marked bold bold. */

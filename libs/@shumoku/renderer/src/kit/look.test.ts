@@ -22,7 +22,7 @@ import { kitColors } from './colors.js'
 import { captionContent, fit, nodeContent } from './content.js'
 import { groupInsets, groupLook } from './group-look.js'
 import { hullLook } from './hull-look.js'
-import { createKit } from './measure.js'
+import { createKit } from './kit.js'
 import { portLook } from './port-look.js'
 import type { Box } from './scene.js'
 

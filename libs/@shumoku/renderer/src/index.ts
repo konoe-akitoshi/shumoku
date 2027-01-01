@@ -8,7 +8,8 @@ export * from './model.js'
 // for the interactive viewer and, rendered on the server, for `@shumoku/renderer/static`.
 export { default as Diagram } from './kit/Diagram.svelte'
 export { drawingMetrics } from './kit/drawing-metrics.js'
-export { createKit, type Kit, type Size, type TextMetrics } from './kit/measure.js'
+export { createKit, type Kit, type TextMetrics } from './kit/kit.js'
+export type { Size } from './kit/measure.js'
 export type { Box, Point, Scene, Side } from './kit/scene.js'
 export type { Base } from './kit/tokens.js'
 // Camera (pan/zoom) — opt-in for host apps

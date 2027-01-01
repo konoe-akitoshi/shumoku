@@ -4,7 +4,7 @@
   import { type KitColors, kitColors } from './colors.js'
   import GroupFrame from './GroupFrame.svelte'
   import Hull from './Hull.svelte'
-  import { createKit, type TextMetrics } from './measure.js'
+  import { createKit, type TextMetrics } from './kit.js'
   import NodeCard from './NodeCard.svelte'
   import { drawnPortKey } from './port-look.js'
   import Port from './Port.svelte'

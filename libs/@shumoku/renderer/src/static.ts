@@ -19,7 +19,7 @@ import {
   type Theme,
 } from '@shumoku/core'
 import { drawNetworkScene, layoutNetwork } from './draw.js'
-import type { TextMetrics } from './kit/measure.js'
+import type { TextMetrics } from './kit/kit.js'
 import { renderScene } from './kit/static.js'
 import type { Base } from './kit/tokens.js'
 

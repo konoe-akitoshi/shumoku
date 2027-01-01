@@ -3,6 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { compare, type NodeId } from '../structure/index.js'
+import type { FrameId, ItemId } from './ids.js'
 import { type DummyKey, dummyIn, type PortKey, type SideKey } from './keys.js'
 import { basisOf } from './layers/basis.js'
 import { judgeOf, total } from './layers/cost.js'
@@ -13,7 +14,7 @@ import { siftFrom } from './layers/sift.js'
 import { startOf } from './layers/start.js'
 import { sweepFrom } from './layers/sweep.js'
 import type { Element, Lookup } from './layers/types.js'
-import type { FrameId, ItemId, Problem } from './problem.js'
+import type { Problem } from './problem.js'
 import type { Hints, Ranks } from './ranks.js'
 
 export type { Element } from './layers/types.js'

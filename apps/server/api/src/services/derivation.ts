@@ -17,7 +17,7 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { Worker } from 'node:worker_threads'
-import type { DeriveResult, TopologyService } from './topology.js'
+import type { DeriveRequest, DeriveResult } from './derive.js'
 
 /** Hard ceiling — a runaway layout must not pin a core forever. */
 const DERIVE_TIMEOUT_MS = 30 * 60_000
@@ -50,6 +50,14 @@ function startDeriveWorker(): Worker {
 }
 
 export type DeriveStage = 'resolve' | 'layout'
+
+/** What a bake reads its inputs from and hands its result to: the topology service. */
+export interface DerivationHost {
+  collectDeriveInputs(topologyId: string): DeriveRequest | null
+  compositionRevisionOf(topologyId: string): number
+  completeDerivation(topologyId: string, builtRevision: number, result: DeriveResult): void
+  recordDeriveError(topologyId: string, builtRevision: number, message: string): void
+}
 
 interface DeriveJob {
   promise: Promise<void>
@@ -91,7 +99,7 @@ export function cancelDerivation(topologyId: string): boolean {
  * revision moved while baking, a follow-up bake is kicked automatically so
  * the artifact converges without waiting for the next request.
  */
-export function kickDerivation(topologyId: string, svc: TopologyService): Promise<void> {
+export function kickDerivation(topologyId: string, svc: DerivationHost): Promise<void> {
   const existing = jobs.get(topologyId)
   if (existing) return existing.promise
 

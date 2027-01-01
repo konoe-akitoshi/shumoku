@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest'
-import type { LegacyLink as Link } from './legacy-network'
+import type { LegacyLink as Link } from './legacy-graph'
 import { type LegacyScene, migrateLegacyWireRoutes } from './legacy-wire-routes'
 
 function makeLink(id: string, via?: string[]): Link {

@@ -9,7 +9,8 @@
  */
 
 import type { KitColors } from './colors.js'
-import { type Kit, portLabelSize } from './measure.js'
+import type { Kit } from './kit.js'
+import { portLabelSize } from './measure.js'
 import type { Point, Side } from './scene.js'
 
 /**

@@ -4,13 +4,12 @@
 // Load-time migrations entry point. See ./README.md for the rules.
 
 export { type BendMigrationStats, migrateBendNodesToLinkBends } from './bend-nodes-to-link-bends'
+export type { LegacyGraph, LegacyTermination } from './legacy-graph'
 export {
   documentFromLayeredModel,
   documentFromLegacyGraph,
   isLayeredModel,
   type LayeredModel,
-  type LegacyGraph,
-  type LegacyTermination,
 } from './legacy-network'
 export { type LegacyScene, migrateLegacyWireRoutes } from './legacy-wire-routes'
 export { inheritProductIconFromCatalog } from './product-icon-inheritance'

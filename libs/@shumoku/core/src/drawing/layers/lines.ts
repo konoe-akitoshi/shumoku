@@ -4,10 +4,10 @@
 
 import { compare } from '../../structure/index.js'
 import type { Building } from '../building.js'
+import type { FrameId } from '../ids.js'
 import { type DummyKey, dummyKey, type PortKey, portKey } from '../keys.js'
 import { portId } from '../ports.js'
-import { boxKey, type FrameId, type Line } from '../problem.js'
-import { allowedFrames } from '../routes.js'
+import { allowedFrames, boxKey, type Line } from '../problem.js'
 import type { Basis, Dummy, Level, Neighbours, PortInfo, Segment, Wires } from './types.js'
 
 /**

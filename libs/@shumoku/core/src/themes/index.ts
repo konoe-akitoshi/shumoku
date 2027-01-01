@@ -16,6 +16,7 @@ export {
   groupHueCapacity,
   groupHueOf,
   groupHues,
+  type SurfaceColors,
 } from './group-tone.js'
 export { lightTheme } from './light.js'
 export {

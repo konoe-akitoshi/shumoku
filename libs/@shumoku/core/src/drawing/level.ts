@@ -3,7 +3,8 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { compare } from '../structure/index.js'
-import type { ItemId, Level } from './problem.js'
+import type { ItemId } from './ids.js'
+import type { Level } from './problem.js'
 
 /**
  * Which items stand level with each other, and how they are held there. The structure puts two

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { KitColors } from './colors.js'
-  import type { Kit } from './measure.js'
+  import type { Kit } from './kit.js'
   import { portLook } from './port-look.js'
   import type { Point, Side } from './scene.js'
 

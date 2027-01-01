@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from 'vitest'
 import type { Scene } from '../types'
-import type { LegacyNode as Node, LegacyTermination as Termination } from './legacy-network'
+import type { LegacyNode as Node, LegacyTermination as Termination } from './legacy-graph'
 import { migrateTerminationNodesToGraphTerminations } from './termination-nodes-to-graph-terminations'
 
 function termNode(id: string, role: 'eps' | 'outlet' | 'panel', label?: string): Node {

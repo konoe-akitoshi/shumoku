@@ -2,11 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type { Placed } from '../geometry.js'
 import type { Lanes } from '../lane-order.js'
 import type { Point } from '../metrics.js'
 import type { Plan } from './plan.js'
 import type { Bands } from './system.js'
+
+export interface CrossingAudit {
+  /** By gap, what each stage counts as crossings (a check: the stages should agree). */
+  table: { gap: number; layers: number; lanesLeast: number; lanes: number; drawn: number }[]
+  /** Each drawn crossing: the horizontal and the vertical line, the band, and where. */
+  crossingList: {
+    h: string
+    v: string
+    gap: number
+    x: number
+    y: number
+    vFrom: number
+    vTo: number
+  }[]
+}
 
 interface Seg {
   line: string
@@ -26,7 +40,7 @@ export function auditCrossings(
   bands: Bands,
   yValues: Float64Array,
   lanes: Lanes,
-): Pick<Placed, 'table' | 'crossingList'> {
+): CrossingAudit {
   const { ranks, layers } = plan
   const spans = bands.top.map((t, r) => ({
     top: yValues[t.v] ?? 0,
@@ -51,7 +65,7 @@ export function auditCrossings(
     }
   }
   const drawn = new Map<number, number>()
-  const crossingList: Placed['crossingList'] = []
+  const crossingList: CrossingAudit['crossingList'] = []
   for (const h of hs) {
     for (const v of vs) {
       if (h.line === v.line) continue
@@ -72,7 +86,7 @@ export function auditCrossings(
       }
     }
   }
-  const table: Placed['table'] = []
+  const table: CrossingAudit['table'] = []
   for (let g = -1; g <= ranks.max; g++) {
     const l = lanes.byGap.get(g)
     table.push({

@@ -15,7 +15,7 @@
 // store sees it, so by the time we'd query the store the legacy field
 // is gone. See `migrations/README.md` for the order rule.
 
-import type { LegacyLink } from './legacy-network'
+import type { LegacyLink } from './legacy-graph'
 
 export type LegacyScene = {
   id: string

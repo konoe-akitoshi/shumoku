@@ -3,9 +3,9 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { compare, joinKey } from '../../structure/index.js'
+import type { FrameId } from '../ids.js'
 import { dummyIn, dummyKey, frameIn, frameKey, hasDummy } from '../keys.js'
 import { InvariantError } from '../must.js'
-import type { FrameId } from '../problem.js'
 import type { Judge } from './cost.js'
 import { spanOfKey, total } from './cost.js'
 import { type FlattenIn, flatten } from './flatten.js'

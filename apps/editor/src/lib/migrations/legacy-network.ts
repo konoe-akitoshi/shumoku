@@ -15,39 +15,12 @@
  * `fromNetworkGraph` drops what the network does not hold, and written into every scene.
  */
 
-import {
-  fromNetworkGraph,
-  type Link,
-  type NetworkGraph,
-  type NetworkModel,
-  type Node,
-  type Termination,
-} from '@shumoku/core'
+import { fromNetworkGraph, type Link, type NetworkGraph, type NetworkModel } from '@shumoku/core'
 import type { Scene, WireBend } from '../types'
 import { migrateBendNodesToLinkBends } from './bend-nodes-to-link-bends'
+import type { LegacyGraph, LegacyLink, LegacyNode, LegacyTermination } from './legacy-graph'
 import { migrateLegacyWireRoutes } from './legacy-wire-routes'
 import { migrateTerminationNodesToGraphTerminations } from './termination-nodes-to-graph-terminations'
-
-/** A node as older graphs held it: possibly a cabling waypoint, possibly with a position. */
-export type LegacyNode = Node & {
-  termination?: { role: 'outlet' | 'eps' | 'panel' | 'bend' }
-  position?: { x: number; y: number }
-  /** A free bag older graphs kept on a node; its display scale is the only thing read. */
-  metadata?: Record<string, unknown>
-}
-/** A link as older graphs held it: with its bends on itself, and a free metadata bag. */
-export type LegacyLink = Link & { bends?: WireBend[]; metadata?: Record<string, unknown> }
-/** A termination as older graphs held it: with its own position and a free metadata bag. */
-export type LegacyTermination = Termination & {
-  position?: { x: number; y: number }
-  metadata?: Record<string, unknown>
-}
-/** A graph as older stores held it. */
-export type LegacyGraph = Omit<NetworkGraph, 'nodes' | 'links' | 'terminations'> & {
-  nodes: LegacyNode[]
-  links: LegacyLink[]
-  terminations?: LegacyTermination[]
-}
 
 /** What older shapes kept in the network that belongs to the scenes. */
 interface SceneData {

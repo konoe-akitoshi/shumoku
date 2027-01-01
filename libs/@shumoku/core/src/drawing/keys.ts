@@ -3,8 +3,8 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { joinKey, splitKey } from '../structure/index.js'
+import type { FrameId } from './ids.js'
 import { InvariantError } from './must.js'
-import type { FrameId } from './problem.js'
 import type { Side } from './scene.js'
 
 /**

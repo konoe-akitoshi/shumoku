@@ -4,10 +4,11 @@
 
 import type { Node } from '../models/index.js'
 import { compare, type NodeId } from '../structure/index.js'
+import { ROOT } from './ids.js'
 import { frameKey, splitSide } from './keys.js'
 import type { Box, Point } from './metrics.js'
 import { assertNever } from './must.js'
-import { type Geometry, type Guest, type Problem, ROOT } from './problem.js'
+import type { Geometry, Guest, Problem } from './problem.js'
 import type { Scene, Side } from './scene.js'
 import { shapeWires } from './shape.js'
 import type { Turn } from './turns.js'

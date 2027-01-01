@@ -8,6 +8,7 @@
  */
 
 import {
+  type DrawingScene,
   type NetworkModel,
   type ObservationLayer,
   resolveNetwork,
@@ -18,8 +19,7 @@ import {
 import { drawNetworkScene } from '@shumoku/renderer/static'
 import { shownModel } from './display-filter.js'
 import { renameElements } from './rename-elements.js'
-import { elementEntities } from './resolved-record.js'
-import type { DeriveResult } from './topology.js'
+import { elementEntities, type ResolvedEntities } from './resolved-record.js'
 
 export interface DeriveRequest {
   /** The project's own contribution: its configuration, curation and drawing. */
@@ -30,6 +30,17 @@ export interface DeriveRequest {
   linkEntities?: Readonly<Record<string, string>>
   snapshots: SourceSnapshot[]
   scope?: ScopeFilter
+}
+
+/** What the derive worker sends back (apps/server/api/src/services/derive-worker.ts). */
+export interface DeriveResult {
+  /** The whole merged model, every element named by its registry entity. */
+  model: NetworkModel
+  scene: DrawingScene
+  /** The merge's record, keyed by the model's element ids. */
+  observation: ObservationLayer
+  /** The registry entity of each element; every element is already named by it. */
+  entities: ResolvedEntities
 }
 
 /**

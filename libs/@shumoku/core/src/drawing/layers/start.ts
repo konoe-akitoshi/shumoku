@@ -4,9 +4,9 @@
 
 import { compare, type NodeId } from '../../structure/index.js'
 import { inHintOrder } from '../hint-order.js'
+import type { FrameId, ItemId } from '../ids.js'
 import { dummyIn, frameIn, frameKey } from '../keys.js'
 import { must } from '../must.js'
-import type { FrameId, ItemId } from '../problem.js'
 import type { Basis, Cluster, Row, State, Wires } from './types.js'
 
 /**

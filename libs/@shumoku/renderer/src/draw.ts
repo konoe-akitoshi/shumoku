@@ -15,7 +15,7 @@ import {
   type NetworkModel,
 } from '@shumoku/core'
 import { drawingMetrics } from './kit/drawing-metrics.js'
-import { createKit, type TextMetrics } from './kit/measure.js'
+import { createKit, type TextMetrics } from './kit/kit.js'
 import type { Base } from './kit/tokens.js'
 
 export interface DrawOptions {

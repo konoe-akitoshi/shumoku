@@ -2,7 +2,7 @@
   import { type Link, linkTitle } from '@shumoku/core'
   import { captionLook } from './caption-look.js'
   import type { KitColors } from './colors.js'
-  import type { Kit } from './measure.js'
+  import type { Kit } from './kit.js'
   import type { Point } from './scene.js'
 
   let {

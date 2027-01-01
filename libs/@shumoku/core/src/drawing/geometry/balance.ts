@@ -3,8 +3,9 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { joinKey } from '../../structure/index.js'
+import type { ItemId } from '../ids.js'
 import { splitSide } from '../keys.js'
-import type { ItemId, Problem } from '../problem.js'
+import type { Problem } from '../problem.js'
 import type { Plan } from './plan.js'
 import { type Axis, type Constraints, none } from './system.js'
 
