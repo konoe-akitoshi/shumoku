@@ -6,7 +6,7 @@
  */
 
 import { api, sharedDashboardStreamUrl } from '#lib/api.js'
-import type { LiveSource } from '#lib/stores/live.svelte.js'
+import type { LiveSource } from '#lib/stores/index.js'
 import type { Alert, AlertQueryOptions, Topology, TopologyContext } from '#lib/types.js'
 
 export type DashboardScope = { kind: 'workspace' } | { kind: 'shared'; token: string }

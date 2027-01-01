@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { Bend } from '#lib/scene/wire-drag.js'
+import type { Bend } from '#lib/scene/index.js'
 
 const state = vi.hoisted(() => ({
   links: [{ id: 'wire' }],

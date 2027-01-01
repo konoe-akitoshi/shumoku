@@ -1,7 +1,7 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { ProjectDocument } from './persistence/projects-store'
+import type { ProjectDocument } from './persistence'
 
 /**
  * Snapshot of the project's persistent state: its network model with

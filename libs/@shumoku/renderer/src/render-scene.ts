@@ -9,10 +9,7 @@
 
 import type { Theme } from '@shumoku/core'
 import { render } from 'svelte/server'
-import Diagram from './Diagram.svelte'
-import type { TextMetrics } from './kit.js'
-import type { Scene } from './scene.js'
-import type { Base } from './tokens.js'
+import { type Base, Diagram, type Scene, type TextMetrics } from './kit/index.js'
 
 interface RenderSceneOptions {
   theme?: Theme

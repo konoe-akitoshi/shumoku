@@ -1,6 +1,6 @@
 import type { Link, Node, Subgraph } from '@shumoku/core'
 import type { Snippet } from 'svelte'
-import type { Box, Point, Scene } from '../kit/scene.js'
+import type { Box, Point, Scene } from '../kit/index.js'
 
 /** A port as the scene draws it. */
 export type ScenePort = NonNullable<Scene['ports']>[number]

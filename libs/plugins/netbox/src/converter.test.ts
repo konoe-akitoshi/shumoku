@@ -19,7 +19,7 @@ import {
 import { validateTopologyIdentityContract } from '@shumoku/core/plugin-kit'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { convertToSourceNetwork, toYaml } from './converter.js'
-import { fictionalCorp } from './fixtures/load.js'
+import { fictionalCorp } from './fixtures/index.js'
 import type { ConverterOptions, NetBoxData } from './types.js'
 import { nominalSpeedFromInterfaceType } from './types.js'
 

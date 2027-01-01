@@ -13,6 +13,7 @@ import type { Scene } from '../scene.js'
 import { randomYaml } from './random.js'
 import { generatedYaml, networkOf, testMetrics } from './support.js'
 
+/** @public */
 export type GoldenCase = [name: string, yaml: string, boundary: string[]]
 
 export interface GoldenSceneSummary {
@@ -35,6 +36,7 @@ const yamlsIn = (dir: string): [string, string][] =>
     .sort()
     .map((f) => [f, readFileSync(`${dir}/${f}`, 'utf8')])
 
+/** @public */
 export const goldenCases: GoldenCase[] = [
   ['sample', sampleNetworkYaml, []],
   ...yamlsIn(fileDir('../../../examples')).map(([f, yaml]): GoldenCase => [
@@ -55,6 +57,8 @@ export const goldenCases: GoldenCase[] = [
 /**
  * The scene a case draws. A written network goes through `drawNetwork`, the one entry, so the
  * boundary it finds (or guesses) is pinned too; a generated one names its boundary.
+ *
+ * @public
  */
 export function sceneOf(yaml: string, boundary: string[]): Scene {
   if (boundary.length === 0) {
@@ -64,12 +68,20 @@ export function sceneOf(yaml: string, boundary: string[]): Scene {
   return layoutDrawing(network, structure, testMetrics)
 }
 
-/** Deterministic short hash of a serialized scene, matching the golden snapshots. */
+/**
+ * Deterministic short hash of a serialized scene, matching the golden snapshots.
+ *
+ * @public
+ */
 export function sceneHash(scene: Scene): string {
   return createHash('sha1').update(JSON.stringify(scene)).digest('hex').slice(0, 16)
 }
 
-/** Plain summary pinned by the golden snapshot tests and stored in scene dump manifests. */
+/**
+ * Plain summary pinned by the golden snapshot tests and stored in scene dump manifests.
+ *
+ * @public
+ */
 export function sceneSummary(scene: Scene): GoldenSceneSummary {
   return {
     nodes: scene.nodes.length,

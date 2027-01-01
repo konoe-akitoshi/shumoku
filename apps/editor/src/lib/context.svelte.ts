@@ -47,24 +47,30 @@ import {
 
 import { SvelteMap } from 'svelte/reactivity'
 import { inheritProductIconFromCatalog, migrateScenePositionsToCenterAnchors } from './migrations'
-import { parseGraphPresentation } from './persistence/graph-presentation'
-import { projectsDb } from './persistence/projects-store'
-import { readProjectZip } from './persistence/reader'
-import { writeProjectZip } from './persistence/writer'
+import { parseGraphPresentation, projectsDb, readProjectZip, writeProjectZip } from './persistence'
 import { analyzePoE } from './poe-analysis'
 import { sampleProject } from './sample-project'
-import { cableLengthMeters, cableSegmentLengths } from './scene/cable-length'
-import { assetStore } from './state/assets.svelte'
-import { buildAssignmentRows as buildBomRows } from './state/bom'
-import { cache } from './state/cache.svelte'
-import { diagram, replaceMap, sanitizeGraph } from './state/diagram.svelte'
-import { editorStore, initDarkMode } from './state/editor.svelte'
-import type { DropChange } from './state/order-hints'
-import { instantiatePortsFromProduct, mergeProductPortsIntoExisting } from './state/product-ports'
-import { productsStore, sanitizeProducts } from './state/products.svelte'
-import { computeResyncPortDiff, type ResyncPreview } from './state/resync-diff'
-import { sanitizeScenes, scenesStore } from './state/scenes.svelte'
-import { sessionStore } from './state/session.svelte'
+import { cableLengthMeters, cableSegmentLengths } from './scene'
+import {
+  assetStore,
+  buildAssignmentRows as buildBomRows,
+  cache,
+  computeResyncPortDiff,
+  diagram,
+  type DropChange,
+  editorStore,
+  initDarkMode,
+  instantiatePortsFromProduct,
+  mergeProductPortsIntoExisting,
+  productsStore,
+  replaceMap,
+  type ResyncPreview,
+  sanitizeGraph,
+  sanitizeProducts,
+  sanitizeScenes,
+  scenesStore,
+  sessionStore,
+} from './state'
 import type {
   AssignmentRow,
   AssignmentTarget,

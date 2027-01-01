@@ -6,8 +6,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { Scene } from '../src/drawing/scene.js'
 import { type GoldenCase, sceneHash, sceneOf, sceneSummary } from '../src/drawing/testing/cases.js'
+import type { DrawingScene as Scene } from '../src/index.js'
 import {
   diffGoldenSets,
   diffScenes,

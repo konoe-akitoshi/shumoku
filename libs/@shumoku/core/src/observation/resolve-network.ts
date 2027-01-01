@@ -2,24 +2,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type * as input from '../input/model.js'
-import type {
-  DrawingLayer,
-  ObservationLayer,
-  ObservedModel,
-  SourceNetwork,
-} from '../models/network-model.js'
+import type * as input from '../input/index.js'
 import {
-  type Attachment,
   asEntityId,
+  type Attachment,
   attachmentKey,
+  type DrawingLayer,
   type MembershipCriterion,
   type NodeExclusion,
+  type ObservationLayer,
+  type ObservedModel,
   type PortObservation,
   type Provenance,
   type RegionIdentity,
   type ScopeFilter,
-} from '../models/types.js'
+  type SourceNetwork,
+} from '../models/index.js'
+import type { SourceClaims } from '../plugin-types.js'
 import {
   addressKey,
   keyHash,
@@ -60,9 +59,6 @@ export interface SourceSnapshot {
     ports: Record<string, string>
   }
 }
-
-/** What a source's contribution says: what is recorded to be so, or what is observed now. */
-export type SourceClaims = 'record' | 'observation'
 
 /**
  * The source label of the project's own contribution. The merge treats it as one contribution

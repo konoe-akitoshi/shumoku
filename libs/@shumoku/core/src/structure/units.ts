@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type * as input from '../input/model.js'
+import type * as input from '../input/index.js'
 import { compare, sorted } from './keys.js'
 import type { Unit, Units } from './stage-types.js'
 import type { GroupId, NodeId, RedundancyId, UnitId } from './types.js'

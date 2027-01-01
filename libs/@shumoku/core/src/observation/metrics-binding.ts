@@ -13,8 +13,7 @@
  * `apps/server/docs/design/topology-composition-store.md § 1`.
  */
 
-import type { ObservationLayer } from '../models/network-model.js'
-import type { MetricsBindingAttachment, NetworkGraph } from '../models/types.js'
+import type { MetricsBindingAttachment, NetworkGraph, ObservationLayer } from '../models/index.js'
 import type { LinkMetricsMapping, MetricsMapping, NodeMetricsMapping } from '../plugin-types.js'
 
 /**

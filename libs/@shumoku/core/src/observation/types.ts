@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type { ScopeFilter } from '../models/types.js'
+import type { ScopeFilter } from '../models/index.js'
 
 /** Tuning knobs for `resolveNetwork()`. All optional. */
 export interface ResolveOptions {

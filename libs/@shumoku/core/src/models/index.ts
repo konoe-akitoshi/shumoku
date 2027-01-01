@@ -21,7 +21,7 @@ export {
   type SourceNetwork,
 } from './network-model.js'
 export * from './network-model-edit.js'
-export * from './network-model-from-graph.js'
+export { fromNetworkGraph, rateFromBps } from './network-model-from-graph.js'
 export { deviceTypeOf, sourceToGraph, toNetworkGraph } from './network-model-graph.js'
 export { readNetworkModel, writeNetworkModel } from './network-yaml.js'
 export * from './port-compatibility.js'

@@ -9,9 +9,7 @@
  * External plugins can import these types without server dependencies.
  */
 
-import type { SourceNetwork } from './models/network-model.js'
-import type { Identity } from './models/types.js'
-import type { SourceClaims } from './observation/resolve-network.js'
+import type { Identity, SourceNetwork } from './models/index.js'
 
 // ============================================
 // Capability Types
@@ -720,6 +718,9 @@ export function missingCapabilityMethods(plugin: DataSourcePlugin): string[] {
  * Factory function to create plugin instances
  */
 export type PluginFactory = (config: unknown) => DataSourcePlugin
+
+/** What a source's contribution says: what is recorded to be so, or what is observed now. */
+export type SourceClaims = 'record' | 'observation'
 
 /**
  * Self-description of a plugin — the single contract bundled and external

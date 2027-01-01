@@ -17,7 +17,7 @@ import type {
 } from '@shumoku/core'
 
 import type { ResolvedRecord } from '@shumoku/server-api/client'
-import type { MetricsData } from './stores/metrics'
+import type { MetricsData } from './metrics'
 
 /**
  * What the Server knows of each served element beyond the drawn graph, keyed by the ids the graph
@@ -73,6 +73,7 @@ export interface DataSourcePluginInfo {
   optionsSchema?: PluginConfigSchema
 }
 
+/** @public */
 export interface DataSource {
   id: string
   name: string
@@ -126,6 +127,7 @@ export interface ScopeFilter {
   exclude?: MembershipCriterion[]
 }
 
+/** @public */
 export interface Topology {
   id: string
   name: string
@@ -183,6 +185,7 @@ export function serializeMultiFileContent(files: TopologyFile[]): string {
 export type SyncMode = 'manual' | 'on_view' | 'webhook'
 export type DataSourcePurpose = 'topology' | 'metrics'
 
+/** @public */
 export interface TopologyDataSource {
   id: string
   topologyId: string

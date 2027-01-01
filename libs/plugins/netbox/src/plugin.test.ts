@@ -2,7 +2,7 @@ import type { PluginRegistryInterface } from '@shumoku/core'
 import { sourceToGraph } from '@shumoku/core'
 import { validateTopologyIdentityContract } from '@shumoku/core/plugin-kit'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fixtureFetch } from './fixtures/load.js'
+import { fixtureFetch } from './fixtures/index.js'
 import { register } from './index.js'
 import { converterOptions, fetchFilters, NetBoxPlugin } from './plugin.js'
 

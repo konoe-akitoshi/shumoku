@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest'
-import type { ObservationLayer } from '../models/network-model.js'
-import type { Attachment, NetworkGraph } from '../models/types.js'
+import type { Attachment, NetworkGraph, ObservationLayer } from '../models/index.js'
 import {
   absenceImpliesRetraction,
   computeEffectivePolicy,

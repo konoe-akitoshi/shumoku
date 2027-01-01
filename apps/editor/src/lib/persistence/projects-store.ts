@@ -9,7 +9,7 @@ import {
   type LegacyGraph,
   type LegacyTermination,
 } from '../migrations'
-import { rehydrateEntity, serializeEntity } from '../state/assets.svelte'
+import { rehydrateEntity, serializeEntity } from '../state'
 import type { Product, Scene } from '../types'
 import { type GraphPresentation, parseGraphPresentation } from './graph-presentation'
 import { ENTITY_STORES, getAllByProject, isAvailable, reqToPromise, STORES, withTxn } from './idb'

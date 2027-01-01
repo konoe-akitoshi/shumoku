@@ -12,8 +12,8 @@
 import type { Theme } from '@shumoku/core'
 import type { ComponentProps } from 'svelte'
 import { mount, unmount } from 'svelte'
-import ShumokuRenderer from './components/ShumokuRenderer.svelte'
-import type { Scene } from './kit/scene.js'
+import { ShumokuRenderer } from './components/index.js'
+import type { Scene } from './kit/index.js'
 
 type RendererProps = ComponentProps<typeof ShumokuRenderer>
 

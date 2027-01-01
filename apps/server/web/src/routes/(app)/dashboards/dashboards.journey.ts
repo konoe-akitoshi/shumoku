@@ -1,4 +1,4 @@
-import type { DocumentationJourney } from '../topologies/topologies.journey.js'
+import type { DocumentationJourney } from '../documentation-journey.js'
 
 /** Stable dashboard creation flow shared by documentation checks and a future browser runner. */
 export const createDashboardJourney: DocumentationJourney = {

@@ -3,7 +3,7 @@
 
 import { type NetworkModel, writeNetworkModel } from '@shumoku/core'
 import { type Zippable, zipSync } from 'fflate'
-import { type AssetEntry, assetStore, serializeEntity } from '../state/assets.svelte'
+import { type AssetEntry, assetStore, serializeEntity } from '../state'
 import { NETED_FORMAT_VERSION, type Product, type Scene } from '../types'
 
 // Zip writer for `.neted` projects (format v6).

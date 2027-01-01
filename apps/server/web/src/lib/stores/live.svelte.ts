@@ -8,7 +8,7 @@
  */
 
 import { untrack } from 'svelte'
-import type { MetricsData } from './metrics'
+import type { MetricsData } from '../metrics'
 
 /** Where a topology's live feed comes from. */
 export type LiveSource = { kind: 'ws'; topologyId: string } | { kind: 'sse'; url: string }

@@ -17,7 +17,7 @@ import {
   type LayeredModel,
   type LegacyGraph,
 } from '../migrations'
-import { assetStore, fromSerializedRef } from '../state/assets.svelte'
+import { assetStore, fromSerializedRef } from '../state'
 import { NETED_FORMAT_VERSION, type NetedProject, type Product, type Scene } from '../types'
 
 // Zip reader for `.neted` projects (format v6; v5 and v4 are still read and brought to the

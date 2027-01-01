@@ -1,6 +1,6 @@
 /**
  * The live metrics of a topology, as the Server sends them. Views read them through
- * `watchTopologyLive` (`./live.svelte.ts`), one feed per topology.
+ * `watchTopologyLive` (`./stores/live.svelte.ts`), one feed per topology.
  */
 
 // Types

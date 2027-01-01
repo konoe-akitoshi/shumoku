@@ -31,7 +31,7 @@ import {
 } from '@shumoku/catalog'
 import type { Link, Node } from '@shumoku/core'
 import type { Product } from './types'
-import { nodeDisplayLabel } from './utils/labels'
+import { nodeDisplayLabel } from './utils/index'
 
 export interface PoEPassthrough {
   nodeId: string

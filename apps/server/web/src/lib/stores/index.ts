@@ -19,6 +19,6 @@ export {
   nodeMapping,
   sourceMappings,
 } from './mapping'
-export type { EdgeMetrics, EdgeStatus, MetricsData, NodeMetrics, NodeStatus } from './metrics'
+export type { EdgeMetrics, EdgeStatus, MetricsData, NodeMetrics, NodeStatus } from '../metrics'
 export { preferences, type Theme, type ThemeChoice } from './preferences.svelte'
 export { topologies, topologiesError, topologiesList, topologiesLoading } from './topologies'
