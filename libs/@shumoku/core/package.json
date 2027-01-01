@@ -33,6 +33,7 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
+    "golden:diff": "tsx scripts/golden-diff.ts",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit"
   },
