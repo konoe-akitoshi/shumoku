@@ -8,7 +8,7 @@
     "libs/@shumoku/renderer-png": {},
     "libs/@shumoku/renderer": {
       "entry": ["catalog/specimens.js", "scripts/*.ts"],
-      "ignoreDependencies": ["dompurify", "js-yaml", "nanoid", "typescript7", "zod"]
+      "ignoreDependencies": ["dompurify", "js-yaml", "nanoid", "zod"]
     },
     "libs/plugins/grafana": {},
     "libs/plugins/netbox": { "entry": ["live/*.ts"] },
@@ -21,9 +21,7 @@
       "entry": ["scripts/generate/*.ts", "scripts/check/*.ts", "../../functions/[[path]].ts"],
       "ignoreDependencies": ["@astrojs/check"]
     },
-    "apps/editor": {
-      "ignoreDependencies": ["typescript7"]
-    },
+    "apps/editor": {},
     "apps/server": {
       "ignoreDependencies": ["@shumoku/server-api", "@shumoku/server-web"]
     },
@@ -35,8 +33,7 @@
       ]
     },
     "apps/server/web": {
-      "entry": ["src/routes/**/*.journey.ts", "static/theme-init.js"],
-      "ignoreDependencies": ["typescript7"]
+      "entry": ["src/routes/**/*.journey.ts", "static/theme-init.js"]
     }
   },
   "rules": {
