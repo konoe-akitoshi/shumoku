@@ -35,6 +35,9 @@
     "dev": "tsc --watch",
     "golden:diff": "tsx scripts/golden-diff.ts",
     "test": "vitest run --passWithNoTests",
+    "test:golden": "vitest run --project golden",
+    "test:integration": "vitest run --project integration --passWithNoTests",
+    "test:unit": "vitest run --project unit",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
