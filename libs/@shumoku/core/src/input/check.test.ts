@@ -6,11 +6,11 @@ import { NetworkInputError } from './check.js'
 // Every state of knowledge the input-model work met stays writable (`pass/`), and every shape the
 // input refuses stays refused (`fail/`). Each file's comment says what it holds.
 const fixtures = (kind: 'pass' | 'fail') =>
-  readdirSync(new URL(`./fixtures/${kind}`, import.meta.url))
+  readdirSync(new URL(`../tests/fixtures/input/${kind}`, import.meta.url))
     .sort()
     .map((file) => [
       file,
-      readFileSync(new URL(`./fixtures/${kind}/${file}`, import.meta.url), 'utf8'),
+      readFileSync(new URL(`../tests/fixtures/input/${kind}/${file}`, import.meta.url), 'utf8'),
     ])
 
 const issuesOf = (text: string) => {

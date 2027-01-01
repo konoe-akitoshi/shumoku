@@ -42,7 +42,7 @@ export const goldenCases: GoldenCase[] = [
     yaml,
     [],
   ]),
-  ...yamlsIn(fileDir('../../input/fixtures/pass')).map(([f, yaml]): GoldenCase => [
+  ...yamlsIn(fileDir('../../tests/fixtures/input/pass')).map(([f, yaml]): GoldenCase => [
     `fixtures/${f}`,
     yaml,
     [],
