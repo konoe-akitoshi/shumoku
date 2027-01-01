@@ -70,6 +70,8 @@ const rules: OxlintConfig['rules'] = {
   'eslint/require-yield': error,
   'eslint/use-isnan': error,
   'eslint/valid-typeof': error,
+  // `ignoreTypes` is on by default and would let a cycle through with one type-only import in it.
+  'import/no-cycle': [error, { ignoreTypes: false }],
   'oxc/bad-min-max-func': error,
   'typescript/no-misused-new': error,
   'typescript/no-non-null-asserted-optional-chain': error,
@@ -153,7 +155,7 @@ const rules: OxlintConfig['rules'] = {
 }
 
 const baseLint = {
-  plugins: ['eslint', 'typescript', 'unicorn', 'oxc'],
+  plugins: ['eslint', 'import', 'typescript', 'unicorn', 'oxc'],
   categories: { correctness: 'off' },
   // As Biome did, report a suppression comment that suppresses nothing.
   options: { reportUnusedDisableDirectives: 'warn' },
