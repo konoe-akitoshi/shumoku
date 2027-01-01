@@ -85,7 +85,7 @@ apps/
 ├── server               # Real-time monitoring platform (API + web)
 ├── editor               # Visual topology designer
 ├── cli                  # `shumoku render` CLI
-└── docs                 # Static documentation site (Astro)
+└── docs                 # Static documentation site (SvelteKit)
 ```
 
 Website and Playground contributions belong in

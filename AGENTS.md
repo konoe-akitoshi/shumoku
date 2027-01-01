@@ -67,7 +67,7 @@ libs/
 
 apps/
   cli/     ← CLI tool (shumoku render)
-  docs/    ← Static documentation site (Astro)
+  docs/    ← Static documentation site (SvelteKit)
   server/  ← Real-time visualization server
 ```
 

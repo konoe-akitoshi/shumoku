@@ -11,21 +11,16 @@ export default {
   // As Biome's organizeImports did: no blank line between groups, and a blank line starts a
   // new run of imports.
   sortImports: { newlinesBetween: false, partitionByNewline: true },
-  // Astro collapses whitespace as HTML does (`compressHTML: true` in apps/docs). The default,
-  // `jsx`, breaks lines where they add a visible space.
-  astro: { compressHTML: 'html' },
   ignorePatterns: [
     '**/*.{md,mdx,yml,yaml,toml,css}',
     '**/*.svg',
     '**/*.webmanifest',
     '**/dist/**',
     '**/build/**',
-    '**/.astro/**',
     '**/.generated/**',
     '**/.svelte-kit/**',
     '**/.vercel/**',
     'docs/slides/**',
     'apps/server/api/openapi.json',
-    'apps/docs/references/**',
   ],
 } satisfies OxfmtConfig

@@ -73,7 +73,7 @@ the repository LICENSE and do not grant official or endorsed status.
 
 - Server static icons use Git symlinks into this directory.
 - HP public logos and slide images are checked-in copies to support deployment and portability.
-- Docs copies the root favicon set during Astro startup/build.
+- Docs copies the root favicon set into `apps/docs/static/` when Vite starts (dev and build).
 - The renderer maintains a TypeScript mirror of `brand.ts` because its package rootDir
   does not allow imports from this directory.
 

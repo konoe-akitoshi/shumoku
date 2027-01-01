@@ -1,0 +1,36 @@
+import { resolve } from '$app/paths'
+import { error } from '@sveltejs/kit'
+import { RepositoryLinks } from '#lib/features/article/article.ts'
+import { repositoryDocs } from '#lib/server/content.ts'
+import { RepositoryDocument } from '#lib/server/docs.ts'
+import { DocsLayoutData } from '#lib/server/layout.ts'
+import { serverArtifact } from '#lib/server/server-docs.ts'
+import type { EntryGenerator, PageServerLoad } from './$types'
+import { entries as sourceEntries, publishedServerPage } from './source'
+
+export const entries: EntryGenerator = sourceEntries
+
+export const load: PageServerLoad = async ({ params: { lang, version, document } }) => {
+  const { artifact, server } = serverArtifact(version)
+  const page = artifact.pages.find((item) => item.route === document && publishedServerPage(item))
+  if (!page) error(404)
+  const doc = await RepositoryDocument.render(
+    page,
+    lang,
+    RepositoryLinks.fromServerArtifact(repositoryDocs, artifact),
+  )
+  return {
+    layout: DocsLayoutData.forPage({
+      lang,
+      title: doc.title,
+      description: doc.description,
+      pathname: resolve('/[lang=lang]/server/[version=html]/[...document=html]', {
+        lang,
+        version,
+        document,
+      }),
+      server,
+    }),
+    document: doc,
+  }
+}

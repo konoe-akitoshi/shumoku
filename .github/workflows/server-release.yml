@@ -228,8 +228,8 @@ jobs:
           ignore-unfixed: true # only CVEs that actually have a fix
           severity: CRITICAL,HIGH
         env:
-          # AWS ECR mirror avoids GHCR anonymous-pull rate limits for the DB.
-          TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db
+          # Try multiple mirrors in case one hits anonymous-pull rate limits.
+          TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2,mirror.gcr.io/aquasec/trivy-db:2,ghcr.io/aquasecurity/trivy-db:2
 
       - name: Upload Trivy SARIF
         if: always()
@@ -471,16 +471,19 @@ jobs:
               --title "Shumoku Server ${TAG#server-v}"
           fi
 
-      - name: Attach versioned documentation
+      - name: Commit versioned documentation to the server-docs branch
         env:
-          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.setup.outputs.tag }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}.git
           VERSION: ${{ needs.setup.outputs.version }}
         shell: bash
-        run: node apps/docs/scripts/upload-server-docs.ts "$TAG" "release-assets/server-docs-${VERSION}.json"
+        run: |
+          # The checkout keeps no credentials, so git asks gh for the token.
+          gh auth setup-git
+          bash scripts/publish-server-docs.sh \
+            "release-assets/server-docs-${VERSION}.json" "$VERSION" "$REPOSITORY_URL"
 
-      - name: Rebuild documentation after artifact publication
+      - name: Rebuild documentation after publication
         env:
           DOCS_DEPLOY_HOOK: ${{ secrets.DOCS_DEPLOY_HOOK }}
         shell: bash

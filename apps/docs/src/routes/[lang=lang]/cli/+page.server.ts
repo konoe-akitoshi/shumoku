@@ -1,0 +1,30 @@
+import { resolve } from '$app/paths'
+import { cliOverviewText } from '#lib/features/landing/landing.ts'
+import { cliReference } from '#lib/server/content.ts'
+import { RepositoryDocument } from '#lib/server/docs.ts'
+import { DocsLayoutData } from '#lib/server/layout.ts'
+import type { EntryGenerator, PageServerLoad } from './$types'
+import { cliOverviewPage, entries as sourceEntries } from './source'
+
+export const entries: EntryGenerator = sourceEntries
+
+export const load: PageServerLoad = async ({ params: { lang } }) => {
+  const overview = cliOverviewPage()
+  const text = cliOverviewText(lang)
+  const doc = await RepositoryDocument.render(overview, lang, undefined)
+  return {
+    layout: DocsLayoutData.forPage({
+      lang,
+      title: text.title,
+      description: text.description,
+      pathname: resolve('/[lang=lang]/cli', { lang }),
+    }),
+    title: text.title,
+    description: text.description,
+    commandReference: text.commandReference,
+    packageInfo: cliReference.package,
+    fallback: doc.fallback,
+    html: doc.html,
+    commands: cliReference.commands.map(({ name, usage, summary }) => ({ name, usage, summary })),
+  }
+}

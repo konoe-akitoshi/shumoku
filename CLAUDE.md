@@ -100,7 +100,7 @@ libs/
 
 apps/
   cli/     ← CLI tool (shumoku render)
-  docs/    ← Documentation site (Astro, Cloudflare)
+  docs/    ← Documentation site (SvelteKit, Cloudflare)
   server/  ← Real-time visualization server
 ```
 
@@ -263,14 +263,9 @@ Plugin fetchTopology() → SourceNetwork → sourceToGraph() → (server resolve
     id・title・description・route などを frontmatter に書く。
   - GitHub や npm が表示する README などは置き場所を変えず、`apps/docs/docs.manifest.json` に
     登録する。
-  - API・CLI・YAML・プラグインのリファレンス: コードから生成する。説明は TSDoc、
-    コマンドの定義、`configSchema` などコードの中を直す。生成した JSON は
-    `apps/docs/references/` にコミットする。リファレンスの元になるコードを変えたら
-    `pnpm run docs:generate` を実行して結果をコミットする。CI は、再生成した JSON がコミットした
-    ものと食い違うと失敗する。
-  - 収集・生成の契約は `apps/docs/docs.sources.json` を参照する。
-    **`apps/docs/references/` と `apps/docs/.generated/` は生成物なので直接編集しない。**
-  - `apps/docs/legacy-content/` は旧サイトの MDX の保管用で、現在の Docs の正本ではない。
+  - API・CLI・YAML・プラグインのリファレンス: Docs のビルドがコードから生成する。説明は TSDoc、
+    コマンドの定義、`configSchema` などコードの中を直す。
+  - **`apps/docs/.generated/` は生成物なので直接編集しない。**
 - **開発・設計メモ（サイトに出ない）**: 各アプリの `docs/` か、プロジェクト横断のものは
   ルート `docs/`（releasing 等）に置く。`apps/docs/content/` の外にあり
   `apps/docs/docs.manifest.json` にも登録していない `.md` は、サイトに載らない。
