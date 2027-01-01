@@ -41,9 +41,7 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "test": "vitest --passWithNoTests",
-    "typecheck": "tsc --noEmit",
-    "lint": "vp check",
-    "format": "vp check --fix"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "undici": "^8.14.1"

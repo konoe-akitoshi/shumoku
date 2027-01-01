@@ -21,9 +21,7 @@
     "test": "vitest run",
     "test:unit": "vitest run src/",
     "test:db": "vitest run test/",
-    "typecheck": "tsc --noEmit",
-    "lint": "vp check",
-    "format": "vp check --fix"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

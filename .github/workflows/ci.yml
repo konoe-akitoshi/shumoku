@@ -143,10 +143,7 @@ jobs:
         run: pnpm run check:brand-assets
 
       - name: Lint+Format
-        run: |
-          pnpm exec vp check
-          pnpm exec rsvelte lint
-          pnpm exec rsvelte format --check '**/*.svelte'
+        run: pnpm run lint
 
       # The online checks also catch a pinned commit from a fork, a version comment that does not
       # match its commit and an action with a published advisory. A lookup that GitHub does not
