@@ -2,7 +2,9 @@
   "$schema": "./node_modules/@import-lint/cli/config.schema.json",
   // Every directory is a package: what it exports is open to its own files and its subdirectories.
   // The rest import it through the directory's index.ts.
-  "include": ["libs/@shumoku/core/src/drawing"],
+  "include": ["libs", "apps/cli", "apps/editor", "apps/server/web", "scripts"],
+  // The tests of the drawing stages and of the structure read their internals on purpose.
+  "exclude": ["libs/@shumoku/core/src/tests/**"],
   "rules": {
     "package-access": {
       "defaultImportability": "package",
