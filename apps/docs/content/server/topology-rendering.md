@@ -16,11 +16,11 @@ highlight / tooltip / camera)が乗る構造 — を **アーキテクチャ・
 
 この文書が扱うのは、`drawNetwork` が作る **Scene** を描く側である。
 ノード・グループ・配線・ポートの位置はすべて Scene が持っており、
-renderer は座標を一切計算しない。Scene は `NetworkModel` から
-`drawNetwork`(`@shumoku/core`)が作り、サーバーは resolve 時に
+SVG コンポーネント側は座標を一切計算しない。Scene は `NetworkModel` から
+`drawNetwork`(`@shumoku/renderer`)が作り、サーバーは resolve 時に
 `drawNetworkScene` で焼いておく(`topology_resolved_graph.scene_json`。
 焼くときの正本は合成したモデルで、グラフはそこから作る)。描画エンジン側の仕組みは
-`docs/ARCHITECTURE.md` の Drawing 節を参照。
+`apps/docs/content/project/architecture.md` の Drawing 節を参照。
 
 オーバーレイは大きく **2 種類** に分かれる:
 
@@ -190,10 +190,10 @@ renderer の "public DOM contract" として安定扱い。
 NetworkModel (config + 層) ─ drawNetwork ─► Scene ─ renderer ─► SVG
 ```
 
-`drawNetwork`(`@shumoku/core`)が `NetworkModel` から Scene を作る。
+`drawNetwork`(`@shumoku/renderer`)が `NetworkModel` から Scene を作る。
 サーバーでは resolve 時に `drawNetworkScene(model)` を呼び、`{ scene }`
-を焼いて保存する。Scene は絶対座標だけを持ち(`libs/@shumoku/core/src/drawing/scene.ts`)、
-renderer は何も計算せずそれをそのまま描く。
+を焼いて保存する。Scene は絶対座標だけを持ち(`libs/@shumoku/renderer/src/drawing/scene.ts`)、
+SVG コンポーネント側は何も計算せずそれをそのまま描く。
 
 | Scene の欄 | 中身 |
 |---|---|
@@ -305,7 +305,7 @@ overlay = typed bridge between them
 | dashboard widget の状態 / config | server-web |
 | API fetch / auth / tenant context | server-web |
 
-これらを renderer に入れ始めると、renderer が `@shumoku/core` の汎用描画
+これらを renderer に入れ始めると、renderer が汎用トポロジー描画
 ではなく server-web dashboard 専用 UI になってしまう。たとえば
 `metrics` / `nodeStatus` / `showTrafficFlow` / `tooltipBuilder` のような
 props は renderer に追加しない。
@@ -738,7 +738,7 @@ CSS セレクタが `.node-bg rect`(枠側)と `g.shumoku-monitoring-badge circl
 
 #### プラグイン契約
 
-プラグインが返す `NodeMetrics`(`@shumoku/core` の `plugin-types.ts`):
+プラグインが返す `NodeMetrics`(`@shumoku/plugin-sdk` の `plugin-types.ts`):
 
 ```ts
 {

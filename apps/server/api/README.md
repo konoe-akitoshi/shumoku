@@ -50,6 +50,7 @@ restart `dev` after editing `src/plugins/sandbox/guest-prelude-entry.ts`.
 - `src/middleware/*` — cross-cutting HTTP middleware, including session and dev Bearer auth
 - `src/services/*` — application and domain services used by routes and background jobs
 - `src/db/*` — SQLite access, schema, and ordered migrations
+- `src/observation/*` — multi-source network resolution (`resolveNetwork`), discovery policy, metrics binding, and Server observation types (`ObservedModel`, `EntityId`)
 - `src/discovery/*` — SNMP/LLDP deep-read infrastructure
 - `src/plugins/loader.ts` — discovers bundled plugins and calls each one's `register(pluginRegistry)`
 - `src/config.ts` — reads `PORT` / `HOST` / `DATA_DIR`; SQLite lives at `$DATA_DIR/shumoku.db` (default `apps/server/data`; the Docker image sets `/data`)

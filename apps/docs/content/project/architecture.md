@@ -19,7 +19,7 @@ this doc focuses on the flows that span packages.
 ## Contents
 
 - [Bird's-eye view](#birds-eye-view)
-- [Drawing (core + renderer)](#drawing-core--renderer)
+- [Drawing (renderer)](#drawing-renderer)
 - [Editor state and edits](#editor-state-and-edits)
 - [Server](#server)
 - [Package boundaries](#package-boundaries)
@@ -42,11 +42,11 @@ flowchart LR
 
   subgraph CORE[@shumoku/core]
     NM[NetworkModel<br/>config + drawing]
-    DN[drawNetwork<br/>structure, ranks, order,<br/>routes, coordinates]
-    SC[Scene<br/>boxes, wires, ports, hulls]
   end
 
   subgraph RNDR[@shumoku/renderer]
+    DN[drawNetwork<br/>structure, ranks, order,<br/>routes, coordinates]
+    SC[Scene<br/>boxes, wires, ports, hulls]
     KIT[kit: Diagram<br/>one SVG component]
     SR[ShumokuRenderer<br/>selection, drop, overlays]
     ST[static: renderScene]
@@ -70,7 +70,7 @@ flowchart LR
   gone).
 - Everything discrete (ranks, left-right order, corridors, routes, counts)
   is decided from relations before any coordinate; coordinates are solved
-  once per axis at the end (`libs/@shumoku/core/src/drawing/`).
+  once per axis at the end (`libs/@shumoku/renderer/src/drawing/`).
 - The kit (`@shumoku/renderer/src/kit`) draws a Scene. The interactive
   `ShumokuRenderer`, the server's static output (`renderScene`), the CLI,
   PNG and HTML exports all draw with that one component, so they cannot
@@ -78,7 +78,7 @@ flowchart LR
 
 ---
 
-## Drawing (core + renderer)
+## Drawing (renderer)
 
 ```text
 NetworkModel ─ layoutNetwork(model, { metrics }) ─► Drawing { scene, arrangement }
@@ -157,9 +157,9 @@ flowchart LR
 ```
 
 - A **commit** snapshots the model for undo, runs the edit, and writes what
-  changed on the graph back into the model (`applyGraphEdits`), so
-  YAML-only fields survive. Undo and redo replace the model and draw the
-  graph again.
+  changed on the graph back into the model (`applyGraphEdits` in
+  `apps/editor/src/lib/network-model-edit.ts`), so YAML-only fields survive.
+  Undo and redo replace the model and draw the graph again.
 - The diagram page draws `currentModel()` (the model with the edits so far
   applied) through `drawNetworkScene` after a short pause, and hands the
   Scene to `ShumokuRenderer`.
@@ -188,13 +188,14 @@ flowchart LR
 ## Server
 
 The bake (`apps/server/api/src/services/derive.ts`, run in a worker by
-`derive-worker.ts`) resolves the sources into a model, draws it with
-`drawNetworkScene`, and stores `{ scene }`; `RESOLVER_VERSION` must be bumped
-when the resolve or drawing algorithm changes. `resolveNetwork` carries the
-project's `drawing.order` into the merged model, and the engine reads it, so
-the server's picture of a model is the editor's. The mapping (metrics bindings, bandwidth
-overrides) is not part of the baked artifact: it is read on every request and
-put on the graph's and the scene's links when served.
+`derive-worker.ts`) resolves the sources into a model (`resolveNetwork` in
+`apps/server/api/src/observation/`), draws it with `drawNetworkScene`, and
+stores `{ scene }`; `RESOLVER_VERSION` must be bumped when the resolve or
+drawing algorithm changes. `resolveNetwork` carries the project's
+`drawing.order` into the merged model, and the engine reads it, so the
+server's picture of a model is the editor's. The mapping (metrics bindings,
+bandwidth overrides) is not part of the baked artifact: it is read on every
+request and put on the graph's and the scene's links when served.
 
 ---
 
@@ -212,18 +213,21 @@ flowchart TB
   end
 
   subgraph libs[libs/@shumoku/]
-    COR[core<br/>models, layout, parser]
+    COR[core<br/>input schema, models, YAML]
     CAT[catalog<br/>device/service catalog]
-    SDK[plugin-sdk<br/>HTTP client, pagination]
-    RND[renderer<br/>Svelte, SVG, HTML]
+    SDK[plugin-sdk<br/>types, kit, observation, /http]
+    RND[renderer<br/>drawing, themes, icons, Svelte/SVG/HTML]
     RPN[renderer-png<br/>resvg]
   end
 
   subgraph libp[libs/plugins/]
+    PAC[arista-cv-cue]
     PAI[aruba-instant-on]
     PGF[grafana]
+    PHW[huawei-nce-campus]
     PNB[netbox]
     PNS[network-scan]
+    PNR[newrelic]
     PPR[prometheus]
     PZB[zabbix]
   end
@@ -237,45 +241,61 @@ flowchart TB
   CLI --> RPN
 
   SRV --> COR
+  SRV --> SDK
   SRV --> RND
   SRV --> CAT
   SRV --> RPN
 
   CAT --> COR
+  SDK --> COR
   RND --> COR
+  RPN --> COR
   RPN --> RND
 
-  PAI --> COR
-  PGF --> COR
+  PAC --> COR
+  PAC --> SDK
+  PAI --> SDK
+  PGF --> SDK
+  PHW --> COR
+  PHW --> SDK
   PNB --> COR
   PNB --> SDK
   PNS --> COR
-  PNS --> CAT
-  PPR --> COR
+  PNS --> SDK
+  PNR --> COR
+  PNR --> SDK
+  PPR --> SDK
   PZB --> COR
   PZB --> SDK
 ```
 
 **Invariants:**
 
-- **Plugins depend only on `core`** (plus the shared `plugin-sdk`
-  runtime helpers, and `catalog` where device identification needs
-  it) — never on renderers, never on editor. Keeps them embeddable
-  anywhere.
-- **Renderers depend on `core`** — never on editor. Core models are
-  the lingua franca.
+- **`@shumoku/core` is a pure schema & model layer** — `input/` + `models/`
+  (plus dev/test `@shumoku/core/fixtures`) with `js-yaml` as its sole runtime
+  dependency. No DOM, no rendering, no plugin/server observation logic.
+- **Plugins depend on `plugin-sdk`** (and `core` when emitting topology models
+  or reading device/rate helpers) — never on renderers, never on editor. Keeps
+  them embeddable anywhere.
+- **Renderers depend on `core`** — never on editor or `plugin-sdk`. The drawing
+  engine (`drawing/` + `structure/`), themes, icons, and Svelte/SVG/HTML layers
+  all live in `@shumoku/renderer`, with `drawing/` and `structure/` kept pure
+  JS (enforced by Oxlint).
 - **Editor depends on core + catalog + renderer** — its SVG export
   uses the static renderer.
-- **Server consumes renderers, not just core** — the bake draws a `Scene`
-  (`drawNetwork`), exports render it with the kit, and the web UI shows it
+- **Server consumes `core`, `plugin-sdk`, and renderers** — observation
+  resolution (`resolveNetwork`, `ObservedModel`, `EntityId`) lives in
+  `apps/server/api/src/observation/`, the bake draws a `Scene`
+  (`drawNetworkScene`), exports render it with the kit, and the web UI shows it
   with `ShumokuRenderer`.
 - **CLI SVG, PNG, and standalone HTML share one drawing** — `drawNetwork`
   makes the scene, `@shumoku/renderer/static` renders it with the kit, and
   `@shumoku/renderer/html` adds the tooltip and pan/zoom runtime shell around
   the same SVG.
 - **Only `@shumoku/renderer` and `@shumoku/cli` are published** — the
-  renderer publishes core's build inside it (`scripts/pack.ts`), and the CLI
-  bundles core and the renderers. Every other package is private.
+  renderer publishes core's build inside it (`scripts/pack.ts`, excluding
+  `@shumoku/core/fixtures`), and the CLI bundles core and the renderers. Every
+  other package is private.
 - **Apps don't cross-depend** — editor doesn't import from docs, etc.
 
 The **canonical data shape** is `NetworkModel`: `config`, the configuration
@@ -300,15 +320,15 @@ identity there, never off the graph.
 
 ### Plugin contract
 
-Data-source plugins (Zabbix, NetBox, Prometheus, Grafana, Aruba
-Instant On, network-scan) connect shumoku to external systems through a small
-contract in `@shumoku/core`. The rule is **core defines the display
-contract; plugins conform**. Concretely:
+Data-source plugins (Zabbix, NetBox, Prometheus, Grafana, Aruba Instant On,
+Arista CV-CUE, Huawei NCE Campus, New Relic, network-scan) connect shumoku to
+external systems through a small contract in `@shumoku/plugin-sdk`. The rule is
+**the SDK defines the display contract; plugins conform**. Concretely:
 
-- Core types describe what the UI consumes — `Host`, `Alert`,
+- Plugin SDK types describe what the UI consumes — `Host`, `Alert`,
   `LinkMetrics`, etc. — and contain no plugin-name enums.
 - Plugins translate upstream vocabularies (Zabbix priorities,
-  Prometheus severities, Aruba health tokens) into core vocab at
+  Prometheus severities, Aruba health tokens) into SDK vocab at
   their own boundary — never the other way.
 - The web app renders plugins generically via `configSchema`; it
   must not branch on `plugin.type`. (#270 is resolved — the

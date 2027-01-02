@@ -191,10 +191,10 @@ Private to the workspace:
 
 | Package | Path | Description |
 |---------|------|-------------|
-| [`@shumoku/core`](libs/@shumoku/core) | `libs/@shumoku/core` | Models, YAML reader, the drawing engine (`drawNetwork`), themes, plugin kit |
+| [`@shumoku/core`](libs/@shumoku/core) | `libs/@shumoku/core` | Pure network schema, data models, YAML reader/writer (`js-yaml` only) |
 | [`@shumoku/renderer-png`](libs/@shumoku/renderer-png) | `libs/@shumoku/renderer-png` | PNG output (Node.js, via resvg), for the CLI and the Server |
 | [`@shumoku/catalog`](libs/@shumoku/catalog) | `libs/@shumoku/catalog` | Device / service catalog (vendor, model, sysObjectID) |
-| [`@shumoku/plugin-sdk`](libs/@shumoku/plugin-sdk) | `libs/@shumoku/plugin-sdk` | HTTP client + pagination for data-source plugins |
+| [`@shumoku/plugin-sdk`](libs/@shumoku/plugin-sdk) | `libs/@shumoku/plugin-sdk` | Plugin contract types, pure plugin-kit, observation models + Node HTTP client (`/http`) |
 
 Data-source plugins live in [`libs/plugins`](libs/plugins), all bundled in the Server: `zabbix`, `prometheus`, `netbox`, `grafana`, `aruba-instant-on`, `arista-cv-cue`, `huawei-nce-campus`, `newrelic`, `network-scan`.
 
