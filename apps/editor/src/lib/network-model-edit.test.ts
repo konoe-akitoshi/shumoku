@@ -1,9 +1,11 @@
+import {
+  type NetworkGraph,
+  type NetworkModel,
+  readNetworkModel,
+  toNetworkGraph,
+} from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
-import { applyGraphEdits } from './network-model-edit.js'
-import { toNetworkGraph } from './network-model-graph.js'
-import type { NetworkModel } from './network-model.js'
-import { readNetworkModel } from './network-yaml.js'
-import type { NetworkGraph } from './types.js'
+import { applyGraphEdits } from './network-model-edit'
 
 const yaml = `
 name: Office
@@ -191,5 +193,65 @@ describe('applyGraphEdits', () => {
       subgraphs: g.subgraphs?.map(({ parent: _, ...sg }) => sg),
     }))
     expect(next.config.groups).toEqual([{ id: 'hq', label: 'HQ' }, { id: 'rack' }])
+  })
+})
+
+describe('applyGraphEdits hosting', () => {
+  const hostingModel = readNetworkModel(`
+groups:
+  - { id: rack }
+  - { id: workloads }
+redundancy:
+  - { id: pool, label: Production, nodes: [host-a, host-b] }
+nodes:
+  - { id: host-a, label: Hypervisor A, type: server, group: rack }
+  - { id: host-b, label: Hypervisor B, type: server, group: rack }
+  - { id: vm, type: virtual-machine, host: host-a, group: workloads }
+  - { id: pooled, type: vm, host: pool }
+  - { id: service, host: host-a }
+  - { id: unplaced, type: vm }
+links:
+  - { endpoints: [{ node: host-a }, { node: vm }], virtual: true }
+`)
+
+  it('preserves hosting when editing or removing a real portless host-to-VM link', () => {
+    const graph = toNetworkGraph(hostingModel)
+    const changed = applyGraphEdits(hostingModel, graph, {
+      ...graph,
+      links: graph.links.map((l) => ({ ...l, speedBps: 50e6 })),
+    })
+    expect(changed.config.links[0]?.speed).toBe('50M')
+    expect(changed.config.nodes.find((n) => n.id === 'vm')?.host).toBe('host-a')
+    const removed = applyGraphEdits(hostingModel, graph, { ...graph, links: [] })
+    expect(removed.config.links).toEqual([])
+    expect(removed.config.nodes.find((n) => n.id === 'vm')?.host).toBe('host-a')
+  })
+
+  it('preserves VM authoring types and hosting when renaming nodes', () => {
+    const graph = toNetworkGraph(hostingModel)
+    const changed = applyGraphEdits(hostingModel, graph, {
+      ...graph,
+      nodes: graph.nodes.map((n) => (n.id === 'vm' ? { ...n, label: 'Application' } : n)),
+    })
+    expect(changed.config.nodes.find((n) => n.id === 'vm')).toEqual({
+      id: 'vm',
+      label: 'Application',
+      type: 'virtual-machine',
+      host: 'host-a',
+      group: 'workloads',
+    })
+    expect(hostingModel.config.nodes.find((n) => n.id === 'vm')?.label).toBeUndefined()
+  })
+
+  it('clears a removed host or dissolved pool without assigning its workloads elsewhere', () => {
+    const graph = toNetworkGraph(hostingModel)
+    const changed = applyGraphEdits(hostingModel, graph, {
+      ...graph,
+      nodes: graph.nodes.filter((n) => n.id !== 'host-a'),
+      links: [],
+    })
+    expect(changed.config.redundancy).toBeUndefined()
+    expect(changed.config.nodes.find((n) => n.id === 'vm')?.host).toBeUndefined()
+    expect(changed.config.nodes.find((n) => n.id === 'pooled')?.host).toBeUndefined()
   })
 })

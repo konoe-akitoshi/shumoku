@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { type Drawing, type Node, type NodeSpec, newId, type Subgraph } from '@shumoku/core'
+  import type { Drawing, Node, NodeSpec, Subgraph } from '@shumoku/core'
   import {
     attachCamera,
     attachSpaceMouse,
@@ -23,6 +23,7 @@
   import StatusBadge from '#lib/components/StatusBadge.svelte'
   import ViewBar from '#lib/components/view-bar/ViewBar.svelte'
   import { diagramState, editorState } from '#lib/context.svelte.js'
+  import { newId } from '#lib/ids.js'
   import { clipboard } from '#lib/state/clipboard.svelte.js'
   import { detailPanel } from '#lib/state/detail-panel.svelte.js'
   import { readDrop } from '#lib/state/order-hints.js'

@@ -1,13 +1,13 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { Node } from '@shumoku/core'
 import {
   combineNodePresentation,
-  type Node,
   type NodePresentation,
   separateNodePresentation,
   type TopologyNode,
-} from '@shumoku/core'
+} from './network-document'
 
 /** Facts and diagram geometry/appearance commit atomically in distinct row payloads. */
 export interface NodeRow {

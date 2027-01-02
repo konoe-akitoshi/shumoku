@@ -1,7 +1,8 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Link, LinkPresentation, Node, Subgraph, SubgraphPresentation } from '@shumoku/core'
+import type { Link, Node, Subgraph } from '@shumoku/core'
+import type { LinkPresentation, SubgraphPresentation } from './network-document'
 import { encodeNodeRow } from './node-row'
 import { encodeLinkRow, encodeSubgraphRow } from './style-rows'
 

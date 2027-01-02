@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { applyGraphEdits } from '../../../models/network-model-edit.js'
 import { toNetworkGraph } from '../../../models/network-model-graph.js'
 import type { NetworkModel } from '../../../models/network-model.js'
 import { readNetworkModel } from '../../../models/network-yaml.js'
@@ -79,46 +78,5 @@ describe('hosting is independent of network connectivity', () => {
       value: 'Production (host-a, host-b)',
       about: 'hosting',
     })
-  })
-
-  it('preserves hosting when editing or removing a real portless host-to-VM link', () => {
-    const graph = toNetworkGraph(model)
-    const changed = applyGraphEdits(model, graph, {
-      ...graph,
-      links: graph.links.map((l) => ({ ...l, speedBps: 50e6 })),
-    })
-    expect(changed.config.links[0]?.speed).toBe('50M')
-    expect(changed.config.nodes.find((n) => n.id === 'vm')?.host).toBe('host-a')
-    const removed = applyGraphEdits(model, graph, { ...graph, links: [] })
-    expect(removed.config.links).toEqual([])
-    expect(removed.config.nodes.find((n) => n.id === 'vm')?.host).toBe('host-a')
-  })
-
-  it('preserves VM authoring types and hosting when renaming nodes', () => {
-    const graph = toNetworkGraph(model)
-    const changed = applyGraphEdits(model, graph, {
-      ...graph,
-      nodes: graph.nodes.map((n) => (n.id === 'vm' ? { ...n, label: 'Application' } : n)),
-    })
-    expect(changed.config.nodes.find((n) => n.id === 'vm')).toEqual({
-      id: 'vm',
-      label: 'Application',
-      type: 'virtual-machine',
-      host: 'host-a',
-      group: 'workloads',
-    })
-    expect(model.config.nodes.find((n) => n.id === 'vm')?.label).toBeUndefined()
-  })
-
-  it('clears a removed host or dissolved pool without assigning its workloads elsewhere', () => {
-    const graph = toNetworkGraph(model)
-    const changed = applyGraphEdits(model, graph, {
-      ...graph,
-      nodes: graph.nodes.filter((n) => n.id !== 'host-a'),
-      links: [],
-    })
-    expect(changed.config.redundancy).toBeUndefined()
-    expect(changed.config.nodes.find((n) => n.id === 'vm')?.host).toBeUndefined()
-    expect(changed.config.nodes.find((n) => n.id === 'pooled')?.host).toBeUndefined()
   })
 })

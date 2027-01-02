@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type * as input from '../input/index.js'
-import { fromNetworkGraph } from './network-model-from-graph.js'
-import type { NetworkModel } from './network-model.js'
-import type { Link, NetworkGraph } from './types.js'
+import {
+  fromNetworkGraph,
+  type inputModel as input,
+  type Link,
+  type NetworkGraph,
+  type NetworkModel,
+} from '@shumoku/core'
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] }
 type Kind = 'nodes' | 'links' | 'groups'

@@ -1,3 +1,4 @@
+import type { EthernetStandard, Link, LinkCable, NodePort, PortConnector } from '@shumoku/core'
 import { describe, expect, test } from 'vitest'
 import {
   defaultStandardForCages,
@@ -5,8 +6,7 @@ import {
   issuesForTarget,
   plugFromStandard,
   validateLinkCompatibility,
-} from './port-compatibility.js'
-import type { EthernetStandard, Link, LinkCable, NodePort, PortConnector } from './types.js'
+} from './port-compatibility'
 
 const port = (label: string, connectors: PortConnector[], poe = false): NodePort => ({
   id: label,

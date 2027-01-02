@@ -24,9 +24,11 @@
     "bits-ui": "catalog:",
     "clsx": "catalog:",
     "fflate": "^0.8.3",
+    "nanoid": "catalog:",
     "phosphor-svelte": "catalog:",
     "tailwind-merge": "catalog:",
-    "tailwind-variants": "catalog:"
+    "tailwind-variants": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",

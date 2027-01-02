@@ -1,8 +1,8 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { GraphSettings, Link, NetworkGraph, Node, NodePort, Subgraph } from '@shumoku/core'
 import { z } from 'zod'
-import type { GraphSettings, Link, NetworkGraph, Node, NodePort, Subgraph } from './types.js'
 
 // The split a format v4 archive and the Editor's one-row-per-entity cache (DB v2-v6) kept: the
 // graph's facts apart from its appearance. Read only to bring such data forward; the coordinates,

@@ -27,13 +27,10 @@ const entry = (name) => {
 
 const staticEntry = await entry('./static')
 const htmlEntry = await entry('./html')
-// The ids of core, which the root entry exports to the Svelte components and Nano ID draws.
-const ids = await import(pathToFileURL(join(pack, 'dist/core/ids.js')).href)
 
 const model = staticEntry.readNetworkModel(readFileSync(example, 'utf8'))
 if (!staticEntry.renderNetworkSvg(model).includes('<svg')) fail('renderNetworkSvg drew no SVG')
 if (!htmlEntry.renderHtml(model).includes('<svg')) fail('renderHtml drew no SVG')
-if (!/^node-[\w-]+$/.test(ids.newId('node'))) fail('newId made no id')
 
 const out = mkdtempSync(join(tmpdir(), 'shumoku-runtime-'))
 try {

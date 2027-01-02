@@ -1,10 +1,10 @@
+import type { NetworkGraph } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
 import {
   combineNetworkDocument,
   parseNetworkPresentation,
   separateNetworkGraph,
-} from './network-document.js'
-import type { NetworkGraph } from './types.js'
+} from './network-document'
 
 // The split an older store kept (a format v4 archive, the Editor's one-row-per-entity cache):
 // read to bring such data forward, so what it still accepts and what it drops is pinned here.

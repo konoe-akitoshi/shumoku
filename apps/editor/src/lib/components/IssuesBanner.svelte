@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { ValidationIssue } from '@shumoku/core'
   import { CaretDown, CaretUp, Info, Warning, WarningCircle } from 'phosphor-svelte'
   import { Badge } from '#lib/components/ui/badge/index.js'
   import { Button } from '#lib/components/ui/button/index.js'
   import * as Card from '#lib/components/ui/card/index.js'
+  import type { ValidationIssue } from '#lib/port-compatibility.js'
 
   export type RowIssue = {
     rowId: string

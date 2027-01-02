@@ -1,7 +1,6 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { newId } from '@shumoku/core'
 import { connectSpaceMouse, spaceMouseOffer } from '@shumoku/renderer'
 import {
   ArrowsClockwise,
@@ -16,6 +15,7 @@ import {
   Trash,
 } from 'phosphor-svelte'
 import { diagramState } from '../context.svelte'
+import { newId } from '../ids'
 import { clipboard } from '../state/clipboard.svelte'
 import { detailPanel } from '../state/detail-panel.svelte'
 import { openPalette } from './palette.svelte'

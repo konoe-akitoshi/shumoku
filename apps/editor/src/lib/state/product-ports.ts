@@ -10,7 +10,8 @@
  * Product already carries its own catalog-derived `ports` array.
  */
 
-import { type NodePort, newId } from '@shumoku/core'
+import type { NodePort } from '@shumoku/core'
+import { newId } from '../ids'
 import type { DeviceProduct } from '../types'
 
 function productPortTemplates(product: DeviceProduct | undefined): readonly NodePort[] {
