@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type * as input from '../../input/index.js'
-import { readNetworkModel } from '../../models/index.js'
-import { deriveStructure, type Structure } from '../../structure/index.js'
-import { splitSide } from '../keys.js'
-import type { Parts } from '../layout.js'
-import type { Metrics, PortSideLayout } from '../metrics.js'
-import { type Problem, readProblem } from '../problem.js'
-import { nodeName } from '../routes.js'
-import type { Scene } from '../scene.js'
+import { splitSide } from '../../../drawing/keys.js'
+import type { Parts } from '../../../drawing/layout.js'
+import type { Metrics, PortSideLayout } from '../../../drawing/metrics.js'
+import { type Problem, readProblem } from '../../../drawing/problem.js'
+import { nodeName } from '../../../drawing/routes.js'
+import type { Scene } from '../../../drawing/scene.js'
+import type * as input from '../../../input/index.js'
+import { readNetworkModel } from '../../../models/index.js'
+import { deriveStructure, type Structure } from '../../../structure/index.js'
 import { drawingReport } from './report.js'
 
 /** Round lengths for tests, so expected positions can be written down. */

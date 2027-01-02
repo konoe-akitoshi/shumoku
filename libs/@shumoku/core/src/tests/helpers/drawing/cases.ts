@@ -5,11 +5,11 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { sampleNetworkYaml } from '../../fixtures/index.js'
-import { readNetworkModel } from '../../models/index.js'
-import { drawNetwork } from '../draw.js'
-import { layoutDrawing } from '../layout.js'
-import type { Scene } from '../scene.js'
+import { drawNetwork } from '../../../drawing/draw.js'
+import { layoutDrawing } from '../../../drawing/layout.js'
+import type { Scene } from '../../../drawing/scene.js'
+import { sampleNetworkYaml } from '../../../fixtures/index.js'
+import { readNetworkModel } from '../../../models/index.js'
 import { randomYaml } from './random.js'
 import { generatedYaml, networkOf, testMetrics } from './support.js'
 
@@ -39,12 +39,12 @@ const yamlsIn = (dir: string): [string, string][] =>
 /** @public */
 export const goldenCases: GoldenCase[] = [
   ['sample', sampleNetworkYaml, []],
-  ...yamlsIn(fileDir('../../../examples')).map(([f, yaml]): GoldenCase => [
+  ...yamlsIn(fileDir('../../../../examples')).map(([f, yaml]): GoldenCase => [
     `examples/${f}`,
     yaml,
     [],
   ]),
-  ...yamlsIn(fileDir('../../tests/fixtures/input/pass')).map(([f, yaml]): GoldenCase => [
+  ...yamlsIn(fileDir('../../fixtures/input/pass')).map(([f, yaml]): GoldenCase => [
     `fixtures/${f}`,
     yaml,
     [],

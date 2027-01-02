@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { polylineMiddle } from '../../../drawing/assemble.js'
 import { drawNetwork } from '../../../drawing/draw.js'
 import { layoutDrawing } from '../../../drawing/layout.js'
-import { networkOf, testMetrics } from '../../../drawing/testing/support.js'
 import { readNetworkModel } from '../../../models/index.js'
+import { networkOf, testMetrics } from '../../helpers/drawing/support.js'
 
 const yaml = `
 nodes:

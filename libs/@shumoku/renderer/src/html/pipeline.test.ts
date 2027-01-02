@@ -1,4 +1,4 @@
-import { sampleNetworkModel } from '@shumoku/core'
+import { sampleNetworkModel } from '@shumoku/core/fixtures'
 import { describe, expect, it } from 'vitest'
 import { drawNetworkScene } from '../static.js'
 import { renderGraphToHtml, renderHtml, renderSceneHtml } from './pipeline.js'

@@ -1,13 +1,5 @@
 <script lang="ts">
-  import {
-    cableGradesForStandard,
-    defaultCableGrade,
-    type EthernetStandard,
-    type Link,
-    type LinkEndpoint,
-    type LinkPlug,
-    type Node,
-  } from '@shumoku/core'
+  import type { EthernetStandard, Link, LinkEndpoint, LinkPlug, Node } from '@shumoku/core'
   import EndpointModulePicker from '#lib/components/EndpointModulePicker.svelte'
   import PortPicker from '#lib/components/PortPicker.svelte'
   import StandardImpliedBlock from '#lib/components/StandardImpliedBlock.svelte'
@@ -20,6 +12,7 @@
     validateLinkCompatibility,
   } from '#lib/port-compatibility.js'
   import { formatMeters } from '#lib/scene/cable-length.js'
+  import { cableGradesForStandard, defaultCableGrade } from '#lib/standards.js'
 
   let {
     link,

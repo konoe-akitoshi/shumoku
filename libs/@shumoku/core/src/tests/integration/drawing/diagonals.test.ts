@@ -8,8 +8,8 @@ import { frameKey } from '../../../drawing/keys.js'
 import { cornerOf, labelBandOf, pitchOf, whiteOf } from '../../../drawing/kin.js'
 import type { Point } from '../../../drawing/metrics.js'
 import { shapeWires } from '../../../drawing/shape.js'
-import { problemOf } from '../../../drawing/testing/support.js'
 import { quarterLegOf, sampled, tangentOf } from '../../../drawing/turns.js'
+import { problemOf } from '../../helpers/drawing/support.js'
 
 const yaml = `
 nodes:

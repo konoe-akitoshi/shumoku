@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { layoutDrawing } from '../../../drawing/layout.js'
-import { drawingReport } from '../../../drawing/testing/report.js'
-import { networkOf, problemOf, testMetrics } from '../../../drawing/testing/support.js'
+import { drawingReport } from '../../helpers/drawing/report.js'
+import { networkOf, problemOf, testMetrics } from '../../helpers/drawing/support.js'
 
 const yaml = `
 name: t

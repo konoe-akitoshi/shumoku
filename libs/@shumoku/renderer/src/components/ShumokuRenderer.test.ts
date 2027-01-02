@@ -1,4 +1,5 @@
-import { readNetworkModel, sampleNetworkModel } from '@shumoku/core'
+import { readNetworkModel } from '@shumoku/core'
+import { sampleNetworkModel } from '@shumoku/core/fixtures'
 import { render } from 'svelte/server'
 import { describe, expect, it } from 'vitest'
 import { drawNetworkScene } from '../draw.js'

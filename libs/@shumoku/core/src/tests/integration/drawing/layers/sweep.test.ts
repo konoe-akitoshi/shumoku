@@ -7,9 +7,9 @@ import { total } from '../../../../drawing/layers/cost.js'
 import { flatten } from '../../../../drawing/layers/flatten.js'
 import { median } from '../../../../drawing/layers/median.js'
 import { sweepFrom } from '../../../../drawing/layers/sweep.js'
-import { layerStagesOf } from '../../../../drawing/layers/testing.js'
-import { randomYaml } from '../../../../drawing/testing/random.js'
-import { generatedYaml } from '../../../../drawing/testing/support.js'
+import { layerStagesOf } from '../../../helpers/drawing/layers.js'
+import { randomYaml } from '../../../helpers/drawing/random.js'
+import { generatedYaml } from '../../../helpers/drawing/support.js'
 
 describe('the median', () => {
   it('is the middle of an odd count and the mean of the two middles of an even one', () => {

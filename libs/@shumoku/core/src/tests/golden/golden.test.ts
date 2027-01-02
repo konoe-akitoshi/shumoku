@@ -3,7 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { goldenCases as cases, sceneOf, sceneSummary } from '../../drawing/testing/cases.js'
+import { goldenCases as cases, sceneOf, sceneSummary } from '../helpers/drawing/cases.js'
 
 /**
  * The whole drawing of a fixed set of networks, pinned. A change that moves any box or line fails

@@ -4,12 +4,6 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import {
-  type GoldenCase,
-  goldenCases,
-  sceneOf,
-  sceneSummary,
-} from '../src/drawing/testing/cases.js'
 import type {
   DrawingBox as Box,
   DrawingIssue,
@@ -17,6 +11,12 @@ import type {
   DrawingScene as Scene,
   DrawingSide as Side,
 } from '../src/index.js'
+import {
+  type GoldenCase,
+  goldenCases,
+  sceneOf,
+  sceneSummary,
+} from '../src/tests/helpers/drawing/cases.js'
 
 const MAX_LIST_ITEMS = 20
 

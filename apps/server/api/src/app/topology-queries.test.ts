@@ -1,4 +1,5 @@
-import { type NetworkGraph, sampleNetworkModel } from '@shumoku/core'
+import type { NetworkGraph } from '@shumoku/core'
+import { sampleNetworkModel } from '@shumoku/core/fixtures'
 import { drawNetworkScene } from '@shumoku/renderer/static'
 import { describe, expect, it } from 'vitest'
 import type { ParsedTopology } from '../services/topology.js'

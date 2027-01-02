@@ -1,12 +1,5 @@
 <script lang="ts">
-  import {
-    type CableGrade,
-    cableGradesForStandard,
-    defaultCableGrade,
-    type EthernetStandard,
-    type Link,
-    type LinkEndpoint,
-  } from '@shumoku/core'
+  import type { CableGrade, EthernetStandard, Link, LinkEndpoint } from '@shumoku/core'
   import { Info, MagnifyingGlass, Plus, Trash, Warning, WarningCircle } from 'phosphor-svelte'
   import EndpointModulePicker from '#lib/components/EndpointModulePicker.svelte'
   import IssuesBanner, { type RowIssue } from '#lib/components/IssuesBanner.svelte'
@@ -28,6 +21,7 @@
     validateLinkCompatibility,
   } from '#lib/port-compatibility.js'
   import { formatMeters } from '#lib/scene/cable-length.js'
+  import { cableGradesForStandard, defaultCableGrade } from '#lib/standards.js'
   import { nodeDisplayLabel } from '#lib/utils/labels.js'
 
   // =========================================================================

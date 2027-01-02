@@ -6,12 +6,12 @@ import { describe, expect, it } from 'vitest'
 import { axesOf } from '../../../../drawing/geometry.js'
 import { alignDown } from '../../../../drawing/geometry/align.js'
 import { frameSpans, shortOf, solveCompact, systemOf } from '../../../../drawing/geometry/system.js'
-import { planningOf } from '../../../../drawing/geometry/testing.js'
 import { layWidths, stepsOf } from '../../../../drawing/geometry/widths.js'
 import { ledgerOf } from '../../../../drawing/ledger.js'
-import { randomYaml } from '../../../../drawing/testing/random.js'
-import { generatedYaml } from '../../../../drawing/testing/support.js'
 import { sampleNetworkYaml } from '../../../../fixtures/index.js'
+import { planningOf } from '../../../helpers/drawing/geometry.js'
+import { randomYaml } from '../../../helpers/drawing/random.js'
+import { generatedYaml } from '../../../helpers/drawing/support.js'
 
 const networks: [string, string, string[]][] = [
   ['sample', sampleNetworkYaml, []],

@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { drawNetwork } from '../../../../drawing/draw.js'
-import { testMetrics } from '../../../../drawing/testing/support.js'
 import { readNetworkModel } from '../../../../models/network-yaml.js'
+import { testMetrics } from '../../../helpers/drawing/support.js'
 
 describe('two lines between the same two boxes', () => {
   it('stand in one order at both ends, so they do not cross', () => {

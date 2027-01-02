@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type * as input from '../../../input/model.js'
 import { readNetworkModel } from '../../../models/network-yaml.js'
-import { plainNetwork, stagesOfYaml, structureOfYaml } from '../../../structure/fixtures.js'
 import { deriveStructure, setKey } from '../../../structure/index.js'
 import type { Stages } from '../../../structure/stage-types.js'
 import type { Structure, Vertex } from '../../../structure/types.js'
+import { plainNetwork, stagesOfYaml, structureOfYaml } from '../../helpers/structure.js'
 
 /** A vertex as one comparable string. */
 const key = (v: Vertex): string =>

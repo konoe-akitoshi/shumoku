@@ -5,9 +5,9 @@
 import { describe, expect, it } from 'vitest'
 import { frameKey } from '../../../drawing/keys.js'
 import { ranksOf } from '../../../drawing/ranks.js'
-import { randomYaml } from '../../../drawing/testing/random.js'
-import { generatedYaml, problemOf } from '../../../drawing/testing/support.js'
 import { sampleNetworkYaml } from '../../../fixtures/index.js'
+import { randomYaml } from '../../helpers/drawing/random.js'
+import { generatedYaml, problemOf } from '../../helpers/drawing/support.js'
 
 const networks: [string, string, string[]][] = [
   ['sample', sampleNetworkYaml, []],

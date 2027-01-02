@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { layoutDrawing } from '../../../drawing/layout.js'
-import { networkOf, testMetrics, wiringOf } from '../../../drawing/testing/support.js'
+import { networkOf, testMetrics, wiringOf } from '../../helpers/drawing/support.js'
 
 const EPS = 1e-6
 
