@@ -2,30 +2,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type * as input from '../input/index.js'
 import {
+  addressKey,
   asEntityId,
   type Attachment,
   attachmentKey,
   type DrawingLayer,
+  type inputModel as input,
+  keyHash,
   type MembershipCriterion,
   type NodeExclusion,
+  nodeIdentityKeys,
   type ObservationLayer,
   type ObservedModel,
+  portIdentityKeys,
   type PortObservation,
   type Provenance,
   type RegionIdentity,
   type ScopeFilter,
-  type SourceNetwork,
-} from '../models/index.js'
-import type { SourceClaims } from '../plugin-types.js'
-import {
-  addressKey,
-  keyHash,
-  nodeIdentityKeys,
-  portIdentityKeys,
   segmentAddressesOf,
-} from './identity.js'
+  type SourceClaims,
+  type SourceNetwork,
+} from '@shumoku/core'
 import { interfaceNamesMatch } from './interface-name.js'
 import type { ResolveOptions } from './types.js'
 

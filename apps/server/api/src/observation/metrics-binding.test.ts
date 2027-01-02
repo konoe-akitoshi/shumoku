@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
+import type { MetricsBindingAttachment } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
-import type { MetricsBindingAttachment } from '../models/index.js'
 import { deriveMapping, metricsBindingOf } from './metrics-binding.js'
 import {
   type ObservedGraph as NetworkGraph,

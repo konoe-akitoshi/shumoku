@@ -39,17 +39,11 @@ import type {
   ObservationLayer,
   ScopeFilter,
   SourceNetwork,
-  SourceSnapshot,
 } from '@shumoku/core'
-import {
-  asEntityId,
-  deriveMapping,
-  mapWithConcurrency,
-  sampleNetworkModel,
-  toNetworkGraph,
-} from '@shumoku/core'
+import { asEntityId, mapWithConcurrency, sampleNetworkModel, toNetworkGraph } from '@shumoku/core'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
 import type { Database } from '../db/sqlite.js'
+import { deriveMapping, type SourceSnapshot } from '../observation/index.js'
 import { pluginRegistry } from '../plugins/registry.js'
 import type {
   LinkContribution,

@@ -13,8 +13,14 @@
  * `apps/server/docs/design/topology-composition-store.md § 1`.
  */
 
-import type { MetricsBindingAttachment, NetworkGraph, ObservationLayer } from '../models/index.js'
-import type { LinkMetricsMapping, MetricsMapping, NodeMetricsMapping } from '../plugin-types.js'
+import type {
+  LinkMetricsMapping,
+  MetricsBindingAttachment,
+  MetricsMapping,
+  NetworkGraph,
+  NodeMetricsMapping,
+  ObservationLayer,
+} from '@shumoku/core'
 
 /**
  * The metrics-binding attachment on an element, if any. When `activeSourceIds`

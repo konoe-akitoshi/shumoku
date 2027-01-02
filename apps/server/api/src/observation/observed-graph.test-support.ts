@@ -28,7 +28,7 @@ import {
   type Subgraph,
   type SubgraphObservation,
   toNetworkGraph,
-} from '../models/index.js'
+} from '@shumoku/core'
 import { type ResolvedNetwork, resolveNetwork, type SourceSnapshot } from './resolve-network.js'
 import type { ResolveOptions } from './types.js'
 
@@ -58,7 +58,7 @@ export interface SnapshotEntry extends Omit<SourceSnapshot, 'source'> {
 
 type NodeEntry = NonNullable<ObservationLayer['nodes']>[string]
 
-function pick<T extends object>(fields: T): T | undefined {
+function pick<T extends object>(fields: { [K in keyof T]?: T[K] | undefined }): T | undefined {
   const set = Object.entries(fields).filter(([, v]) => v !== undefined)
   return set.length > 0 ? (Object.fromEntries(set) as T) : undefined
 }
@@ -70,10 +70,8 @@ const portName = (p: ObservedPort): string => p.identity?.ifName ?? p.id
 export function graphToSource(graph: ObservedGraph): SourceNetwork {
   const renamed: NetworkGraph = {
     ...graph,
-    nodes: graph.nodes.map((n) => ({
-      ...n,
-      // Only what the configuration's port says: the record rides apart.
-      ports: n.ports?.map((p) => {
+    nodes: graph.nodes.map((n) => {
+      const ports = n.ports?.map((p) => {
         const {
           identity,
           provenance: _p,
@@ -83,8 +81,10 @@ export function graphToSource(graph: ObservedGraph): SourceNetwork {
           ...port
         } = p
         return { ...port, id: portName(p), ...(identity?.mac && { mac: identity.mac }) }
-      }),
-    })),
+      })
+      // Only what the configuration's port says: the record rides apart.
+      return { ...n, ...(ports !== undefined && { ports }) }
+    }),
     links: graph.links.map((l) => {
       const rename = (end: Link['from']) => {
         const port = graph.nodes

@@ -10,5 +10,5 @@
     "lib": ["ES2022", "ESNext.Disposable", "ESNext.TypedArrays", "DOM", "DOM.Iterable"]
   },
   "include": ["src/**/*", "../plugins/**/*"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.spec.ts"]
+  "exclude": ["src/**/*.test.ts", "src/**/*.spec.ts", "src/**/*.test-support.ts"]
 }

@@ -11,12 +11,11 @@ import {
   type DrawingScene,
   type NetworkModel,
   type ObservationLayer,
-  resolveNetwork,
   type ScopeFilter,
   type SourceNetwork,
-  type SourceSnapshot,
 } from '@shumoku/core'
 import { drawNetworkScene } from '@shumoku/renderer/static'
+import { resolveNetwork, type SourceSnapshot } from '../observation/index.js'
 import { shownModel } from './display-filter.js'
 import { renameElements } from './rename-elements.js'
 import { elementEntities, type ResolvedEntities } from './resolved-record.js'

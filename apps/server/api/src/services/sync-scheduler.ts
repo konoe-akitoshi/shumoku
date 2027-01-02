@@ -45,8 +45,9 @@
  * Disable via `SHUMOKU_DISCOVERY_SCHEDULER=off`.
  */
 
-import { computeEffectivePolicy, RUNTIME_DEFAULT, type SourceNetwork } from '@shumoku/core'
+import type { SourceNetwork } from '@shumoku/core'
 import { getDatabase } from '../db/index.js'
+import { computeEffectivePolicy, RUNTIME_DEFAULT } from '../observation/index.js'
 import { readsDevices } from '../plugins/device-read.js'
 import { DataSourceService } from './datasource.js'
 import { ObservationsService } from './observations.js'
