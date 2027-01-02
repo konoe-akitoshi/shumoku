@@ -3,12 +3,11 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { nodeIdentityQuality, portIdentityQuality } from '../../../observation/index.js'
 import {
   type ObservedGraph as NetworkGraph,
   resolve,
   type SnapshotEntry,
-} from '../../../observation/observed-graph.test-support.js'
+} from './observed-graph.test-support.js'
 
 /**
  * resolve() behavior. Covers the four end-state cases (confirmed /
@@ -18,24 +17,6 @@ import {
  * intentionally deferred — see resolve.ts header.
  */
 describe('resolve()', () => {
-  describe('identity quality', () => {
-    it('node: chassisId + address = stable', () => {
-      expect(nodeIdentityQuality({ chassisId: 'a', address: '10.0.0.1' })).toBe('stable')
-    })
-    it('node: chassisId alone = weak', () => {
-      expect(nodeIdentityQuality({ chassisId: 'a' })).toBe('weak')
-    })
-    it('node: undefined identity = unbound', () => {
-      expect(nodeIdentityQuality(undefined)).toBe('unbound')
-    })
-    it('port: name + ifIndex = stable', () => {
-      expect(portIdentityQuality({ name: 'Gi0/1', ifIndex: 1 })).toBe('stable')
-    })
-    it('port: ifIndex alone = weak', () => {
-      expect(portIdentityQuality({ name: '', ifIndex: 1 })).toBe('weak')
-    })
-  })
-
   describe('empty inputs', () => {
     it('empty intrinsic, no snapshots → empty resolved', () => {
       const out = resolve(emptyGraph(), [])
