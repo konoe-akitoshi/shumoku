@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { validateTopologyIdentityContract } from '@shumoku/core'
+import { validateTopologyIdentityContract } from '@shumoku/plugin-sdk'
 import { describe, expect, it } from 'vitest'
 import { noticeNode } from './discover.js'
 

@@ -31,16 +31,16 @@ import type {
   MetricsData,
   MetricsMapping,
   NodeMetrics,
-  SourceNetwork,
+  OriginNetwork,
   TopologyCapable,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 import {
   buildIdentity,
   createRequestCache,
   flattenObject,
   mapWithConcurrency,
   severityAtLeast,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 import { HuaweiNceCampusApi } from './api.js'
 import { buildTopology, linkCapacityBps } from './topology.js'
 import type {
@@ -131,8 +131,15 @@ export class HuaweiNceCampusPlugin
   // TopologyCapable — devices + LLDP links, grouped by site
   // ============================================================
 
-  async fetchTopology(): Promise<SourceNetwork> {
-    if (!this.api) return { network: { name: 'Huawei NCE-Campus', nodes: [], links: [] } }
+  async fetchTopology(): Promise<OriginNetwork[]> {
+    if (!this.api) {
+      return [
+        {
+          origin: 'selfReported',
+          source: { network: { name: 'Huawei NCE-Campus', nodes: [], links: [] } },
+        },
+      ]
+    }
     const devices = await this.fetchDevices()
 
     // Link Management is the better *link* source — one paged call naming both
@@ -151,7 +158,9 @@ export class HuaweiNceCampusPlugin
       this.fetchNetworkLinks(),
       this.fetchAllNeighbors(devices),
     ])
-    return buildTopology(devices, networkLinks, neighborsByDeviceId)
+    return [
+      { origin: 'selfReported', source: buildTopology(devices, networkLinks, neighborsByDeviceId) },
+    ]
   }
 
   // ============================================================

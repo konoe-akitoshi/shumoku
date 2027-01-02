@@ -1,4 +1,4 @@
-import type { MetricsMapping } from '@shumoku/core'
+import type { MetricsMapping } from '@shumoku/plugin-sdk'
 import { describe, expect, it } from 'vitest'
 import type { TopologyDataSource } from '../types.js'
 import { buildSourceMetricsMappingView } from './topology-mappings.js'

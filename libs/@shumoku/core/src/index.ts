@@ -49,13 +49,6 @@ export type * as inputModel from './input/model.js'
 // Map-aware JSON (layout artifacts hold Maps)
 // Models
 export * from './models/index.js'
-// Observation (discovery / resolve)
-export * from './observation/index.js'
-// Parser
-// Plugin authoring kit (pure helpers: severity, alertmanager, flatten, stamp, validate)
-export * from './plugin-kit/index.js'
-// Plugin types
-export * from './plugin-types.js'
 // Structure the written network implies
 export { type DeriveOptions, deriveStructure, type Structure } from './structure/index.js'
 export type * as structure from './structure/types.js'

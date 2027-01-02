@@ -21,8 +21,8 @@
  *     non-empty name. A port known only by its hardware address is named by that address.
  */
 
-import type { SourceNetwork } from '../models/index.js'
-import { nodeIdentityKeys } from '../observation/index.js'
+import type { SourceNetwork } from '@shumoku/core'
+import { nodeIdentityKeys } from '../identity.js'
 
 export interface TopologyIdentityContractResult {
   /** Node ids (node.id) with no attribute the device is recognized by. */

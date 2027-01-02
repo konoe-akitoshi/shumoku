@@ -46,12 +46,16 @@ export {
   type ScopePolicy,
   type Snapshot,
   type TopologyCapable,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 
 // Re-export registry (server-specific singleton)
 export { pluginRegistry } from './registry.js'
 
-import { type DataSourcePlugin, hasAutoscanCapability, hasTopologyCapability } from '@shumoku/core'
+import {
+  type DataSourcePlugin,
+  hasAutoscanCapability,
+  hasTopologyCapability,
+} from '@shumoku/plugin-sdk'
 import { DEVICE_READ, hasDeviceReadCapability } from './device-read.js'
 
 export {

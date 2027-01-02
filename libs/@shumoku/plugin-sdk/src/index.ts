@@ -3,13 +3,15 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 /**
- * @shumoku/plugin-sdk — Node-runtime helpers for data source plugins.
+ * @shumoku/plugin-sdk — Browser- and Node-safe SDK for data source plugins.
  *
- * Layer 2 of the 3-layer shared design: HTTP + pagination, which require Node
- * (fetch dispatcher/TLS) and so cannot live in the browser-safe `@shumoku/core`.
- * Pure helpers (severity, alertmanager, flatten, stamp, validate) are in
- * `@shumoku/core/plugin-kit`; the webhook guard lives in the server.
+ * Exports plugin capability types, pure plugin-kit helpers (severity,
+ * alertmanager, flatten, stamp, validate, secrets, request cache, contracts),
+ * and device/port identity helpers.
+ *
+ * Node-only HTTP/pagination helpers live under `@shumoku/plugin-sdk/http`.
  */
 
-export * from './http-client.js'
-export * from './paginate.js'
+export * from './identity.js'
+export * from './plugin-kit/index.js'
+export * from './plugin-types.js'

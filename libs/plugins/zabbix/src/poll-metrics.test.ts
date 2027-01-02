@@ -1,4 +1,4 @@
-import type { MetricsMapping } from '@shumoku/core'
+import type { MetricsMapping } from '@shumoku/plugin-sdk'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ZabbixPlugin } from './plugin.js'
 

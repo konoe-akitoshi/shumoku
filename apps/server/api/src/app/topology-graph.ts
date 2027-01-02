@@ -1,4 +1,5 @@
-import type { DrawingScene, MetricsMapping, NetworkGraph } from '@shumoku/core'
+import type { DrawingScene, NetworkGraph } from '@shumoku/core'
+import type { MetricsMapping } from '@shumoku/plugin-sdk'
 
 export function applyMappingBandwidth(graph: NetworkGraph, mapping?: MetricsMapping): NetworkGraph {
   if (!mapping?.links || Object.keys(mapping.links).length === 0) return graph

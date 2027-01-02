@@ -28,7 +28,7 @@
  */
 
 import { connect, type Socket } from 'node:net'
-import { mapWithConcurrency } from '@shumoku/core'
+import { mapWithConcurrency } from '@shumoku/plugin-sdk'
 
 /**
  * TCP ports we knock on to decide "something's alive here". These are

@@ -1,7 +1,7 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Alert } from '@shumoku/core'
+import type { Alert } from '@shumoku/plugin-sdk'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { getDatabase } from '../../src/db/index.ts'
 import { AlertCollector } from '../../src/services/alert-collector.ts'

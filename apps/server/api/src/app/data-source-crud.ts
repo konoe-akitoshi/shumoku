@@ -1,4 +1,4 @@
-import { validateAgainstSchema } from '@shumoku/core'
+import { validateAgainstSchema } from '@shumoku/plugin-sdk'
 import { getAllPlugins } from '../plugins/loader.js'
 import type { DataSourceService } from '../services/datasource.js'
 import type { DataSourceInput } from '../types.js'

@@ -15,12 +15,8 @@
  *   NetBox "GE0/0"  ↔  Zabbix "GigaEthernet0"  (UNIVERGE IX)
  */
 
-import {
-  deviceKeysOfIdentity,
-  type Identity,
-  type InterfaceNeighbor,
-  nodeIdentityKeys,
-} from '@shumoku/core'
+import { type Identity } from '@shumoku/core'
+import { deviceKeysOfIdentity, type InterfaceNeighbor, nodeIdentityKeys } from '@shumoku/plugin-sdk'
 
 // ============================================
 // Interface name prefix synonyms

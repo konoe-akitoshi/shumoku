@@ -1,7 +1,7 @@
 export { ArubaInstantOnPlugin } from './plugin.js'
 export type { ArubaInstantOnConfig } from './types.js'
 
-import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/core'
+import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/plugin-sdk'
 import { ArubaInstantOnPlugin } from './plugin.js'
 
 /** Self-description: the host renders this form and validates config from it. */

@@ -1,10 +1,5 @@
-import {
-  type InterfaceNeighbor,
-  type inputModel as input,
-  type LinkObservation,
-  rateFromBps,
-} from '@shumoku/core'
-import { normalizeMacKey } from '@shumoku/core/plugin-kit'
+import { type inputModel as input, type LinkObservation, rateFromBps } from '@shumoku/core'
+import { type InterfaceNeighbor, normalizeMacKey } from '@shumoku/plugin-sdk'
 import { type Device, interfaceIdentity } from './inventory.js'
 import { fresh, num, type Row, str } from './values.js'
 

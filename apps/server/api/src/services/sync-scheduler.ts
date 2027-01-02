@@ -89,12 +89,14 @@ export async function syncSource(
 
   let capturedAt = Date.now()
   let source: SourceNetwork | null = null
+  let origin: import('@shumoku/plugin-sdk').Origin | undefined
   let status: 'ok' | 'partial' | 'failed' | 'empty'
   let statusMessage: string | undefined
 
   try {
     const fetched = await fetchFromSource(topologyId, attached, plugin, deps, { seeds: [] })
     source = fetched.source
+    origin = fetched.origin
     status = fetched.status
     statusMessage = fetched.statusMessage
     capturedAt = fetched.capturedAt ?? capturedAt
@@ -110,6 +112,7 @@ export async function syncSource(
     capturedAt,
     status,
     ...(statusMessage !== undefined ? { statusMessage } : {}),
+    ...(origin !== undefined ? { origin } : {}),
     source,
   })
   deps.observationsService.updateHysteresis(

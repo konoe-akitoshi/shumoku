@@ -18,7 +18,7 @@ import {
   type DataSourceCapability,
   type DataSourcePlugin,
   parseAlertmanagerAlerts,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 import type { AlertStoreService, GrafanaPluginConfig, GrafanaWebhookPayload } from './types.js'
 
 // ============================================

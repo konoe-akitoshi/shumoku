@@ -35,6 +35,7 @@ import type {
   ObservationLayer,
   SourceNetwork,
 } from '@shumoku/core'
+import type { Origin } from '@shumoku/plugin-sdk'
 import type { Database } from './sqlite.js'
 
 type Network = inputModel.Network
@@ -195,6 +196,8 @@ export interface IngestOptions {
   lastOkAt?: number
   /** Structural content hash (volatile fields stripped) for the no-change gate. */
   contentHash?: string | null
+  /** Origin of this contribution's facts (`authored` | `recorded` | `selfReported` | `neighborReported`). */
+  origin?: Origin
 }
 
 /** Replace `(topologyId, sourceId)`'s contribution with `contribution`, in one transaction. */
@@ -227,6 +230,7 @@ export function ingestNetwork(
     )
     // The document: what no row needs to look up.
     const document = {
+      ...(opts.origin && { origin: opts.origin }),
       network: compact({
         name: network.name,
         description: network.description,
@@ -436,6 +440,31 @@ type Layered = {
   config?: Record<string, unknown>
   observation?: Record<string, unknown>
   drawing?: Record<string, unknown>
+}
+
+/** Read the stored Origin for `(topologyId, sourceId)`, if recorded in its document. */
+export function readContributionOrigin(
+  topologyId: string,
+  sourceId: string,
+  db: Database,
+): Origin | undefined {
+  const row = db
+    .query(
+      'SELECT graph_payload_json FROM contribution_source WHERE topology_id = ? AND source_id = ?',
+    )
+    .get(topologyId, sourceId) as { graph_payload_json: string | null } | undefined
+  if (!row?.graph_payload_json) return undefined
+  const parsed = JSON.parse(row.graph_payload_json) as { origin?: unknown }
+  const origin = parsed.origin
+  if (
+    origin === 'authored' ||
+    origin === 'recorded' ||
+    origin === 'selfReported' ||
+    origin === 'neighborReported'
+  ) {
+    return origin
+  }
+  return undefined
 }
 
 /** Project `(topologyId, sourceId)`'s rows back to its contribution. */

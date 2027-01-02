@@ -125,6 +125,7 @@ export function createTopologySourceApplicationService(dependencies: {
       if (!plugin) return failure(404, 'Data source not found')
       let capturedAt = Date.now()
       let observed: SourceNetwork | null = null
+      let origin: import('@shumoku/plugin-sdk').Origin | undefined
       let status: 'ok' | 'partial' | 'failed' | 'empty'
       let statusMessage: string | undefined
       let warnings: string[] | undefined
@@ -143,6 +144,7 @@ export function createTopologySourceApplicationService(dependencies: {
           { seeds: resolveSeedsForAutoscan(topologyId) },
         )
         observed = fetched.source
+        origin = fetched.origin
         status = fetched.status
         statusMessage = fetched.statusMessage
         warnings = fetched.warnings
@@ -157,6 +159,7 @@ export function createTopologySourceApplicationService(dependencies: {
         capturedAt,
         status,
         ...(statusMessage !== undefined ? { statusMessage } : {}),
+        ...(origin !== undefined ? { origin } : {}),
         source: observed,
       })
       observations.updateHysteresis(

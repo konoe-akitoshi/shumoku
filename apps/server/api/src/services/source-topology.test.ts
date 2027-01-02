@@ -1,7 +1,7 @@
 import { type SourceNetwork, sourceToGraph } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
 import { deriveMapping } from '../observation/index.js'
-import { bindSourceHosts } from './source-topology.js'
+import { bindSourceHosts, collapseOriginNetworks } from './source-topology.js'
 
 const source: SourceNetwork = {
   network: {
@@ -45,5 +45,76 @@ describe('source instance binding', () => {
     expect(attachmentsOf(bindSourceHosts(source, [h, h], 's'))).toBeUndefined()
     const bound = bindSourceHosts(source, [h], 's')
     expect(bindSourceHosts(bound, [h], 's')).toEqual(bound)
+  })
+})
+
+describe('collapseOriginNetworks', () => {
+  it('merges same node id across origin-separated networks and preserves origin precedence', () => {
+    const collapsed = collapseOriginNetworks([
+      {
+        origin: 'recorded',
+        source: {
+          network: {
+            name: 'Zabbix',
+            nodes: [{ id: 'h1', label: 'Core Router', address: '10.0.0.1', group: 'g1' }],
+            links: [],
+            groups: [{ id: 'g1', label: 'DC' }],
+          },
+          observation: {
+            nodes: { h1: { vendorIds: { 'zabbix-hostid': '1' }, metadata: { hostname: 'core' } } },
+          },
+        },
+      },
+      {
+        origin: 'selfReported',
+        source: {
+          network: {
+            name: 'Zabbix',
+            nodes: [
+              { id: 'h1', sysName: 'core-rtr', type: 'router', ports: [{ name: 'et-0/0/0' }] },
+            ],
+            links: [],
+          },
+          observation: { nodes: { h1: { ports: { 'et-0/0/0': {} } } } },
+        },
+      },
+      {
+        origin: 'neighborReported',
+        source: {
+          network: {
+            name: 'Zabbix',
+            nodes: [
+              { id: 'h1', ports: [{ name: 'et-0/0/0' }] },
+              { id: 'ext1', label: 'peer', sysName: 'peer', ports: [{ name: 'eth1' }] },
+            ],
+            links: [
+              {
+                id: 'l1',
+                endpoints: [
+                  { node: 'h1', port: 'et-0/0/0' },
+                  { node: 'ext1', port: 'eth1' },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    ])
+
+    expect(collapsed.origin).toBe('selfReported')
+    expect(collapsed.source.network.nodes).toHaveLength(2)
+    const h1 = collapsed.source.network.nodes.find((n) => n.id === 'h1')
+    expect(h1).toMatchObject({
+      id: 'h1',
+      label: 'Core Router',
+      address: '10.0.0.1',
+      sysName: 'core-rtr',
+      type: 'router',
+      group: 'g1',
+    })
+    expect(h1?.ports?.map((p) => p.name)).toEqual(['et-0/0/0'])
+    expect(collapsed.source.network.links).toHaveLength(1)
+    expect(collapsed.source.network.groups).toHaveLength(1)
+    expect(collapsed.source.observation?.nodes?.['h1']?.vendorIds).toEqual({ 'zabbix-hostid': '1' })
   })
 })

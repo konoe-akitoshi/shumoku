@@ -30,8 +30,8 @@ import type {
   MetricsMapping,
   NativeApiCapable,
   NodeMetrics,
-} from '@shumoku/core'
-import { buildIdentity, flattenObject } from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
+import { buildIdentity, flattenObject } from '@shumoku/plugin-sdk'
 import { ArubaInstantOnApi } from './api.js'
 import type {
   ArubaInstantOnConfig,
@@ -352,7 +352,7 @@ function portSpeedBps(port: AruEthernetPort): number | undefined {
 function portToLinkMetrics(
   port: AruEthernetPort,
   bandwidthBps: number | undefined,
-): import('@shumoku/core').LinkMetrics {
+): import('@shumoku/plugin-sdk').LinkMetrics {
   const inBps = port.portDataTraffic?.downstreamThroughputInBitsPerSecond ?? 0
   const outBps = port.portDataTraffic?.upstreamThroughputInBitsPerSecond ?? 0
   const cap = bandwidthBps && bandwidthBps > 0 ? bandwidthBps : 1_000_000_000

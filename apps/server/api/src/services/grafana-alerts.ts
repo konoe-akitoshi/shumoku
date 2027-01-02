@@ -9,7 +9,7 @@ import {
   filterAlertLabels,
   mapAlertmanagerSeverity,
   severityRank,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 import { getDatabase } from '../db/index.js'
 import type { Database } from '../db/sqlite.js'
 import type { Alert, AlertQueryOptions, AlertSeverity } from '../plugins/types.js'

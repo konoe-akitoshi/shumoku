@@ -29,6 +29,7 @@
     "@node-rs/argon2": "^2.2.2",
     "@shumoku/catalog": "workspace:*",
     "@shumoku/core": "workspace:*",
+    "@shumoku/plugin-sdk": "workspace:*",
     "@shumoku/renderer": "workspace:*",
     "@shumoku/renderer-png": "workspace:*",
     "adm-zip": "^0.6.1",

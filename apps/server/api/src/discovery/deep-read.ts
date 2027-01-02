@@ -22,19 +22,21 @@
 
 import { builtinEntries, Catalog, type CatalogEntry, vendorFromOid } from '@shumoku/catalog'
 import {
-  type DeviceAttributes,
   type DrawingLayer,
-  deviceAttributes,
   type inputModel,
   type LinkObservation,
-  mapWithConcurrency,
   type NodeObservation,
-  normalizeMacKey,
   type PortObservation,
   rateFromBps,
   type SourceNetwork,
   specDeviceType,
 } from '@shumoku/core'
+import {
+  type DeviceAttributes,
+  deviceAttributes,
+  mapWithConcurrency,
+  normalizeMacKey,
+} from '@shumoku/plugin-sdk'
 import { decodeChassisId, decodePortId, type LldpId, portNameOf } from './lldp-id.js'
 import {
   ENTITY_CLASS_CHASSIS,

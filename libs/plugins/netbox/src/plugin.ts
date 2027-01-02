@@ -15,9 +15,9 @@ import {
   type Host,
   type HostItem,
   type HostsCapable,
-  type SourceNetwork,
+  type OriginNetwork,
   type TopologyCapable,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 import { NetBoxClient } from './client.js'
 import { convertToSourceNetwork } from './converter.js'
 import { hostOf } from './net.js'
@@ -135,7 +135,7 @@ export class NetBoxPlugin
   // TopologyCapable Implementation
   // ============================================
 
-  async fetchTopology(options?: Record<string, unknown>): Promise<SourceNetwork> {
+  async fetchTopology(options?: Record<string, unknown>): Promise<OriginNetwork[]> {
     if (!this.client || !this.config) {
       throw new Error('Plugin not initialized')
     }
@@ -154,7 +154,7 @@ export class NetBoxPlugin
       links: source.network.links.length,
       groups: source.network.groups?.length,
     })
-    return source
+    return [{ origin: 'recorded', source }]
   }
 
   // ============================================

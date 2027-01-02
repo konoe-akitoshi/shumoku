@@ -10,7 +10,7 @@
  * device in depth (SNMP/LLDP) is the server-side Discovery deep-read, not here.
  */
 
-import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/core'
+import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/plugin-sdk'
 import { NetworkScanPlugin } from './plugin.js'
 
 export { NetworkScanPlugin } from './plugin.js'

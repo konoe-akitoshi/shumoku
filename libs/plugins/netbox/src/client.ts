@@ -2,7 +2,7 @@
  * NetBox API Client
  */
 
-import { createHttpClient, type HttpClient, HttpError, paginate } from '@shumoku/plugin-sdk'
+import { createHttpClient, type HttpClient, HttpError, paginate } from '@shumoku/plugin-sdk/http'
 import { directCableId } from './paths.js'
 import type {
   FetchFilters,

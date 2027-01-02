@@ -10,14 +10,10 @@
  * record, never the graph, for identity.
  */
 
-import type {
-  DeviceKeys,
-  EntityId,
-  inputModel,
-  NetworkModel,
-  ObservationLayer,
-} from '@shumoku/core'
-import { asEntityId, segmentAddressesOf } from '@shumoku/core'
+import type { EntityId, inputModel, NetworkModel, ObservationLayer } from '@shumoku/core'
+import { asEntityId } from '@shumoku/core'
+import type { DeviceKeys } from '@shumoku/plugin-sdk'
+import { segmentAddressesOf } from '@shumoku/plugin-sdk'
 
 /** What a merged node is recognized by: its configuration's attributes and segment addresses. */
 export type DeviceAttributes = Omit<DeviceKeys, 'vendorIds'>

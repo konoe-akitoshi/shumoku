@@ -8,20 +8,18 @@
  * `#lib/types.js` import path for convenience.
  */
 
-import type {
-  DataSourceCapability,
-  Identity,
-  MetricsMapping,
-  NetworkGraph,
-  PluginConfigSchema,
-} from '@shumoku/core'
+import type { Identity, NetworkGraph } from '@shumoku/core'
+import type { DataSourceCapability, MetricsMapping, PluginConfigSchema } from '@shumoku/plugin-sdk'
 
 import type { ResolvedRecord } from '@shumoku/server-api/client'
 import type { MetricsData } from './stores/metrics'
 
 /**
- * What the Server knows of each served element beyond the drawn graph, keyed by the ids the graph
- * is served with: a node's device attributes, provenance, the sources' ids and metadata. The graph
+ * What the Server knows of each served element beyond the drawn graph,
+  keyed by the ids the graph
+ * is served with: a node's device attributes,
+  provenance,
+  the sources' ids and metadata. The graph
  * itself carries none of it.
  */
 export type ResolvedRecordView = ResolvedRecord
@@ -41,7 +39,8 @@ export function identityOf(node: ResolvedNodeView | undefined): Identity | undef
   return Object.keys(identity).length > 0 ? identity : undefined
 }
 
-// Re-export core types so consumers can keep importing from `#lib/types.js`.
+// Re-export core and plugin-sdk types so consumers can keep importing from `#lib/types.js`.
+export type { Identity } from '@shumoku/core'
 export type {
   Alert,
   AlertQueryOptions,
@@ -52,14 +51,13 @@ export type {
   DiscoveredMetric,
   Host,
   HostItem,
-  Identity,
   InterfaceNeighbor,
   LinkMetricsMapping,
   MetricsMapping,
   NodeMetricsMapping,
   PluginConfigProperty,
   PluginConfigSchema,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 
 export type DataSourceStatus = 'connected' | 'disconnected' | 'unknown'
 

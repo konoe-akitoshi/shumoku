@@ -11,7 +11,7 @@ import {
   missingCapabilityMethods,
   type PluginDescriptor,
   type PluginFactory,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 
 /**
  * Core's `PluginFactory` is synchronous, and bundled plugins keep using it.

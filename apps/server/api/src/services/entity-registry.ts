@@ -62,8 +62,8 @@
  */
 
 import { randomBytes } from 'node:crypto'
-import type { DeviceKeys, EntityId, inputModel, ObservationLayer, PortKeys } from '@shumoku/core'
-import { addressKey, asEntityId, segmentAddressesOf } from '@shumoku/core'
+import { asEntityId, type EntityId, type inputModel, type ObservationLayer } from '@shumoku/core'
+import { addressKey, type DeviceKeys, type PortKeys, segmentAddressesOf } from '@shumoku/plugin-sdk'
 import { timestamp } from '../db/index.js'
 import type { Database } from '../db/sqlite.js'
 import { buildNetwork } from './contribution-store.js'

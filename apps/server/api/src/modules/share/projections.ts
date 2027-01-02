@@ -13,17 +13,9 @@
  * came through.
  */
 
-import type {
-  Alert,
-  DrawingScene,
-  Link,
-  MetricsData,
-  MetricsMapping,
-  NetworkGraph,
-  Node,
-  Subgraph,
-} from '@shumoku/core'
+import type { DrawingScene, Link, NetworkGraph, Node, Subgraph } from '@shumoku/core'
 import { specDeviceType } from '@shumoku/core'
+import type { Alert, MetricsData, MetricsMapping } from '@shumoku/plugin-sdk'
 import { applyMappingBandwidth } from '../../app/topology-graph.js'
 import type { Topology } from '../../types.js'
 

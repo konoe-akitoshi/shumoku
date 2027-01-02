@@ -3,7 +3,7 @@ import {
   type AlertQueryOptions,
   hasConfigOptions,
   hasConnectionInfo,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 import { getAllPlugins } from '../plugins/loader.js'
 import { hasNativeApi } from '../plugins/types.js'
 import type { DataSourceService } from '../services/datasource.js'

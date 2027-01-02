@@ -40,11 +40,11 @@ import type {
   ScopeFilter,
   SourceNetwork,
 } from '@shumoku/core'
-import { asEntityId, mapWithConcurrency, sampleNetworkModel, toNetworkGraph } from '@shumoku/core'
+import { asEntityId, sampleNetworkModel, toNetworkGraph } from '@shumoku/core'
+import { mapWithConcurrency } from '@shumoku/plugin-sdk'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
 import type { Database } from '../db/sqlite.js'
 import { deriveMapping, type SourceSnapshot } from '../observation/index.js'
-import { pluginRegistry } from '../plugins/registry.js'
 import type {
   LinkContribution,
   LinkMetricsMapping,
@@ -56,7 +56,7 @@ import type {
   Topology,
   TopologyInput,
 } from '../types.js'
-import { buildNetwork, ingestNetwork } from './contribution-store.js'
+import { buildNetwork, ingestNetwork, readContributionOrigin } from './contribution-store.js'
 import type { DataSourceService } from './datasource.js'
 import { isDeriving, kickDerivation } from './derivation.js'
 import type { DeriveResult } from './derive.js'
@@ -1739,15 +1739,17 @@ export class TopologyService {
       // merge tombstone is transparent to the resolver.
       const entities = readEntityElements(topologyId, r.source_id, this.db)
 
-      // What the source says — a record, or what its devices say now — is its plugin's to declare.
-      const claims = pluginRegistry.getInfo(typeOf.get(r.source_id) ?? '')?.claims
+      // Origin stored with the contribution (from the plugin's OriginNetwork); manual sources
+      // default to `authored` (and everything else defaults to `selfReported` in resolveNetwork).
+      const storedOrigin = readContributionOrigin(topologyId, r.source_id, this.db)
+      const origin = storedOrigin ?? (typeOf.get(r.source_id) === 'manual' ? 'authored' : undefined)
       snapshots.push({
         sourceId: r.source_id,
         capturedAt: r.last_ok_at ?? 0,
         status: (r.last_status as SourceSnapshot['status']) ?? 'ok',
         source,
         priority: priorityBySource.get(r.source_id) ?? 0,
-        ...(claims && { claims }),
+        ...(origin && { origin }),
         ...(entities !== undefined ? { entities } : {}),
       })
     }

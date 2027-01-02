@@ -174,6 +174,7 @@ async function runSyncJob(
           capturedAt,
           status,
           ...(statusMessage !== undefined ? { statusMessage } : {}),
+          ...(fetched.origin !== undefined ? { origin: fetched.origin } : {}),
           source: observed,
           force: rebuild,
         })

@@ -1,4 +1,4 @@
-import { hasAutoscanCapability } from '@shumoku/core'
+import { hasAutoscanCapability } from '@shumoku/plugin-sdk'
 import type { DataSourceService } from '../services/datasource.js'
 import type { ObservationsService } from '../services/observations.js'
 import type { TopologyService } from '../services/topology.js'

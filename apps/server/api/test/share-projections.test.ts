@@ -1,7 +1,8 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Alert, NetworkGraph } from '@shumoku/core'
+import type { NetworkGraph } from '@shumoku/core'
+import type { Alert } from '@shumoku/plugin-sdk'
 import { describe, expect, test } from 'vitest'
 import {
   publicAlert,

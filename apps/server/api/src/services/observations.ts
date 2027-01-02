@@ -22,6 +22,7 @@
 
 import { createHash } from 'node:crypto'
 import type { SourceNetwork } from '@shumoku/core'
+import type { Origin } from '@shumoku/plugin-sdk'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
 import type { Database } from '../db/sqlite.js'
 import { buildNetwork, ingestNetwork } from './contribution-store.js'
@@ -87,6 +88,8 @@ export interface RecordObservationInput {
   statusMessage?: string
   /** What the source observed, as it sent it. Validated before it may replace canonical state. */
   source: unknown
+  /** Origin of this contribution's facts (`authored` | `recorded` | `selfReported` | `neighborReported`). */
+  origin?: Origin
   /**
    * Store it again even when it is what is stored already (a Rebuild): the contribution's rows
    * are rewritten and `contributionChanged` is true, so the drawing is made again.
@@ -328,6 +331,7 @@ export class ObservationsService {
         lastStatus: input.status,
         lastOkAt: input.capturedAt,
         contentHash,
+        ...(input.origin && { origin: input.origin }),
       },
       this.db,
     )

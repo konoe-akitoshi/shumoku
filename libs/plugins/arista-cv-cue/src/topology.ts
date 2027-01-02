@@ -6,14 +6,8 @@
  * onto the NetBox switch node by its chassis id).
  */
 
-import type { inputModel, SourceNetwork } from '@shumoku/core'
-import {
-  DeviceType,
-  deviceAttributes,
-  normalizeMacKey,
-  rateFromBps,
-  vendorIdsOf,
-} from '@shumoku/core'
+import { DeviceType, type inputModel, rateFromBps, type SourceNetwork } from '@shumoku/core'
+import { deviceAttributes, normalizeMacKey, vendorIdsOf } from '@shumoku/plugin-sdk'
 import type {
   CvLocation,
   CvLocationRef,

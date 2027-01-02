@@ -6,7 +6,7 @@
  * so a unit test needs neither.
  */
 
-import type { DataSourcePlugin } from '@shumoku/core'
+import type { DataSourcePlugin } from '@shumoku/plugin-sdk'
 import { canPullTopology } from '../plugins/types.js'
 import type { TopologyDataSource } from '../types.js'
 

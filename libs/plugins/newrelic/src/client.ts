@@ -1,5 +1,5 @@
-import type { ConnectionResult } from '@shumoku/core'
-import { createHttpClient, type HttpClient, HttpError } from '@shumoku/plugin-sdk'
+import type { ConnectionResult } from '@shumoku/plugin-sdk'
+import { createHttpClient, type HttpClient, HttpError } from '@shumoku/plugin-sdk/http'
 import type { NewRelicConfig } from './config.js'
 import { type Row, record, str } from './values.js'
 

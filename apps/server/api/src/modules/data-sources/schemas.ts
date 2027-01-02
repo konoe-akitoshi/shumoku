@@ -1,5 +1,5 @@
 import { z } from '@hono/zod-openapi'
-import type { PluginConfigProperty } from '@shumoku/core'
+import type { PluginConfigProperty } from '@shumoku/plugin-sdk'
 
 /** A data source's own polling intervals (ms) over the server-wide defaults; alertsMs 0: off. */
 export const PollingOverrideSchema = z

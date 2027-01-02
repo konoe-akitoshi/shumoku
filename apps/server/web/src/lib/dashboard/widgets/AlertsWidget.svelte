@@ -12,7 +12,7 @@
    * is one row with a count, the worst come first, and what has stayed open without being raised
    * again for `staleAfterHours` is set apart, greyed on the topologies rather than red.
    */
-  import { severityRank } from '@shumoku/core/plugin-kit'
+  import { severityRank } from '@shumoku/plugin-sdk'
   import {
     ArrowSquareOutIcon,
     ArrowsClockwiseIcon,

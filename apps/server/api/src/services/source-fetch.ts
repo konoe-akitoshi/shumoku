@@ -11,7 +11,8 @@
  * - `topology`: it fetches from its own configuration.
  */
 
-import type { DataSourcePlugin, SourceNetwork } from '@shumoku/core'
+import type { SourceNetwork } from '@shumoku/core'
+import type { DataSourcePlugin, Origin } from '@shumoku/plugin-sdk'
 import { getDatabase } from '../db/index.js'
 import { parseSyncOptions } from '../plugins/sync-options.js'
 import {
@@ -23,11 +24,12 @@ import type { TopologyDataSource } from '../types.js'
 import { readDevicesInto } from './deep-read-service.js'
 import { deviceNodes, resolveReadTargets } from './device-access.js'
 import type { ObservationsService } from './observations.js'
-import { fetchSourceTopology } from './source-topology.js'
+import { collapseOriginNetworks, fetchSourceTopology } from './source-topology.js'
 import type { TopologyService } from './topology.js'
 
 export interface FetchedSource {
   source: SourceNetwork | null
+  origin?: Origin
   status: 'ok' | 'partial' | 'failed' | 'empty'
   statusMessage?: string
   warnings?: string[]
@@ -74,8 +76,9 @@ export async function fetchFromSource(
   }
   if (hasTopologyCapability(plugin)) {
     const opts = parseSyncOptions(plugin.type, attached.optionsJson)
-    const source = await fetchSourceTopology(plugin, attached.dataSourceId, opts)
-    return { source, status: source.network.nodes.length > 0 ? 'ok' : 'empty' }
+    const networks = await fetchSourceTopology(plugin, attached.dataSourceId, opts)
+    const { source, origin } = collapseOriginNetworks(networks)
+    return { source, origin, status: source.network.nodes.length > 0 ? 'ok' : 'empty' }
   }
   throw new Error(
     `Plugin ${plugin.type} cannot supply topology (no device-read, autoscan or topology capability)`,

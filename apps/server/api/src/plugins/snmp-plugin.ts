@@ -17,7 +17,7 @@ import type {
   DataSourceCapability,
   DataSourcePlugin,
   PluginRegistryInterface,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 import { deepReadDevices } from '../discovery/deep-read.js'
 import {
   DEVICE_READ,

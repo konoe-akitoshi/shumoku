@@ -1,5 +1,9 @@
-import type { Alert, AlertQueryOptions, AlertSeverity } from '@shumoku/core'
-import { severityAtLeast } from '@shumoku/core/plugin-kit'
+import {
+  type Alert,
+  type AlertQueryOptions,
+  type AlertSeverity,
+  severityAtLeast,
+} from '@shumoku/plugin-sdk'
 import type { NewRelicClient } from './client.js'
 import { num, type Row, record, str } from './values.js'
 

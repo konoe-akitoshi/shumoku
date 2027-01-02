@@ -12,7 +12,7 @@
  * it; until then nothing outside the Server can implement it.
  */
 
-import type { DataSourcePlugin, Snapshot } from '@shumoku/core'
+import type { DataSourcePlugin, Snapshot } from '@shumoku/plugin-sdk'
 import { pluginRegistry } from './registry.js'
 
 export const DEVICE_READ = 'device-read'

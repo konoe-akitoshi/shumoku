@@ -6,7 +6,7 @@ export type {
   GrafanaWebhookPayload,
 } from './types.js'
 
-import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/core'
+import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/plugin-sdk'
 import { GrafanaPlugin } from './plugin.js'
 
 /** Self-description: the host renders this form and validates config from it. */

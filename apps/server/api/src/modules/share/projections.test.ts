@@ -1,4 +1,5 @@
-import type { DrawingScene, Link, MetricsData, NetworkGraph, Node, Subgraph } from '@shumoku/core'
+import type { DrawingScene, Link, NetworkGraph, Node, Subgraph } from '@shumoku/core'
+import type { MetricsData } from '@shumoku/plugin-sdk'
 import { describe, expect, it } from 'vitest'
 import { createShareApplicationService } from '../../app/share.js'
 import type { DashboardService } from '../../services/dashboard.js'

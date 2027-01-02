@@ -1,7 +1,7 @@
 <script lang="ts">
   // Generic, schema-driven config form. Renders any plugin `configSchema` /
   // `optionsSchema` (PluginConfigSchema), nested objects included.
-  import type { PluginConfigSchema } from '@shumoku/core'
+  import type { PluginConfigSchema } from '@shumoku/plugin-sdk'
   import SchemaFields from './SchemaFields.svelte'
 
   let {

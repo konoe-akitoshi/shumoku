@@ -4,7 +4,8 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { hasAlertsCapability, linkSpeedBps } from '@shumoku/core'
+import { linkSpeedBps } from '@shumoku/core'
+import { hasAlertsCapability } from '@shumoku/plugin-sdk'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'

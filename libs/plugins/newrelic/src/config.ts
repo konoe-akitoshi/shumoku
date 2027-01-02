@@ -1,4 +1,4 @@
-import type { PluginConfigSchema } from '@shumoku/core'
+import type { PluginConfigSchema } from '@shumoku/plugin-sdk'
 
 export interface NewRelicConfig {
   inventoryLookbackDays?: number

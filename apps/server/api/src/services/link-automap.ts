@@ -12,7 +12,7 @@
  * fallback for cross-vocabulary names (e.g. NetBox "GE0/1" vs Zabbix "Gi1/0/1").
  */
 
-import type { LinkMetricsMapping } from '@shumoku/core'
+import type { LinkMetricsMapping } from '@shumoku/plugin-sdk'
 
 // Interface-name prefix synonyms (canonical → set of synonyms including canonical).
 // Kept in sync with the browser auto-mapping.ts prefix groups.

@@ -1,4 +1,4 @@
-import type { LinkMetrics, NodeMetrics } from '@shumoku/core'
+import type { LinkMetrics, NodeMetrics } from '@shumoku/plugin-sdk'
 import { fresh, num, type Row, str } from './values.js'
 /** No device-state inference from collection health alone. */
 export function nodeMetrics(row: Row, now: number, freshness = 180): NodeMetrics {

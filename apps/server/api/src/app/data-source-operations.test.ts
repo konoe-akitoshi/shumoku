@@ -1,4 +1,4 @@
-import type { DataSourcePlugin } from '@shumoku/core'
+import type { DataSourcePlugin } from '@shumoku/plugin-sdk'
 import { describe, expect, it, vi } from 'vitest'
 import type { DataSourceService } from '../services/datasource.js'
 import type { DataSource } from '../types.js'

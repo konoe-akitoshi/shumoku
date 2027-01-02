@@ -18,7 +18,7 @@ import type {
   DataSourceCapability,
   DataSourcePlugin,
   Snapshot,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 import { expandTargets } from './cidr.js'
 import { discover } from './discover.js'
 import { probeReachable } from './reachability.js'

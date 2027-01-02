@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@shumoku/core": "workspace:*"
+    "@shumoku/plugin-sdk": "workspace:*"
   },
   "devDependencies": {}
 }

@@ -9,7 +9,7 @@ export type {
   PrometheusRateFunction,
 } from './types.js'
 
-import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/core'
+import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/plugin-sdk'
 import { PrometheusPlugin } from './plugin.js'
 
 /** Self-description: the host renders this form and validates config from it. */

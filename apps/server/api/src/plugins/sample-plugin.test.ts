@@ -5,13 +5,13 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { type DataSourcePlugin } from '@shumoku/core'
 import {
-  type DataSourcePlugin,
   missingCapabilityMethods,
   type PluginDescriptor,
   type PluginFactory,
   validateAgainstSchema,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 import { describe, expect, it } from 'vitest'
 
 /**
