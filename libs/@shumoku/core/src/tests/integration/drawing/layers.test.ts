@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import { layersOf } from '../../../drawing/layers.js'
 import { ranksOf } from '../../../drawing/ranks.js'
-import { generatedYaml, problemOf } from '../../../drawing/testing/support.js'
 import { sampleNetworkYaml } from '../../../fixtures/index.js'
+import { generatedYaml, problemOf } from '../../helpers/drawing/support.js'
 
 /**
  * Sifting counts again only the gaps beside the rows a move changed. `verify` counts every gap

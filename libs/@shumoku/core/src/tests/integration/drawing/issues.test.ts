@@ -8,7 +8,7 @@ import * as geometry from '../../../drawing/geometry.js'
 import { varKey } from '../../../drawing/keys.js'
 import { layoutParts } from '../../../drawing/layout.js'
 import * as routing from '../../../drawing/routes.js'
-import { networkOf, testMetrics } from '../../../drawing/testing/support.js'
+import { networkOf, testMetrics } from '../../helpers/drawing/support.js'
 
 // The two fallbacks of the drawing, taken on purpose: what a real network asks for here is rare
 // and depends on lengths, so the stage that would fail is made to fail for one line.

@@ -19,9 +19,9 @@ import {
 } from '../../../drawing/kin.js'
 import type { Metrics } from '../../../drawing/metrics.js'
 import { type Line, readProblem } from '../../../drawing/problem.js'
-import { narrowest } from '../../../drawing/testing/report.js'
-import { networkOf, testMetrics } from '../../../drawing/testing/support.js'
 import { joinKey } from '../../../structure/keys.js'
+import { narrowest } from '../../helpers/drawing/report.js'
+import { networkOf, testMetrics } from '../../helpers/drawing/support.js'
 
 const line = (id: string, a: string, b: string, width = 0): Line => ({
   id,

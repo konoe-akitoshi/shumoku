@@ -1,11 +1,6 @@
 <script lang="ts">
-  import {
-    formatReachMeters,
-    getStandardSpec,
-    type LinkCable,
-    type PortConnector,
-    reachForLink,
-  } from '@shumoku/core'
+  import { getStandardSpec, type LinkCable, type PortConnector } from '@shumoku/core'
+  import { formatReachMeters, reachForLink } from '#lib/standards.js'
 
   let {
     standard,

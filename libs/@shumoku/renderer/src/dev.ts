@@ -2,7 +2,7 @@
  * Dev entry point — render full sampleNetwork (same as playground)
  */
 
-import { sampleNetworkModel } from '@shumoku/core'
+import { sampleNetworkModel } from '@shumoku/core/fixtures'
 import { mount, unmount } from 'svelte'
 import { ShumokuRenderer } from './components/index.js'
 import { drawNetworkScene } from './draw.js'

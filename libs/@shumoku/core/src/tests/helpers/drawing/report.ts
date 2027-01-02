@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type * as input from '../../input/index.js'
-import type { Link } from '../../models/index.js'
-import { compare, joinKey, type Structure, type Vertex } from '../../structure/index.js'
-import { type SideKey, sideKey, splitSide } from '../keys.js'
-import { type Keeps, keepOff, keepsOf } from '../kin.js'
-import type { Box, Metrics, Point } from '../metrics.js'
-import type { Line, LineRole, Problem } from '../problem.js'
-import type { Scene, Side } from '../scene.js'
-import { EPS } from '../tolerance.js'
+import { type SideKey, sideKey, splitSide } from '../../../drawing/keys.js'
+import { type Keeps, keepOff, keepsOf } from '../../../drawing/kin.js'
+import type { Box, Metrics, Point } from '../../../drawing/metrics.js'
+import type { Line, LineRole, Problem } from '../../../drawing/problem.js'
+import type { Scene, Side } from '../../../drawing/scene.js'
+import { EPS } from '../../../drawing/tolerance.js'
+import type * as input from '../../../input/index.js'
+import type { Link } from '../../../models/index.js'
+import { compare, joinKey, type Structure, type Vertex } from '../../../structure/index.js'
 
 /**
  * What a scene comes to, measured from the scene alone. The numbers describe a drawing and

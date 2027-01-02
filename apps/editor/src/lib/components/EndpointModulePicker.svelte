@@ -1,12 +1,11 @@
 <script lang="ts">
+  import type { EthernetStandard, PortConnector } from '@shumoku/core'
   import {
     cableVariantsForPlug,
-    type EthernetStandard,
     groupCableVariants,
-    type PortConnector,
     plugProfileForStandard,
     plugProfilesForConnectors,
-  } from '@shumoku/core'
+  } from '#lib/standards.js'
 
   let {
     connectors,

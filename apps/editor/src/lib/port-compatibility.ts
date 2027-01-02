@@ -10,11 +10,10 @@ import {
   type LinkEndpoint,
   type LinkModule,
   type LinkPlug,
-  mediumFromGrade,
   type NodePort,
   type PortConnector,
-  reachForLink,
 } from '@shumoku/core'
+import { mediumFromGrade, reachForLink } from './standards.js'
 
 const PLUGGABLE_CONNECTORS = new Set<PortConnector>(['sfp', 'sfp+', 'sfp28', 'qsfp+', 'qsfp28'])
 

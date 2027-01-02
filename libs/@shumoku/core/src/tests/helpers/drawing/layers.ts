@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { ranksOf, type Hints } from '../ranks.js'
-import { problemOf } from '../testing/index.js'
-import { basisOf } from './basis.js'
-import { judgeOf } from './cost.js'
-import { linesOf } from './lines.js'
-import { portGroupsOf } from './ports.js'
-import { startOf } from './start.js'
-import type { Lookup } from './types.js'
+import { basisOf } from '../../../drawing/layers/basis.js'
+import { judgeOf } from '../../../drawing/layers/cost.js'
+import { linesOf } from '../../../drawing/layers/lines.js'
+import { portGroupsOf } from '../../../drawing/layers/ports.js'
+import { startOf } from '../../../drawing/layers/start.js'
+import type { Lookup } from '../../../drawing/layers/types.js'
+import { type Hints, ranksOf } from '../../../drawing/ranks.js'
+import { problemOf } from './index.js'
 
 /**
  * The inputs of the sub-stages of `layersOf`, made by the stages before them on a real network,

@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import { drawNetwork, layoutNetwork } from '../../../drawing/draw.js'
 import { layoutParts } from '../../../drawing/layout.js'
-import { networkOf, testMetrics } from '../../../drawing/testing/support.js'
 import { readNetworkModel } from '../../../models/index.js'
+import { networkOf, testMetrics } from '../../helpers/drawing/support.js'
 
 const yaml = `
 groups:

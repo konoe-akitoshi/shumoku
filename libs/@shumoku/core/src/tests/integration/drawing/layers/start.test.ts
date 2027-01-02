@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { pinned } from '../../../../drawing/layers/start.js'
-import { layerStagesOf } from '../../../../drawing/layers/testing.js'
-import { generatedYaml } from '../../../../drawing/testing/support.js'
+import { layerStagesOf } from '../../../helpers/drawing/layers.js'
+import { generatedYaml } from '../../../helpers/drawing/support.js'
 
 const twoRoots = `
 nodes:

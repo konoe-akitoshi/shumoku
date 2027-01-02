@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { layoutParts } from '../../../drawing/layout.js'
 import { routesOf } from '../../../drawing/routes.js'
-import { networkOf, testMetrics } from '../../../drawing/testing/support.js'
+import { networkOf, testMetrics } from '../../helpers/drawing/support.js'
 
 const yaml = `
 nodes:

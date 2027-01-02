@@ -6,9 +6,9 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { layoutDrawing } from '../../../drawing/layout.js'
 import type { Scene } from '../../../drawing/scene.js'
-import { randomYaml } from '../../../drawing/testing/random.js'
-import { generatedYaml, networkOf, testMetrics } from '../../../drawing/testing/support.js'
 import { deriveStructure } from '../../../structure/index.js'
+import { randomYaml } from '../../helpers/drawing/random.js'
+import { generatedYaml, networkOf, testMetrics } from '../../helpers/drawing/support.js'
 
 /** A shuffle that gives the same order for the same seed (Fisher-Yates over a small generator). */
 function shuffled<T>(list: readonly T[], seed: number): T[] {

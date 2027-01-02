@@ -36,8 +36,6 @@ export {
   type Scene as DrawingScene,
   type Side as DrawingSide,
 } from './drawing/index.js'
-// Fixtures
-export * from './fixtures/index.js'
 export { checkNetwork, NetworkInputError, type NetworkIssue } from './input/index.js'
 // Network input: the current configuration as it is known. Its names (Node, Link, ...) overlap
 // the drawing model's, so they are exported under inputModel.

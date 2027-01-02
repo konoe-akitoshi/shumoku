@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Box, Point } from '../../../drawing/metrics.js'
 import type { Scene } from '../../../drawing/scene.js'
-import { testMetrics, wiringOf } from '../../../drawing/testing/support.js'
 import type { Link, Node } from '../../../models/types.js'
+import { testMetrics, wiringOf } from '../../helpers/drawing/support.js'
 
 const node = (id: string): Node => ({ id, label: id })
 const link = (a: string, b: string, port = ''): Link => ({

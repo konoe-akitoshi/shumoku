@@ -7,7 +7,7 @@ import { haloOf } from '../../../drawing/ground.js'
 import { pitchOf, whiteOf } from '../../../drawing/kin.js'
 import type { Point } from '../../../drawing/metrics.js'
 import { shapeWires } from '../../../drawing/shape.js'
-import { problemOf, testMetrics } from '../../../drawing/testing/support.js'
+import { problemOf, testMetrics } from '../../helpers/drawing/support.js'
 
 const EPS = 1e-6
 

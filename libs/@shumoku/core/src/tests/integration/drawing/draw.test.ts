@@ -4,9 +4,9 @@
 
 import { describe, expect, it } from 'vitest'
 import { boundaryOf, drawNetwork } from '../../../drawing/draw.js'
-import { randomYaml } from '../../../drawing/testing/random.js'
-import { testMetrics } from '../../../drawing/testing/support.js'
 import { readNetworkModel } from '../../../models/network-yaml.js'
+import { randomYaml } from '../../helpers/drawing/random.js'
+import { testMetrics } from '../../helpers/drawing/support.js'
 
 const wan = `
 nodes:

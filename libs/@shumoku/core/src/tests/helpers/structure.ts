@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { readNetworkModel } from '../models/index.js'
-import { type DeriveOptions, deriveStages, deriveStructure } from './index.js'
-import type { Stages } from './stage-types.js'
-import type { Structure } from './types.js'
+import { readNetworkModel } from '../../models/index.js'
+import { type DeriveOptions, deriveStages, deriveStructure } from '../../structure/index.js'
+import type { Stages } from '../../structure/stage-types.js'
+import type { Structure } from '../../structure/types.js'
 
 /** Reads written YAML and derives its structure. For tests and scripts. */
 export function structureOfYaml(text: string, options?: DeriveOptions): Structure {

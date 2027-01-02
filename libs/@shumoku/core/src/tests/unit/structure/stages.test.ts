@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { plainNetwork, stagesOfYaml, structureOfYaml } from '../../../structure/fixtures.js'
+import { plainNetwork, stagesOfYaml, structureOfYaml } from '../../helpers/structure.js'
 
 const u = (id: string) => `unit:${id}`
 const s = (id: string) => `segment:${id}`

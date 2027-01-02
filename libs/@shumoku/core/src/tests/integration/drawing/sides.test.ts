@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { ranksOf } from '../../../drawing/ranks.js'
 import { sidesByRank } from '../../../drawing/sides.js'
-import { problemOf } from '../../../drawing/testing/support.js'
+import { problemOf } from '../../helpers/drawing/support.js'
 
 // top reaches a and b one cable away, and a and b are level; c hangs off a, and x and y are
 // cabled to each other only.

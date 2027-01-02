@@ -7,7 +7,7 @@ import { FAN_FOLD, FAN_WIDTH, foldsOf } from '../../../drawing/fold.js'
 import { layoutParts } from '../../../drawing/layout.js'
 import { ranksOf } from '../../../drawing/ranks.js'
 import type { Scene } from '../../../drawing/scene.js'
-import { networkOf, problemOf, testMetrics } from '../../../drawing/testing/support.js'
+import { networkOf, problemOf, testMetrics } from '../../helpers/drawing/support.js'
 
 /** `leaves` terminals on one switch `sw`, under `core`; one `side` switch with a single leaf. */
 const fanYaml = (leaves: number, extra = ''): string => {
