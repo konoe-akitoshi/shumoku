@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { sampleNetworkModel, sampleNetworkYaml } from './fixtures/index.js'
-import { drawNetwork, version } from './index.js'
+import { readNetworkModel, version } from './index.js'
 
 describe('@shumoku/core', () => {
   describe('exports', () => {
@@ -12,8 +12,8 @@ describe('@shumoku/core', () => {
       expect(version).toBeDefined()
     })
 
-    it('should export the drawing entry', () => {
-      expect(drawNetwork).toBeDefined()
+    it('should export the YAML reader', () => {
+      expect(readNetworkModel).toBeDefined()
     })
   })
 

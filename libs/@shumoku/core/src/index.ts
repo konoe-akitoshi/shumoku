@@ -6,46 +6,12 @@
  * @shumoku/core - Network topology visualization core library
  */
 
-// The drawing layout: the lengths it is given by the renderer's kit, and the scene it makes
-export {
-  type Arc as DrawingArc,
-  type Arrangement,
-  arcsOf as drawingArcs,
-  type Box as DrawingBox,
-  type DrawHints,
-  type Drawing,
-  type DrawingIssue,
-  type DrawOptions,
-  drawingBoundary,
-  drawNetwork,
-  drawnInPlace,
-  EPS as DRAWING_EPS,
-  type Hosting,
-  hostingOf,
-  InvariantError as DrawingInvariantError,
-  layoutDrawing,
-  layoutNetwork,
-  type Metrics as DrawingMetrics,
-  type OrderIntent,
-  type Placed as ArrangedChild,
-  type Point as DrawingPoint,
-  type PortBox as DrawingPortBox,
-  type PortLabelSpec as DrawingPortLabelSpec,
-  type PortSide as DrawingPortSide,
-  type PortSideLayout as DrawingPortSideLayout,
-  type Scene as DrawingScene,
-  type Side as DrawingSide,
-} from './drawing/index.js'
 export { checkNetwork, NetworkInputError, type NetworkIssue } from './input/index.js'
 // Network input: the current configuration as it is known. Its names (Node, Link, ...) overlap
 // the drawing model's, so they are exported under inputModel.
 export type * as inputModel from './input/model.js'
-// Map-aware JSON (layout artifacts hold Maps)
 // Models
 export * from './models/index.js'
-// Structure the written network implies
-export { type DeriveOptions, deriveStructure, type Structure } from './structure/index.js'
-export type * as structure from './structure/types.js'
 
 // Version
 export const version = '0.0.0'

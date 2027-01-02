@@ -4,8 +4,8 @@
   // The rest import it through the directory's index.ts. Each app in `packageDirectory` is one
   // package as a whole.
   "include": ["libs", "apps", "scripts"],
-  // The tests of the drawing stages and of the structure read their internals on purpose.
-  "exclude": ["libs/@shumoku/core/src/tests/**"],
+  // The tests of the drawing stages, structure, and core models read their internals on purpose.
+  "exclude": ["libs/@shumoku/core/src/tests/**", "libs/@shumoku/renderer/src/tests/**"],
   "rules": {
     "package-access": {
       "defaultImportability": "package",

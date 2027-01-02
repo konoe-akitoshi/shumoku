@@ -7,13 +7,13 @@
  * browser (editor, viewer) and the server bake share it.
  */
 
+import type { NetworkModel } from '@shumoku/core'
 import {
   type Drawing,
-  type DrawingScene,
   drawNetwork,
   layoutNetwork as layoutNetworkWith,
-  type NetworkModel,
-} from '@shumoku/core'
+  type Scene as DrawingScene,
+} from './drawing/index.js'
 import { type Base, createKit, drawingMetrics, type TextMetrics } from './kit/index.js'
 
 export interface DrawOptions {

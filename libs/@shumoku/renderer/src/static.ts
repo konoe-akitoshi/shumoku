@@ -9,26 +9,22 @@
  * `Diagram.svelte` rendered on the server, so it is the drawing the interactive viewer shows.
  */
 
-import {
-  type DrawingScene,
-  fromNetworkGraph,
-  type NetworkGraph,
-  type NetworkModel,
-} from '@shumoku/core'
-import { drawNetworkScene, layoutNetwork } from './draw.js'
+import { fromNetworkGraph, type NetworkGraph, type NetworkModel } from '@shumoku/core'
+import { type DrawOptions, drawNetworkScene, layoutNetwork } from './draw.js'
+import type { Scene as DrawingScene } from './drawing/index.js'
 import type { Base, TextMetrics } from './kit/index.js'
 import { renderScene } from './render-scene.js'
 import { darkTheme, lightTheme, type Theme } from './themes/index.js'
 
 export { BRANDING_ICON_SVG, LOGO_PATHS, LOGO_VIEWBOX } from './brand.js'
 export * from './diagram-presentation.js'
+export { type DrawOptions, drawNetworkScene, layoutNetwork }
 export { clearIconCache, DEFAULT_ICON_FETCH_TIMEOUT, fetchIconAsDataUrl } from './icon-fetch.js'
 export * from './icons/index.js'
 export type { InteractiveInstance, InteractiveOptions } from './interactive.js'
+export * from './model.js'
 export { generateThemeCSS } from './theme-css.js'
 export * from './themes/index.js'
-export { drawNetworkScene, layoutNetwork }
-export * from './model.js'
 
 export interface NetworkSvgOptions {
   /** Defaults to the model's own (drawing settings), then light. */

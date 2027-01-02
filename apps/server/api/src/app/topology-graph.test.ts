@@ -1,5 +1,5 @@
-import type { DrawingScene } from '@shumoku/core'
 import type { MetricsMapping } from '@shumoku/plugin-sdk'
+import type { DrawingScene } from '@shumoku/renderer/static'
 import { expect, test } from 'vitest'
 import { applyMappingBandwidthToScene } from './topology-graph.js'
 

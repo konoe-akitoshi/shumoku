@@ -27,10 +27,11 @@
  */
 
 import crypto from 'node:crypto'
-import type { DrawingScene, Link, NetworkGraph, NetworkModel, Node } from '@shumoku/core'
+import type { Link, NetworkGraph, NetworkModel, Node } from '@shumoku/core'
 import { toNetworkGraph } from '@shumoku/core'
 import { sampleNetworkModel } from '@shumoku/core/fixtures'
 import { type MembershipCriterion, mapWithConcurrency, type ScopeFilter } from '@shumoku/plugin-sdk'
+import type { DrawingScene } from '@shumoku/renderer/static'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
 import type { Database } from '../db/sqlite.js'
 import {
