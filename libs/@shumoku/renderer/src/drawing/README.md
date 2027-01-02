@@ -1,6 +1,6 @@
 # The drawing engine
 
-This is a guide for someone about to change `libs/@shumoku/core/src/drawing/`. It says where the
+This is a guide for someone about to change `libs/@shumoku/renderer/src/drawing/`. It says where the
 entry is, what each stage decides, which types keep the code honest, and how to change it without
 moving a drawing by accident. The code carries the detail; this links to it.
 
@@ -11,7 +11,7 @@ moving a drawing by accident. The code carries the detail; this links to it.
 from. `drawNetwork` is the same, keeping only the scene.
 
 - `metrics` is a **function** of the model, `(model) => Metrics`. The renderer kit supplies it;
-  tests use `testMetrics` in [testing/support.ts](testing/support.ts). Every length the engine
+  tests use `testMetrics` in [../tests/helpers/drawing/support.ts](../tests/helpers/drawing/support.ts). Every length the engine
   uses comes from `Metrics` (see [kin.ts](kin.ts) for spacing); do not write pixels in a stage.
 - `drawing.order` (the left-to-right order a person dragged siblings into, by frame) is read by
   `layoutNetwork` itself and passed down as `hints.siblings`, so every caller, the Editor and the
@@ -168,7 +168,7 @@ look at, not a drawing to accept.
 - [golden.test.ts](../tests/golden/golden.test.ts) pins the whole scene (a hash and a few plain
   numbers) of the sample, the examples, the input fixtures, seeded random networks and generated
   ones. A refactor must pass it **unchanged**. For an intended change to a drawing, run
-  `pnpm run test:golden -u` from `libs/@shumoku/core`, and read the snapshot diff to check that
+  `pnpm run test:golden -u` from `libs/@shumoku/renderer`, and read the snapshot diff to check that
   exactly the drawings you meant to change changed.
 - When drawings change, bump `RESOLVER_VERSION` in
   `apps/server/api/src/services/topology.ts`; otherwise a deployed Server keeps serving the old

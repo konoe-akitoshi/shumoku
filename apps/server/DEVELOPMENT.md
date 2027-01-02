@@ -12,7 +12,7 @@ Shumoku Server は Node.js で動作するリアルタイムネットワーク�
 | Web フレームワーク | Hono |
 | データベース | SQLite (node:sqlite) |
 | フロントエンド | SvelteKit |
-| 描画エンジン | `@shumoku/core` の `drawNetwork`（Worker でベイク） |
+| 描画エンジン | `@shumoku/renderer` の `drawNetwork`（`drawNetworkScene`、Worker でベイク） |
 
 ## 開発環境セットアップ
 
@@ -192,7 +192,7 @@ fetch('/api/datasources/zzu66Ydv-k2O/_native', {
 `NativeApiCapable` interface を implement するだけ:
 
 ```ts
-// libs/@shumoku/core/src/plugin-types.ts で定義済み
+// libs/@shumoku/plugin-sdk/src/plugin-types.ts で定義済み
 export interface NativeApiCapable {
   nativeApi(method: string, params: Record<string, unknown>): Promise<unknown>
 }

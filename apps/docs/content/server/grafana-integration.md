@@ -109,7 +109,7 @@ GET /api/datasources/:id/alerts
 | ファイル | 役割 |
 |---------|------|
 | `libs/plugins/grafana/src/plugin.ts` | プラグイン本体（payload 検証・`getConnectionInfo`・API フォールバック） |
-| `libs/@shumoku/core/src/plugin-kit/` | severity / Alertmanager パース等の共通ヘルパー（旧 grafana-alerts.ts から集約） |
+| `libs/@shumoku/plugin-sdk/src/plugin-kit/` | severity / Alertmanager パース等の共通ヘルパー（旧 grafana-alerts.ts から集約） |
 | `api/src/services/grafana-alerts.ts` | アラートの SQLite 操作（upsert / クエリ） |
 | `api/src/api/webhooks.ts` | 汎用 Webhook エンドポイント `POST /:type/:id`（id 検索＋定数時間 secret 比較） |
 | `api/src/lib/webhook-guard.ts` | `timingSafeEqualStr`（定数時間比較） |
@@ -118,9 +118,9 @@ GET /api/datasources/:id/alerts
 
 ### Severity マッピング
 
-Grafana/Alertmanager の `severity` ラベルを core の中立スケール
+Grafana/Alertmanager の `severity` ラベルを `@shumoku/plugin-sdk` の中立スケール
 （`critical | high | medium | low | info | ok`）に変換する。実体は
-`@shumoku/core/plugin-kit` の `mapAlertmanagerSeverity()`（grafana / prometheus が共有する単一の真実）:
+`@shumoku/plugin-sdk` の `mapAlertmanagerSeverity()`（grafana / prometheus が共有する単一の真実）:
 
 | ラベル値 | Shumoku（中立） |
 |---------|------|

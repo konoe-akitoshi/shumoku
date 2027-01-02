@@ -82,11 +82,11 @@ cd libs/@shumoku/core && pnpm run dev
 ### Monorepo Structure
 ```
 libs/
-  @shumoku/core              ← (private) models, YAML reader, drawing engine, themes, plugin-types, plugin-kit, fixtures, icons
-  @shumoku/renderer          ← (published) Svelte kit, static SVG, standalone HTML; draws core's Scene. Publishes core inside it
+  @shumoku/core              ← (private) pure schema/models (`input/`, `models/`, YAML reader/writer, `fixtures/` subpath; only depends on `js-yaml`)
+  @shumoku/renderer          ← (published) drawing/structure engine, themes, icons, Svelte kit, static SVG, standalone HTML. Publishes core inside it
   @shumoku/renderer-png      ← (private) PNG renderer for the CLI and the Server (depends on renderer, @resvg/resvg-js)
   @shumoku/catalog           ← (private) device / service catalog (vendor, model, sysObjectID)
-  @shumoku/plugin-sdk        ← (private) HTTP client + pagination for data-source plugins
+  @shumoku/plugin-sdk        ← (private) plugin types, pure plugin-kit, identity, observation model types (`@shumoku/plugin-sdk`) + Node HTTP client/pagination (`@shumoku/plugin-sdk/http`)
   plugins/                   ← (private) all bundled in the Server
     grafana/                 ← Grafana plugin (alerts)
     netbox/                  ← NetBox plugin (topology, hosts)
@@ -118,28 +118,31 @@ The public website and browser Playground live in the separate
   YAML's shape: nodes with their `ports`, `productId`, `platform` / `service` / `resource`, and
   the attributes a device is recognized by — `address`, `sysName`, `chassisId`, `mac`, a port's
   `mac`; links with each end's `plug`, the `cable` and `via`; `terminations`) and `drawing`
-  (looks, icons and `order`, keyed by id). No coordinates, no observation. Every contribution,
-  the project's configuration and each source's discoveries alike, is a `SourceNetwork` of the
-  same shape (`network` + `observation` + `drawing`); `resolveNetwork(project, snapshots)`
-  matches nodes on the configuration's attributes (plus a source's own `vendorIds` in its
-  observation) and returns `{ model, observation }`, the observation record (provenance,
-  attachments, vendor ids, a port's `ifIndex`, exclusions) beside the model. `toNetworkGraph(model)`
-  draws the model alone: the graph, the Scene and the renderers carry no identity, provenance,
-  attachments or entity ids; the Server keeps those in the record beside the baked graph
-  (`apps/server/api/src/services/resolved-record.ts`). The Editor keeps coordinates in its
-  scenes only
+  (looks, icons and `order`, keyed by id). No coordinates, no observation.
 - `DrawingLayer.order` - the one intent a person adds before coordinates: by frame (group id, or
   `ROOT_FRAME` `''`), a sparse list of the nodes, redundancy sets and groups whose relative order
-  was chosen. Ids the drawing has no child for are ignored, not removed; `drawNetwork` reads it
+  was chosen. Ids the drawing has no child for are ignored, not removed; `layoutNetwork` / `drawNetwork` reads it
 - `readNetworkModel()` / `writeNetworkModel()` - YAML text ⇄ `NetworkModel`
 - `toNetworkGraph(model)` - draws a model as a `NetworkGraph` for layout and the
-  renderers; `fromNetworkGraph()` splits a graph back into a model;
-  `graphToSource()` makes a contribution of it; `applyGraphEdits()` writes edits made on a
-  drawn graph back into the model, keeping what the graph cannot say
-- `resolveNetwork()` - merges contributions in the configuration's shape
+  renderers; `fromNetworkGraph()` splits a graph back into a model (`applyGraphEdits()` lives in `apps/editor/src/lib/network-model-edit.ts`)
 - `NetworkGraph` (`Node`, `Link`, `Subgraph`) - the drawing graph; not an input format
 
-**Drawing** (`src/drawing/`): the serial drawing engine. Everything discrete (ranks, left-right
+**Fixtures** (`@shumoku/core/fixtures`): shared demo network (`sampleNetworkModel()`, `sampleNetworkYaml`), excluded from `@shumoku/renderer`'s published `pack/`
+
+### Plugin SDK (`@shumoku/plugin-sdk`, private)
+
+Two entry points:
+- **`@shumoku/plugin-sdk`** (browser & Node safe):
+  - Plugin capability interfaces (`DataSourcePlugin`, `TopologyCapable`, `HostsCapable`, `MetricsCapable`, `AlertsCapable`, `AutoMappingCapable`, `MetricsData`, `MetricsMapping`, `Alert`, `AlertSeverity`, `Origin`, `PluginOrigin`, `OriginNetwork`)
+  - Pure plugin-kit helpers (`mapAlertmanagerSeverity`, `parseAlertmanagerAlerts`, `flattenObject`, `deviceAttributes`, `vendorIdsOf`, `buildIdentity`, `mapWithConcurrency`, `validateAgainstSchema`, `validateTopologyIdentityContract`)
+  - Identity helpers (`identity.ts`) and shared observation model types (`SourceNetwork`, `ObservationLayer`, `NodeObservation`, `PortObservation`, `LinkObservation`, `SubgraphObservation`, `Identity`, `Provenance`, `RegionIdentity`, `ScopeFilter`, `MembershipCriterion`, `NodeExclusion`, `sourceToGraph`)
+- **`@shumoku/plugin-sdk/http`** (Node-only): HTTP client (`createHttpClient`) + pagination (`paginate`)
+
+Observation integration (`resolveNetwork(project, snapshots)`, `discovery-policy.ts`, `metrics-binding.ts`, `interface-name.ts`, `ObservedModel`, `Attachment`, `EntityId`) lives in `apps/server/api/src/observation/`. Every contribution, the project's configuration and each source's discoveries alike, is a `SourceNetwork` (`network` + `observation` + `drawing`); `resolveNetwork()` matches nodes on the configuration's attributes (plus `vendorIds` in observation) and returns `{ model, observation }` (`ObservedModel`). `toNetworkGraph(model)` draws the model alone: the graph, the Scene and the renderers carry no identity, provenance, attachments or entity ids; the Server keeps those in the record beside the baked graph (`apps/server/api/src/services/resolved-record.ts`).
+
+### Renderer (`@shumoku/renderer`)
+
+**Drawing & Structure** (`src/drawing/`, `src/structure/` — kept pure JS via `oxlint.config.ts` `pureDrawingImports`, no Svelte/DOM/`node:*` imports): the serial drawing engine. Everything discrete (ranks, left-right
 order, corridors, routes, line order) is decided from relations before any coordinate; the
 coordinates are then solved once per axis. Up/down is measured from the boundary, which
 `boundaryOf` (`drawing/draw.ts`) decides in this order, an earlier step winning: (1)
@@ -167,18 +170,11 @@ side. Every group is a frame in the one drawing; no group is solved on its own.
   what changed: the group (a configuration edit) and the frame's order (an intent)
 - The old tiered engine and ELK are gone; do not reintroduce either
 
-**Plugin Types** (`src/plugin-types.ts`): All capability interfaces
-- `DataSourcePlugin`, `TopologyCapable`, `HostsCapable`
-- `MetricsCapable`, `AlertsCapable`, `AutoMappingCapable`
-- `MetricsData`, `MetricsMapping`, `Alert`, `AlertSeverity`
+**Themes & Icons** (`src/themes/`, `src/icons/`, `src/diagram-presentation.ts`):
+- `lightTheme`, `darkTheme` presets, `createTheme()`, `mergeTheme()`, OKLCH tone helpers
+- Built-in device SVG icons (`resolveIcon`, `classifyIcon` incl. `device:<DeviceType>` tokens, `sanitizeIconSvg`)
 
-**Themes** (`src/themes/`): Visual styling
-- `lightTheme`, `darkTheme` presets
-- `createTheme()`, `mergeTheme()` utilities
-
-### Renderer (`@shumoku/renderer`)
-
-**Static** (`@shumoku/renderer/static`, no Svelte needed): the kit draws core's `Scene`
+**Static** (`@shumoku/renderer/static`, no Svelte needed): the kit draws the `Scene`
 - `drawNetworkScene(model, options)` - model → `Scene` with the kit's metrics
 - `renderNetworkSvg(model, options)` / `renderSceneSvg(scene, options)` - SVG string
 - `renderGraphToSvg(graph)` - takes a `NetworkGraph`. The SVG functions' `theme` option is a
@@ -203,7 +199,7 @@ workspace uses `dist/` with core as a package
 
 ### Plugins (`libs/plugins/`)
 
-Plugins implement `DataSourcePlugin` from `@shumoku/core` and depend only on core.
+Plugins implement `DataSourcePlugin` from `@shumoku/plugin-sdk` and depend only on `@shumoku/plugin-sdk` (and `@shumoku/core` / `@shumoku/catalog` where needed — never `@shumoku/renderer`).
 - **grafana**: Alerts via Alertmanager API or webhook
 - **netbox**: Topology and hosts from NetBox DCIM/IPAM
 - **prometheus**: Metrics, hosts, alerts from Prometheus/Alertmanager
@@ -212,26 +208,26 @@ Plugins implement `DataSourcePlugin` from `@shumoku/core` and depend only on cor
 - **arista-cv-cue**: Topology (AP↔switch from LLDP uplinks), hosts (APs + uplink switches), metrics, alerts from the Arista CV-CUE (CloudVision CUE) Wi-Fi Open API (session auth)
 
 **Plugin contract invariants** (see `apps/docs/content/project/plugin-authoring.md` for the full reference):
-- Core types are the display contract. Plugins translate their upstream vocabulary
-  (Zabbix priorities, Prometheus severities, Aruba health tokens) into core's
-  vocab at the plugin boundary — never widen core types with plugin-name literals.
+- Plugin SDK / core types are the display contract. Plugins translate their upstream vocabulary
+  (Zabbix priorities, Prometheus severities, Aruba health tokens) into neutral
+  vocab at the plugin boundary — never widen shared types with plugin-name literals.
 - `Alert.source` is `string`, not a union of plugin names. New plugins must not
-  require edits to `@shumoku/core` or `apps/server/web/src/lib/types.ts`.
+  require edits to `@shumoku/plugin-sdk`, `@shumoku/core`, or `apps/server/web/src/lib/types.ts`.
 - `AlertSeverity` is the neutral CVSS-style scale `'critical' | 'high' | 'medium' | 'low' | 'info' | 'ok'`.
   Don't reintroduce Zabbix-flavored values (`disaster` / `average` / `information`).
 - `DiscoveredMetric.value` is `number | string | boolean`. The "All metrics" panel
   is a passthrough dump — plugins should walk the upstream record generically
-  (use `flattenObject` from `@shumoku/core/plugin-kit`) rather than enumerating fields.
+  (use `flattenObject` from `@shumoku/plugin-sdk`) rather than enumerating fields.
 - The web app renders plugin config through `configSchema` via one generic
   `SchemaForm`, never per-plugin branches (#270 resolved). A vitest guard
   (`apps/server/api/src/plugins/host-branch-guard.test.ts`) fails the build if a
   `type === '<plugin>'` branch reappears in the config surfaces.
-- Plugins reuse shared helpers, not re-rolled copies: `@shumoku/core/plugin-kit`
+- Plugins reuse shared helpers, not re-rolled copies: `@shumoku/plugin-sdk`
   (severity / Alertmanager parse / `flattenObject` / `stampObserved` / `validateAgainstSchema`
-  / `mapWithConcurrency`) and `@shumoku/plugin-sdk` (`createHttpClient` / `paginate`).
+  / `mapWithConcurrency` / `validateTopologyIdentityContract`) and `@shumoku/plugin-sdk/http` (`createHttpClient` / `paginate`).
   Bundled plugins self-describe via `registerDescriptor({...configSchema}, factory)`.
 - Topology plugins obey the **identity contract** (checked by
-  `validateTopologyIdentityContract` from plugin-kit; every topology plugin has a
+  `validateTopologyIdentityContract` from `@shumoku/plugin-sdk`; every topology plugin has a
   test running it over fixture output): every node carries at least one of the
   configuration's device attributes (`address`, `chassisId`, `sysName`, `mac`, via
   `deviceAttributes(...)`) or a non-empty `vendorIds` entry in its observation; every
@@ -245,12 +241,12 @@ the plugin's own `libs/plugins/foo/` directory.
 ### Data Flow
 ```
 YAML input → readNetworkModel() → NetworkModel → drawNetwork() → Scene → renderSceneSvg / renderSceneHtml / renderNetworkPng() → Output
-Server: resolveNetwork(project, snapshots) → NetworkModel → drawNetworkScene() → baked {scene}
-Plugin fetchTopology() → SourceNetwork → sourceToGraph() → (server resolve) → NetworkGraph
+Server: resolveNetwork(project, snapshots) → ObservedModel → drawNetworkScene(model) → baked {scene}
+Plugin fetchTopology() → OriginNetwork[] → (server resolve) → ObservedModel → NetworkGraph
 ```
 
 `renderNetworkSvg(model)` does the whole path (draw, then the kit's SVG). Icons are resolved from
-`@shumoku/core/src/icons/`; the layout needs no icon sizes fetched first.
+`libs/@shumoku/renderer/src/icons/`; the layout needs no icon sizes fetched first.
 
 ## Documentation
 
@@ -357,13 +353,14 @@ const svg2 = await renderGraphToSvg(graph)
 
 ## Testing
 
-Tests use the shared sample network from `@shumoku/core`:
+Tests use the shared sample network from `@shumoku/core/fixtures`:
 
 ```typescript
-import { sampleNetworkModel, sampleNetworkYaml, toNetworkGraph } from '@shumoku/core'
+import { toNetworkGraph } from '@shumoku/core'
+import { sampleNetworkModel, sampleNetworkYaml } from '@shumoku/core/fixtures'
 const graph = toNetworkGraph(sampleNetworkModel()) // YAML text is `sampleNetworkYaml`
 ```
 
-`libs/@shumoku/core/src/tests/golden/golden.test.ts` pins the drawing of fixed networks. A PR that
-changes a drawing on purpose runs `pnpm run test:golden -u` in `libs/@shumoku/core` and checks
+`libs/@shumoku/renderer/src/tests/golden/golden.test.ts` pins the drawing of fixed networks. A PR that
+changes a drawing on purpose runs `pnpm run test:golden -u` in `libs/@shumoku/renderer` and checks
 which drawings changed; a pure refactor must pass it unchanged.

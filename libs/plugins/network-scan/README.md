@@ -6,9 +6,9 @@ Active network discovery plugin for [Shumoku](https://github.com/konoe-akitoshi/
 
 | Capability | What it provides |
 |------------|------------------|
-| `autoscan` | `scan(input) → Snapshot` — probes the targets and returns a discovered graph |
+| `autoscan` | `scan(input) → Snapshot` — probes the targets and returns a discovered `SourceNetwork` |
 
-> Unlike the inventory plugins, this implements **`autoscan`**, not `topology`. The host dispatches to `scan()` (a one-shot crawl that returns a `Snapshot` with `status`, `graph`, and `warnings`) rather than `fetchTopology()`.
+> Unlike the inventory plugins, this implements **`autoscan`**, not `topology`. The host dispatches to `scan()` (a one-shot crawl that returns a `Snapshot` with `status`, `source`, and `warnings`) rather than `fetchTopology()`.
 
 ## Configuration
 
@@ -33,7 +33,7 @@ register(pluginRegistry)
 
 `register(registry)`, `NetworkScanPlugin`, `spikeBunCompat`.
 
-Uses `net-snmp` for the SNMP transport and depends on [`@shumoku/core`](../../@shumoku/core). See [Plugin Authoring](../../../apps/docs/content/project/plugin-authoring.md).
+Uses `net-snmp` for the SNMP transport and depends on [`@shumoku/core`](../../@shumoku/core) and [`@shumoku/plugin-sdk`](../../@shumoku/plugin-sdk). See [Plugin Authoring](../../../apps/docs/content/project/plugin-authoring.md).
 
 ## License
 

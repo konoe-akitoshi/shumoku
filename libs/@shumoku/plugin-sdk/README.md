@@ -1,17 +1,21 @@
 # @shumoku/plugin-sdk
 
-Node-runtime SDK for [Shumoku](https://github.com/konoe-akitoshi/shumoku) data-source plugins. Provides an HTTP client (with auth strategies and self-signed-TLS support) and a pagination helper.
+Shared SDK for [Shumoku](https://github.com/konoe-akitoshi/shumoku) data-source plugins.
 
-This is **layer 2** of the shared plugin toolkit: it needs Node (fetch dispatcher / TLS control), so it lives outside the browser-safe [`@shumoku/core`](../core). Pure, runtime-agnostic helpers (severity mapping, Alertmanager parsing, `flattenObject`, `stampObserved`, `validateAgainstSchema`) stay in core's plugin kit.
+It exposes two entry points so browser code (such as the Server Web UI) and sandboxed plugins can import contracts and pure helpers without pulling in Node-only HTTP/TLS code:
+
+- **`@shumoku/plugin-sdk`** (browser & Node safe): plugin capability interfaces (`DataSourcePlugin`, `TopologyCapable`, `HostsCapable`, `MetricsCapable`, `AlertsCapable`, `Origin`, `PluginOrigin`, `OriginNetwork`, …), pure plugin-kit helpers (`mapAlertmanagerSeverity`, `parseAlertmanagerAlerts`, `flattenObject`, `deviceAttributes`, `vendorIdsOf`, `buildIdentity`, `mapWithConcurrency`, `validateAgainstSchema`, `validateTopologyIdentityContract`, `createRequestCache`, …), identity helpers (`nodeIdentityKeys`, `portIdentityKeys`, `nodeIdentityQuality`, `portIdentityQuality`), and shared observation model types (`SourceNetwork`, `ObservationLayer`, `Identity`, `Provenance`, `RegionIdentity`, `ScopeFilter`, `NodeExclusion`, `sourceToGraph`).
+- **`@shumoku/plugin-sdk/http`** (Node-only): `HttpClient`, `createHttpClient`, `HttpError`, `paginate`, and `AuthStrategy` (with auth strategies and self-signed TLS support via `undici`).
 
 ## Install
 
-This package is private to the workspace and is not published to npm. The bundled plugins build it in.
+This package is private to the workspace and is not published to npm. The bundled plugins build against it directly.
 
 ## Quick start
 
 ```typescript
-import { HttpClient, paginate } from '@shumoku/plugin-sdk'
+import { mapAlertmanagerSeverity, type OriginNetwork } from '@shumoku/plugin-sdk'
+import { HttpClient, paginate } from '@shumoku/plugin-sdk/http'
 
 const client = new HttpClient({
   baseUrl: 'https://netbox.example.com',
@@ -31,7 +35,7 @@ const devices = await paginate('/api/dcim/devices/?limit=100', async (path) => {
 })
 ```
 
-## API
+## HTTP API (`@shumoku/plugin-sdk/http`)
 
 - **`HttpClient`** — `new HttpClient(options)` with `request(path, opts?) → Promise<Response>`. Options: `baseUrl`, `auth`, `timeoutMs` (default 10000), `insecure`, `defaultHeaders`, `debug`, `fetchImpl`. Request options: `method`, `query`, `headers`, `body` (non-string is JSON-encoded), `timeoutMs`, `signal`.
 - **`AuthStrategy`** — `{ type: 'none' }`, `{ type: 'bearer', token }`, `{ type: 'token', token, scheme? }`, `{ type: 'basic', username, password }`.

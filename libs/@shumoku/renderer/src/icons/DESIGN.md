@@ -1,6 +1,6 @@
 # Built-in Icon Design Guidelines
 
-`libs/@shumoku/core/src/icons/default/*.svg` の 14 個の組み込みデバイスアイコンに適用するデザインルール。新規アイコン追加・既存アイコン修正のときは、まずこの文書を読むこと。
+`libs/@shumoku/renderer/src/icons/default/*.svg` の 14 個の組み込みデバイスアイコンに適用するデザインルール。新規アイコン追加・既存アイコン修正のときは、まずこの文書を読むこと。
 
 ---
 
@@ -161,13 +161,13 @@
 ## 新規アイコン追加手順
 
 1. `DeviceType` enum (`libs/@shumoku/core/src/models/types.ts`) に新しい値を追加
-2. `libs/@shumoku/core/src/icons/default/<name>.svg` を作成
+2. `libs/@shumoku/renderer/src/icons/default/<name>.svg` を作成
    - この文書のデザイン仕様を満たすこと
    - キーライン適合を確認するため、Gallery ([下記](#動作確認)) で見ながら調整するのが楽
-3. `libs/@shumoku/core/src/icons/build-icons.ts` の `deviceTypeToIcon` マップに mapping を追加
+3. `libs/@shumoku/renderer/src/icons/build-icons.ts` の `deviceTypeToIcon` マップに mapping を追加
 4. 再生成して lint:
    ```sh
-   cd libs/@shumoku/core
+   cd libs/@shumoku/renderer
    node src/icons/build-icons.ts
    pnpm exec vp check src/icons
    pnpm run typecheck
@@ -183,7 +183,7 @@
 3. **Guideline score**: live area、キーライン、白要素なし、fragment 生成後の style 維持、16px での識別性を確認する
 4. **Regenerate**:
    ```sh
-   cd libs/@shumoku/core
+   cd libs/@shumoku/renderer
    node src/icons/build-icons.ts
    ```
 5. **Verify**:
@@ -205,7 +205,7 @@ Apple HIG キーラインを背景に重ねた一覧 HTML を以下のスクリ�
 node build-gallery.mjs
 ```
 
-（スクリプトは `C:\Users\...\AppData\Local\Temp\build-gallery.mjs` にある。プロジェクトに固定で置きたい場合は `libs/@shumoku/core/src/icons/build-gallery.ts` として追加してもよい。）
+（スクリプトは `C:\Users\...\AppData\Local\Temp\build-gallery.mjs` にある。プロジェクトに固定で置きたい場合は `libs/@shumoku/renderer/src/icons/build-gallery.ts` として追加してもよい。）
 
 ダーク / ライト両テーマで、icon が:
 

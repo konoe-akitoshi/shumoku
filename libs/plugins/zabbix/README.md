@@ -6,7 +6,7 @@
 
 | Capability | What it provides |
 |------------|------------------|
-| `topology` | Builds a `NetworkGraph` from hosts (nodes) + LLDP neighbor items (links), grouped by host group |
+| `topology` | Builds `OriginNetwork[]` (`SourceNetwork` per origin) from hosts (nodes) + LLDP neighbor items (links), grouped by host group |
 | `hosts` | Lists Zabbix hosts with management IP, interfaces, and discoverable metrics |
 | `metrics` | Polls node health (ICMP ping / fresh item data / maintenance) and link traffic; stale data is reported as `unknown` |
 | `alerts` | Fetches trigger events, mapping Zabbix severities (0–5) into the neutral `AlertSeverity` scale |
@@ -45,7 +45,7 @@ Per-attachment options (stored as the source's `optionsJson`, rendered on the So
 
 ## How it maps Zabbix → Shumoku
 
-Core types are the display contract; the plugin translates Zabbix vocabulary at the boundary:
+`@shumoku/plugin-sdk` defines the display contract; the plugin translates Zabbix vocabulary at the boundary:
 
 - **Severity** — Zabbix priorities `0–5` map to the neutral `critical | high | medium | low | info | ok` scale (shared severity helper, never Zabbix-flavored values).
 - **Health** — fresh ICMP ping wins; otherwise any fresh real device item (SNMP / Agent, excluding internal `zabbix[...]` keys); otherwise `unknown`. Link metrics older than ~5 min are treated as stale.
@@ -59,7 +59,7 @@ Core types are the display contract; the plugin translates Zabbix vocabulary at 
 | `ZabbixPlugin` | The plugin class (advanced / direct use) |
 | `ZabbixHost`, `ZabbixItem`, `ZabbixPluginConfig` | Types |
 
-Depends on [`@shumoku/core`](../../@shumoku/core) (types + plugin kit) and [`@shumoku/plugin-sdk`](../../@shumoku/plugin-sdk) (HTTP client). See [Plugin Authoring](../../../apps/docs/content/project/plugin-authoring.md) for the plugin contract.
+Depends on [`@shumoku/core`](../../@shumoku/core) (network model types) and [`@shumoku/plugin-sdk`](../../@shumoku/plugin-sdk) (plugin contracts, plugin kit, and `/http` client). See [Plugin Authoring](../../../apps/docs/content/project/plugin-authoring.md) for the plugin contract.
 
 ## License
 

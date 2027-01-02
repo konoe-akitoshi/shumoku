@@ -13,7 +13,7 @@ A `DataSourcePlugin` is what connects shumoku to a monitoring or
 inventory system (Zabbix, NetBox, Prometheus, Grafana, Aruba Instant
 On, …). Plugins surface **hosts**, **metrics**, **alerts**, or
 **topology** through a small set of TypeScript interfaces defined in
-`@shumoku/core`. The UI and runtime do not know which plugins exist —
+`@shumoku/plugin-sdk`. The UI and runtime do not know which plugins exist —
 they only know the capability contracts.
 
 This document is the contract reference for authors of bundled and
@@ -45,9 +45,9 @@ custom plugin development is handled commercially is described in the
 
 ## Design principle
 
-> **Core defines the display contract. Plugins conform to it.**
+> **`@shumoku/plugin-sdk` defines the display contract. Plugins conform to it.**
 
-The types in `libs/@shumoku/core/src/plugin-types.ts` describe what
+The types in `libs/@shumoku/plugin-sdk/src/plugin-types.ts` describe what
 the UI consumes — `Host`, `HostItem`, `Alert`, `LinkMetrics`,
 `DiscoveredMetric`, etc. Plugins translate their native vocabulary
 into these shapes at the **plugin boundary** so the UI never has to
@@ -55,10 +55,10 @@ know whether it's looking at a Zabbix item or a Prometheus series.
 
 Consequences:
 
-- **Never enumerate plugin names in core.** `Alert.source: string`,
+- **Never enumerate plugin names in the SDK or core.** `Alert.source: string`,
   not `'zabbix' | 'prometheus' | …`. New plugins must not require
-  edits to `@shumoku/core`.
-- **Never push upstream vocabulary into core.** If an upstream system
+  edits to `@shumoku/plugin-sdk` or `@shumoku/core`.
+- **Never push upstream vocabulary into the SDK.** If an upstream system
   says `"average"` and the rest of the world says `"medium"`, the
   plugin translates `"average" → "medium"` — not the other way.
 - **Never branch on plugin type in the UI.** Render data-source config through
@@ -68,8 +68,9 @@ Consequences:
   (`apps/server/api/src/plugins/host-branch-guard.test.ts`) fails the build if a
   `type === '<plugin>'` branch creeps into the config surfaces.
 
-If you find yourself adding `if (plugin.type === 'foo')` in core or the web app,
-that's the signal something is wrong with the contract, not with the UI.
+If you find yourself adding `if (plugin.type === 'foo')` in `@shumoku/plugin-sdk`,
+`@shumoku/core`, or the web app, that's the signal something is wrong with the
+contract, not with the UI.
 
 ---
 
@@ -102,7 +103,7 @@ accordingly.
 
 | Mixin              | Purpose                                                | Methods                              |
 |--------------------|--------------------------------------------------------|--------------------------------------|
-| `TopologyCapable`  | Provide a `SourceNetwork` (what the plugin discovered) | `fetchTopology`, `watchTopology?`    |
+| `TopologyCapable`  | Provide `OriginNetwork[]` (`{ origin, source }` per fact origin) | `fetchTopology`, `watchTopology?`    |
 | `HostsCapable`     | List the monitored hosts so the mapping UI can choose  | `getHosts`, `getHostItems?`, `getInterfaceNeighbors?`, `searchHosts?`, `discoverMetrics?` |
 | `MetricsCapable`   | Poll current metrics for mapped nodes/links            | `pollMetrics`, `subscribeMetrics?`   |
 | `AlertsCapable`    | Surface active/resolved alerts                         | `getAlerts`                          |
@@ -322,14 +323,14 @@ as resolved. So:
 - `startTime` is finite (unix ms) and `status` is `active` or `resolved`.
 
 `validateAlertsContract(alerts)` / `meetsAlertsContract(result)` from
-`@shumoku/core/plugin-kit` check the shape of an answer; the Server rejects an answer that
+`@shumoku/plugin-sdk` check the shape of an answer; the Server rejects an answer that
 fails it (as a failed poll). Test that a failed request throws.
 
 ---
 
 ## Alert severity mapping
 
-Core uses a neutral CVSS-style scale, ordered low → high:
+Shumoku uses a neutral CVSS-style scale, ordered low → high:
 
 ```
 ok  <  info  <  low  <  medium  <  high  <  critical
@@ -355,7 +356,7 @@ mappings:
 | (generic)              | `none` / `ok` | `ok`       |
 
 For **Alertmanager-style** `severity` labels, don't copy the table — call
-`mapAlertmanagerSeverity(label)` from `@shumoku/core/plugin-kit` (it implements
+`mapAlertmanagerSeverity(label)` from `@shumoku/plugin-sdk` (it implements
 the Prometheus/Alertmanager rows above), and rank/compare with `severityRank` /
 `severityAtLeast`. **Native** vocabularies (Zabbix priorities, Aruba tokens) you
 still map locally with a small table like this one — that translation is the
@@ -419,7 +420,7 @@ implications:
    labels['__value_type'] = 'numeric_unsigned'  // Zabbix
    ```
 
-   Core doesn't bless a "metric type" vocabulary. The `__` prefix
+   The SDK doesn't bless a "metric type" vocabulary. The `__` prefix
    signals "metadata about the metric itself, not a sub-dimension."
 
 ---
@@ -458,7 +459,7 @@ via `apps/server/api/src/plugins/index.ts`. Each plugin's `index.ts` exports a
 `register` function that calls `registerDescriptor`:
 
 ```ts
-import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/core'
+import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/plugin-sdk'
 
 const configSchema: PluginConfigSchema = {
   type: 'object',
@@ -537,9 +538,9 @@ with them and the form is automatic):
   is kept out of `configSchema` entirely and read from `config` at runtime (see
   network-scan), so don't model `instanceId` with `serverSupplied`.
 
-Config is validated by core's `validateAgainstSchema` — the **same** function on
-the API (400 on invalid) and (optionally) the web — so describe/validate/render
-all derive from one schema.
+Config is validated by `@shumoku/plugin-sdk`'s `validateAgainstSchema` — the
+**same** function on the API (400 on invalid) and (optionally) the web — so
+describe/validate/render all derive from one schema.
 
 ### Dynamic candidates & derived info (optional)
 
@@ -572,12 +573,13 @@ Bundle your plugin and its dependencies into one file:
 npx rolldown src/index.ts --platform browser --format esm --external undici --file index.mjs
 ```
 
-- `--platform browser`: with the Node platform,
-  `@shumoku/core` pulls in `nanoid`'s Node build, which imports `node:crypto`.
-- `--external undici`: `@shumoku/plugin-sdk`'s `insecure: true` option lazily
-  imports `undici`; bundling it drags in Node internals. It is left external,
-  which means **`insecure: true` (self-signed TLS) is not available in the
-  sandbox** — using it fails with `Cannot import "undici"`.
+- `--platform browser`: keeps dependencies on their browser-compatible entry
+  points so Node built-ins (such as `node:crypto`) are not pulled into the
+  sandbox bundle.
+- `--external undici`: `@shumoku/plugin-sdk/http`'s `insecure: true` option
+  lazily imports `undici`; bundling it drags in Node internals. It is left
+  external, which means **`insecure: true` (self-signed TLS) is not available in
+  the sandbox** — using it fails with `Cannot import "undici"`.
 
 The bundle must export `register(registry)` and call
 `registry.registerDescriptor(descriptor, factory)` from it.
@@ -638,8 +640,12 @@ The audit that motivated this contract found every plugin had re-rolled the same
 HTTP/severity/flatten logic and drifted. Use the shared helpers; keep only your
 *mapping tables* and upstream-specific glue.
 
-**`@shumoku/core/plugin-kit`** (pure, browser-safe):
+**`@shumoku/plugin-sdk`** (pure, browser-safe):
 
+- Plugin capability interfaces (`DataSourcePlugin`, `TopologyCapable`,
+  `HostsCapable`, `MetricsCapable`, `AlertsCapable`, `OriginNetwork`, …) and
+  observation model types (`SourceNetwork`, `ObservationLayer`, `Identity`,
+  `Provenance`, …).
 - `mapAlertmanagerSeverity(label)` + `severityRank` / `severityAtLeast` — the
   Alertmanager-dialect → `AlertSeverity` mapping and the neutral ordering.
 - `parseAlertmanagerAlerts(raw, { source, query, now })` — one parser for the
@@ -655,7 +661,7 @@ HTTP/severity/flatten logic and drifted. Use the shared helpers; keep only your
   hundreds of sockets with `Promise.all`, don't poll serially).
 - `validateAgainstSchema(schema, value)` — config/options validation.
 
-**`@shumoku/plugin-sdk`** (Node runtime — HTTP, not browser-safe):
+**`@shumoku/plugin-sdk/http`** (Node runtime — HTTP, not browser-safe):
 
 - `createHttpClient({ baseUrl, auth, timeoutMs, insecure })` — auth strategies
   (Bearer/Token/Basic), per-request timeout, typed `HttpError` on non-2xx,
@@ -668,7 +674,9 @@ HTTP/severity/flatten logic and drifted. Use the shared helpers; keep only your
 
 ## What a topology plugin returns
 
-`fetchTopology()` (and an autoscan `Snapshot.source`) is a `SourceNetwork`:
+`fetchTopology()` returns `OriginNetwork[]` (`{ origin: PluginOrigin; source: SourceNetwork }[]`,
+where `PluginOrigin` is `'recorded' | 'selfReported' | 'neighborReported'`), and an
+autoscan `Snapshot.source` is a `SourceNetwork`:
 the network in the configuration's shape (`inputModel.Network`, the shape the
 YAML has: nodes with their ports and the attributes they are recognized by,
 links with their plugs and cables, groups), with what the source says beyond the
@@ -750,7 +758,7 @@ strong within that source. Wrong or polluted keys don't fail loudly; they mint
 duplicate entities, which surface as duplicate nodes in the diagram.
 
 **Structural rules** — machine-checked by
-`validateTopologyIdentityContract(source)` from `@shumoku/core/plugin-kit`;
+`validateTopologyIdentityContract(source)` from `@shumoku/plugin-sdk`;
 add a test that runs it over your `fetchTopology()` fixture output (see the
 zabbix / netbox test suites):
 
@@ -817,9 +825,9 @@ scraped portals, etc.), follow the patterns established in
 
 - **Don't widen `Alert.source` to include your plugin name as a
   literal.** It's already `string`. The plugin emits its `type`.
-- **Don't add your plugin's name to any union type in core or in
-  `apps/server/web/`.** If something requires this, it's a contract
-  bug — file an issue rather than working around it.
+- **Don't add your plugin's name to any union type in `@shumoku/plugin-sdk`,
+  `@shumoku/core`, or `apps/server/web/`.** If something requires this, it's a
+  contract bug — file an issue rather than working around it.
 - **Don't bypass the capability mixins.** If your plugin has a
   capability not in the list (e.g. config validation, schema
   introspection), don't bolt it onto `DataSourcePlugin` as an

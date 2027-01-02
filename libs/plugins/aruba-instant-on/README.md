@@ -33,7 +33,7 @@ register(pluginRegistry)
 
 `register(registry)`, `ArubaInstantOnPlugin`, and the type `ArubaInstantOnConfig`.
 
-Depends on [`@shumoku/core`](../../@shumoku/core). See [Plugin Authoring](../../../apps/docs/content/project/plugin-authoring.md).
+Depends on [`@shumoku/plugin-sdk`](../../@shumoku/plugin-sdk). See [Plugin Authoring](../../../apps/docs/content/project/plugin-authoring.md).
 
 ## License
 
