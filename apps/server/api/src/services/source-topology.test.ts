@@ -1,6 +1,7 @@
-import { type SourceNetwork, sourceToGraph } from '@shumoku/core'
+import { sourceToGraph } from '@shumoku/plugin-sdk'
 import { describe, expect, it } from 'vitest'
 import { deriveMapping } from '../observation/index.js'
+import type { SourceNetwork } from '../observation/types.js'
 import { bindSourceHosts, collapseOriginNetworks } from './source-topology.js'
 
 const source: SourceNetwork = {

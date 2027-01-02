@@ -1,8 +1,9 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { NetworkModel, ObservationLayer } from '@shumoku/core'
+import type { NetworkModel } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
+import type { ObservationLayer } from '../observation/types.js'
 import { renameElements } from './rename-elements.js'
 
 const model: NetworkModel = {

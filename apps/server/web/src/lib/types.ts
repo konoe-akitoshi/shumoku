@@ -8,8 +8,14 @@
  * `#lib/types.js` import path for convenience.
  */
 
-import type { Identity, NetworkGraph } from '@shumoku/core'
-import type { DataSourceCapability, MetricsMapping, PluginConfigSchema } from '@shumoku/plugin-sdk'
+import type { NetworkGraph } from '@shumoku/core'
+import type {
+  DataSourceCapability,
+  Identity,
+  MetricsMapping,
+  PluginConfigSchema,
+  ScopeFilter,
+} from '@shumoku/plugin-sdk'
 
 import type { ResolvedRecord } from '@shumoku/server-api/client'
 import type { MetricsData } from './stores/metrics'
@@ -39,8 +45,7 @@ export function identityOf(node: ResolvedNodeView | undefined): Identity | undef
   return Object.keys(identity).length > 0 ? identity : undefined
 }
 
-// Re-export core and plugin-sdk types so consumers can keep importing from `#lib/types.js`.
-export type { Identity } from '@shumoku/core'
+// Re-export plugin-sdk types so consumers can keep importing from `#lib/types.js`.
 export type {
   Alert,
   AlertQueryOptions,
@@ -51,12 +56,16 @@ export type {
   DiscoveredMetric,
   Host,
   HostItem,
+  Identity,
   InterfaceNeighbor,
   LinkMetricsMapping,
+  MembershipCriterion,
   MetricsMapping,
+  NodeExclusion,
   NodeMetricsMapping,
   PluginConfigProperty,
   PluginConfigSchema,
+  ScopeFilter,
 } from '@shumoku/plugin-sdk'
 
 export type DataSourceStatus = 'connected' | 'disconnected' | 'unknown'
@@ -109,20 +118,6 @@ export type ScopeMode = 'auto' | 'open' | 'closed'
 
 /** Topology-wide merge method. additive = sources add; enrichment = enrich only. */
 export type CompositionMode = 'additive' | 'enrichment'
-
-/** One membership/scope criterion — mirrors core MembershipCriterion. */
-export interface MembershipCriterion {
-  attr: 'name' | 'subnet' | 'metadata'
-  value: string
-  /** Metadata key (only when attr === 'metadata'). */
-  key?: string
-}
-
-/** Topology-level scope: include/exclude criteria. Empty = no scoping. */
-export interface ScopeFilter {
-  include?: MembershipCriterion[]
-  exclude?: MembershipCriterion[]
-}
 
 export interface Topology {
   id: string

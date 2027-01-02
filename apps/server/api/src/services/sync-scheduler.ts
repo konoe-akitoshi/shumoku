@@ -45,9 +45,12 @@
  * Disable via `SHUMOKU_DISCOVERY_SCHEDULER=off`.
  */
 
-import type { SourceNetwork } from '@shumoku/core'
 import { getDatabase } from '../db/index.js'
-import { computeEffectivePolicy, RUNTIME_DEFAULT } from '../observation/index.js'
+import {
+  computeEffectivePolicy,
+  RUNTIME_DEFAULT,
+  type SourceNetwork,
+} from '../observation/index.js'
 import { readsDevices } from '../plugins/device-read.js'
 import { DataSourceService } from './datasource.js'
 import { ObservationsService } from './observations.js'
@@ -320,7 +323,7 @@ export class SyncScheduler {
    */
   private async readTopologyDefault(
     topologyId: string,
-  ): Promise<import('@shumoku/core').Attachment[] | undefined> {
+  ): Promise<import('../observation/types.js').Attachment[] | undefined> {
     // Topology-default policy lives in the project overlay (intrinsic contribution).
     const overlay = this.topologyService.readProjectOverlay(topologyId)
     return overlay?.observation?.attachments ? [...overlay.observation.attachments] : undefined

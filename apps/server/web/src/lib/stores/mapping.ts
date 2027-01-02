@@ -16,7 +16,7 @@
  * "core defines the display contract" principle.
  */
 
-import type { Identity } from '@shumoku/core'
+import type { Identity } from '@shumoku/plugin-sdk'
 import { derived, get, writable } from 'svelte/store'
 import { api } from '#lib/api.js'
 import { matchNodeToHost } from '#lib/auto-mapping.js'

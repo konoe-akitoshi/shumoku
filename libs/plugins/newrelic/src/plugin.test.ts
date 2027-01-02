@@ -1,5 +1,5 @@
-import { DeviceType, sourceToGraph } from '@shumoku/core'
-import { validateTopologyIdentityContract } from '@shumoku/plugin-sdk'
+import { DeviceType } from '@shumoku/core'
+import { sourceToGraph, validateTopologyIdentityContract } from '@shumoku/plugin-sdk'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NewRelicClient } from './client.js'
 import { register } from './index.js'

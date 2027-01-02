@@ -1,4 +1,4 @@
-import type { SourceNetwork } from '@shumoku/core'
+import type { SourceNetwork } from '../observation/types.js'
 import { readsDevices } from '../plugins/device-read.js'
 import { canPullTopology } from '../plugins/types.js'
 import type { DataSourceService } from '../services/datasource.js'

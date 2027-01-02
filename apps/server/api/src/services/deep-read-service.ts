@@ -16,10 +16,11 @@
  * The reading itself lives in `../discovery/deep-read`, behind the SNMP plugin.
  */
 
-import { asEntityId, type inputModel, type SourceNetwork } from '@shumoku/core'
+import type { inputModel } from '@shumoku/core'
 import { type DataSourcePlugin } from '@shumoku/plugin-sdk'
 import { getDatabase, timestamp } from '../db/index.js'
 import { trialDevices } from '../discovery/credential-trial.js'
+import { asEntityId, type SourceNetwork } from '../observation/types.js'
 import {
   type DeviceReadCapable,
   hasDeviceReadCapability,

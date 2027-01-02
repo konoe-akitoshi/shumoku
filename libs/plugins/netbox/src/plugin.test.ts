@@ -1,5 +1,8 @@
-import { sourceToGraph } from '@shumoku/core'
-import { type PluginRegistryInterface, validateTopologyIdentityContract } from '@shumoku/plugin-sdk'
+import {
+  type PluginRegistryInterface,
+  sourceToGraph,
+  validateTopologyIdentityContract,
+} from '@shumoku/plugin-sdk'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fixtureFetch } from './fixtures/index.js'
 import { register } from './index.js'

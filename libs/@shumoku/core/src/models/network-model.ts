@@ -3,93 +3,19 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import type * as input from '../input/index.js'
-import type {
-  Attachment,
-  GraphSettings,
-  LinkDrawing,
-  LinkObservation,
-  NodeExclusion,
-  NodeObservation,
-  NodeSpec,
-  PortObservation,
-  SubgraphDrawing,
-  SubgraphObservation,
-} from './types.js'
+import type { GraphSettings, LinkDrawing, NodeSpec, SubgraphDrawing } from './types.js'
 
 /**
  * The network as kept: its configuration data, in the shape the YAML has, and how it is drawn.
  *
  * The configuration holds everything a network is made of: nodes with their ports, links with
- * their plugs and cables, groups, segments, terminations. Every source describes what it found in
- * this same shape (`SourceNetwork`), and `resolveNetwork` merges the project's configuration and
- * the sources' into one network of the shape, the sources ordered among themselves. A node the
- * project writes keeps its id through the merge; one only a source found gets a stable id of its
- * own. The drawing is keyed by those ids, so it can be dropped or rebuilt without touching the
- * configuration. Without sources, the merged network is the configuration itself.
- *
- * What identifies a device is configuration: a node's `address`, `chassisId`, `sysName` and
- * `mac`, a port's name and `mac`, and the merge matches on them. What each source said beyond
- * that (where a value came from, its own identifiers, attachments) is not part of the model: it
- * is the merge's input (`SourceNetwork.observation`) and its record (`ObservationLayer`, returned
- * beside the merged model).
+ * their plugs and cables, groups, segments, terminations. The drawing is keyed by those ids, so
+ * it can be dropped or rebuilt without touching the configuration.
  */
 export interface NetworkModel {
   /** The network's configuration data, in the shape the YAML has. */
   readonly config: input.Network
   readonly drawing?: DrawingLayer
-}
-
-/**
- * One contribution to a network, in the configuration's shape: what one source found, or the
- * project's own configuration, with what the source says of it beyond the configuration (its own
- * identifiers, provenance, attachments) and how it would have the network drawn. Keyed by the
- * contributor's own ids.
- */
-export interface SourceNetwork {
-  readonly network: input.Network
-  readonly observation?: ObservationLayer
-  /** How the contributor would have its nodes drawn, such as the icons it knows. */
-  readonly drawing?: DrawingLayer
-}
-
-/** A model and the observation record kept beside it. */
-export interface ObservedModel {
-  readonly model: NetworkModel
-  readonly observation?: ObservationLayer
-}
-
-/** Ports are keyed by the port name a link end writes, such as `ge-0/0/1`. */
-type ByPort<T> = Readonly<Record<string, T>>
-
-/**
- * What the sources said beyond the configuration: provenance, a source's own identifiers,
- * attachments, exclusions. A contribution carries its own; the merge returns the merged record
- * beside the model. Nothing of it is drawn.
- */
-export interface ObservationLayer {
-  readonly nodes?: Readonly<
-    Record<
-      input.NodeId,
-      NodeObservation & {
-        readonly ports?: ByPort<PortObservation>
-        /** Fields a source keeps as it found them, such as its own host id. */
-        readonly metadata?: Readonly<Record<string, unknown>>
-      }
-    >
-  >
-  readonly links?: Readonly<
-    Record<
-      input.LinkId,
-      LinkObservation & {
-        /** Fields a source keeps as it found them, such as how it found the link. */
-        readonly metadata?: Readonly<Record<string, unknown>>
-      }
-    >
-  >
-  readonly groups?: Readonly<Record<input.GroupId, SubgraphObservation>>
-  /** Defaults every node inherits through its groups. */
-  readonly attachments?: readonly Attachment[]
-  readonly exclusions?: readonly NodeExclusion[]
 }
 
 /**

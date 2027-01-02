@@ -8,10 +8,10 @@
  * Run with: cd apps/server/api && pnpm exec vitest run test/db/rebuild-keeps-data.test.ts
  */
 
-import type { SourceNetwork } from '@shumoku/core'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { createTopologySyncApplicationService } from '../../src/app/topology-sync.ts'
 import { getDatabase } from '../../src/db/index.ts'
+import type { SourceNetwork } from '../../src/observation/types.ts'
 import type { DataSourceService } from '../../src/services/datasource.ts'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { getSyncJob } from '../../src/services/sync-job.ts'

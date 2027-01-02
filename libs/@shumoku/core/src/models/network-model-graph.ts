@@ -4,7 +4,7 @@
 
 import type * as input from '../input/index.js'
 import { portsSpeedBps, standardSpeedBps } from './link-speed.js'
-import type { NetworkModel, SourceNetwork } from './network-model.js'
+import type { NetworkModel } from './network-model.js'
 import {
   type CableGrade,
   type CableMedium,
@@ -21,17 +21,8 @@ import {
   type Termination,
 } from './types.js'
 
-/** Draws one contribution on its own: its network and how it would have it drawn. */
-export function sourceToGraph(source: SourceNetwork): NetworkGraph {
-  const { network, drawing } = source
-  return toNetworkGraph({ config: network, ...(drawing && { drawing }) })
-}
-
 /**
  * Builds the graph that layout and the renderers draw from the configuration and its drawing.
- * Sources are not read: `resolveNetwork` merges them into the configuration first. The
- * observation record is not read either: a drawing carries no identity, provenance or
- * attachments; the Server keeps those beside the graph, by element id.
  */
 export function toNetworkGraph(model: NetworkModel): NetworkGraph {
   const { config, drawing } = model

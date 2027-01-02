@@ -1,4 +1,4 @@
-import type { SourceNetwork } from '@shumoku/core'
+import type { SourceNetwork } from '../observation/types.js'
 import type { ObservationsService } from '../services/observations.js'
 import type { TopologyService } from '../services/topology.js'
 import type { DisplaySettingsView, TopologyObservationApplicationService } from './services.js'

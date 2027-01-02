@@ -7,7 +7,9 @@
  * model's shape (see ../code-migrations.ts); nothing else reads this format.
  */
 
-import type { Attachment, Identity, NodeExclusion, Termination } from '@shumoku/core'
+import type { Termination } from '@shumoku/core'
+import type { Identity, NodeExclusion } from '@shumoku/plugin-sdk'
+import type { Attachment } from '../../observation/types.js'
 import type { Database } from '../sqlite.js'
 import type {
   ObservedLink as Link,

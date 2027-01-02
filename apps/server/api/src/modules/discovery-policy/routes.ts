@@ -18,9 +18,10 @@
  */
 
 import { createRoute, z } from '@hono/zod-openapi'
-import type { NodeExclusion, SourceNetwork } from '@shumoku/core'
+import type { NodeExclusion } from '@shumoku/plugin-sdk'
 import { nodeIdentitiesMatch } from '../../app/node-identity.js'
 import type { AppServices } from '../../app/services.js'
+import type { SourceNetwork } from '../../observation/types.js'
 import {
   apiErrorPayload,
   badRequestResponse,

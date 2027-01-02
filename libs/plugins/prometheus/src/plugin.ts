@@ -5,7 +5,7 @@
  * Supports SNMP exporter and node_exporter metric formats.
  */
 
-import type { Identity } from '@shumoku/core'
+import type { Identity } from '@shumoku/plugin-sdk'
 import {
   type Alert,
   type AlertmanagerAlert,

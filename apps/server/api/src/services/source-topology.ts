@@ -1,4 +1,4 @@
-import type { Attachment, inputModel, ObservationLayer, SourceNetwork } from '@shumoku/core'
+import type { inputModel } from '@shumoku/core'
 import {
   buildIdentity,
   type DataSourcePlugin,
@@ -7,6 +7,7 @@ import {
   type PluginOrigin,
   type TopologyCapable,
 } from '@shumoku/plugin-sdk'
+import type { Attachment, ObservationLayer, SourceNetwork } from '../observation/types.js'
 import { hasHostsCapability, hasMetricsCapability } from '../plugins/types.js'
 
 type NodeObservationEntry = NonNullable<ObservationLayer['nodes']>[string]

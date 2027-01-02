@@ -1,7 +1,8 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
   import { page } from '$app/state'
-  import { readNetworkModel, type SourceNetwork, writeNetworkModel } from '@shumoku/core'
+  import { readNetworkModel, writeNetworkModel } from '@shumoku/core'
+  import type { SourceNetwork } from '@shumoku/plugin-sdk'
   import {
     ArrowLeftIcon,
     CheckCircleIcon,

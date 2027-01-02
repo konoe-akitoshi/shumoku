@@ -7,7 +7,6 @@
  * server's database.
  */
 
-import type { SourceNetwork } from '@shumoku/core'
 import type { Origin } from '@shumoku/plugin-sdk'
 import {
   buildNetwork as build,
@@ -17,6 +16,7 @@ import {
 } from '../db/contribution-codec.js'
 import { getDatabase } from '../db/index.js'
 import type { Database } from '../db/sqlite.js'
+import type { SourceNetwork } from '../observation/types.js'
 
 export type { IngestOptions }
 

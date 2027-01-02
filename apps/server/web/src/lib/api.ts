@@ -3,7 +3,8 @@
  * Handles all communication with the Shumoku server API
  */
 
-import type { NetworkGraph, SourceNetwork } from '@shumoku/core'
+import type { NetworkGraph } from '@shumoku/core'
+import type { NodeExclusion, SourceNetwork } from '@shumoku/plugin-sdk'
 import type { Scene } from '@shumoku/renderer'
 import type {
   AppType,
@@ -807,12 +808,7 @@ export const topologies = {
   },
 }
 
-/** Identity used to hide/unhide a node. Mirrors `@shumoku/core`'s NodeExclusion. */
-export interface NodeExclusion {
-  mgmtIp?: string
-  chassisId?: string
-  sysName?: string
-}
+export type { NodeExclusion } from '@shumoku/plugin-sdk'
 
 export type DevicesView = InferResponseType<
   (typeof client.topologies)[':id']['devices']['$get'],

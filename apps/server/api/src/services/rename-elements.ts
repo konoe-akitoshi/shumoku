@@ -1,12 +1,8 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type {
-  DrawingLayer,
-  inputModel as input,
-  NetworkModel,
-  ObservationLayer,
-} from '@shumoku/core'
+import type { DrawingLayer, inputModel as input, NetworkModel } from '@shumoku/core'
+import type { ObservationLayer } from '../observation/types.js'
 
 /** New ids for a model's nodes and links, by their current ids. */
 export interface ElementIds {

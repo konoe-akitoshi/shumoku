@@ -12,25 +12,26 @@
  */
 
 import {
-  type Attachment,
   fromNetworkGraph,
-  type Identity,
   type Link,
-  type LinkObservation,
   type NetworkGraph,
   type Node,
-  type NodeExclusion,
-  type NodeObservation,
   type NodePort,
-  type ObservationLayer,
-  type PortObservation,
-  type SourceNetwork,
   type Subgraph,
-  type SubgraphObservation,
   toNetworkGraph,
 } from '@shumoku/core'
+import type { Identity, NodeExclusion } from '@shumoku/plugin-sdk'
 import { type ResolvedNetwork, resolveNetwork, type SourceSnapshot } from './resolve-network.js'
-import type { ResolveOptions } from './types.js'
+import type {
+  Attachment,
+  LinkObservation,
+  NodeObservation,
+  ObservationLayer,
+  PortObservation,
+  ResolveOptions,
+  SourceNetwork,
+  SubgraphObservation,
+} from './types.js'
 
 export interface ObservedPort extends NodePort, Omit<PortObservation, 'ifIndex'> {
   identity?: Identity

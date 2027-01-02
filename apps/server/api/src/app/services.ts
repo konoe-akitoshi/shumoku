@@ -1,11 +1,4 @@
-import type {
-  Identity,
-  NetworkGraph,
-  NetworkModel,
-  Provenance,
-  ScopeFilter,
-  SourceNetwork,
-} from '@shumoku/core'
+import type { NetworkGraph, NetworkModel } from '@shumoku/core'
 import type {
   ConfigOption,
   ConnectionInfoItem,
@@ -14,14 +7,18 @@ import type {
   DiscoveredMetric,
   Host,
   HostItem,
+  Identity,
   InterfaceNeighbor,
   MetricsData,
   MetricsMapping,
   PluginConfigSchema,
   PluginManifest,
+  Provenance,
+  ScopeFilter,
   Snapshot,
 } from '@shumoku/plugin-sdk'
 import type { AuthPrincipal } from '../auth/principal.js'
+import type { SourceNetwork } from '../observation/types.js'
 import type { Alert, AlertQueryOptions } from '../plugins/types.js'
 import type { AccessMethod } from '../services/access-methods.js'
 import type { ApiTokenRole, ApiTokenView } from '../services/api-tokens.js'

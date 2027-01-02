@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type { Identity, inputModel as input } from '@shumoku/core'
+import type { inputModel as input } from '@shumoku/core'
+import type { Identity } from '../observation-types.js'
 
 /**
  * Device attributes for topology & autoscan plugins.

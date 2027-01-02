@@ -11,8 +11,10 @@
  * Run with: cd apps/server/api && pnpm exec vitest run test/db/metrics-mapping.test.ts
  */
 
-import { type Attachment, type NetworkGraph, sourceToGraph } from '@shumoku/core'
+import type { NetworkGraph } from '@shumoku/core'
+import { sourceToGraph } from '@shumoku/plugin-sdk'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import type { Attachment } from '../../src/observation/types.ts'
 import { ObservationsService } from '../../src/services/observations.ts'
 import { TopologyService } from '../../src/services/topology.ts'
 import {

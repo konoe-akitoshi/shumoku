@@ -1,18 +1,13 @@
-import {
-  DeviceType,
-  getDeviceIcon,
-  type Identity,
-  type inputModel as input,
-  type NodeObservation,
-  type NodeSpec,
-  type PortObservation,
-} from '@shumoku/core'
+import { DeviceType, getDeviceIcon, type inputModel as input, type NodeSpec } from '@shumoku/core'
 import {
   buildIdentity,
   type DeviceAttributes,
   deviceAttributes,
   type Host,
+  type Identity,
+  type NodeObservation,
   normalizeMacKey,
+  type PortObservation,
   vendorIdsOf,
 } from '@shumoku/plugin-sdk'
 import type { NewRelicClient } from './client.js'

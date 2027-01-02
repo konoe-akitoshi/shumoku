@@ -27,15 +27,9 @@
  *    the observation names every port the source has.
  */
 
-import type {
-  Attachment,
-  DrawingLayer,
-  inputModel,
-  NodeExclusion,
-  ObservationLayer,
-  SourceNetwork,
-} from '@shumoku/core'
-import type { Origin } from '@shumoku/plugin-sdk'
+import type { DrawingLayer, inputModel } from '@shumoku/core'
+import type { NodeExclusion, Origin } from '@shumoku/plugin-sdk'
+import type { Attachment, ObservationLayer, SourceNetwork } from '../observation/types.js'
 import type { Database } from './sqlite.js'
 
 type Network = inputModel.Network

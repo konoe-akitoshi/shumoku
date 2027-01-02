@@ -1,7 +1,9 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Identity, inputModel, SourceNetwork } from '@shumoku/core'
+import type { inputModel } from '@shumoku/core'
+import type { Identity } from '@shumoku/plugin-sdk'
+import type { SourceNetwork } from '../../observation/types.js'
 import { ingestNetwork } from '../contribution-codec.js'
 import {
   buildIdentityNetwork,

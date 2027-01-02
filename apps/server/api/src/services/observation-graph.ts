@@ -10,35 +10,61 @@
  */
 
 import {
-  type AccessAttachment,
-  type Attachment,
-  type AttachmentMeta,
-  asEntityId,
-  type CanvasSettings,
   type ComputeSpec,
   DeviceType,
   type Direction,
-  type DiscoveryMode,
-  type EntityId,
   type GraphSettings,
   type HardwareSpec,
-  type Identity,
   type LegendSettings,
-  type MetricsBindingAttachment,
-  type NodeExclusion,
   type NodeSpec,
-  type PaperOrientation,
-  type PaperSize,
-  type PolicyAttachment,
-  type Provenance,
-  type RegionIdentity,
   type ServiceSpec,
-  type SourceNetwork,
   type SubgraphStyle,
   type ThemeType,
 } from '@shumoku/core'
+import type { Identity, NodeExclusion, Provenance, RegionIdentity } from '@shumoku/plugin-sdk'
 import { z } from 'zod'
+import {
+  type AccessAttachment,
+  asEntityId,
+  type Attachment,
+  type AttachmentMeta,
+  type DiscoveryMode,
+  type EntityId,
+  type MetricsBindingAttachment,
+  type PolicyAttachment,
+  type SourceNetwork,
+} from '../observation/types.js'
 import { sanitizeObservationIcon } from './sanitize-icon.js'
+
+/** Standard paper size presets (legacy drawing canvas settings). */
+export type PaperSize =
+  | 'A0'
+  | 'A1'
+  | 'A2'
+  | 'A3'
+  | 'A4'
+  | 'B0'
+  | 'B1'
+  | 'B2'
+  | 'B3'
+  | 'B4'
+  | 'letter'
+  | 'legal'
+  | 'tabloid'
+
+/** Paper orientation (legacy drawing canvas settings). */
+export type PaperOrientation = 'portrait' | 'landscape'
+
+/** Legacy canvas size settings accepted on stored/ingested GraphSettings. */
+export interface CanvasSettings {
+  preset?: PaperSize
+  orientation?: PaperOrientation
+  width?: number
+  height?: number
+  dpi?: number
+  fit?: boolean
+  padding?: number
+}
 
 // Zod's `.optional()` produces `T | undefined` under `exactOptionalPropertyTypes: true`.
 type ZodOutput<T> = T extends readonly (infer U)[]

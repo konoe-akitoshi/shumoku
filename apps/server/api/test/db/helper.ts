@@ -9,8 +9,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { EntityId, Identity, ObservationLayer, SourceNetwork } from '@shumoku/core'
-import { asEntityId, sourceToGraph } from '@shumoku/core'
+import { type Identity, sourceToGraph } from '@shumoku/plugin-sdk'
 import {
   observedGraphToSource as graphToSource,
   type ObservedGraph as NetworkGraph,
@@ -18,6 +17,12 @@ import {
   type ObservedPort,
 } from '../../src/db/legacy/observed-graph.ts'
 import type { Database } from '../../src/db/sqlite.js'
+import {
+  asEntityId,
+  type EntityId,
+  type ObservationLayer,
+  type SourceNetwork,
+} from '../../src/observation/types.ts'
 import { readLinkEntities } from '../../src/services/entity-registry.ts'
 import {
   deviceAttributesOf,

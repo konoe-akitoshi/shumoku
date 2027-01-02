@@ -18,8 +18,8 @@
  * operator can point a credential at them and the deep-read can take over.
  */
 
-import type { inputModel, NodeObservation, SourceNetwork } from '@shumoku/core'
-import { deviceAttributes } from '@shumoku/plugin-sdk'
+import type { inputModel } from '@shumoku/core'
+import { deviceAttributes, type NodeObservation, type SourceNetwork } from '@shumoku/plugin-sdk'
 import { type NeighborEntry, readNeighborCache } from './arp.js'
 import { expandTargets } from './cidr.js'
 import { probeReachable, type ReachabilityResult } from './reachability.js'

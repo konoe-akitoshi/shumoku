@@ -7,15 +7,15 @@
  * called, and tested, directly.
  */
 
-import {
-  type DrawingScene,
-  type NetworkModel,
-  type ObservationLayer,
-  type ScopeFilter,
-  type SourceNetwork,
-} from '@shumoku/core'
+import type { DrawingScene, NetworkModel } from '@shumoku/core'
+import type { ScopeFilter } from '@shumoku/plugin-sdk'
 import { drawNetworkScene } from '@shumoku/renderer/static'
-import { resolveNetwork, type SourceSnapshot } from '../observation/index.js'
+import {
+  type ObservationLayer,
+  resolveNetwork,
+  type SourceNetwork,
+  type SourceSnapshot,
+} from '../observation/index.js'
 import { shownModel } from './display-filter.js'
 import { renameElements } from './rename-elements.js'
 import { elementEntities, type ResolvedEntities } from './resolved-record.js'

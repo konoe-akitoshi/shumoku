@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type { MetricsBindingAttachment } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
 import { deriveMapping, metricsBindingOf } from './metrics-binding.js'
 import {
@@ -11,6 +10,7 @@ import {
   resolve,
   type SnapshotEntry,
 } from './observed-graph.test-support.js'
+import type { MetricsBindingAttachment } from './types.js'
 
 /** The mapping of a graph of the old shape: its bindings are its observation record's. */
 const deriveMappingFromGraph = (graph: NetworkGraph) => deriveMapping(graph, observationOf(graph))
