@@ -1,7 +1,7 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { darkTheme, lightTheme, type Theme } from '@shumoku/core'
+import { darkTheme, lightTheme, type Theme } from '@shumoku/renderer'
 
 // Editor UI store — mode (edit/view), theme. Pure leaf: no commit
 // wrapping, no cross-store coupling. The composer adds the

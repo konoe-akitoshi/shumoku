@@ -1,4 +1,5 @@
-import { darkTheme, readNetworkModel } from '@shumoku/core'
+import { readNetworkModel } from '@shumoku/core'
+import { darkTheme } from '@shumoku/renderer/static'
 import { describe, expect, it } from 'vitest'
 import { renderNetworkPng } from './index.js'
 

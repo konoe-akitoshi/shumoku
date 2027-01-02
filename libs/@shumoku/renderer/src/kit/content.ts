@@ -7,14 +7,8 @@
  * characters, so a full-width character is not a free ride past the limit.
  */
 
-import {
-  type DiagramAnnotation,
-  DRAWING_EPS,
-  diagramTitle,
-  type Link,
-  labelText,
-  type Node,
-} from '@shumoku/core'
+import { type DiagramAnnotation, DRAWING_EPS, type Link, type Node } from '@shumoku/core'
+import { diagramTitle, labelText } from '../diagram-presentation.js'
 import type { Kit } from './kit.js'
 import type { TextRole } from './tokens.js'
 

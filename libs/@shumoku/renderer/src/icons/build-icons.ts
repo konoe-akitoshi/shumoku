@@ -55,7 +55,7 @@ function generateTypeScript(icons: Record<string, string>): string {
     ' * DO NOT EDIT - Run build-icons.ts to regenerate',
     ' */',
     '',
-    "import { DeviceType } from '../models/index.js'",
+    "import { DeviceType } from '@shumoku/core'",
     '',
     "export type IconThemeVariant = 'light' | 'dark' | 'default'",
     '',

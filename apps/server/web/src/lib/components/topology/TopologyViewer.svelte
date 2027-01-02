@@ -12,7 +12,7 @@
    * Sheets removed in the engine swap; revisit as a view. The whole network is drawn on
    * one page, groups nested.
    */
-  import type { NetworkGraph, Theme } from '@shumoku/core'
+  import type { NetworkGraph } from '@shumoku/core'
   import {
     attachCamera,
     attachSpaceMouse,
@@ -20,6 +20,7 @@
     type CameraOptions,
     type RendererOverlaySnippets,
     type Scene,
+    type Theme,
   } from '@shumoku/renderer'
   import ShumokuRenderer from '@shumoku/renderer/components/ShumokuRenderer.svelte'
   import type { Snippet } from 'svelte'

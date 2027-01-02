@@ -6,7 +6,7 @@
  * Light theme - Default theme
  */
 
-import { DeviceType } from '../models/index.js'
+import { DeviceType } from '@shumoku/core'
 import type { Theme } from './types.js'
 
 export const lightTheme: Theme = {

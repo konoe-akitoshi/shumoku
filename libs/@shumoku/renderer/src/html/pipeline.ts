@@ -8,14 +8,13 @@
 
 import {
   type DrawingScene,
-  darkTheme,
   fromNetworkGraph,
-  lightTheme,
   type NetworkGraph,
   type NetworkModel,
   type ThemeType,
 } from '@shumoku/core'
 import { renderNetworkSvg, renderSceneSvg } from '../static.js'
+import { darkTheme, lightTheme } from '../themes/index.js'
 import * as html from './page.js'
 
 export type HTMLRenderOptions = html.RenderOptions

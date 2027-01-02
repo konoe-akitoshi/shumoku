@@ -1,7 +1,7 @@
+import { DeviceType } from '@shumoku/core'
 import createDOMPurify, { type DOMPurify } from 'dompurify'
 import { JSDOM } from 'jsdom'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { DeviceType } from '../models/index.js'
 import { getDeviceIcon } from './generated-icons.js'
 import { sanitizeIconSvgWith } from './sanitize.js'
 

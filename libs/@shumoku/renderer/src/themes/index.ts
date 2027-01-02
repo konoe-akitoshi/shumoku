@@ -33,7 +33,17 @@ export {
   oklchToHex,
   toneFits,
 } from './tone.js'
-export * from './types.js'
+export {
+  type DeepPartial,
+  type ShadowDefinition,
+  type Theme,
+  type ThemeAnimations,
+  type ThemeColors,
+  type ThemeDimensions,
+  type ThemeOptions,
+  type ThemeShadows,
+  type ThemeTypography,
+} from './types.js'
 export { applyThemeToCSS, createTheme, getThemeFromCSS, mergeTheme } from './utils.js'
 
 import { darkTheme } from './dark.js'

@@ -3,8 +3,9 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { readFileSync } from 'node:fs'
-import { drawingArcs, type Link, lightTheme, lineColorCapacity, lineColors } from '@shumoku/core'
+import { drawingArcs, type Link } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
+import { lightTheme, lineColorCapacity, lineColors } from '../themes/index.js'
 import { kitColors } from './colors.js'
 import { resolveTokens } from './tokens.js'
 import { polylinePath, vlanColors, vlanKey, wireLook } from './wire-look.js'

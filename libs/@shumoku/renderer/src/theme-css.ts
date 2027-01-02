@@ -6,7 +6,7 @@
  * Theme variables for pages that embed a drawn SVG (the standalone HTML output).
  */
 
-import { darkTheme, lightTheme } from '@shumoku/core'
+import { darkTheme, lightTheme } from './themes/index.js'
 
 /**
  * Generate CSS variable definitions for a theme

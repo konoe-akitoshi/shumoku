@@ -2,10 +2,11 @@
  * Dev entry point — render full sampleNetwork (same as playground)
  */
 
-import { lightTheme, sampleNetworkModel } from '@shumoku/core'
+import { sampleNetworkModel } from '@shumoku/core'
 import { mount, unmount } from 'svelte'
 import { ShumokuRenderer } from './components/index.js'
 import { drawNetworkScene } from './draw.js'
+import { lightTheme } from './themes/index.js'
 
 let currentInstance: ReturnType<typeof mount> | null = null
 let currentMode: 'view' | 'edit' = 'edit'

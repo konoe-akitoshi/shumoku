@@ -38,8 +38,6 @@ export {
 } from './drawing/index.js'
 // Fixtures
 export * from './fixtures/index.js'
-// Icons
-export * from './icons/index.js'
 export { checkNetwork, NetworkInputError, type NetworkIssue } from './input/index.js'
 // Network input: the current configuration as it is known. Its names (Node, Link, ...) overlap
 // the drawing model's, so they are exported under inputModel.
@@ -50,8 +48,6 @@ export * from './models/index.js'
 // Structure the written network implies
 export { type DeriveOptions, deriveStructure, type Structure } from './structure/index.js'
 export type * as structure from './structure/types.js'
-// Themes
-export * from './themes/index.js'
 
 // Version
 export const version = '0.0.0'

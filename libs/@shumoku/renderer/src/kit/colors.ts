@@ -7,7 +7,7 @@
  * own; what a theme does not say is not drawn.
  */
 
-import { lightTheme, type Theme } from '@shumoku/core'
+import { lightTheme, type Theme } from '../themes/index.js'
 
 export interface KitColors {
   background: string

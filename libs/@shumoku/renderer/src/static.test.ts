@@ -1,6 +1,7 @@
-import { darkTheme, readNetworkModel } from '@shumoku/core'
+import { readNetworkModel } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
 import { renderGraphToSvg, renderNetworkSvg } from './static.js'
+import { darkTheme } from './themes/index.js'
 
 const model = readNetworkModel(`
 nodes:

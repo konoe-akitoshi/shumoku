@@ -9,7 +9,8 @@
  * the heading's line and the air above and below it.
  */
 
-import { groupColors, groupHueOf, type Subgraph } from '@shumoku/core'
+import type { Subgraph } from '@shumoku/core'
+import { groupColors, groupHueOf } from '../themes/index.js'
 import type { KitColors } from './colors.js'
 import type { Box } from './scene.js'
 import type { Tokens } from './tokens.js'

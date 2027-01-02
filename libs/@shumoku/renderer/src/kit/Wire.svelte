@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { type Link, linkTitle } from '@shumoku/core'
+  import type { Link } from '@shumoku/core'
+  import { linkTitle } from '../diagram-presentation.js'
   import type { KitColors } from './colors.js'
   import type { Point } from './scene.js'
   import type { Tokens } from './tokens.js'

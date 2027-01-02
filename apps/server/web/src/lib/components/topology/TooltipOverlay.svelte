@@ -8,7 +8,8 @@
    * Kept visual-only — no interaction side effects. Pair with the
    * parent's click handlers for selection.
    */
-  import { diagramTitle, linkTitle, type NetworkGraph } from '@shumoku/core'
+  import type { NetworkGraph } from '@shumoku/core'
+  import { diagramTitle, linkTitle } from '@shumoku/renderer'
   import type { Snippet } from 'svelte'
 
   export type ElementKind = 'node' | 'subgraph' | 'link'

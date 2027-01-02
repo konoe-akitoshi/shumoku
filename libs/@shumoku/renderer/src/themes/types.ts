@@ -6,7 +6,7 @@
  * Theme system types
  */
 
-import type { DeviceType } from '../models/index.js'
+import type { DeviceType } from '@shumoku/core'
 
 import type { GroupTone, SurfaceColors } from './group-tone.js'
 import type { LineTone } from './tone.js'

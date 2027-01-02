@@ -8,7 +8,6 @@
 
 // Named where another directory of core imports it: import-lint opens a module to other
 // directories through a named re-export, not through `export *`.
-export * from './diagram-presentation.js'
 export * from './link-speed.js'
 export {
   currentDrawing,
