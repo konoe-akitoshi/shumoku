@@ -29,7 +29,6 @@
 
 import { builtinEntries, Catalog, expandCatalogPorts } from '@shumoku/catalog'
 import {
-  applyGraphEdits,
   currentDrawing,
   type GraphSettings,
   type Link,
@@ -38,7 +37,6 @@ import {
   type Node,
   type NodePort,
   type NodeSpec,
-  newId,
   readNetworkModel,
   type Subgraph,
   type Theme,
@@ -46,7 +44,9 @@ import {
 } from '@shumoku/core'
 
 import { SvelteMap } from 'svelte/reactivity'
+import { newId } from './ids'
 import { inheritProductIconFromCatalog, migrateScenePositionsToCenterAnchors } from './migrations'
+import { applyGraphEdits } from './network-model-edit'
 import { parseGraphPresentation } from './persistence/graph-presentation'
 import { projectsDb } from './persistence/projects-store'
 import { readProjectZip } from './persistence/reader'

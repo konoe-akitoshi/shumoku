@@ -3,16 +3,9 @@
     type CableGrade,
     cableGradesForStandard,
     defaultCableGrade,
-    defaultStandardForCages,
     type EthernetStandard,
-    endpointStandard,
-    issuesForTarget,
     type Link,
     type LinkEndpoint,
-    newId,
-    plugFromStandard,
-    type ValidationIssue,
-    validateLinkCompatibility,
   } from '@shumoku/core'
   import { Info, MagnifyingGlass, Plus, Trash, Warning, WarningCircle } from 'phosphor-svelte'
   import EndpointModulePicker from '#lib/components/EndpointModulePicker.svelte'
@@ -25,6 +18,15 @@
   import * as Table from '#lib/components/ui/table/index.js'
   import ValidationCell from '#lib/components/ValidationCell.svelte'
   import { diagramState } from '#lib/context.svelte.js'
+  import { newId } from '#lib/ids.js'
+  import {
+    defaultStandardForCages,
+    endpointStandard,
+    issuesForTarget,
+    plugFromStandard,
+    type ValidationIssue,
+    validateLinkCompatibility,
+  } from '#lib/port-compatibility.js'
   import { formatMeters } from '#lib/scene/cable-length.js'
   import { nodeDisplayLabel } from '#lib/utils/labels.js'
 

@@ -38,9 +38,7 @@
   },
   "dependencies": {
     "dompurify": "catalog:",
-    "js-yaml": "catalog:",
-    "nanoid": "catalog:",
-    "zod": "catalog:"
+    "js-yaml": "catalog:"
   },
   "devDependencies": {
     "jsdom": "catalog:",

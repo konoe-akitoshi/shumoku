@@ -10,7 +10,6 @@
 // directories through a named re-export, not through `export *`.
 export * from './diagram-presentation.js'
 export * from './link-speed.js'
-export * from './network-document.js'
 export {
   currentDrawing,
   type DrawingLayer,
@@ -20,11 +19,9 @@ export {
   ROOT_FRAME,
   type SourceNetwork,
 } from './network-model.js'
-export * from './network-model-edit.js'
 export { fromNetworkGraph, rateFromBps } from './network-model-from-graph.js'
 export { deviceTypeOf, sourceToGraph, toNetworkGraph } from './network-model-graph.js'
 export { readNetworkModel, writeNetworkModel } from './network-yaml.js'
-export * from './port-compatibility.js'
 export * from './standards.js'
 export {
   type AccessAttachment,

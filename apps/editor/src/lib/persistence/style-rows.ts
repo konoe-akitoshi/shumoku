@@ -1,18 +1,17 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { Link, Subgraph } from '@shumoku/core'
 import {
   combineLinkPresentation,
   combineSubgraphPresentation,
-  type Link,
   type LinkPresentation,
-  type Subgraph,
-  type SubgraphPresentation,
   separateLinkPresentation,
   separateSubgraphPresentation,
+  type SubgraphPresentation,
   type TopologyLink,
   type TopologySubgraph,
-} from '@shumoku/core'
+} from './network-document'
 
 export interface LinkRow {
   projectId: string

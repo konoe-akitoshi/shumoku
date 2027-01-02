@@ -2,17 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import { getStandardSpec, mediumFromGrade, reachForLink } from './standards.js'
-import type {
-  EthernetStandard,
-  Link,
-  LinkCable,
-  LinkEndpoint,
-  LinkModule,
-  LinkPlug,
-  NodePort,
-  PortConnector,
-} from './types.js'
+import {
+  type EthernetStandard,
+  getStandardSpec,
+  type Link,
+  type LinkCable,
+  type LinkEndpoint,
+  type LinkModule,
+  type LinkPlug,
+  mediumFromGrade,
+  type NodePort,
+  type PortConnector,
+  reachForLink,
+} from '@shumoku/core'
 
 const PLUGGABLE_CONNECTORS = new Set<PortConnector>(['sfp', 'sfp+', 'sfp28', 'qsfp+', 'qsfp28'])
 

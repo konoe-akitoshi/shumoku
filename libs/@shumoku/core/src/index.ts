@@ -40,8 +40,6 @@ export {
 export * from './fixtures/index.js'
 // Icons
 export * from './icons/index.js'
-// IDs
-export * from './ids.js'
 export { checkNetwork, NetworkInputError, type NetworkIssue } from './input/index.js'
 // Network input: the current configuration as it is known. Its names (Node, Link, ...) overlap
 // the drawing model's, so they are exported under inputModel.

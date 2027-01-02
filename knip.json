@@ -8,7 +8,7 @@
     "libs/@shumoku/renderer-png": {},
     "libs/@shumoku/renderer": {
       "entry": ["catalog/specimens.js", "scripts/*.ts"],
-      "ignoreDependencies": ["dompurify", "js-yaml", "nanoid", "zod"]
+      "ignoreDependencies": ["dompurify", "js-yaml"]
     },
     "libs/plugins/grafana": {},
     "libs/plugins/netbox": { "entry": ["live/*.ts"] },

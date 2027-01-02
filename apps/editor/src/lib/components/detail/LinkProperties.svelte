@@ -3,20 +3,22 @@
     cableGradesForStandard,
     defaultCableGrade,
     type EthernetStandard,
-    endpointStandard,
-    issuesForTarget,
     type Link,
     type LinkEndpoint,
     type LinkPlug,
     type Node,
-    plugFromStandard,
-    validateLinkCompatibility,
   } from '@shumoku/core'
   import EndpointModulePicker from '#lib/components/EndpointModulePicker.svelte'
   import PortPicker from '#lib/components/PortPicker.svelte'
   import StandardImpliedBlock from '#lib/components/StandardImpliedBlock.svelte'
   import ValidationCell from '#lib/components/ValidationCell.svelte'
   import { diagramState } from '#lib/context.svelte.js'
+  import {
+    endpointStandard,
+    issuesForTarget,
+    plugFromStandard,
+    validateLinkCompatibility,
+  } from '#lib/port-compatibility.js'
   import { formatMeters } from '#lib/scene/cable-length.js'
 
   let {

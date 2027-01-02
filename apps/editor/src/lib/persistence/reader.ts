@@ -1,16 +1,9 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import {
-  combineNetworkDocument,
-  type DrawingLayer,
-  type NetworkModel,
-  type NetworkPresentation,
-  type NetworkTopology,
-  newId,
-  readNetworkModel,
-} from '@shumoku/core'
+import { type DrawingLayer, type NetworkModel, readNetworkModel } from '@shumoku/core'
 import { unzipSync } from 'fflate'
+import { newId } from '../ids'
 import {
   documentFromLayeredModel,
   documentFromLegacyGraph,
@@ -19,6 +12,11 @@ import {
 } from '../migrations'
 import { assetStore, fromSerializedRef } from '../state/assets.svelte'
 import { NETED_FORMAT_VERSION, type NetedProject, type Product, type Scene } from '../types'
+import {
+  combineNetworkDocument,
+  type NetworkPresentation,
+  type NetworkTopology,
+} from './network-document'
 
 // Zip reader for `.neted` projects (format v6; v5 and v4 are still read and brought to the
 // current shape). See writer.ts for the on-disk layout. Mirrors the writer in two reverse passes:

@@ -1,7 +1,7 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type NetworkPresentation, parseNetworkPresentation } from '@shumoku/core'
+import { type NetworkPresentation, parseNetworkPresentation } from './network-document'
 
 /** Project-row display payload; entity overrides live with their entity rows. */
 export type GraphPresentation = Pick<NetworkPresentation, 'settings'>

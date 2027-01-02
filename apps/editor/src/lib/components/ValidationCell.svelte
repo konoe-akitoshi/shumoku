@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { IssueSeverity, ValidationIssue } from '@shumoku/core'
   import { Info, Warning, WarningCircle } from 'phosphor-svelte'
   import type { Snippet } from 'svelte'
   import * as Tooltip from '#lib/components/ui/tooltip/index.js'
+  import type { IssueSeverity, ValidationIssue } from '#lib/port-compatibility.js'
 
   let {
     issues,
