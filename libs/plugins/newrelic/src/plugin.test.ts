@@ -81,7 +81,7 @@ describe('inventory identities and evidence', () => {
     expect(classify({ provider: 'kentik-switch', name: 'ap99' }, false)).toBeUndefined()
     expect(
       classify({ oid: '.1.3.6.1.4.1.207.1', description: 'Allied Telesis' }, false)?.icon,
-    ).toBeTruthy()
+    ).toBe(`device:${DeviceType.L2Switch}`)
     expect(classify({}, true)?.type).toBe(DeviceType.Server)
   })
   it('replaces old interface indices but preserves distinct ports sharing a MAC', () => {

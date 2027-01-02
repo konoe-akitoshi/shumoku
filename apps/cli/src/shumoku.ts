@@ -10,18 +10,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import {
-  darkTheme,
-  lightTheme,
-  readNetworkModel,
-  type Theme,
-  type ThemeType,
-  toNetworkGraph,
-} from '@shumoku/core'
+import { readNetworkModel, type ThemeType, toNetworkGraph } from '@shumoku/core'
 import { renderNetworkPng } from '@shumoku/renderer-png'
 import { renderHtml, setIIFE } from '@shumoku/renderer/html'
 import { INTERACTIVE_IIFE } from '@shumoku/renderer/html/iife-string'
-import { renderNetworkSvg } from '@shumoku/renderer/static'
+import { darkTheme, lightTheme, renderNetworkSvg, type Theme } from '@shumoku/renderer/static'
 import { createParseArgsOptions, renderCommand, renderCommandHelp } from './command.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))

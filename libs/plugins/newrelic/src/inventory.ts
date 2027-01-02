@@ -1,4 +1,4 @@
-import { DeviceType, getDeviceIcon, type inputModel as input, type NodeSpec } from '@shumoku/core'
+import { DeviceType, type inputModel as input, type NodeSpec } from '@shumoku/core'
 import {
   buildIdentity,
   type DeviceAttributes,
@@ -64,8 +64,7 @@ export function classify(row: Row, infra: boolean): NodeSpec | undefined {
   }
   if (oid?.startsWith('1.3.6.1.4.1.207.') && /Allied Telesis/i.test(description)) {
     // A switch pictogram does not assert the device's L2/L3 capabilities.
-    const icon = getDeviceIcon(DeviceType.L2Switch)
-    return { kind: 'hardware', vendor: 'allied', ...(icon !== undefined ? { icon } : {}) }
+    return { kind: 'hardware', vendor: 'allied', icon: `device:${DeviceType.L2Switch}` }
   }
   return undefined
 }

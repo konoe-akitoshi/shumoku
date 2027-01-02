@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type { DiagramAnnotation, Link, Node } from './types.js'
+import type { DiagramAnnotation, Link, Node } from '@shumoku/core'
 
 /** A label line as drawn: the bold and line-break markup a label may carry is not text. */
 export function labelText(line: string): string {

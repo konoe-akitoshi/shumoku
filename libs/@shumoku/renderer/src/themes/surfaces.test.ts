@@ -3,7 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
-import { darkTheme } from '../../../themes/dark.js'
+import { darkTheme } from './dark.js'
 import {
   GROUP_EDGE_DISTINCT,
   GROUP_FILL_DISTINCT,
@@ -11,10 +11,11 @@ import {
   groupDistance,
   groupHueCapacity,
   groupHues,
-} from '../../../themes/group-tone.js'
-import { lightTheme } from '../../../themes/light.js'
-import { colorDistance, contrastRatio, NON_TEXT_CONTRAST, OK_JND } from '../../../themes/tone.js'
-import type { SurfaceColors, Theme } from '../../../themes/types.js'
+  type SurfaceColors,
+} from './group-tone.js'
+import { lightTheme } from './light.js'
+import { colorDistance, contrastRatio, NON_TEXT_CONTRAST, OK_JND } from './tone.js'
+import type { Theme } from './types.js'
 
 /** WCAG 2.1, 1.4.3 Contrast (Minimum): the least contrast body text keeps. */
 const TEXT_CONTRAST = 4.5

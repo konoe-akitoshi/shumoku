@@ -15,21 +15,31 @@
  * `kind`/`type` still gets a recognizable shape.
  */
 
-import { type NodeSpec, specDeviceType } from '../models/index.js'
+import { type DeviceType, type NodeSpec, specDeviceType } from '@shumoku/core'
 import { getDeviceIcon } from './generated-icons.js'
 
 export type ResolvedIcon = { kind: 'inline'; svg: string } | { kind: 'url'; url: string }
+
+const DEVICE_ICON_PREFIX = 'device:'
 
 /**
  * Classify a raw icon string into inline-SVG vs URL.
  *
  * Inline content starts with `<` (either a bare `<path .../>` fragment
- * or a full `<svg>...</svg>` block). Anything else is treated as a URL,
- * including `data:` URIs.
+ * or a full `<svg>...</svg>` block). A `device:<DeviceType>` token (e.g.
+ * `device:l2-switch`) resolves to the corresponding bundled device icon,
+ * allowing plugins to request a bundled pictogram without importing the
+ * renderer. Anything else is treated as a URL, including `data:` URIs.
  */
 export function classifyIcon(icon: string | undefined): ResolvedIcon | null {
   if (!icon) return null
-  return icon.trim().startsWith('<') ? { kind: 'inline', svg: icon } : { kind: 'url', url: icon }
+  const trimmed = icon.trim()
+  if (trimmed.startsWith('<')) return { kind: 'inline', svg: icon }
+  if (trimmed.startsWith(DEVICE_ICON_PREFIX)) {
+    const builtIn = getDeviceIcon(trimmed.slice(DEVICE_ICON_PREFIX.length) as DeviceType)
+    return builtIn ? { kind: 'inline', svg: builtIn } : null
+  }
+  return { kind: 'url', url: icon }
 }
 
 /**

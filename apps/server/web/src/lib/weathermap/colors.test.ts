@@ -4,7 +4,7 @@ import {
   LINE_DISTINCT,
   lightTheme,
   NON_TEXT_CONTRAST,
-} from '@shumoku/core'
+} from '@shumoku/renderer/static'
 import { describe, expect, it } from 'vitest'
 import {
   DEVICE_STATUSES,

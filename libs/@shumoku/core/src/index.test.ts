@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { sampleNetworkModel, sampleNetworkYaml } from './fixtures/index.js'
-import { darkTheme, drawNetwork, lightTheme, version } from './index.js'
+import { drawNetwork, version } from './index.js'
 
 describe('@shumoku/core', () => {
   describe('exports', () => {
@@ -14,25 +14,6 @@ describe('@shumoku/core', () => {
 
     it('should export the drawing entry', () => {
       expect(drawNetwork).toBeDefined()
-    })
-
-    it('should export themes', () => {
-      expect(lightTheme).toBeDefined()
-      expect(darkTheme).toBeDefined()
-    })
-  })
-
-  describe('themes', () => {
-    it('should have lightTheme with required properties', () => {
-      expect(lightTheme.name).toBeDefined()
-      expect(lightTheme.colors).toBeDefined()
-      expect(lightTheme.colors.background).toBeDefined()
-    })
-
-    it('should have darkTheme with required properties', () => {
-      expect(darkTheme.name).toBeDefined()
-      expect(darkTheme.colors).toBeDefined()
-      expect(darkTheme.colors.background).toBeDefined()
     })
   })
 

@@ -39,9 +39,9 @@ import {
   type NodeSpec,
   readNetworkModel,
   type Subgraph,
-  type Theme,
   toNetworkGraph,
 } from '@shumoku/core'
+import type { Theme } from '@shumoku/renderer'
 
 import { SvelteMap } from 'svelte/reactivity'
 import { newId } from './ids'

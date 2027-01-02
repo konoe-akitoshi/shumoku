@@ -11,7 +11,8 @@
  * baseline shift.
  */
 
-import { type Node, resolveIcon, specDeviceType } from '@shumoku/core'
+import { type Node, specDeviceType } from '@shumoku/core'
+import { resolveIcon } from '../icons/index.js'
 import { sanitizeInlineIcon } from '../sanitize-icon.js'
 import type { KitColors } from './colors.js'
 import { type LabelRole, nodeContent } from './content.js'

@@ -21,7 +21,7 @@ describe('what a title says', () => {
   it('names a link by its ends, its VLANs and what it says', () => {
     const title = linkTitle({
       from: { node: 'a', port: 'p1' },
-      to: { node: 'b' },
+      to: { node: 'b', port: '' },
       vlan: [20, 30],
       label: 'Branch',
     })

@@ -70,10 +70,13 @@
    * and the warnings banner give the room to the drawing. A host passes `marks` to highlight
    * nodes and adds its own buttons with `controls`.
    */
-  import { darkTheme, diagramTitle, lightTheme, type NetworkGraph, type Node } from '@shumoku/core'
+  import type { NetworkGraph, Node } from '@shumoku/core'
   import {
     type CameraOptions,
     connectSpaceMouse,
+    darkTheme,
+    diagramTitle,
+    lightTheme,
     onSpaceMouseChange,
     type Scene,
     spaceMouseConnected,

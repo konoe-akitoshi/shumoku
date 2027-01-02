@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/knip/schema.json",
-  "ignore": ["libs/@shumoku/core/src/icons/build-icons.ts", "apps/server/examples/**"],
+  "ignore": ["libs/@shumoku/renderer/src/icons/build-icons.ts", "apps/server/examples/**"],
   "ignoreBinaries": ["arbitre"],
   "workspaces": {
     ".": { "entry": ["scripts/check-runtime-support.mjs"] },
@@ -8,7 +8,7 @@
     "libs/@shumoku/renderer-png": {},
     "libs/@shumoku/renderer": {
       "entry": ["catalog/specimens.js", "scripts/*.ts"],
-      "ignoreDependencies": ["dompurify", "js-yaml"]
+      "ignoreDependencies": ["js-yaml"]
     },
     "libs/plugins/grafana": {},
     "libs/plugins/netbox": { "entry": ["live/*.ts"] },

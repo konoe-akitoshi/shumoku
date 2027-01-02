@@ -7,9 +7,9 @@
  * static output and the interactive one are the same drawing.
  */
 
-import type { Theme } from '@shumoku/core'
 import { render } from 'svelte/server'
 import { type Base, Diagram, type Scene, type TextMetrics } from './kit/index.js'
+import type { Theme } from './themes/index.js'
 
 interface RenderSceneOptions {
   theme?: Theme

@@ -6,7 +6,7 @@
  * Dark theme
  */
 
-import { DeviceType } from '../models/index.js'
+import { DeviceType } from '@shumoku/core'
 import { lightTheme } from './light.js'
 import type { Theme } from './types.js'
 

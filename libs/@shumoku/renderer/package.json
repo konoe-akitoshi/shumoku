@@ -70,6 +70,8 @@
     "@shumoku/core": "workspace:*",
     "@sveltejs/package": "^3.0.3",
     "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@types/jsdom": "catalog:",
+    "jsdom": "catalog:",
     "svelte": "catalog:",
     "vite": "catalog:"
   },

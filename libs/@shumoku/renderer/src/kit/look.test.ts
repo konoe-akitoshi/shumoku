@@ -3,19 +3,16 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { readFileSync } from 'node:fs'
+import { DeviceType, type Link, type Node, type Subgraph } from '@shumoku/core'
+import { describe, expect, it } from 'vitest'
 import {
-  DeviceType,
   darkTheme,
   groupColors,
   groupHueCapacity,
   groupHueOf,
   groupHues,
-  type Link,
   lightTheme,
-  type Node,
-  type Subgraph,
-} from '@shumoku/core'
-import { describe, expect, it } from 'vitest'
+} from '../themes/index.js'
 import { captionLook } from './caption-look.js'
 import { cardLook } from './card-look.js'
 import { kitColors } from './colors.js'

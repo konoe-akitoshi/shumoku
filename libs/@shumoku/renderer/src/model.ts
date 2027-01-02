@@ -10,14 +10,11 @@
 
 export {
   type Arrangement,
-  darkTheme,
   type Drawing,
   type DrawingScene,
-  lightTheme,
   type NetworkGraph,
   type NetworkModel,
   readNetworkModel,
-  type Theme,
   type ThemeType,
   writeNetworkModel,
 } from '@shumoku/core'

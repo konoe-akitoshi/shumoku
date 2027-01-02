@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
+export * from './diagram-presentation.js'
 export { type DrawOptions, drawNetworkScene, layoutNetwork } from './draw.js'
+export * from './icons/index.js'
 export * from './model.js'
+export * from './themes/index.js'
 // The kit: draws a drawing scene (`drawNetwork` in core makes one) as SVG, the same component
 // for the interactive viewer and, rendered on the server, for `@shumoku/renderer/static`.
 export {

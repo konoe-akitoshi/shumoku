@@ -9,11 +9,11 @@
  * mount() once — prop changes propagate automatically.
  */
 
-import type { Theme } from '@shumoku/core'
 import type { ComponentProps } from 'svelte'
 import { mount, unmount } from 'svelte'
 import { ShumokuRenderer } from './components/index.js'
 import type { Scene } from './kit/index.js'
+import type { Theme } from './themes/index.js'
 
 type RendererProps = ComponentProps<typeof ShumokuRenderer>
 

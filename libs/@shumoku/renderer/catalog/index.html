@@ -15,7 +15,7 @@
         "imports": {
           "@shumoku/core": "../../core/dist/index.js",
           "js-yaml": "../../core/node_modules/js-yaml/dist/js-yaml.mjs",
-          "dompurify": "../../core/node_modules/dompurify/dist/purify.es.mjs"
+          "dompurify": "../node_modules/dompurify/dist/purify.es.mjs"
         }
       }
     </script>
@@ -159,11 +159,12 @@
     </main>
 
     <script type="module">
-      import { darkTheme, lightTheme, readNetworkModel } from '@shumoku/core'
+      import { readNetworkModel } from '@shumoku/core'
       import '../dist/wc/wc.js'
       import { drawNetworkScene } from '../dist/draw.js'
       import { kitColors } from '../dist/kit/colors.js'
       import { resolveTokens } from '../dist/kit/tokens.js'
+      import { darkTheme, lightTheme } from '../dist/themes/index.js'
       import { specimens } from './specimens.js'
 
       const el = (tag, props = {}, ...children) => {

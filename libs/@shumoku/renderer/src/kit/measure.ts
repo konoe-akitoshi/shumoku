@@ -7,7 +7,8 @@
  * content, its text and the base quantities only; where the part goes is the layout's business.
  */
 
-import { type Link, type Node, resolveIcon } from '@shumoku/core'
+import type { Link, Node } from '@shumoku/core'
+import { resolveIcon } from '../icons/index.js'
 import { captionContent, type NodeContent, nodeContent } from './content.js'
 import type { Kit } from './kit.js'
 import type { Tokens } from './tokens.js'

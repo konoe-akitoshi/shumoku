@@ -4,7 +4,7 @@
 // Sanitize an untrusted plugin `spec.icon` at the ingestion boundary, using a
 // jsdom-backed DOMPurify (no `window` under node/bun). jsdom is server-only.
 
-import { sanitizeIconSvgWith } from '@shumoku/core'
+import { sanitizeIconSvgWith } from '@shumoku/renderer/static'
 import createDOMPurify, { type DOMPurify } from 'dompurify'
 import { JSDOM } from 'jsdom'
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { lightTheme, type Theme } from '@shumoku/core'
   import type { Snippet } from 'svelte'
+  import { lightTheme, type Theme } from '../themes/index.js'
   import { type KitColors, kitColors } from './colors.js'
   import GroupFrame from './GroupFrame.svelte'
   import Hull from './Hull.svelte'
