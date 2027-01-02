@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type { SourceNetwork } from '@shumoku/core'
 import { describe, expect, test } from 'vitest'
 import { resolveNetwork } from './resolve-network.js'
+import type { SourceNetwork } from './types.js'
 
 test('the order a person chose rides through the merge with the settings', () => {
   const project: SourceNetwork = {

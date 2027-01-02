@@ -13,5 +13,6 @@
  */
 
 export * from './identity.js'
+export * from './observation-types.js'
 export * from './plugin-kit/index.js'
 export * from './plugin-types.js'

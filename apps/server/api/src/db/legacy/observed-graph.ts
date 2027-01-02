@@ -11,24 +11,18 @@
  * nothing live produces it.
  */
 
+import type { inputModel, Link, NetworkGraph, Node, NodePort, Subgraph } from '@shumoku/core'
+import { fromNetworkGraph } from '@shumoku/core'
+import type { Identity, NodeExclusion } from '@shumoku/plugin-sdk'
 import type {
   Attachment,
-  Identity,
-  inputModel,
-  Link,
   LinkObservation,
-  NetworkGraph,
-  Node,
-  NodeExclusion,
   NodeObservation,
-  NodePort,
   ObservationLayer,
   PortObservation,
   SourceNetwork,
-  Subgraph,
   SubgraphObservation,
-} from '@shumoku/core'
-import { fromNetworkGraph } from '@shumoku/core'
+} from '../../observation/types.js'
 
 export interface ObservedPort extends NodePort, Omit<PortObservation, 'ifIndex'> {
   identity?: Identity

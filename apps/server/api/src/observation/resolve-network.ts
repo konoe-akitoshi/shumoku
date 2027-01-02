@@ -2,32 +2,31 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
+import type { DrawingLayer, inputModel as input } from '@shumoku/core'
+import {
+  addressKey,
+  keyHash,
+  type MembershipCriterion,
+  type NodeExclusion,
+  nodeIdentityKeys,
+  type Origin,
+  portIdentityKeys,
+  type Provenance,
+  type RegionIdentity,
+  type ScopeFilter,
+  segmentAddressesOf,
+} from '@shumoku/plugin-sdk'
+import { interfaceNamesMatch } from './interface-name.js'
 import {
   asEntityId,
   type Attachment,
   attachmentKey,
-  type DrawingLayer,
-  type inputModel as input,
-  type MembershipCriterion,
-  type NodeExclusion,
   type ObservationLayer,
   type ObservedModel,
   type PortObservation,
-  type Provenance,
-  type RegionIdentity,
-  type ScopeFilter,
+  type ResolveOptions,
   type SourceNetwork,
-} from '@shumoku/core'
-import {
-  addressKey,
-  keyHash,
-  nodeIdentityKeys,
-  type Origin,
-  portIdentityKeys,
-  segmentAddressesOf,
-} from '@shumoku/plugin-sdk'
-import { interfaceNamesMatch } from './interface-name.js'
-import type { ResolveOptions } from './types.js'
+} from './types.js'
 
 /** What one source observed at a point in time, as the resolver merges it. */
 export interface SourceSnapshot {

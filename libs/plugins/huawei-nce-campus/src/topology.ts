@@ -9,7 +9,8 @@
  * composition merge these nodes with other sources (NetBox, Zabbix).
  */
 
-import { DeviceType, type inputModel, rateFromBps, type SourceNetwork } from '@shumoku/core'
+import { DeviceType, type inputModel, rateFromBps } from '@shumoku/core'
+import type { SourceNetwork } from '@shumoku/plugin-sdk'
 import { type DeviceAttributes, deviceAttributes, vendorIdsOf } from '@shumoku/plugin-sdk'
 import type { NceDevice, NceLldpNeighbor, NceNetworkLink } from './types.js'
 

@@ -18,7 +18,6 @@ test('round-trips appearance through ZIP and SVG, keeping it out of the configur
     settings: {
       direction: 'LR',
       theme: 'dark',
-      canvas: { width: 800, height: 600, fit: true },
       legend: false,
     },
     nodes: [

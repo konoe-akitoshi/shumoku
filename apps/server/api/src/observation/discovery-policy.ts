@@ -23,7 +23,8 @@
  *     its output.
  */
 
-import type { Attachment, DiscoveryMode, NetworkGraph, ObservationLayer } from '@shumoku/core'
+import type { NetworkGraph } from '@shumoku/core'
+import type { Attachment, DiscoveryMode, ObservationLayer } from './types.js'
 
 /**
  * The fully-resolved policy actually applied at a node — every field

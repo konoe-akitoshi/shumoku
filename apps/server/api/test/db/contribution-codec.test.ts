@@ -1,7 +1,6 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { SourceNetwork } from '@shumoku/core'
 /**
  * Golden round-trip test for the contribution-store codec:
  * `buildNetwork(ingestNetwork(x)) ≡ x` for a `SourceNetwork` under normalized equality.
@@ -9,6 +8,7 @@ import type { SourceNetwork } from '@shumoku/core'
  * apps/server/docs/design/db-native-persistence.md § Round-trip codec.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import type { SourceNetwork } from '../../src/observation/types.ts'
 import { buildNetwork, ingestNetwork } from '../../src/services/contribution-store.ts'
 import { getDatabase, insertDataSource, setupTempDb, type TempDb } from './helper.ts'
 

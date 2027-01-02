@@ -769,9 +769,6 @@ importers:
 
   libs/plugins/prometheus:
     dependencies:
-      '@shumoku/core':
-        specifier: workspace:*
-        version: link:../../@shumoku/core
       '@shumoku/plugin-sdk':
         specifier: workspace:*
         version: link:../../@shumoku/plugin-sdk

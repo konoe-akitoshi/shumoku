@@ -27,24 +27,20 @@
  */
 
 import crypto from 'node:crypto'
-import type {
-  Attachment,
-  DrawingScene,
-  EntityId,
-  Link,
-  MembershipCriterion,
-  NetworkGraph,
-  NetworkModel,
-  Node,
-  ObservationLayer,
-  ScopeFilter,
-  SourceNetwork,
-} from '@shumoku/core'
-import { asEntityId, sampleNetworkModel, toNetworkGraph } from '@shumoku/core'
-import { mapWithConcurrency } from '@shumoku/plugin-sdk'
+import type { DrawingScene, Link, NetworkGraph, NetworkModel, Node } from '@shumoku/core'
+import { sampleNetworkModel, toNetworkGraph } from '@shumoku/core'
+import { type MembershipCriterion, mapWithConcurrency, type ScopeFilter } from '@shumoku/plugin-sdk'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
 import type { Database } from '../db/sqlite.js'
-import { deriveMapping, type SourceSnapshot } from '../observation/index.js'
+import {
+  asEntityId,
+  type Attachment,
+  deriveMapping,
+  type EntityId,
+  type ObservationLayer,
+  type SourceNetwork,
+  type SourceSnapshot,
+} from '../observation/index.js'
 import type {
   LinkContribution,
   LinkMetricsMapping,

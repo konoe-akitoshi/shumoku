@@ -1,5 +1,5 @@
-import { rateFromBps, sourceToGraph } from '@shumoku/core'
-import { validateTopologyIdentityContract } from '@shumoku/plugin-sdk'
+import { rateFromBps } from '@shumoku/core'
+import { sourceToGraph, validateTopologyIdentityContract } from '@shumoku/plugin-sdk'
 import { describe, expect, it } from 'vitest'
 import { convertZabbixToGraph as convert, convertZabbixToOriginNetworks } from './topology.js'
 import type { ZabbixHost, ZabbixLldpNeighbor } from './types.js'

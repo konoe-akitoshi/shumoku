@@ -9,7 +9,7 @@
  * External plugins can import these types without server dependencies.
  */
 
-import type { Identity, SourceNetwork } from '@shumoku/core'
+import type { Identity, SourceNetwork } from './observation-types.js'
 
 // ============================================
 // Capability Types

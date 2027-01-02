@@ -203,17 +203,7 @@ function parseGraphSettings(value: unknown): GraphSettings {
   if (raw.rankSpacing !== undefined) out.rankSpacing = raw.rankSpacing
   if (raw.subgraphPadding !== undefined) out.subgraphPadding = raw.subgraphPadding
   if (raw.hideDisconnected !== undefined) out.hideDisconnected = raw.hideDisconnected
-  if (raw.canvas !== undefined) {
-    const canvas: NonNullable<GraphSettings['canvas']> = {}
-    if (raw.canvas.preset !== undefined) canvas.preset = raw.canvas.preset
-    if (raw.canvas.orientation !== undefined) canvas.orientation = raw.canvas.orientation
-    if (raw.canvas.width !== undefined) canvas.width = raw.canvas.width
-    if (raw.canvas.height !== undefined) canvas.height = raw.canvas.height
-    if (raw.canvas.dpi !== undefined) canvas.dpi = raw.canvas.dpi
-    if (raw.canvas.fit !== undefined) canvas.fit = raw.canvas.fit
-    if (raw.canvas.padding !== undefined) canvas.padding = raw.canvas.padding
-    out.canvas = canvas
-  }
+  // Legacy `canvas` settings are accepted by `graphSettingsSchema` and dropped here.
   if (raw.legend !== undefined) {
     if (typeof raw.legend === 'boolean') {
       out.legend = raw.legend

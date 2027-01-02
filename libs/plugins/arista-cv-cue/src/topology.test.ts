@@ -1,5 +1,4 @@
-import { sourceToGraph } from '@shumoku/core'
-import { validateTopologyIdentityContract } from '@shumoku/plugin-sdk'
+import { sourceToGraph, validateTopologyIdentityContract } from '@shumoku/plugin-sdk'
 import { describe, expect, it } from 'vitest'
 import { buildTopology, primaryUplink } from './topology.js'
 import type { CvManagedDevice, CvSwitch } from './types.js'

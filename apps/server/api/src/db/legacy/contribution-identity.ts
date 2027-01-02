@@ -11,7 +11,9 @@
  * this format. A frozen copy of the pre-036 codec's read side.
  */
 
-import type { Attachment, DrawingLayer, Identity, inputModel, NodeExclusion } from '@shumoku/core'
+import type { DrawingLayer, inputModel } from '@shumoku/core'
+import type { Identity, NodeExclusion } from '@shumoku/plugin-sdk'
+import type { Attachment } from '../../observation/types.js'
 import type { Database } from '../sqlite.js'
 
 type Network = inputModel.Network

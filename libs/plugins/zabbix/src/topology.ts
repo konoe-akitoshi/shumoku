@@ -15,20 +15,15 @@
  *   - device   ← parsed from inventory.{type,vendor,model,hardware} + SNMP sysDescr
  */
 
-import {
-  DeviceType,
-  type HardwareSpec,
-  type inputModel,
-  type NodeObservation,
-  type PortObservation,
-  type Provenance,
-  rateFromBps,
-  type SourceNetwork,
-} from '@shumoku/core'
+import { DeviceType, type HardwareSpec, type inputModel, rateFromBps } from '@shumoku/core'
 import {
   type DeviceAttributes,
   deviceAttributes,
+  type NodeObservation,
   type OriginNetwork,
+  type PortObservation,
+  type Provenance,
+  type SourceNetwork,
   vendorIdsOf,
 } from '@shumoku/plugin-sdk'
 import type { ZabbixHost, ZabbixLldpNeighbor } from './types.js'

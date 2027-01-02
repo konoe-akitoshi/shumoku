@@ -21,10 +21,10 @@
  */
 
 import { createHash } from 'node:crypto'
-import type { SourceNetwork } from '@shumoku/core'
 import type { Origin } from '@shumoku/plugin-sdk'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
 import type { Database } from '../db/sqlite.js'
+import type { SourceNetwork } from '../observation/types.js'
 import { buildNetwork, ingestNetwork } from './contribution-store.js'
 import { adoptOrMintForGraph, retireStaleEntities } from './entity-registry.js'
 import { normalizeObservationSource } from './observation-graph.js'

@@ -8,9 +8,9 @@
  * Run with: cd apps/server/api && pnpm exec vitest run test/db/deep-read-lifecycle.test.ts
  */
 
-import type { SourceNetwork } from '@shumoku/core'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { getDatabase, timestamp } from '../../src/db/index.ts'
+import type { SourceNetwork } from '../../src/observation/types.ts'
 import type { DeviceReadSnapshot, DeviceReadTarget } from '../../src/plugins/device-read.ts'
 import { pluginRegistry } from '../../src/plugins/registry.ts'
 import { registerSnmpPlugin, SNMP_TYPE, SnmpPlugin } from '../../src/plugins/snmp-plugin.ts'

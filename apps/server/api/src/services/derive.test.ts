@@ -1,14 +1,10 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import {
-  type DrawingScene,
-  type NetworkModel,
-  type SourceNetwork,
-  toNetworkGraph,
-} from '@shumoku/core'
+import { type DrawingScene, type NetworkModel, toNetworkGraph } from '@shumoku/core'
 import { drawNetworkScene, layoutNetwork } from '@shumoku/renderer/static'
 import { describe, expect, it } from 'vitest'
+import type { SourceNetwork } from '../observation/types.js'
 import { derive } from './derive.js'
 import { shownModel } from './display-filter.js'
 

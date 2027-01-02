@@ -1,7 +1,7 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Attachment, NetworkGraph, ObservationLayer } from '@shumoku/core'
+import type { NetworkGraph } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
 import {
   absenceImpliesRetraction,
@@ -10,6 +10,7 @@ import {
   isExcluded,
   type PolicyLayer,
 } from './discovery-policy.js'
+import type { Attachment, ObservationLayer } from './types.js'
 
 /** One-element policy-attachment list (omit a field to leave it inherited). */
 function pol(mode?: 'auto' | 'observe' | 'disabled', intervalMs?: number): Attachment[] {

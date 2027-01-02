@@ -11,9 +11,9 @@
  * - `topology`: it fetches from its own configuration.
  */
 
-import type { SourceNetwork } from '@shumoku/core'
 import type { DataSourcePlugin, Origin } from '@shumoku/plugin-sdk'
 import { getDatabase } from '../db/index.js'
+import type { SourceNetwork } from '../observation/types.js'
 import { parseSyncOptions } from '../plugins/sync-options.js'
 import {
   hasAutoscanCapability,

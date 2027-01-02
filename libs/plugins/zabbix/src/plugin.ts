@@ -4,7 +4,7 @@
  * Provides metrics, hosts, and alerts capabilities.
  */
 
-import type { Identity } from '@shumoku/core'
+import type { Identity } from '@shumoku/plugin-sdk'
 import {
   type Alert,
   type AlertQueryOptions,

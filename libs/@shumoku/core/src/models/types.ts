@@ -18,95 +18,6 @@ export interface IconDimensions {
 }
 
 // ============================================
-// Observation Model — provenance & identity
-// ============================================
-
-/**
- * Where a node / link / port / group value came from, in the observation record kept beside a
- * model (`ObservationLayer`). A source's contribution may stamp its `<sourceId>` here; the merge
- * (`resolveNetwork`) fills `state` when folding contributions. It is never part of a drawn
- * graph. See `apps/server/docs/design/topology-foundation*.md` for the full design.
- *
- * `source` is an open string (not a union) so external plugins can
- * supply their own identifier without core edits — same regime as
- * `Alert.source` (see `@shumoku/core/plugin-types.ts`).
- */
-export interface Provenance {
-  /**
-   * Source identifier. `'intrinsic'` is the reserved value for the project's own
-   * contribution (the topology's intrinsic, project-owned assertions — what the
-   * editor writes). It is NOT a "human" layer: it's the ownership/lifecycle
-   * distinction (intrinsic vs external feed), the only one the model keeps. Any
-   * other value is an external source id (open string, like `Alert.source`).
-   */
-  source: string
-  /**
-   * Set by the resolver. Snapshots leave this undefined.
-   * - `intrinsic-only`: only the project's own contribution asserts it
-   * - `discovered-only`: only external feed(s) assert it
-   * - `confirmed`: both
-   * - `conflicting`: external feeds disagree (no intrinsic value to settle it), or, on a link,
-   *   the record and an observation put the same cable on different ports: it is drawn as
-   *   observed, and the record's ports are kept in its observation (`metadata.recordedPorts`,
-   *   end for end with the link's endpoints)
-   */
-  state?: 'confirmed' | 'intrinsic-only' | 'discovered-only' | 'conflicting'
-  /** Unix ms — when the source observed this value. */
-  observedAt?: number
-}
-
-/**
- * The keys a hosts or metrics source reports for a host or one of its interfaces, so a node or a
- * port of the configuration can be matched to it: a host's `mgmtIp` is matched against a node's
- * `address`, `chassisId` / `sysName` / `mac` against the node's own; an interface's `ifName`
- * against a port's name, `mac` against its `mac`. Not part of a network: what identifies a
- * device in the network is written on the node itself (`inputModel.Node`), and a source's own
- * identifiers ride in its observation (`NodeObservation.vendorIds`, `PortObservation.ifIndex`).
- */
-export interface Identity {
-  /** Management IP (v4 or v6 as a string). */
-  mgmtIp?: string
-  /** LLDP chassisId (MAC or vendor string). */
-  chassisId?: string
-  /** SNMP sysName. */
-  sysName?: string
-  /** ifIndex, the SNMP agent's numbering of the interface. */
-  ifIndex?: number
-  /** ifName ("GigabitEthernet1/0/1"). */
-  ifName?: string
-  /** Interface MAC, or the device's own. */
-  mac?: string
-  /** Source-specific identifiers, e.g. `{ 'netbox-device-id': '42' }`. */
-  vendorIds?: Record<string, string>
-}
-
-// ============================================
-// Entity Identity Branding
-// ============================================
-
-/**
- * Stable entity id minted by the server-side entity registry (ULID).
- * Branded so element-id strings can't silently flow into entity-keyed
- * storage. Construct only at trust boundaries via `asEntityId`.
- *
- * Trust boundaries:
- *   - Mint: `generateUlid()` in entity-registry.ts
- *   - DB read: row-cast helper in services/topology.ts
- *   - HTTP param: route boundary with DB-lookup validation
- *   - Tests: fixture literals
- */
-export type EntityId = string & { readonly __entityId: unique symbol }
-
-/**
- * Trust-boundary cast — DB reads, registry mint, wire-format parse.
- * Use ONLY at: mint, DB row reads, HTTP param boundaries, and tests.
- * If you find yourself casting mid-logic, fix the signature above you instead.
- */
-export function asEntityId(id: string): EntityId {
-  return id as EntityId
-}
-
-// ============================================
 // Node Types
 // ============================================
 
@@ -172,45 +83,8 @@ export type CableConnector = 'rj45' | 'lc' | 'sc' | 'mpo' | (string & {})
  * from the catalog's `PortGroup.poe`.
  */
 /**
- * The observation record of a port: what a source said of it beyond the configuration, and what
- * the merge of sources adds. A port is recognized across sources by its name (the interface
- * name) and its `mac`, both written in the configuration; this record holds the rest.
- */
-export interface PortObservation {
-  /**
-   * Observation provenance (which source last asserted this port).
-   * See `Provenance` type. Optional — omitted on hand-authored ports.
-   */
-  provenance?: Provenance
-  /**
-   * The SNMP agent's number for the interface, as the source read it. An agent may renumber
-   * across reboots, so it is the source's own identifier, not a fact of the configuration.
-   */
-  ifIndex?: number
-  /**
-   * Access / policy / metrics-binding attachments on this port. Link metric
-   * bindings (`kind: 'metrics-binding'`) live here, keyed by port name, so
-   * the resolver folds them across re-scans like node attachments. See
-   * `Attachment` and `attachmentKey`.
-   */
-  attachments?: Attachment[]
-  /**
-   * Attachment keys (see `attachmentKey`) the human explicitly removed — the
-   * port-level counterpart to `Node.suppressedAttachments`. Survives re-scan so
-   * a re-supplied binding won't resurrect a deleted one.
-   */
-  suppressedAttachments?: string[]
-  /**
-   * Stable entity id from the server-side entity registry; absent for
-   * graphs not resolved through it.
-   */
-  entityId?: EntityId
-}
-
-/**
  * A port as drawn: its name and what is known of the receptacle (the configuration's `Port`).
- * A port's id is its name, which a link end writes. What the sources said of it is not here:
- * that is the observation record kept beside the model.
+ * A port's id is its name, which a link end writes.
  */
 export interface NodePort {
   /** The port's name, as the device calls it and a link end writes it. */
@@ -363,140 +237,6 @@ export function specDeviceType(spec: NodeSpec | undefined): DeviceType | undefin
   return spec.type
 }
 
-/**
- * How a node / subgraph / topology participates in discovery.
- *
- * Mode determines scheduler behaviour, drift / freshness semantics,
- * and alert suppression downstream. Display behaviour is *separate* —
- * a `disabled` node still renders if any authored / observed data
- * exists for it; hiding from the diagram is a future `display` axis.
- *
- *   - `auto`     — scheduled discovery target; freshness and drift
- *                  are tracked, alerts may fire on stale / failure.
- *   - `observe`  — discover, but do NOT auto-adopt observation values.
- *                  Discoveries surface as drift candidates that the
- *                  operator reconciles.
- *   - `disabled` — unmanaged / excluded. No probing, no freshness
- *                  ageing, no drift noise, no stale alerts. Use for
- *                  vendor-managed gear, decommissioned hardware, lab
- *                  segments you want quiet. If you want the node to
- *                  keep displaying with curated values, curate it — the
- *                  project overlay's overrides carry through the resolver
- *                  regardless of discovery mode.
- *
- * History: an earlier revision had a fourth mode `manual-only` meaning
- * "the operator's content is authoritative". That collapses onto
- * `disabled` once you realise the project overlay (the first contribution
- * in the merge's ordering) is independent of discovery mode — the resolver
- * always folds it in. Keeping `manual-only` around invited an impossible state.
- */
-export type DiscoveryMode = 'auto' | 'observe' | 'disabled'
-
-/**
- * A unit of authored intent attached to a node — or to a subgraph / the
- * topology default, where `access` and `policy` are inherited by
- * descendants (`topology → subgraph (nearest ancestor wins) → node`).
- * Resolve the effective access/policy at a node via
- * `computeEffectivePolicy()` rather than walking the chain ad-hoc.
- *
- * Attribute overrides (name / model / vendor) are deliberately NOT
- * attachments: they are the authored node's own `label` / `spec`, which
- * the resolver already prefers over observed values. The UI presents
- * them as a "Facts" card over those native fields.
- */
-export type Attachment = AccessAttachment | PolicyAttachment | MetricsBindingAttachment
-
-/**
- * Provenance stamped by `resolve()` onto every attachment in the resolved
- * graph: which source contributed it. The project's own (intrinsic)
- * contribution carries `source: 'intrinsic'`; an observed attachment carries
- * the observing source's id. The discovery UI reads this to render
- * observed-derived rows read-only (no ✕) and intrinsic rows editable — the
- * fix for "✕ doesn't remove an observed access". Optional: freshly-saved
- * attachments omit it, and resolve fills it in.
- */
-export interface AttachmentMeta {
-  provenance?: Provenance
-}
-
-/**
- * How to read a device: a protocol plus its connection params. Only
- * `snmp` is wired today; the other protocols reserve the shape so the
- * "+ Add" menu and the read layer can grow without a type overhaul. A
- * node/subgraph/topology may carry several (e.g. SNMP + SSH later).
- */
-export type AccessAttachment = (
-  | { kind: 'access'; protocol: 'snmp'; community?: string; version?: '2c' | '3' }
-  | { kind: 'access'; protocol: 'ssh'; username?: string; port?: number }
-  | { kind: 'access'; protocol: 'netconf' | 'http' }
-) &
-  AttachmentMeta
-
-/** Discovery scheduling for a node / subgraph / topology default. */
-export interface PolicyAttachment extends AttachmentMeta {
-  kind: 'policy'
-  mode?: DiscoveryMode
-  /**
-   * Expected freshness budget in milliseconds. A node is fresh when
-   * `lastObservedAt + intervalMs ≥ now`. Only meaningful for `auto` /
-   * `observe` modes — ignored for `disabled`.
-   */
-  intervalMs?: number
-}
-
-/**
- * Binds an element to the metrics provider that supplies its live values
- * (axis 2 — the "mapping", modeled as a dependency-resolution field on the
- * resolved element rather than a side store). Folded by `resolve()` exactly
- * like access/policy, so it inherits identity-keyed re-sync follow,
- * priority-merge, suppression, and provenance for free.
- *
- * Lives on a `Node` (node binding → host) or a `NodePort` (link binding →
- * interface). The match key is IDENTITY, never a name string: `hostId` /
- * `interfaceIdentity` are the durable keys; `hostName` / `interfaceName` are
- * human labels and migration fallbacks only, so a provider-side rename
- * re-resolves instead of breaking.
- *
- * Today bindings are authored/human contributions. A future
- * binding-discovery capability could let a metrics source emit them as
- * observations, at which point auto-map becomes mostly observed — the model
- * already accommodates that additively.
- *
- * See `apps/server/docs/design/topology-composition-store.md § 1`.
- */
-export interface MetricsBindingAttachment extends AttachmentMeta {
-  kind: 'metrics-binding'
-  /** Which metrics data source supplies values for this element. */
-  sourceId: string
-  /** Node binding: host id within that source (durable match key). */
-  hostId?: string
-  /** Node binding: host display name (label / migration fallback only). */
-  hostName?: string
-  /** Link binding (on NodePort): source-side interface identity (match key). */
-  interfaceIdentity?: Identity
-  /** Link binding: interface display name (label / migration fallback only). */
-  interfaceName?: string
-  /** Link bandwidth override in bits per second. */
-  bandwidth?: number
-}
-
-/**
- * Stable merge / suppression key for an attachment. `access` is keyed per
- * protocol (SNMP and SSH are distinct slots); `metrics-binding` is keyed per
- * metrics source (two metrics sources can each bind one element — but ONE
- * binding per (source, element) is the invariant; extend with a role segment
- * if per-metric-role binding is ever needed, don't overload the slot); every
- * other kind keys by its `kind`. The resolver merges attachments by this key
- * (the first contribution in the ordering wins per key) and the human suppresses by it
- * (`suppressedAttachments`). One definition so merge and suppression never
- * disagree on what "the same attachment slot" means.
- */
-export function attachmentKey(a: Attachment): string {
-  if (a.kind === 'access') return `access:${a.protocol}`
-  if (a.kind === 'metrics-binding') return `metrics-binding:${a.sourceId}`
-  return a.kind
-}
-
 // ============================================
 // Layers
 // ============================================
@@ -504,76 +244,8 @@ export function attachmentKey(a: Attachment): string {
 // The configuration is the input (see ../input/model.ts), as the YAML writes it: the network, its
 // ports, plugs, cables and terminations, and the attributes a device is recognized by (address,
 // chassis id, sysName, hardware addresses). The drawing layer (looks and order) rides on it, keyed
-// by its ids (see NetworkModel); the observation record (what each source said, where a value came
-// from, a source's own identifiers) is kept beside the model, not in it. `Node`, `Link`, `Subgraph`
-// and `NetworkGraph` are the graph drawn from these: configuration and drawing joined, and nothing
-// of the observation record, so a drawing carries no identity.
-
-/** The observation record of a node: what a source said of it, and what the merge adds. */
-export interface NodeObservation {
-  /**
-   * Presence claim this contribution makes about the node (resolve input only):
-   * - `'scoop'` (default, also when omitted) — positive: "this node exists".
-   * - `'anchor'` — NO presence claim: the node carries identity / attachments
-   *   only, to ride onto a node some OTHER contribution scoops. An anchor-only
-   *   cluster is dropped by resolve(), so e.g. an overlay node that merely holds
-   *   a metrics-binding does not keep a ghost alive once every source stops
-   *   observing the device. (`'hide'` is expressed via `NetworkGraph.exclusions`,
-   *   not here.)
-   */
-  presence?: 'scoop' | 'anchor'
-
-  /**
-   * Observation provenance (which source last asserted this node).
-   * See `Provenance`. Optional — omitted on authored nodes that pre-date
-   * the observation model.
-   */
-  provenance?: Provenance
-
-  /**
-   * The source's own identifiers for the node, by namespace, e.g. `{ 'netbox-device-id': '42' }`.
-   * A key the source alone understands: the merge matches on it as on the configuration's
-   * attributes (address, chassisId, sysName, mac), and it never reaches the drawing.
-   */
-  vendorIds?: Record<string, string>
-
-  /**
-   * The address the device answered on when this source read it from the device itself (over
-   * SNMP, say): not an address it reported, but the one it was reached at. What the device said
-   * there (its chassis, its name) is then its own claim to that address, so whatever knows the
-   * device by that address and whatever knows it by its chassis are one device.
-   */
-  answeredAt?: string
-
-  /**
-   * Authored overlay for this node: access (how to read it) and policy
-   * (discovery scheduling) attachments. Access/policy merge with the
-   * parent subgraph and topology default via `computeEffectivePolicy()`.
-   * Set on the **resolved** / **authored** node so overrides survive
-   * re-scans. Attribute overrides (name/model/vendor) are NOT here — they
-   * are this node's own `label` / `spec`.
-   */
-  attachments?: Attachment[]
-
-  /**
-   * Attachment keys (see `attachmentKey`) the human has explicitly removed —
-   * the negative counterpart to `attachments`. A node is one thing every
-   * source contributes to; the human (first in the ordering) can add / override a
-   * value (`attachments`) AND remove one a source supplied (here). There are
-   * no observed/authored layers — this is just the human asserting "no
-   * attachment of this key". `resolve()` drops any merged attachment whose
-   * key is listed, so a deleted access stays gone across re-scans (the
-   * assertion persists) until Reset removes the whole human contribution.
-   * Meaningful on the human contribution; the resolver passes it through onto
-   * the resolved node so the UI can round-trip it.
-   */
-  suppressedAttachments?: string[]
-  /**
-   * Stable entity id from the server-side entity registry; absent for
-   * graphs not resolved through it.
-   */
-  entityId?: EntityId
-}
+// by its ids (see NetworkModel). `Node`, `Link`, `Subgraph` and `NetworkGraph` are the graph drawn
+// from these: configuration and drawing joined.
 
 export interface Node {
   id: string
@@ -711,30 +383,6 @@ export interface LinkCable {
   productId?: string
 }
 
-/** Observation layer of a link: what Server's merge of sources adds. */
-export interface LinkObservation {
-  /**
-   * Presence claim (resolve input only), mirroring `Node.presence`:
-   * - `'scoop'` (default / omitted) — assert this link exists.
-   * - `'anchor'` — NO presence claim: only contribute fields to a link some
-   *   other contribution scoops. A link cluster with only anchor members is
-   *   dropped by resolve(). Set by an `link_contribution: 'update'` source.
-   */
-  presence?: 'scoop' | 'anchor'
-
-  /**
-   * Observation provenance (which source last asserted this link).
-   * See `Provenance`. Links are identified by their endpoints rather
-   * than by a stable identity record, so no `identity` field here.
-   */
-  provenance?: Provenance
-  /**
-   * Stable entity id from the server-side entity registry; absent for
-   * graphs not resolved through it.
-   */
-  entityId?: EntityId
-}
-
 /** Presentation layer of a link: how it is drawn. */
 export interface LinkDrawing {
   /**
@@ -847,83 +495,6 @@ export interface SubgraphStyle {
   padding?: number
 }
 
-/**
- * Region identity for cross-source subgraph merge. A subgraph that carries an
- * identity is treated as a REGION: subgraphs from different sources whose
- * identities share ANY key are merged into one region by resolve() — the same
- * any-key clustering nodes use. Without identity a subgraph stays source-local
- * (each source keeps its own group).
- */
-export interface RegionIdentity {
-  /** Human-facing region name; also a match key (`name=<value>`). */
-  name?: string
-  /** Namespaced keys, e.g. `{ 'zabbix-hostgroup': '98', 'netbox-site': 'backbone' }`. */
-  keys?: Record<string, string>
-}
-
-/**
- * One rule of a topology's {@link ScopeFilter}, matched against a node whichever source placed it.
- *
- * - `name`     — `value` (a regex) matches the node's label or its `sysName`.
- * - `subnet`   — the node's `address` falls inside the IPv4 CIDR `value`.
- * - `metadata` — the node's observation `metadata[key]` equals `value` (string compare).
- */
-export interface MembershipCriterion {
-  attr: 'name' | 'subnet' | 'metadata'
-  value: string
-  /** Metadata key to read when `attr === 'metadata'`. */
-  key?: string
-}
-
-/**
- * A topology-level scope: the SINGLE, plugin-independent definition of which
- * nodes the topology covers, as a list of {@link MembershipCriterion} rules. A node is in scope when it matches an
- * `include` criterion (or `include` is empty) AND no `exclude` criterion.
- * Both empty → no scoping (open-world union).
- *
- * This is the common shape every topology source's "what to pull" filter folds
- * into (Zabbix host groups, NetBox sites/tags/roles, subnets → criteria).
- * Plugins MAY push it down to their upstream query for efficiency, but resolve()
- * enforces it post-merge regardless, so coverage never depends on push-down.
- */
-export interface ScopeFilter {
-  include?: MembershipCriterion[]
-  exclude?: MembershipCriterion[]
-}
-
-/** Observation layer of a subgraph: what Server's merge of sources adds. */
-export interface SubgraphObservation {
-  /**
-   * Region identity — when set, resolve() merges this subgraph with same-region
-   * subgraphs from other sources (any-key match). See {@link RegionIdentity}.
-   */
-  identity?: RegionIdentity
-
-  /**
-   * Scope marker (resolve input only). `'closed'` makes this region a closed
-   * world: resolve() drops any node cluster that is not a member of some closed
-   * region. Stamped by the caller per the topology's scope policy (auto / open /
-   * closed-to a chosen source). Default (undefined) = open.
-   */
-  scope?: 'closed'
-
-  /**
-   * Observation provenance (which source last asserted this subgraph).
-   * See `Provenance`. Subgraphs are logical groupings — typically
-   * authored — so this stays undefined for hand-drawn diagrams. Workload
-   * sources (k8s namespaces, Proxmox clusters) may populate it later.
-   */
-  provenance?: Provenance
-
-  /**
-   * Access / policy attachments inherited by every descendant node
-   * (unless that node attaches its own). For nested subgraphs the
-   * nearest ancestor wins per field. Compute the effective value with
-   * `computeEffectivePolicy()` — don 't walk the chain by hand.
-   */
-  attachments?: Attachment[]
-}
-
 /** Presentation layer of a subgraph: how it is drawn. */
 export interface SubgraphDrawing {
   /**
@@ -954,117 +525,6 @@ export interface Subgraph extends SubgraphDrawing {
    * What this subgraph represents (hardware, compute, or service)
    */
   spec?: NodeSpec
-}
-
-// ============================================
-// Canvas Size Types
-// ============================================
-
-/**
- * Standard paper size presets
- */
-export type PaperSize =
-  | 'A0'
-  | 'A1'
-  | 'A2'
-  | 'A3'
-  | 'A4'
-  | 'B0'
-  | 'B1'
-  | 'B2'
-  | 'B3'
-  | 'B4'
-  | 'letter'
-  | 'legal'
-  | 'tabloid'
-
-/**
- * Paper orientation
- */
-export type PaperOrientation = 'portrait' | 'landscape'
-
-/**
- * Paper size dimensions in mm
- */
-export const PAPER_SIZES: Record<PaperSize, { width: number; height: number }> = {
-  A0: { width: 841, height: 1189 },
-  A1: { width: 594, height: 841 },
-  A2: { width: 420, height: 594 },
-  A3: { width: 297, height: 420 },
-  A4: { width: 210, height: 297 },
-  B0: { width: 1000, height: 1414 },
-  B1: { width: 707, height: 1000 },
-  B2: { width: 500, height: 707 },
-  B3: { width: 353, height: 500 },
-  B4: { width: 250, height: 353 },
-  letter: { width: 216, height: 279 },
-  legal: { width: 216, height: 356 },
-  tabloid: { width: 279, height: 432 },
-}
-
-/**
- * Canvas size settings
- */
-export interface CanvasSettings {
-  /**
-   * Paper size preset (A0, A1, A2, A3, A4, etc.)
-   */
-  preset?: PaperSize
-
-  /**
-   * Paper orientation (portrait or landscape)
-   * Only used with preset
-   */
-  orientation?: PaperOrientation
-
-  /**
-   * Custom width in pixels
-   * Takes precedence over preset
-   */
-  width?: number
-
-  /**
-   * Custom height in pixels
-   * Takes precedence over preset
-   */
-  height?: number
-
-  /**
-   * DPI for print output (default: 96 for screen, 300 for print)
-   */
-  dpi?: number
-
-  /**
-   * Fit content to canvas with padding
-   * If true, scales content to fit within canvas
-   */
-  fit?: boolean
-
-  /**
-   * Padding around content when fit is true (in pixels)
-   */
-  padding?: number
-}
-
-/**
- * Convert paper size to pixels at given DPI
- */
-export function paperSizeToPixels(
-  size: PaperSize,
-  orientation: PaperOrientation = 'portrait',
-  dpi = 96,
-): { width: number; height: number } {
-  const dimensions = PAPER_SIZES[size]
-  const mmToInch = 1 / 25.4
-
-  let width = Math.round(dimensions.width * mmToInch * dpi)
-  let height = Math.round(dimensions.height * mmToInch * dpi)
-
-  if (orientation === 'landscape') {
-    ;[width, height] = [height, width]
-  }
-
-  return { width, height }
 }
 
 // ============================================
@@ -1137,12 +597,6 @@ export interface GraphSettings {
    * Not read by the drawing engine (`drawNetwork`); padding follows the kit's metrics.
    */
   subgraphPadding?: number
-
-  /**
-   * Canvas size settings.
-   * Not read by the drawing engine (`drawNetwork`); the Scene's `bounds` is the canvas.
-   */
-  canvas?: CanvasSettings
 
   /**
    * Legend configuration.
@@ -1226,19 +680,6 @@ export interface NetworkGraph extends NetworkGraphDrawing {
    * Subgraph definitions
    */
   subgraphs?: Subgraph[]
-}
-
-/**
- * One hidden-node rule, kept in the project's observation record (`ObservationLayer.exclusions`).
- * Matches a merged node when ANY present key equals the node's attribute in the configuration:
- * `mgmtIp` its `address`, `chassisId` its `chassisId`, `sysName` its `sysName`. Keyed by those
- * rather than by node id so a hide survives a re-scan that re-numbers ephemeral ids. At least one
- * key should be set; an all-empty entry matches nothing (ignored).
- */
-export interface NodeExclusion {
-  mgmtIp?: string
-  chassisId?: string
-  sysName?: string
 }
 
 // ============================================
