@@ -1,4 +1,4 @@
-import type { Alert, AlertQueryOptions } from '@shumoku/core'
+import type { Alert, AlertQueryOptions } from '@shumoku/plugin-sdk'
 import {
   publicAlert,
   publicDashboardLayout,

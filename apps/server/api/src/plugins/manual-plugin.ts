@@ -25,7 +25,7 @@ import type {
   DataSourceCapability,
   DataSourcePlugin,
   PluginRegistryInterface,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 
 export class ManualPlugin implements DataSourcePlugin {
   readonly type = 'manual'
@@ -45,12 +45,9 @@ export class ManualPlugin implements DataSourcePlugin {
 export function registerManualPlugin(registry: PluginRegistryInterface): void {
   // No configSchema: Manual has no upstream and no config form.
   // What a person draws is a record of how the network is meant to be.
-  registry.registerDescriptor(
-    { type: 'manual', displayName: 'Manual', capabilities: [], claims: 'record' },
-    () => {
-      const plugin = new ManualPlugin()
-      plugin.initialize({})
-      return plugin
-    },
-  )
+  registry.registerDescriptor({ type: 'manual', displayName: 'Manual', capabilities: [] }, () => {
+    const plugin = new ManualPlugin()
+    plugin.initialize({})
+    return plugin
+  })
 }

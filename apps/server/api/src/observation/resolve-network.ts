@@ -3,27 +3,29 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import {
-  addressKey,
   asEntityId,
   type Attachment,
   attachmentKey,
   type DrawingLayer,
   type inputModel as input,
-  keyHash,
   type MembershipCriterion,
   type NodeExclusion,
-  nodeIdentityKeys,
   type ObservationLayer,
   type ObservedModel,
-  portIdentityKeys,
   type PortObservation,
   type Provenance,
   type RegionIdentity,
   type ScopeFilter,
-  segmentAddressesOf,
-  type SourceClaims,
   type SourceNetwork,
 } from '@shumoku/core'
+import {
+  addressKey,
+  keyHash,
+  nodeIdentityKeys,
+  type Origin,
+  portIdentityKeys,
+  segmentAddressesOf,
+} from '@shumoku/plugin-sdk'
 import { interfaceNamesMatch } from './interface-name.js'
 import type { ResolveOptions } from './types.js'
 
@@ -42,12 +44,13 @@ export interface SourceSnapshot {
   /** How many of this source's recent runs failed in a row. */
   consecutiveFailures?: number
   /**
-   * What the source's contribution says: `record` — what is written down to be so (an inventory,
-   * a design); `observation` — what the devices say now (LLDP, a device read). Where the two
-   * disagree on how two devices are cabled, the merge draws one line, the observation's, and
-   * keeps the record's ports beside it. Defaults to `observation`; the project is a record.
+   * How this contribution's facts were obtained (`authored` | `recorded` | `selfReported` |
+   * `neighborReported`). Where a recorded/authored link and an observed (`selfReported` /
+   * `neighborReported`) link disagree on ports between two devices, the merge draws the observed
+   * line and keeps the recorded ports beside it. Defaults to `'selfReported'`; the project is
+   * `'authored'`.
    */
-  claims?: SourceClaims
+  origin?: Origin
   /**
    * Registry entity ids for this source's nodes (by node id) and ports (by
    * `${nodeId}:${portName}`). Members sharing an entity id are always one device.
@@ -101,7 +104,7 @@ export function resolveNetwork(
       sourceId: INTRINSIC,
       priority: Number.POSITIVE_INFINITY,
       capturedAt: Number.POSITIVE_INFINITY,
-      claims: 'record',
+      origin: 'authored',
       network: project.network,
       ...(project.observation && { observation: project.observation }),
       ...(project.drawing && { drawing: project.drawing }),
@@ -114,7 +117,7 @@ export function resolveNetwork(
       sourceId: snap.sourceId,
       priority: snap.priority ?? 0,
       capturedAt: snap.capturedAt,
-      claims: snap.claims ?? 'observation',
+      origin: snap.origin ?? 'selfReported',
       ...namespaceSource(snap.source, snap.sourceId),
       ...(snap.entities && { entities: snap.entities }),
     })
@@ -289,7 +292,7 @@ interface Contribution {
   /** Higher wins per field. The project is +Infinity. */
   priority: number
   capturedAt: number
-  claims: SourceClaims
+  origin: Origin
   network: input.Network
   observation?: ObservationLayer
   drawing?: DrawingLayer
@@ -1323,7 +1326,7 @@ interface LinkMember {
   sourceId: string
   priority: number
   capturedAt: number
-  claims: SourceClaims
+  origin: Origin
   link: input.Link
   ends: [End, End]
   observed?: LinkObservationEntry
@@ -1376,7 +1379,7 @@ function foldLinks(
         sourceId: c.sourceId,
         priority: c.priority,
         capturedAt: c.capturedAt,
-        claims: c.claims,
+        origin: c.origin,
         link,
         ends: [a, b],
         ...(observed && { observed }),
@@ -1422,13 +1425,17 @@ interface Edge {
  * ends kept beside it. When the counts differ (one end of a pair down, a line not yet seen)
  * nothing is guessed: each line stays its own.
  */
+const isRecordedOrigin = (origin: Origin): boolean => origin === 'authored' || origin === 'recorded'
+const isObservedOrigin = (origin: Origin): boolean =>
+  origin === 'selfReported' || origin === 'neighborReported'
+
 function reconcile(groups: LinkMember[][], portNames: Map<string, string>): Edge[] {
-  const claims = (g: LinkMember[]) => ({
-    record: g.some((m) => m.claims === 'record'),
-    observation: g.some((m) => m.claims === 'observation'),
+  const kinds = (g: LinkMember[]) => ({
+    record: g.some((m) => isRecordedOrigin(m.origin)),
+    observation: g.some((m) => isObservedOrigin(m.origin)),
   })
-  const recordOnly = groups.filter((g) => claims(g).record && !claims(g).observation)
-  const observedOnly = groups.filter((g) => claims(g).observation && !claims(g).record)
+  const recordOnly = groups.filter((g) => kinds(g).record && !kinds(g).observation)
+  const observedOnly = groups.filter((g) => kinds(g).observation && !kinds(g).record)
   const linking = (g: LinkMember[]) => g.some((m) => m.observed?.presence !== 'anchor')
   const recorded = recordOnly.filter(linking)
   const observed = observedOnly.filter(linking)
@@ -1517,8 +1524,8 @@ function foldLinkCluster(
   // (a cable's type, its length).
   const ranked = recorded
     ? [
-        ...rank(members.filter((m) => m.claims === 'observation')),
-        ...rank(members.filter((m) => m.claims !== 'observation')),
+        ...rank(members.filter((m) => isObservedOrigin(m.origin))),
+        ...rank(members.filter((m) => !isObservedOrigin(m.origin))),
       ]
     : rank(members)
   const top = ranked[0]

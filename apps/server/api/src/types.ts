@@ -2,7 +2,8 @@
  * Type definitions for the Shumoku real-time server
  */
 
-import type { MetricsData, ScopeFilter } from '@shumoku/core'
+import type { ScopeFilter } from '@shumoku/core'
+import type { MetricsData } from '@shumoku/plugin-sdk'
 import type { AuthPrincipal } from './auth/principal.js'
 
 export type {
@@ -20,7 +21,7 @@ export type {
   NodeMetricSample,
   NodeMetrics,
   NodeMetricsMapping,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 
 // ============================================
 // Configuration Types

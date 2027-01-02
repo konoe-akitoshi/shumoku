@@ -3,6 +3,7 @@ import { timingSafeEqualStr } from '../lib/webhook-guard.js'
 import type { DataSourceService } from '../services/datasource.js'
 import type { GrafanaAlertService } from '../services/grafana-alerts.js'
 import type { ObservationsService } from '../services/observations.js'
+import { collapseOriginNetworks } from '../services/source-topology.js'
 import type { TopologySourcesService } from '../services/topology-sources.js'
 import type { TopologyService } from '../services/topology.js'
 import type { WebhookApplicationService, WebhookResult } from './services.js'
@@ -36,12 +37,14 @@ export function createWebhookApplicationService(dependencies: {
             source.optionsJson,
           )
           if (!observed) return failure(400, 'Data source does not support topology')
+          const { source: collapsed, origin } = collapseOriginNetworks(observed)
           const recorded = await observations.record({
             topologyId: source.topologyId,
             sourceId: source.dataSourceId,
             capturedAt: Date.now(),
-            status: observed.network.nodes.length > 0 ? 'ok' : 'empty',
-            source: observed,
+            status: collapsed.network.nodes.length > 0 ? 'ok' : 'empty',
+            source: collapsed,
+            origin,
           })
           if (recorded.contributionChanged) {
             topologies.clearCacheEntry(source.topologyId)
@@ -53,8 +56,8 @@ export function createWebhookApplicationService(dependencies: {
             value: {
               success: true,
               topologyId: source.topologyId,
-              nodeCount: observed.network.nodes.length,
-              linkCount: observed.network.links.length,
+              nodeCount: collapsed.network.nodes.length,
+              linkCount: collapsed.network.links.length,
             },
           }
         } catch (error) {

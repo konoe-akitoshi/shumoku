@@ -9,7 +9,11 @@
   // avoid Svelte's state_unsafe_mutation.
   // Dynamic `optionsSource` candidates degrade to free entry (the documented F2
   // fallback); wiring getConfigOptions is a later step.
-  import { isSecretProp, type PluginConfigProperty, type PluginConfigSchema } from '@shumoku/core'
+  import {
+    isSecretProp,
+    type PluginConfigProperty,
+    type PluginConfigSchema,
+  } from '@shumoku/plugin-sdk'
   import { EyeIcon, EyeSlashIcon } from 'phosphor-svelte'
   import type { Snippet } from 'svelte'
 

@@ -54,7 +54,7 @@ export {
   ROLE_TO_TYPE,
 } from './types.js'
 
-import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/core'
+import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/plugin-sdk'
 import { NetBoxPlugin } from './plugin.js'
 
 /** Connection config — the host renders this form and validates from it. */
@@ -172,9 +172,6 @@ export function register(registry: PluginRegistryInterface): void {
       type: 'netbox',
       displayName: 'NetBox',
       capabilities: ['topology', 'hosts'],
-      // NetBox is where cables are written down, planned ones included: a record, not what the
-      // devices say
-      claims: 'record',
       configSchema,
       optionsSchema,
     },

@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // For commercial licensing, contact: contact@shumoku.dev
 
-import type * as input from '../input/index.js'
-import type { Identity, NodeObservation, PortObservation } from '../models/index.js'
-import type { IdentityQuality } from './types.js'
+import type { Identity, inputModel as input, NodeObservation, PortObservation } from '@shumoku/core'
+
+/** Quality of identity binding — diagnostic, not load-bearing. */
+export type IdentityQuality = 'stable' | 'weak' | 'unbound'
 
 /**
  * The keys a node and a port are recognized by across sources and re-scans.

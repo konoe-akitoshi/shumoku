@@ -13,7 +13,7 @@
    * theirs stops a flight and keeps the view theirs for a while, and the pointer over the
    * topology holds everything.
    */
-  import { severityRank } from '@shumoku/core/plugin-kit'
+  import { severityRank } from '@shumoku/plugin-sdk'
   import { ArrowSquareOutIcon, TreeStructureIcon } from 'phosphor-svelte'
   import { untrack } from 'svelte'
   import TopologyView from '#lib/components/topology/TopologyView.svelte'

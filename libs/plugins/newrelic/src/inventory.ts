@@ -1,8 +1,6 @@
 import {
-  buildIdentity,
   DeviceType,
   getDeviceIcon,
-  type Host,
   type Identity,
   type inputModel as input,
   type NodeObservation,
@@ -10,11 +8,13 @@ import {
   type PortObservation,
 } from '@shumoku/core'
 import {
+  buildIdentity,
   type DeviceAttributes,
   deviceAttributes,
+  type Host,
   normalizeMacKey,
   vendorIdsOf,
-} from '@shumoku/core/plugin-kit'
+} from '@shumoku/plugin-sdk'
 import type { NewRelicClient } from './client.js'
 import type { NewRelicConfig } from './config.js'
 import { literal, num, type Row, record, source, str, windowAt } from './values.js'

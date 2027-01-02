@@ -239,14 +239,14 @@ describe('a record and an observation of how two devices are cabled', () => {
     }))
   const snap = (
     sourceId: string,
-    claims: 'record' | 'observation' | undefined,
+    origin: 'recorded' | 'selfReported' | undefined,
     ports: Record<string, string[]>,
     links: Array<[string, string, string, string]>,
   ) => ({
     sourceId,
     capturedAt: 1,
     status: 'ok' as const,
-    ...(claims && { claims }),
+    ...(origin && { origin }),
     source: {
       network: {
         nodes: devices(ports),
@@ -269,7 +269,7 @@ describe('a record and an observation of how two devices are cabled', () => {
     )
   const record = snap(
     'netbox',
-    'record',
+    'recorded',
     { sw: ['Ethernet2', 'Ethernet3'], ap1: ['Ethernet1'], ap2: ['Ethernet1'] },
     [
       ['sw', 'Ethernet2', 'ap1', 'Ethernet1'],

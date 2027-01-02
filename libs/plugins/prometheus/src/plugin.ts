@@ -5,6 +5,7 @@
  * Supports SNMP exporter and node_exporter metric formats.
  */
 
+import type { Identity } from '@shumoku/core'
 import {
   type Alert,
   type AlertmanagerAlert,
@@ -19,12 +20,11 @@ import {
   type Host,
   type HostItem,
   type HostsCapable,
-  type Identity,
   type MetricsCapable,
   type MetricsData,
   type MetricsMapping,
   parseAlertmanagerAlerts,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 import type {
   PrometheusCustomMetrics,
   PrometheusJobFilterMode,

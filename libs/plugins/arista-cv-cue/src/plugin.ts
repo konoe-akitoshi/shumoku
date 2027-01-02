@@ -32,10 +32,15 @@ import type {
   MetricsData,
   MetricsMapping,
   NodeMetrics,
-  SourceNetwork,
+  OriginNetwork,
   TopologyCapable,
-} from '@shumoku/core'
-import { buildIdentity, createRequestCache, flattenObject, severityAtLeast } from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
+import {
+  buildIdentity,
+  createRequestCache,
+  flattenObject,
+  severityAtLeast,
+} from '@shumoku/plugin-sdk'
 import { AristaCvCueApi } from './api.js'
 import { buildTopology, primaryUplink } from './topology.js'
 import type {
@@ -109,14 +114,21 @@ export class AristaCvCuePlugin
    * Composition merges the shared switch onto the wired source's node by its
    * device attributes (chassisId / sysName).
    */
-  async fetchTopology(): Promise<SourceNetwork> {
-    if (!this.api) return { network: { name: 'Arista CV-CUE', nodes: [], links: [] } }
+  async fetchTopology(): Promise<OriginNetwork[]> {
+    if (!this.api) {
+      return [
+        {
+          origin: 'selfReported',
+          source: { network: { name: 'Arista CV-CUE', nodes: [], links: [] } },
+        },
+      ]
+    }
     const [aps, switches, locations] = await Promise.all([
       this.fetchAps(),
       this.fetchSwitches(),
       this.fetchLocations(),
     ])
-    return buildTopology(aps, switches, locations)
+    return [{ origin: 'selfReported', source: buildTopology(aps, switches, locations) }]
   }
 
   // ============================================================

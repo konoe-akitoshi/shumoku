@@ -1,4 +1,5 @@
-import { DeviceType, sourceToGraph, validateTopologyIdentityContract } from '@shumoku/core'
+import { DeviceType, sourceToGraph } from '@shumoku/core'
+import { validateTopologyIdentityContract } from '@shumoku/plugin-sdk'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NewRelicClient } from './client.js'
 import { register } from './index.js'
@@ -263,7 +264,10 @@ describe('real transport shape and lifecycle', () => {
   it('fetches a native topology with ports, caches hosts and refreshes on sync', async () => {
     const f = api()
     const p = setup(f)
-    const source = await p.fetchTopology()
+    const [entry] = await p.fetchTopology()
+    expect(entry?.origin).toBe('selfReported')
+    if (!entry) throw new Error('expected selfReported network')
+    const source = entry.source
     const graph = sourceToGraph(source)
     expect(graph.nodes).toHaveLength(1)
     expect(graph.nodes[0]?.ports).toHaveLength(1)
@@ -318,7 +322,9 @@ describe('real transport shape and lifecycle', () => {
       ),
     )
     vi.spyOn(Date, 'now').mockReturnValue(now)
-    const source = await p.fetchTopology()
+    const [entry] = await p.fetchTopology()
+    if (!entry) throw new Error('expected selfReported network')
+    const source = entry.source
     expect(source.observation?.nodes?.['g']?.metadata?.['sourceDiagnostics']).toContain(
       'Unresolved neighbor for router/eth0',
     )
@@ -447,7 +453,7 @@ it('builds a cable end to end from inventory and explicit local LLDP mappings', 
       return undefined
     }),
   )
-  expect((await p.fetchTopology()).network.links).toHaveLength(1)
+  expect((await p.fetchTopology())[0]?.source.network.links).toHaveLength(1)
   expect((await p.getInterfaceNeighbors('g'))[0]).toMatchObject({
     localInterface: 'eth0',
     localInterfaceIdentity: { ifName: 'eth0', ifIndex: 4 },

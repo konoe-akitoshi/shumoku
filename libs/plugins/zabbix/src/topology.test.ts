@@ -1,7 +1,7 @@
 import { rateFromBps, sourceToGraph } from '@shumoku/core'
-import { validateTopologyIdentityContract } from '@shumoku/core/plugin-kit'
+import { validateTopologyIdentityContract } from '@shumoku/plugin-sdk'
 import { describe, expect, it } from 'vitest'
-import { convertZabbixToGraph as convert } from './topology.js'
+import { convertZabbixToGraph as convert, convertZabbixToOriginNetworks } from './topology.js'
 import type { ZabbixHost, ZabbixLldpNeighbor } from './types.js'
 
 const OPTS = { sourceId: 'inst1', observedAt: 1_700_000_000_000 }
@@ -313,5 +313,76 @@ describe('convertZabbixToGraph', () => {
     expect(g.links).toHaveLength(1)
     const link = g.links[0]
     expect([link?.from.node, link?.to.node].sort()).toEqual(['inst1:host:1', 'inst1:host:2'])
+  })
+})
+
+describe('convertZabbixToOriginNetworks', () => {
+  it('separates recorded host inventory, selfReported SNMP/sysName/ports, and neighborReported LLDP', () => {
+    const hosts = [
+      mkHost({
+        hostid: '1',
+        host: '172.16.0.2',
+        name: 'ptxA.noc',
+        interfaces: [{ ip: '172.16.0.2', main: '1', type: '2', useip: '1' }],
+        inventory: { name: 'ptx-a-sys' },
+        hostgroups: [{ groupid: '98', name: 'DC/Core' }],
+      }),
+      mkHost({
+        hostid: '2',
+        host: '172.16.0.3',
+        name: 'leaf1.noc',
+        interfaces: [{ ip: '172.16.0.3', main: '1', type: '2', useip: '1' }],
+        tags: [{ tag: 'PARENT', value: 'upstream-gw' }],
+      }),
+    ]
+    const nbr = new Map<string, ZabbixLldpNeighbor[]>([
+      [
+        '1',
+        [
+          {
+            localIf: 'et-0/0/0',
+            remSysname: 'ext-core',
+            remChassisId: 'aa:bb:cc:dd:ee:ff',
+            remPortId: 'Ethernet1',
+            speedBps: 100_000_000_000,
+          },
+        ],
+      ],
+    ])
+    const descr = new Map([
+      ['1', 'Juniper Networks, Inc. ptx10002-60mr internet router, JUNOS 26.2'],
+    ])
+
+    const networks = convertZabbixToOriginNetworks(hosts, nbr, descr, OPTS)
+    expect(networks.map((n) => n.origin)).toEqual(['recorded', 'selfReported', 'neighborReported'])
+
+    const recorded = networks.find((n) => n.origin === 'recorded')?.source
+    const selfReported = networks.find((n) => n.origin === 'selfReported')?.source
+    const neighborReported = networks.find((n) => n.origin === 'neighborReported')?.source
+    if (!recorded || !selfReported || !neighborReported) throw new Error('expected all 3 origins')
+
+    // Recorded holds hosts, host groups, and PARENT-tag fallback links
+    expect(recorded.network.nodes.some((n) => n.id === 'inst1:host:1')).toBe(true)
+    expect(recorded.network.groups).toHaveLength(1)
+    expect(recorded.network.links).toHaveLength(1)
+    expect(recorded.network.links[0]?.id).toContain(':link:parent:')
+
+    // Self-reported holds sysName, SNMP sysDescr-derived type/product, and local ports under same node id
+    const selfNode = selfReported.network.nodes.find((n) => n.id === 'inst1:host:1')
+    expect(selfNode?.sysName).toBe('ptx-a-sys')
+    expect(selfNode?.type).toBe('router')
+    expect(selfNode?.ports?.map((p) => p.name)).toEqual(['et-0/0/0'])
+
+    // Neighbor-reported holds LLDP links and external LLDP peers
+    expect(neighborReported.network.links).toHaveLength(1)
+    expect(neighborReported.network.nodes.some((n) => n.id === 'inst1:ext:ext-core')).toBe(true)
+
+    // Every origin network satisfies the identity contract on its own
+    for (const entry of networks) {
+      expect(validateTopologyIdentityContract(entry.source)).toEqual({
+        nodesMissingIdentity: [],
+        portsMissingName: [],
+      })
+    }
   })
 })

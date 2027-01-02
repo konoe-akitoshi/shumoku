@@ -1,6 +1,5 @@
-import type { PluginRegistryInterface } from '@shumoku/core'
 import { sourceToGraph } from '@shumoku/core'
-import { validateTopologyIdentityContract } from '@shumoku/core/plugin-kit'
+import { type PluginRegistryInterface, validateTopologyIdentityContract } from '@shumoku/plugin-sdk'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fixtureFetch } from './fixtures/index.js'
 import { register } from './index.js'
@@ -117,11 +116,14 @@ describe('options schema', () => {
 describe('NetBoxPlugin against the recorded NetBox', () => {
   it('fetches a topology that meets the identity contract', async () => {
     vi.stubGlobal('fetch', fixtureFetch())
-    const source = await plugin().fetchTopology({
+    const [entry] = await plugin().fetchTopology({
       cloudClusterTypes: ['aws'],
       roleTypes: ['hypervisor=server', 'wireless-bridge=access-point', 'vpn-gateway=router'],
       groupDepth: 'location',
     })
+    expect(entry?.origin).toBe('recorded')
+    if (!entry) throw new Error('expected recorded network')
+    const source = entry.source
     const net = source.network
     expect(net.nodes.find((n) => n.id === 'cluster-aws-ap-northeast-1')?.type).toBe('cloud')
     expect(net.nodes.find((n) => n.id === 'hq-esx1')?.type).toBe('server')
@@ -138,7 +140,9 @@ describe('NetBoxPlugin against the recorded NetBox', () => {
     vi.stubGlobal('fetch', fixtureFetch())
     const p = plugin()
     const hosts = await p.getHosts()
-    const source = await p.fetchTopology({})
+    const [entry] = await p.fetchTopology({})
+    if (!entry) throw new Error('expected recorded network')
+    const source = entry.source
     const rt1 = hosts.find((h) => h.name === 'hq-rt1')
     expect(rt1?.identity).toEqual({
       mgmtIp: '10.0.99.1',

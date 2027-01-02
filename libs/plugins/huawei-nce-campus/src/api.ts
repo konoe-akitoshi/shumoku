@@ -14,7 +14,7 @@
  * the credentials.
  */
 
-import { HttpClient, HttpError } from '@shumoku/plugin-sdk'
+import { HttpClient, HttpError } from '@shumoku/plugin-sdk/http'
 import type { HuaweiNceCampusConfig, NcePagedResponse, NceTokenResponse } from './types.js'
 
 /** Re-login this long after obtaining a token (server default idle is longer). */

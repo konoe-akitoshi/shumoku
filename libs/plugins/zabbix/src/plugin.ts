@@ -4,37 +4,39 @@
  * Provides metrics, hosts, and alerts capabilities.
  */
 
-import type {
-  Alert,
-  AlertQueryOptions,
-  AlertSeverity,
-  AlertsCapable,
-  ConfigOption,
-  ConfigOptionsCapable,
-  ConnectionResult,
-  DataSourceCapability,
-  DataSourcePlugin,
-  DiscoveredMetric,
-  Host,
-  HostItem,
-  HostsCapable,
-  Identity,
-  InterfaceNeighbor,
-  LinkMetrics,
-  LinkMetricsMapping,
-  MetricsCapable,
-  MetricsData,
-  MetricsMapping,
-  MetricsStatus,
-  MonitoringHealth,
-  NodeMetrics,
-  SourceNetwork,
-  TopologyCapable,
-} from '@shumoku/core'
-import { addHttpWarning, buildIdentity, mapWithConcurrency } from '@shumoku/core'
-import { createHttpClient, type HttpClient } from '@shumoku/plugin-sdk'
+import type { Identity } from '@shumoku/core'
+import {
+  type Alert,
+  type AlertQueryOptions,
+  type AlertSeverity,
+  type AlertsCapable,
+  addHttpWarning,
+  buildIdentity,
+  type ConfigOption,
+  type ConfigOptionsCapable,
+  type ConnectionResult,
+  type DataSourceCapability,
+  type DataSourcePlugin,
+  type DiscoveredMetric,
+  type Host,
+  type HostItem,
+  type HostsCapable,
+  type InterfaceNeighbor,
+  type LinkMetrics,
+  type LinkMetricsMapping,
+  mapWithConcurrency,
+  type MetricsCapable,
+  type MetricsData,
+  type MetricsMapping,
+  type MetricsStatus,
+  type MonitoringHealth,
+  type NodeMetrics,
+  type OriginNetwork,
+  type TopologyCapable,
+} from '@shumoku/plugin-sdk'
+import { createHttpClient, type HttpClient } from '@shumoku/plugin-sdk/http'
 import { interfaceOfItemName, keyBracket, withoutAlias } from './interface-name.js'
-import { convertZabbixToGraph } from './topology.js'
+import { convertZabbixToOriginNetworks } from './topology.js'
 import type {
   ZabbixHost,
   ZabbixItem,
@@ -820,7 +822,7 @@ export class ZabbixPlugin
    * direct SNMP reach (Zabbix is the collector). Scoped by `options.hostGroups`.
    * See `apps/server/docs/design/zabbix-lldp-topology.md`.
    */
-  async fetchTopology(options?: Record<string, unknown>): Promise<SourceNetwork> {
+  async fetchTopology(options?: Record<string, unknown>): Promise<OriginNetwork[]> {
     const opts = options as ZabbixTopologyOptions | undefined
     // `hostGroups` carries group NAMES (the option picker's value vocabulary);
     // resolve them to groupids here since host.get only filters by id.
@@ -857,7 +859,7 @@ export class ZabbixPlugin
     )
 
     const sourceId = this.config?.instanceId ?? 'zabbix'
-    return convertZabbixToGraph(hosts, neighborsByHostId, sysDescrByHostId, {
+    return convertZabbixToOriginNetworks(hosts, neighborsByHostId, sysDescrByHostId, {
       sourceId,
       observedAt: Date.now(),
       ...(opts?.groupBy !== undefined ? { groupBy: opts.groupBy } : {}),

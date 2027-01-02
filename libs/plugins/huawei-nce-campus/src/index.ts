@@ -1,7 +1,7 @@
 export { HuaweiNceCampusPlugin } from './plugin.js'
 export type { HuaweiNceCampusConfig } from './types.js'
 
-import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/core'
+import type { PluginConfigSchema, PluginRegistryInterface } from '@shumoku/plugin-sdk'
 import { HuaweiNceCampusPlugin } from './plugin.js'
 
 /** Self-description: the host renders this form and validates config from it. */

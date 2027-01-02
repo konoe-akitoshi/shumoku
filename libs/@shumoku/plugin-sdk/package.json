@@ -2,7 +2,7 @@
   "name": "@shumoku/plugin-sdk",
   "version": "0.1.1",
   "private": true,
-  "description": "Node-runtime SDK for shumoku data source plugins (HTTP client, pagination)",
+  "description": "SDK for shumoku data source plugins (types, pure kit, identity; Node HTTP client under /http)",
   "type": "module",
   "engines": {
     "node": ">=22.19"
@@ -14,15 +14,19 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./http": {
+      "types": "./dist/http.d.ts",
+      "import": "./dist/http.js"
     }
   },
   "scripts": {
-    "build": "tsc",
     "dev": "tsc --watch",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@shumoku/core": "workspace:*",
     "undici": "^8.14.1"
   }
 }

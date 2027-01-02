@@ -6,7 +6,7 @@
  * happening now, nor keep the topology red.
  */
 
-import { severityRank } from '@shumoku/core/plugin-kit'
+import { severityRank } from '@shumoku/plugin-sdk'
 import type { Alert, AlertSeverity } from '#lib/types.js'
 
 export interface AlertGroup {

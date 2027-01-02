@@ -11,7 +11,7 @@
  * them all as a MAC turns a name into a run of hex. So the subtype decides.
  */
 
-import { normalizeMacKey } from '@shumoku/core'
+import { normalizeMacKey } from '@shumoku/plugin-sdk'
 
 /** What an LLDP id turned out to be. */
 export type LldpId =

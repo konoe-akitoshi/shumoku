@@ -28,6 +28,7 @@
   "dependencies": {
     "@appulsauce/svelte-grid": "^2.3.0",
     "@shumoku/core": "workspace:*",
+    "@shumoku/plugin-sdk": "workspace:*",
     "@shumoku/renderer": "workspace:*",
     "@tanstack/svelte-virtual": "^3.13.57",
     "bits-ui": "catalog:",

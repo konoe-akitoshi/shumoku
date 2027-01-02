@@ -140,6 +140,11 @@ describe('HttpClient', () => {
       upstream.end()
     })
     await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve))
+    vi.stubEnv('http_proxy', undefined)
+    vi.stubEnv('https_proxy', undefined)
+    vi.stubEnv('HTTPS_PROXY', undefined)
+    vi.stubEnv('no_proxy', undefined)
+    vi.stubEnv('NO_PROXY', undefined)
     vi.stubEnv('HTTP_PROXY', `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`)
     try {
       const client = createHttpClient({ baseUrl: 'http://upstream.invalid', insecure: true })
@@ -157,11 +162,14 @@ describe('HttpClient', () => {
   it('sends an insecure request on Node', async () => {
     const server = createServer((_req, res) => res.end('{"ok":true}'))
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    vi.stubEnv('http_proxy', undefined)
+    vi.stubEnv('HTTP_PROXY', undefined)
     try {
       const { port } = server.address() as AddressInfo
       const client = createHttpClient({ baseUrl: `http://127.0.0.1:${port}`, insecure: true })
       expect(await client.json('/x')).toEqual({ ok: true })
     } finally {
+      vi.unstubAllEnvs()
       server.close()
     }
   })

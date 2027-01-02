@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { hasNativeApi, missingCapabilityMethods } from '@shumoku/core'
+import { hasNativeApi, missingCapabilityMethods } from '@shumoku/plugin-sdk'
 import { describe, expect, it, vi } from 'vitest'
 import { loadSandboxedPlugin } from './sandboxed-plugin.js'
 

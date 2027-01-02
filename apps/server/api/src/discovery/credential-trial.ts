@@ -13,7 +13,7 @@
  * so the trial never claims to tell them apart.
  */
 
-import { mapWithConcurrency } from '@shumoku/core'
+import { mapWithConcurrency } from '@shumoku/plugin-sdk'
 import { SnmpClient } from './snmp-client.js'
 
 /** sysObjectID.0 — every SNMP agent answers it, and it is one small value. */

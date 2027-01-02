@@ -19,7 +19,7 @@
  */
 
 import type { inputModel, NodeObservation, SourceNetwork } from '@shumoku/core'
-import { deviceAttributes } from '@shumoku/core/plugin-kit'
+import { deviceAttributes } from '@shumoku/plugin-sdk'
 import { type NeighborEntry, readNeighborCache } from './arp.js'
 import { expandTargets } from './cidr.js'
 import { probeReachable, type ReachabilityResult } from './reachability.js'

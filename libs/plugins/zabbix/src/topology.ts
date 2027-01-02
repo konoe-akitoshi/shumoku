@@ -15,16 +15,22 @@
  *   - device   ← parsed from inventory.{type,vendor,model,hardware} + SNMP sysDescr
  */
 
-import type {
-  DeviceAttributes,
-  HardwareSpec,
-  inputModel,
-  NodeObservation,
-  PortObservation,
-  Provenance,
-  SourceNetwork,
+import {
+  DeviceType,
+  type HardwareSpec,
+  type inputModel,
+  type NodeObservation,
+  type PortObservation,
+  type Provenance,
+  rateFromBps,
+  type SourceNetwork,
 } from '@shumoku/core'
-import { DeviceType, deviceAttributes, rateFromBps, vendorIdsOf } from '@shumoku/core'
+import {
+  type DeviceAttributes,
+  deviceAttributes,
+  type OriginNetwork,
+  vendorIdsOf,
+} from '@shumoku/plugin-sdk'
 import type { ZabbixHost, ZabbixLldpNeighbor } from './types.js'
 
 export type GroupBy = 'none' | 'hostgroup'
@@ -303,6 +309,324 @@ export function convertZabbixToGraph(
       ...(grouping.ids.length > 0 && { groups: groupObs }),
     },
   }
+}
+
+/**
+ * Convert hosts + their LLDP adjacencies (and SNMP sysDescr) into origin-separated networks:
+ * - `recorded`:         Zabbix host registry (host.get, host groups, structured inventory, PARENT-tag links).
+ * - `selfReported`:     device-reported identity/facts (`inventory.name` sysName, SNMP sysDescr, local LLDP ports).
+ * - `neighborReported`: LLDP neighbor links and external LLDP peers.
+ *
+ * The same node id (`${sourceId}:host:${hostid}`) is reused across networks to denote the same device.
+ */
+export function convertZabbixToOriginNetworks(
+  hosts: ZabbixHost[],
+  neighborsByHostId: Map<string, ZabbixLldpNeighbor[]>,
+  sysDescrByHostId: Map<string, string>,
+  options: ConvertOptions,
+): OriginNetwork[] {
+  const { sourceId, observedAt } = options
+  const groupBy: GroupBy = options.groupBy ?? 'hostgroup'
+  const includeExternal = options.includeExternalNeighbors ?? true
+  const parentTag = options.parentTag ?? 'PARENT'
+
+  // --- 1. Recorded host nodes & groups ------------------------------------
+  const staged: StagedNode[] = []
+  const stagedByHostId = new Map<string, StagedNode>()
+  const recordedObsNodes: Record<string, NodeObs> = {}
+  const nodeIdBySysName = new Map<string, string>()
+
+  for (const host of hosts) {
+    const realSysname = host.inventory?.['name']?.trim() || undefined
+    const id = `${sourceId}:host:${host.hostid}`
+    const label = host.name || host.host || host.hostid
+    const recordedSpec = deriveSpec(host, undefined)
+    const attributes = deviceAttributes({ address: pickMgmtIp(host) })
+    const vendorIds = vendorIdsOf({ 'zabbix-hostid': host.hostid })
+    recordedObsNodes[id] = {
+      ...(vendorIds ? { vendorIds } : {}),
+      provenance: { source: sourceId, observedAt },
+      metadata: {
+        hostname: host.name || host.host,
+        zabbixHostId: host.hostid,
+        zabbixHost: host.host,
+        zabbixStatus: host.status === '0' ? 'monitored' : 'unmonitored',
+        hostGroups: (host.hostgroups ?? []).map((g) => g.name),
+      },
+    }
+    const entry: StagedNode = { node: nodeOf(id, label, recordedSpec, attributes), host }
+    staged.push(entry)
+    stagedByHostId.set(host.hostid, entry)
+    if (realSysname) nodeIdBySysName.set(realSysname, id)
+    if (host.host) nodeIdBySysName.set(host.host, id)
+    if (host.name) nodeIdBySysName.set(host.name, id)
+  }
+
+  const grouping =
+    groupBy === 'hostgroup'
+      ? groupByHostGroup(staged, sourceId, options.groupExclude ?? [])
+      : { groups: [], ids: [], groupByHostId: new Map<string, string>() }
+  const groupObs: Record<string, { provenance: Provenance }> = {}
+  for (const id of grouping.ids) groupObs[id] = { provenance: { source: sourceId, observedAt } }
+
+  const nodePairKey = (a: string, b: string): string => [a, b].sort().join('::')
+
+  // --- 2. Self-reported facts (sysName, SNMP sysDescr, local LLDP ports) --
+  const selfNodes: inputModel.Node[] = []
+  const selfObsNodes: Record<string, NodeObs> = {}
+  const selfPortsByNode = new Map<string, inputModel.Port[]>()
+
+  const ensurePortIn = (
+    obsMap: Record<string, NodeObs>,
+    portsMap: Map<string, inputModel.Port[]>,
+    nodeId: string,
+    label: string,
+    speedBps?: number,
+  ): string => {
+    const obs = obsMap[nodeId]
+    if (!obs) return label
+    const ports = obs.ports ?? {}
+    obs.ports = ports
+    if (ports[label]) return label
+    ports[label] = { provenance: { source: sourceId } }
+    const speed = speedLabel(speedBps)
+    portsMap.set(nodeId, [
+      ...(portsMap.get(nodeId) ?? []),
+      { name: label, ...(speed && { speed }) },
+    ])
+    return label
+  }
+
+  // --- 3. Neighbor-reported LLDP links & external peers -------------------
+  const lldpExternalNodes = new Map<string, inputModel.Node>()
+  const lldpLinks: inputModel.Link[] = []
+  const lldpPortsByNode = new Map<string, inputModel.Port[]>()
+  const lldpObsNodes: Record<string, NodeObs> = {}
+  const lldpObsLinks: Record<string, { provenance: Provenance }> = {}
+  const lldpHostNodes = new Map<string, inputModel.Node>()
+  const seenLldpLinks = new Set<string>()
+  const linkedNodePairs = new Set<string>()
+
+  const ensureLldpHostNode = (host: ZabbixHost, id: string): void => {
+    if (lldpHostNodes.has(id)) return
+    const realSysname = host.inventory?.['name']?.trim() || undefined
+    const vendorIds = vendorIdsOf({ 'zabbix-hostid': host.hostid })
+    lldpHostNodes.set(id, {
+      id,
+      ...deviceAttributes({ address: pickMgmtIp(host), sysName: realSysname }),
+    })
+    lldpObsNodes[id] = {
+      ...(vendorIds ? { vendorIds } : {}),
+      provenance: { source: sourceId, observedAt },
+    }
+  }
+
+  const resolveLldpRemote = (sysName: string, chassisId?: string): string | undefined => {
+    const hostNodeId = nodeIdBySysName.get(sysName)
+    if (hostNodeId) {
+      const target = staged.find((s) => s.node.id === hostNodeId)
+      if (target) ensureLldpHostNode(target.host, hostNodeId)
+      return hostNodeId
+    }
+    if (!includeExternal) return undefined
+    let ext = lldpExternalNodes.get(sysName)
+    if (!ext) {
+      ext = {
+        id: `${sourceId}:ext:${sysName}`,
+        label: sysName,
+        ...deviceAttributes({ sysName, chassisId }),
+      }
+      lldpExternalNodes.set(sysName, ext)
+      lldpObsNodes[ext.id] = {
+        provenance: { source: sourceId, observedAt },
+        metadata: { external: true, hostname: sysName },
+      }
+    }
+    return ext.id
+  }
+
+  for (const host of hosts) {
+    const local = stagedByHostId.get(host.hostid)
+    if (!local) continue
+    const localId = local.node.id
+    const neighbors = neighborsByHostId.get(host.hostid) ?? []
+
+    // Self-reported node entry if the device reported sysName, sysDescr, or local LLDP ports
+    const realSysname = host.inventory?.['name']?.trim() || undefined
+    const sysDescr = sysDescrByHostId.get(host.hostid)
+    const localIfs = neighbors.filter((nbr) => Boolean(nbr.localIf))
+    if (realSysname || sysDescr || localIfs.length > 0) {
+      const vendorIds = vendorIdsOf({ 'zabbix-hostid': host.hostid })
+      selfObsNodes[localId] = {
+        ...(vendorIds ? { vendorIds } : {}),
+        provenance: { source: sourceId, observedAt },
+      }
+      for (const nbr of localIfs) {
+        if (nbr.localIf) {
+          ensurePortIn(selfObsNodes, selfPortsByNode, localId, nbr.localIf, nbr.speedBps)
+        }
+      }
+      const selfSpec = sysDescr ? deriveSpec(host, sysDescr) : { kind: 'hardware' as const }
+      const selfAttrs = deviceAttributes({ address: pickMgmtIp(host), sysName: realSysname })
+      const product = productOf(selfSpec)
+      const ports = selfPortsByNode.get(localId)
+      selfNodes.push({
+        id: localId,
+        ...selfAttrs,
+        ...(selfSpec.type && { type: selfSpec.type }),
+        ...(product && { product }),
+        ...(ports && { ports }),
+      })
+    }
+
+    for (const nbr of neighbors) {
+      if (!nbr.localIf || NO_NEIGHBOR.test(nbr.remSysname)) continue
+      const remoteId = resolveLldpRemote(nbr.remSysname, nbr.remChassisId)
+      if (!remoteId || remoteId === localId) continue
+
+      ensureLldpHostNode(host, localId)
+      const localPort = ensurePortIn(
+        lldpObsNodes,
+        lldpPortsByNode,
+        localId,
+        nbr.localIf,
+        nbr.speedBps,
+      )
+      const remotePort = ensurePortIn(
+        lldpObsNodes,
+        lldpPortsByNode,
+        remoteId,
+        nbr.remPortId?.trim() || `to-${host.hostid}-${nbr.localIf}`,
+      )
+
+      const key = nodePairKey(`${localId}|${localPort}`, `${remoteId}|${remotePort}`)
+      if (seenLldpLinks.has(key)) continue
+      seenLldpLinks.add(key)
+      linkedNodePairs.add(nodePairKey(localId, remoteId))
+
+      const linkId = `${sourceId}:link:${lldpLinks.length}`
+      lldpLinks.push({
+        id: linkId,
+        endpoints: [
+          { node: localId, port: localPort },
+          { node: remoteId, port: remotePort },
+        ],
+        ...(nbr.speedBps && nbr.speedBps > 0 && { speed: rateFromBps(nbr.speedBps) }),
+      })
+      lldpObsLinks[linkId] = { provenance: { source: sourceId, observedAt } }
+    }
+  }
+
+  // --- 4. Recorded PARENT-tag fallback links ------------------------------
+  const recordedExternalNodes = new Map<string, inputModel.Node>()
+  const recordedLinks: inputModel.Link[] = []
+  const recordedPortsByNode = new Map<string, inputModel.Port[]>()
+  const recordedObsLinks: Record<string, { provenance: Provenance }> = {}
+
+  if (parentTag) {
+    for (const { node, host } of staged) {
+      const up = host.tags?.find((t) => t.tag === parentTag)?.value?.trim()
+      if (!up) continue
+      let upstreamId = nodeIdBySysName.get(up)
+      if (!upstreamId && includeExternal) {
+        let ext = recordedExternalNodes.get(up)
+        if (!ext) {
+          ext = {
+            id: `${sourceId}:ext:${up}`,
+            label: up,
+            ...deviceAttributes({ sysName: up }),
+          }
+          recordedExternalNodes.set(up, ext)
+          recordedObsNodes[ext.id] = {
+            provenance: { source: sourceId, observedAt },
+            metadata: { external: true, hostname: up },
+          }
+        }
+        upstreamId = ext.id
+      }
+      if (!upstreamId || upstreamId === node.id) continue
+      if (linkedNodePairs.has(nodePairKey(node.id, upstreamId))) continue
+      linkedNodePairs.add(nodePairKey(node.id, upstreamId))
+
+      const fromPort = ensurePortIn(recordedObsNodes, recordedPortsByNode, node.id, `parent:${up}`)
+      const toPort = ensurePortIn(
+        recordedObsNodes,
+        recordedPortsByNode,
+        upstreamId,
+        `child:${host.name || host.hostid}`,
+      )
+      const linkId = `${sourceId}:link:parent:${recordedLinks.length}`
+      recordedLinks.push({
+        id: linkId,
+        endpoints: [
+          { node: node.id, port: fromPort },
+          { node: upstreamId, port: toPort },
+        ],
+      })
+      recordedObsLinks[linkId] = { provenance: { source: sourceId, observedAt } }
+    }
+  }
+
+  const withPortsFrom = (
+    portsMap: Map<string, inputModel.Port[]>,
+    node: inputModel.Node,
+  ): inputModel.Node => {
+    const ports = portsMap.get(node.id)
+    return ports ? { ...node, ports } : node
+  }
+
+  const recordedNodes = [
+    ...staged.map((s) => {
+      const group = grouping.groupByHostId.get(s.host.hostid)
+      return withPortsFrom(recordedPortsByNode, group ? { ...s.node, group } : s.node)
+    }),
+    ...[...recordedExternalNodes.values()].map((n) => withPortsFrom(recordedPortsByNode, n)),
+  ]
+
+  const result: OriginNetwork[] = [
+    {
+      origin: 'recorded',
+      source: {
+        network: {
+          name: 'Zabbix',
+          nodes: recordedNodes,
+          links: recordedLinks,
+          ...(grouping.groups.length > 0 && { groups: grouping.groups }),
+        },
+        observation: {
+          nodes: recordedObsNodes,
+          ...(Object.keys(recordedObsLinks).length > 0 && { links: recordedObsLinks }),
+          ...(grouping.ids.length > 0 && { groups: groupObs }),
+        },
+      },
+    },
+  ]
+
+  if (selfNodes.length > 0) {
+    result.push({
+      origin: 'selfReported',
+      source: {
+        network: { name: 'Zabbix', nodes: selfNodes, links: [] },
+        observation: { nodes: selfObsNodes },
+      },
+    })
+  }
+
+  if (lldpLinks.length > 0 || lldpExternalNodes.size > 0) {
+    const neighborNodes = [
+      ...[...lldpHostNodes.values()].map((n) => withPortsFrom(lldpPortsByNode, n)),
+      ...[...lldpExternalNodes.values()].map((n) => withPortsFrom(lldpPortsByNode, n)),
+    ]
+    result.push({
+      origin: 'neighborReported',
+      source: {
+        network: { name: 'Zabbix', nodes: neighborNodes, links: lldpLinks },
+        observation: { nodes: lldpObsNodes, links: lldpObsLinks },
+      },
+    })
+  }
+
+  return result
 }
 
 /**

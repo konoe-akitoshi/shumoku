@@ -1,12 +1,12 @@
+import type { Attachment, inputModel, ObservationLayer, SourceNetwork } from '@shumoku/core'
 import {
-  type Attachment,
   buildIdentity,
   type DataSourcePlugin,
   type Host,
-  type ObservationLayer,
-  type SourceNetwork,
+  type OriginNetwork,
+  type PluginOrigin,
   type TopologyCapable,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 import { hasHostsCapability, hasMetricsCapability } from '../plugins/types.js'
 
 type NodeObservationEntry = NonNullable<ObservationLayer['nodes']>[string]
@@ -72,13 +72,187 @@ export async function fetchSourceTopology(
   plugin: DataSourcePlugin & TopologyCapable,
   sourceId: string,
   options?: Record<string, unknown>,
-): Promise<SourceNetwork> {
-  const source = await plugin.fetchTopology(options)
+): Promise<OriginNetwork[]> {
+  const networks = await plugin.fetchTopology(options)
   if (
     options?.['autoBindMetrics'] !== true ||
     !hasHostsCapability(plugin) ||
     !hasMetricsCapability(plugin)
   )
-    return source
-  return bindSourceHosts(source, await plugin.getHosts(), sourceId)
+    return networks
+  const hosts = await plugin.getHosts()
+  return networks.map((entry) => ({
+    origin: entry.origin,
+    source: bindSourceHosts(entry.source, hosts, sourceId),
+  }))
+}
+
+const ORIGIN_PRECEDENCE: Record<PluginOrigin, number> = {
+  selfReported: 3,
+  recorded: 2,
+  neighborReported: 1,
+}
+
+function mergePorts(
+  base: readonly inputModel.Port[] | undefined,
+  incoming: readonly inputModel.Port[] | undefined,
+): inputModel.Port[] | undefined {
+  if (!base?.length && !incoming?.length) return undefined
+  const byName = new Map<string, inputModel.Port>()
+  for (const port of base ?? []) byName.set(port.name, port)
+  for (const port of incoming ?? []) {
+    const prev = byName.get(port.name)
+    byName.set(port.name, prev ? { ...port, ...prev } : port)
+  }
+  return [...byName.values()]
+}
+
+function mergeNode(base: inputModel.Node, incoming: inputModel.Node): inputModel.Node {
+  const ports = mergePorts(base.ports, incoming.ports)
+  return {
+    ...incoming,
+    ...base,
+    ...(ports && { ports }),
+  }
+}
+
+function mergeNodeObservation(
+  base: NodeObservationEntry,
+  incoming: NodeObservationEntry,
+): NodeObservationEntry {
+  const vendorIds =
+    base.vendorIds || incoming.vendorIds ? { ...incoming.vendorIds, ...base.vendorIds } : undefined
+  const metadata =
+    base.metadata || incoming.metadata ? { ...incoming.metadata, ...base.metadata } : undefined
+  const ports = base.ports || incoming.ports ? { ...incoming.ports, ...base.ports } : undefined
+  const attachments =
+    base.attachments || incoming.attachments
+      ? [...(base.attachments ?? []), ...(incoming.attachments ?? [])]
+      : undefined
+  return {
+    ...incoming,
+    ...base,
+    ...(vendorIds && { vendorIds }),
+    ...(metadata && { metadata }),
+    ...(ports && { ports }),
+    ...(attachments && { attachments }),
+  }
+}
+
+/**
+ * Bridge origin-separated networks from one plugin sync into a single `SourceNetwork` +
+ * representative `PluginOrigin` for the existing contribution store and resolver.
+ *
+ * Same node id across networks in one sync denotes the same device, so nodes and observations
+ * with the same id are merged (preferring `selfReported` > `recorded` > `neighborReported`).
+ */
+export function collapseOriginNetworks(networks: readonly OriginNetwork[]): {
+  source: SourceNetwork
+  origin: PluginOrigin
+} {
+  if (networks.length === 0) {
+    return { source: { network: { nodes: [], links: [] } }, origin: 'selfReported' }
+  }
+  const first = networks[0]
+  if (networks.length === 1 && first) {
+    return { source: first.source, origin: first.origin }
+  }
+
+  // Order highest-precedence origin first so `mergeNode` prefers selfReported > recorded > neighborReported.
+  const ordered = [...networks].sort(
+    (a, b) => ORIGIN_PRECEDENCE[b.origin] - ORIGIN_PRECEDENCE[a.origin],
+  )
+  const hasSelf = networks.some((n) => n.origin === 'selfReported')
+  const hasNeighbor = networks.some((n) => n.origin === 'neighborReported')
+  const origin: PluginOrigin = hasSelf
+    ? 'selfReported'
+    : hasNeighbor
+      ? 'neighborReported'
+      : 'recorded'
+
+  const nodesById = new Map<string, inputModel.Node>()
+  const groupsById = new Map<string, inputModel.Group>()
+  const links: inputModel.Link[] = []
+  const seenLinkIds = new Set<string>()
+  const segments: inputModel.Segment[] = []
+  const routingDomains: inputModel.RoutingDomain[] = []
+  const connections: inputModel.Connection[] = []
+  const redundancy: inputModel.Redundancy[] = []
+  const terminations: inputModel.Termination[] = []
+
+  const obsNodes: Record<string, NodeObservationEntry> = {}
+  const obsLinks: Record<string, NonNullable<ObservationLayer['links']>[string]> = {}
+  const obsGroups: Record<string, NonNullable<ObservationLayer['groups']>[string]> = {}
+  const drawingNodes: Record<
+    string,
+    NonNullable<NonNullable<SourceNetwork['drawing']>['nodes']>[string]
+  > = {}
+
+  let name: string | undefined
+  let description: string | undefined
+
+  for (const entry of ordered) {
+    const net = entry.source.network
+    if (!name && net.name) name = net.name
+    if (!description && net.description) description = net.description
+
+    for (const node of net.nodes) {
+      const prev = nodesById.get(node.id)
+      nodesById.set(node.id, prev ? mergeNode(prev, node) : node)
+    }
+    for (const group of net.groups ?? []) {
+      if (!groupsById.has(group.id)) groupsById.set(group.id, group)
+    }
+    for (const link of net.links) {
+      if (link.id) {
+        if (seenLinkIds.has(link.id)) continue
+        seenLinkIds.add(link.id)
+      }
+      links.push(link)
+    }
+    if (net.segments) segments.push(...net.segments)
+    if (net.routingDomains) routingDomains.push(...net.routingDomains)
+    if (net.connections) connections.push(...net.connections)
+    if (net.redundancy) redundancy.push(...net.redundancy)
+    if (net.terminations) terminations.push(...net.terminations)
+
+    for (const [id, obs] of Object.entries(entry.source.observation?.nodes ?? {})) {
+      const prev = obsNodes[id]
+      obsNodes[id] = prev ? mergeNodeObservation(prev, obs) : obs
+    }
+    for (const [id, obs] of Object.entries(entry.source.observation?.links ?? {})) {
+      if (!obsLinks[id]) obsLinks[id] = obs
+    }
+    for (const [id, obs] of Object.entries(entry.source.observation?.groups ?? {})) {
+      if (!obsGroups[id]) obsGroups[id] = obs
+    }
+    for (const [id, draw] of Object.entries(entry.source.drawing?.nodes ?? {})) {
+      if (!drawingNodes[id]) drawingNodes[id] = draw
+    }
+  }
+
+  const observation: ObservationLayer = {
+    ...(Object.keys(obsNodes).length > 0 && { nodes: obsNodes }),
+    ...(Object.keys(obsLinks).length > 0 && { links: obsLinks }),
+    ...(Object.keys(obsGroups).length > 0 && { groups: obsGroups }),
+  }
+
+  const source: SourceNetwork = {
+    network: {
+      ...(name && { name }),
+      ...(description && { description }),
+      nodes: [...nodesById.values()],
+      links,
+      ...(groupsById.size > 0 && { groups: [...groupsById.values()] }),
+      ...(segments.length > 0 && { segments }),
+      ...(routingDomains.length > 0 && { routingDomains }),
+      ...(connections.length > 0 && { connections }),
+      ...(redundancy.length > 0 && { redundancy }),
+      ...(terminations.length > 0 && { terminations }),
+    },
+    ...(Object.keys(observation).length > 0 && { observation }),
+    ...(Object.keys(drawingNodes).length > 0 && { drawing: { nodes: drawingNodes } }),
+  }
+
+  return { source, origin }
 }

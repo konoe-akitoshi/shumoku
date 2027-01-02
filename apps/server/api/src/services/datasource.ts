@@ -5,7 +5,7 @@ import { fetchSourceTopology } from './source-topology.js'
  * Manages data source connections using plugin architecture
  */
 
-import type { Alert, AlertQueryOptions, DataSourcePlugin, SourceNetwork } from '@shumoku/core'
+import type { Alert, AlertQueryOptions, DataSourcePlugin, OriginNetwork } from '@shumoku/plugin-sdk'
 import { generateId, getDatabase, timestamp } from '../db/index.js'
 import type { Database } from '../db/sqlite.js'
 import {
@@ -398,7 +398,7 @@ export class DataSourceService {
   async fetchTopology(
     id: string,
     options?: Record<string, unknown>,
-  ): Promise<SourceNetwork | null> {
+  ): Promise<OriginNetwork[] | null> {
     const plugin = await this.getPlugin(id)
     if (!plugin || !hasTopologyCapability(plugin)) {
       return null
@@ -413,7 +413,7 @@ export class DataSourceService {
   async fetchTopologyWithOptionsJson(
     dataSourceId: string,
     optionsJson?: string,
-  ): Promise<SourceNetwork | null> {
+  ): Promise<OriginNetwork[] | null> {
     const plugin = await this.getPlugin(dataSourceId)
     if (!plugin) return null
     const options = parseSyncOptions(plugin.type, optionsJson)

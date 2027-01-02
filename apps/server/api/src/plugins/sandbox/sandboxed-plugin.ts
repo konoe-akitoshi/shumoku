@@ -13,7 +13,7 @@ import type {
   NativeApiCapable,
   PluginDescriptor,
   TopologyCapable,
-} from '@shumoku/core'
+} from '@shumoku/plugin-sdk'
 import { EvalFlags, type JSValueHandle } from 'quickjs-wasi'
 import { buildNetPolicy, type NetPolicy } from './net-policy.js'
 import {

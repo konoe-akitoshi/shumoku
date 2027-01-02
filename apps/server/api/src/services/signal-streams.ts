@@ -13,7 +13,7 @@
  */
 
 import { gzipSync } from 'node:zlib'
-import type { MetricsData } from '@shumoku/core'
+import type { MetricsData } from '@shumoku/plugin-sdk'
 import { getDatabase } from '../db/index.js'
 import type { Database } from '../db/sqlite.js'
 

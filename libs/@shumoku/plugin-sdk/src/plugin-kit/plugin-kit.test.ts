@@ -3,6 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { describe, expect, it } from 'vitest'
+import type { PluginConfigSchema } from '../plugin-types.js'
 import {
   type AlertmanagerAlert,
   buildAlertTitle,
@@ -17,8 +18,7 @@ import {
   severityRank,
   validateAgainstSchema,
   vendorIdsOf,
-} from '../../../plugin-kit/index.js'
-import type { PluginConfigSchema } from '../../../plugin-types.js'
+} from './index.js'
 
 describe('severity', () => {
   it('ranks the neutral scale ascending', () => {
@@ -342,8 +342,7 @@ describe('validateAgainstSchema', () => {
 
 describe('validateTopologyIdentityContract', () => {
   it("a node is recognized by its attributes or its source's own id; a port by its name", async () => {
-    const { validateTopologyIdentityContract } =
-      await import('../../../plugin-kit/topology-identity-contract.js')
+    const { validateTopologyIdentityContract } = await import('./topology-identity-contract.js')
     const result = validateTopologyIdentityContract({
       network: {
         name: 't',

@@ -8,10 +8,12 @@
  */
 
 import type { SourceNetwork } from '@shumoku/core'
+import type { Origin } from '@shumoku/plugin-sdk'
 import {
   buildNetwork as build,
   type IngestOptions,
   ingestNetwork as ingest,
+  readContributionOrigin as readOrigin,
 } from '../db/contribution-codec.js'
 import { getDatabase } from '../db/index.js'
 import type { Database } from '../db/sqlite.js'
@@ -36,4 +38,13 @@ export function buildNetwork(
   db: Database = getDatabase(),
 ): SourceNetwork | null {
   return build(topologyId, sourceId, db)
+}
+
+/** Read the stored Origin for `(topologyId, sourceId)`, if recorded. */
+export function readContributionOrigin(
+  topologyId: string,
+  sourceId: string,
+  db: Database = getDatabase(),
+): Origin | undefined {
+  return readOrigin(topologyId, sourceId, db)
 }

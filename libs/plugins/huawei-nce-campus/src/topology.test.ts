@@ -1,5 +1,6 @@
 import type { SourceNetwork } from '@shumoku/core'
-import { sourceToGraph, validateTopologyIdentityContract } from '@shumoku/core'
+import { sourceToGraph } from '@shumoku/core'
+import { validateTopologyIdentityContract } from '@shumoku/plugin-sdk'
 import { describe, expect, it } from 'vitest'
 import { buildTopology, mapDeviceType } from './topology.js'
 import type { NceDevice, NceLldpNeighbor, NceNetworkLink } from './types.js'

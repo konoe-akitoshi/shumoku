@@ -9,7 +9,7 @@
  * External plugins can import these types without server dependencies.
  */
 
-import type { Identity, SourceNetwork } from './models/index.js'
+import type { Identity, SourceNetwork } from '@shumoku/core'
 
 // ============================================
 // Capability Types
@@ -366,21 +366,43 @@ export interface AlertQueryOptions {
 // ============================================
 
 /**
- * Plugin can provide topology: the network it discovered, in the configuration's shape (nodes
- * with their ports, links, groups), with how each node is recognized across sources beside it in
- * the observation layer.
+ * How a network's facts were obtained:
+ * - `authored`         — written directly by an operator in Shumoku (project / manual).
+ * - `recorded`         — documented in an inventory / IPAM / DCIM / monitoring host registry.
+ * - `selfReported`     — read directly from the device itself (e.g. SNMP / controller-managed state).
+ * - `neighborReported` — inferred from a peer's neighbour table (e.g. LLDP / CDP remote entries).
+ */
+export type Origin = 'authored' | 'recorded' | 'selfReported' | 'neighborReported'
+
+/** Origins that a data source plugin can emit (`authored` is reserved for operator-written input). */
+export type PluginOrigin = Exclude<Origin, 'authored'>
+
+/**
+ * A topology network paired with the origin of the facts it carries.
+ * When multiple networks are returned in one sync, reusing the same node id
+ * across networks denotes the same device.
+ */
+export interface OriginNetwork {
+  origin: PluginOrigin
+  source: SourceNetwork
+}
+
+/**
+ * Plugin can provide topology: networks it discovered, separated by origin, in the
+ * configuration's shape (nodes with their ports, links, groups), with how each node is
+ * recognized across sources beside it in the observation layer.
  */
 export interface TopologyCapable {
   /**
-   * Fetch the current topology
+   * Fetch the current topology, separated by origin.
    */
-  fetchTopology(options?: Record<string, unknown>): Promise<SourceNetwork>
+  fetchTopology(options?: Record<string, unknown>): Promise<OriginNetwork[]>
 
   /**
    * Watch for topology changes (optional)
    * Returns a cleanup function
    */
-  watchTopology?(onChange: (source: SourceNetwork) => void): () => void
+  watchTopology?(onChange: (networks: OriginNetwork[]) => void): () => void
 }
 
 /**
@@ -719,9 +741,6 @@ export function missingCapabilityMethods(plugin: DataSourcePlugin): string[] {
  */
 export type PluginFactory = (config: unknown) => DataSourcePlugin
 
-/** What a source's contribution says: what is recorded to be so, or what is observed now. */
-export type SourceClaims = 'record' | 'observation'
-
 /**
  * Self-description of a plugin — the single contract bundled and external
  * plugins both provide. Bundled plugins pass this to `registerDescriptor`;
@@ -740,13 +759,6 @@ export interface PluginDescriptor {
   configSchema?: PluginConfigSchema
   /** Per-use options schema (e.g. topology groupBy/filters), rendered on the Sources page. */
   optionsSchema?: PluginConfigSchema
-  /**
-   * What the topology it supplies says: `record` for what is written down to be so (an
-   * inventory, a design), `observation` (the default) for what the devices say now (LLDP, a
-   * device read). Where a record and an observation put the same cable on different ports, the
-   * merge draws the observed line and keeps the record's ports beside it.
-   */
-  claims?: SourceClaims
   /**
    * Declares this plugin ingests webhooks; the host then shows the generic
    * `/api/webhooks/:type/:id` URL via `getConnectionInfo`. Consumed in Phase 5 (F6).

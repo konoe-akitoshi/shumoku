@@ -10,17 +10,15 @@
  */
 
 import {
-  deviceAttributes,
   type inputModel as input,
   type LinkDrawing,
   type NodeObservation,
-  normalizeMacKey,
   type PortObservation,
   rateFromBps,
   type SourceNetwork,
-  vendorIdsOf,
   writeNetworkModel,
 } from '@shumoku/core'
+import { deviceAttributes, normalizeMacKey, vendorIdsOf } from '@shumoku/plugin-sdk'
 import { contains, hostOf, PrefixIndex } from './net.js'
 import { directCableId } from './paths.js'
 import type {

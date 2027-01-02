@@ -1,4 +1,4 @@
-import type { DataSourcePlugin, Snapshot } from '@shumoku/core'
+import type { DataSourcePlugin, Snapshot } from '@shumoku/plugin-sdk'
 import { describe, expect, it, vi } from 'vitest'
 import type { DataSourceService } from '../services/datasource.js'
 import type { ObservationsService, TopologyObservation } from '../services/observations.js'

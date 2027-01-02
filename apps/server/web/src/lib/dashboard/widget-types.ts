@@ -4,7 +4,7 @@
  * `./widgets.ts`.
  */
 
-import type { PluginConfigSchema } from '@shumoku/core'
+import type { PluginConfigSchema } from '@shumoku/plugin-sdk'
 import type { SquaresFourIcon } from 'phosphor-svelte'
 import type { Component } from 'svelte'
 

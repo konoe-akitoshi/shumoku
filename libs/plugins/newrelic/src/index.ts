@@ -1,4 +1,4 @@
-import type { PluginRegistryInterface } from '@shumoku/core'
+import type { PluginRegistryInterface } from '@shumoku/plugin-sdk'
 import { configSchema } from './config.js'
 import { NewRelicPlugin } from './plugin.js'
 

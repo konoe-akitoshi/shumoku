@@ -478,6 +478,9 @@ importers:
       '@shumoku/core':
         specifier: workspace:*
         version: link:../../../libs/@shumoku/core
+      '@shumoku/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../../libs/@shumoku/plugin-sdk
       '@shumoku/renderer':
         specifier: workspace:*
         version: link:../../../libs/@shumoku/renderer
@@ -569,6 +572,9 @@ importers:
       '@shumoku/core':
         specifier: workspace:*
         version: link:../../../libs/@shumoku/core
+      '@shumoku/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../../libs/@shumoku/plugin-sdk
       '@shumoku/renderer':
         specifier: workspace:*
         version: link:../../../libs/@shumoku/renderer
@@ -658,6 +664,9 @@ importers:
 
   libs/@shumoku/plugin-sdk:
     dependencies:
+      '@shumoku/core':
+        specifier: workspace:*
+        version: link:../core
       undici:
         specifier: ^8.14.1
         version: 8.14.1
@@ -712,18 +721,21 @@ importers:
       '@shumoku/core':
         specifier: workspace:*
         version: link:../../@shumoku/core
+      '@shumoku/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../@shumoku/plugin-sdk
 
   libs/plugins/aruba-instant-on:
     dependencies:
-      '@shumoku/core':
+      '@shumoku/plugin-sdk':
         specifier: workspace:*
-        version: link:../../@shumoku/core
+        version: link:../../@shumoku/plugin-sdk
 
   libs/plugins/grafana:
     dependencies:
-      '@shumoku/core':
+      '@shumoku/plugin-sdk':
         specifier: workspace:*
-        version: link:../../@shumoku/core
+        version: link:../../@shumoku/plugin-sdk
 
   libs/plugins/huawei-nce-campus:
     dependencies:
@@ -748,6 +760,9 @@ importers:
       '@shumoku/core':
         specifier: workspace:*
         version: link:../../@shumoku/core
+      '@shumoku/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../@shumoku/plugin-sdk
 
   libs/plugins/newrelic:
     dependencies:
@@ -763,6 +778,9 @@ importers:
       '@shumoku/core':
         specifier: workspace:*
         version: link:../../@shumoku/core
+      '@shumoku/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../@shumoku/plugin-sdk
 
   libs/plugins/zabbix:
     dependencies:

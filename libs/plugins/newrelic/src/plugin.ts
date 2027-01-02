@@ -1,19 +1,20 @@
-import type {
-  AlertQueryOptions,
-  AlertsCapable,
-  DataSourcePlugin,
-  DiscoveredMetric,
-  Host,
-  HostItem,
-  HostsCapable,
-  InterfaceNeighbor,
-  MetricsCapable,
-  MetricsData,
-  MetricsMapping,
-  SourceNetwork,
-  TopologyCapable,
-} from '@shumoku/core'
-import { flattenObject, validateAgainstSchema } from '@shumoku/core/plugin-kit'
+import {
+  type AlertQueryOptions,
+  type AlertsCapable,
+  type DataSourcePlugin,
+  type DiscoveredMetric,
+  flattenObject,
+  type Host,
+  type HostItem,
+  type HostsCapable,
+  type InterfaceNeighbor,
+  type MetricsCapable,
+  type MetricsData,
+  type MetricsMapping,
+  type OriginNetwork,
+  type TopologyCapable,
+  validateAgainstSchema,
+} from '@shumoku/plugin-sdk'
 import { issueAlerts, readIssues } from './alerts.js'
 import { NewRelicClient } from './client.js'
 import { configSchema, type NewRelicConfig } from './config.js'
@@ -164,7 +165,7 @@ export class NewRelicPlugin
       throw new Error(result.warnings[0])
     return result
   }
-  async fetchTopology(): Promise<SourceNetwork> {
+  async fetchTopology(): Promise<OriginNetwork[]> {
     const inventory = await this.inventory(true)
     const neighbors = await this.neighbors(inventory)
     const warnings = [...inventory.warnings, ...neighbors.warnings]
@@ -175,11 +176,16 @@ export class NewRelicPlugin
       observed[entry.node.id] = entry.observation
       if (entry.drawing) icons[entry.node.id] = entry.drawing
     }
-    return {
-      network: { name: 'New Relic', nodes: entries.map((e) => e.node), links: neighbors.links },
-      observation: { nodes: observed, links: neighbors.observation },
-      ...(Object.keys(icons).length > 0 && { drawing: { nodes: icons } }),
-    }
+    return [
+      {
+        origin: 'selfReported',
+        source: {
+          network: { name: 'New Relic', nodes: entries.map((e) => e.node), links: neighbors.links },
+          observation: { nodes: observed, links: neighbors.observation },
+          ...(Object.keys(icons).length > 0 && { drawing: { nodes: icons } }),
+        },
+      },
+    ]
   }
   async getInterfaceNeighbors(hostId: string): Promise<InterfaceNeighbor[]> {
     const inventory = await this.inventory()
