@@ -3,12 +3,7 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 /**
- * What the layout hands to drawing is the scene core defines; the kit draws it as it is.
+ * What the layout hands to drawing is the scene `drawing/` defines; the kit draws it as it is.
  */
 
-export type {
-  DrawingBox as Box,
-  DrawingPoint as Point,
-  DrawingScene as Scene,
-  DrawingSide as Side,
-} from '@shumoku/core'
+export type { Box, Point, Scene, Side } from '../drawing/index.js'

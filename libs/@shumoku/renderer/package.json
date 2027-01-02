@@ -58,7 +58,11 @@
   "scripts": {
     "dev": "vite dev",
     "build": "svelte-package -i src && vite build --outDir dist/wc --emptyOutDir && vite build -c vite.static.config.ts && vite build -c vite.iife.config.ts && tsx scripts/build-iife-string.ts && tsx scripts/build-css.ts",
+    "golden:diff": "tsx scripts/golden-diff.ts",
     "test": "vitest run --passWithNoTests",
+    "test:golden": "vitest run --project golden",
+    "test:integration": "vitest run --project integration",
+    "test:unit": "vitest run --project unit",
     "typecheck": "rsvelte typecheck",
     "build:publish": "tsx scripts/pack.ts"
   },

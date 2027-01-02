@@ -169,13 +169,68 @@ const serverWebImports = {
   },
 } satisfies NonNullable<OxlintConfig['overrides']>[number]
 
+const pureDrawingImports = {
+  // drawing/ and structure/ must stay pure JS (DOM/Svelte/Node-free) so they can run in
+  // non-browser/non-Node runtimes such as QuickJS-in-WASM.
+  files: [
+    'libs/@shumoku/renderer/src/drawing/**/*.ts',
+    'libs/@shumoku/renderer/src/structure/**/*.ts',
+  ],
+  rules: {
+    'eslint/no-restricted-imports': [
+      error,
+      {
+        paths: [
+          {
+            name: 'svelte',
+            message: 'drawing/ and structure/ must stay pure JS without Svelte imports.',
+          },
+          {
+            name: 'dompurify',
+            message: 'drawing/ and structure/ must stay pure JS without DOMPurify imports.',
+          },
+        ],
+        patterns: [
+          {
+            regex: anotherPackage,
+            message: 'Import another package by its name, not by a relative path.',
+          },
+          {
+            regex: '^svelte/',
+            message: 'drawing/ and structure/ must stay pure JS without Svelte imports.',
+          },
+          {
+            regex: '^node:',
+            message: 'drawing/ and structure/ must stay pure JS without Node.js built-ins.',
+          },
+          {
+            regex: String.raw`^(\.\./)+(components|lib|themes|icons)(/|$)`,
+            message:
+              'drawing/ and structure/ must not import renderer UI/theme/icon modules (components, lib, themes, icons).',
+          },
+        ],
+      },
+    ],
+  },
+} satisfies NonNullable<OxlintConfig['overrides']>[number]
+
+const pureDrawingTestImports = {
+  files: [
+    'libs/@shumoku/renderer/src/drawing/**/*.test.ts',
+    'libs/@shumoku/renderer/src/structure/**/*.test.ts',
+  ],
+  rules: {
+    'eslint/no-restricted-imports': relativeImportsOutside(anotherPackage),
+  },
+} satisfies NonNullable<OxlintConfig['overrides']>[number]
+
 const baseLint = {
   plugins: ['eslint', 'import', 'typescript', 'unicorn', 'oxc'],
   categories: { correctness: 'off' },
   // As Biome did, report a suppression comment that suppresses nothing.
   options: { reportUnusedDisableDirectives: 'warn' },
   rules,
-  overrides: [serverWebImports],
+  overrides: [serverWebImports, pureDrawingImports, pureDrawingTestImports],
   ignorePatterns: [
     '**/dist/**',
     '**/build/**',

@@ -7,7 +7,8 @@
  * draws the spec as it is and reads no link field itself.
  */
 
-import { drawingArcs, type Link } from '@shumoku/core'
+import type { Link } from '@shumoku/core'
+import { arcsOf as drawingArcs } from '../drawing/index.js'
 import { type LineTone, lineColors } from '../themes/index.js'
 import type { KitColors } from './colors.js'
 import type { Point } from './scene.js'

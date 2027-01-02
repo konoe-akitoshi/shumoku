@@ -125,8 +125,8 @@ links:
     note: 'VM は `host:` で載っている先を書く（リンクではない）。host がノードなら Host、冗長セット（クラスタ）なら Host pool としてカードに出る。VM の接続は port group などの virtual リンクで書く。',
     files: [
       '../../core/src/models/network-model-graph.ts',
-      '../../core/src/structure/units.ts',
-      '../../core/src/drawing/problem.ts',
+      '../src/structure/units.ts',
+      '../src/drawing/problem.ts',
     ],
     yaml: `name: virtualization
 groups:

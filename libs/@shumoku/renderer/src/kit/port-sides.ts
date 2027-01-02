@@ -20,7 +20,11 @@
  * chip on a left or right edge is held to a fixed length.
  */
 
-import type { DrawingPortBox, DrawingPortLabelSpec, DrawingPortSideLayout } from '@shumoku/core'
+import type {
+  PortBox as DrawingPortBox,
+  PortLabelSpec as DrawingPortLabelSpec,
+  PortSideLayout as DrawingPortSideLayout,
+} from '../drawing/index.js'
 import type { Kit } from './kit.js'
 import { portLabelSize } from './measure.js'
 import { commonPrefix, displayPortNames } from './port-name.js'

@@ -17,7 +17,27 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    // The drawing and theme tests solve whole networks. A test that takes 200ms alone can pass
+    // vitest's default 5s in CI, where every package's tests share the runner's CPUs.
+    testTimeout: 30_000,
     passWithNoTests: true,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+          exclude: ['src/tests/{integration,golden}/**'],
+        },
+      },
+      {
+        extends: true,
+        test: { name: 'integration', include: ['src/tests/integration/**/*.test.ts'] },
+      },
+      {
+        extends: true,
+        test: { name: 'golden', include: ['src/tests/golden/**/*.test.ts'] },
+      },
+    ],
   },
 })

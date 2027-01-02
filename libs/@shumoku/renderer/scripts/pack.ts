@@ -28,6 +28,7 @@ const unpublished = [
   /[\\/]dist[\\/]dev\.(js|d\.ts)$/,
   /[\\/]fixtures($|[\\/])/,
   /[\\/]icons[\\/]build-icons\.(js|d\.ts)$/,
+  /[\\/]tests($|[\\/])/,
 ]
 const published = (path: string) => !unpublished.some((pattern) => pattern.test(path))
 

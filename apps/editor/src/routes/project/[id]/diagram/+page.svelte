@@ -1,10 +1,11 @@
 <script lang="ts">
-  import type { Drawing, Node, NodeSpec, Subgraph } from '@shumoku/core'
+  import type { Node, NodeSpec, Subgraph } from '@shumoku/core'
   import {
     attachCamera,
     attachSpaceMouse,
     type Box,
     type Camera,
+    type Drawing,
     layoutNetwork,
   } from '@shumoku/renderer'
   import ShumokuRenderer from '@shumoku/renderer/components/ShumokuRenderer.svelte'

@@ -7,9 +7,9 @@
  * called, and tested, directly.
  */
 
-import type { DrawingScene, NetworkModel } from '@shumoku/core'
+import type { NetworkModel } from '@shumoku/core'
 import type { ScopeFilter } from '@shumoku/plugin-sdk'
-import { drawNetworkScene } from '@shumoku/renderer/static'
+import { type DrawingScene, drawNetworkScene } from '@shumoku/renderer/static'
 import {
   type ObservationLayer,
   resolveNetwork,

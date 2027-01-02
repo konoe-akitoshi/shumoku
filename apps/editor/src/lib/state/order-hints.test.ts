@@ -1,5 +1,4 @@
-import type { Arrangement } from '@shumoku/core'
-import type { Scene } from '@shumoku/renderer'
+import type { Arrangement, Scene } from '@shumoku/renderer'
 import { expect, test } from 'vitest'
 import { readDrop, slotAt } from './order-hints'
 

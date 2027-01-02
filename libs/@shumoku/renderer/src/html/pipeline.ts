@@ -7,12 +7,12 @@
  */
 
 import {
-  type DrawingScene,
   fromNetworkGraph,
   type NetworkGraph,
   type NetworkModel,
   type ThemeType,
 } from '@shumoku/core'
+import type { Scene as DrawingScene } from '../drawing/index.js'
 import { renderNetworkSvg, renderSceneSvg } from '../static.js'
 import { darkTheme, lightTheme } from '../themes/index.js'
 import * as html from './page.js'

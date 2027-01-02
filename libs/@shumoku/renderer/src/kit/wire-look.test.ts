@@ -3,8 +3,9 @@
 // For commercial licensing, contact: contact@shumoku.dev
 
 import { readFileSync } from 'node:fs'
-import { drawingArcs, type Link } from '@shumoku/core'
+import type { Link } from '@shumoku/core'
 import { describe, expect, it } from 'vitest'
+import { arcsOf as drawingArcs } from '../drawing/index.js'
 import { lightTheme, lineColorCapacity, lineColors } from '../themes/index.js'
 import { kitColors } from './colors.js'
 import { resolveTokens } from './tokens.js'

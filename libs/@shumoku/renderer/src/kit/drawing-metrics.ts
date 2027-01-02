@@ -8,15 +8,8 @@
  * length of its own.
  */
 
-import {
-  DeviceType,
-  type DrawingMetrics,
-  drawnInPlace,
-  hostingOf,
-  type NetworkModel,
-  type Node,
-  toNetworkGraph,
-} from '@shumoku/core'
+import { DeviceType, type NetworkModel, type Node, toNetworkGraph } from '@shumoku/core'
+import { drawnInPlace, hostingOf, type Metrics as DrawingMetrics } from '../drawing/index.js'
 import { groupInsets } from './group-look.js'
 import type { Kit } from './kit.js'
 import { nodeSize } from './measure.js'

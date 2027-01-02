@@ -1,8 +1,8 @@
 // Copyright (C) 2026-present Akitoshi Saeki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type ArrangedChild, type Arrangement, type OrderIntent, ROOT_FRAME } from '@shumoku/core'
-import type { Box, Scene } from '@shumoku/renderer'
+import { ROOT_FRAME } from '@shumoku/core'
+import type { ArrangedChild, Arrangement, Box, OrderIntent, Scene } from '@shumoku/renderer'
 
 /**
  * The one place a pointer becomes a place in the drawing. A drop is read against the last solved
